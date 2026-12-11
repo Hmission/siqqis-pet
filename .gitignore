@@ -1,0 +1,39 @@
+# ── 依赖与构建 ────────────────────────────────────────────
+node_modules/
+__pycache__/
+*.pyc
+dist/
+*.map
+
+# ── 外部模型资源：只留清单，绝不入库 ──────────────────────
+# 模型由模型部署仓同步进来（见 scripts/sync_assets.mjs），
+# 运行时唯一真源是 apps/pet/public/petpacks，但它不进 git。
+apps/pet/public/petpacks/*
+!apps/pet/public/petpacks/index.json
+
+# ── 作业产物（本地运行产生） ──────────────────────────────
+tools/workshop/jobs/
+tools/workshop/p6g_probe/
+tools/workshop/platform_assets/
+tools/workshop/a2_build/
+tools/workshop/obs_rain_check/
+tools/workshop/angle/
+tools/workshop/legacy/
+tools/workshop/bvh/
+tools/workshop/beret_ai/
+tools/workshop/crown_ai/
+tools/workshop/ui_smoke/
+tools/workshop/*.png
+
+# ── 备份与日志 ────────────────────────────────────────────
+*.bak-*
+*.log
+*.out
+*.err
+capture*.png
+desktop_capture*.png
+status.json
+
+# ── 本地环境 ──────────────────────────────────────────────
+.env
+.env.local

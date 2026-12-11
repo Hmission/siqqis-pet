@@ -1,0 +1,271 @@
+{
+ "schema": "siqqis.pet.skin.v1",
+ "id": "maid-atelier",
+ "version": "4.0.0",
+ "vendor": {
+  "package": "@smalltailqwq/dsh-client-ui-skin-maid-atelier",
+  "version": "0.1.13",
+  "runtimeDir": "assets/runtime",
+  "note": "图片按原样复制到 assets/，文件名保留内容哈希；用途见 skin-manifest.json"
+ },
+ "scale": {
+  "baseWidth": 720,
+  "minK": 0.42,
+  "maxK": 1.0,
+  "mode": "fixed",
+  "note": "**她的装饰是固定像素，不随视口缩放**：560 / 640 / 700 / 720 / 760 / 900 / 1024 / 1280 八档实测，圆角恒 26、帧边框恒 72 54 52、端头恒 102×32@53、蕾丝恒 54×33@30、蝴蝶结恒 auto 69（≤700 走窄屏档 bow54/cap64×20/fill146@116）。只有「卡片宽」和「缎带中段」自适应。所以桌宠照用她的固定值（560 窗口 → 窄屏档），不再把装饰乘 k —— 之前乘 k 正是左右边角对不上的根因。"
+ },
+ "tokens": {
+  "gold": "#c5a468",
+  "ink": "#172347",
+  "inkDim": "#6f7c99",
+  "edgeGold": "rgba(197,164,104,0.55)",
+  "surfaceDark": "linear-gradient(180deg,#192a53eb,#0c193ce6)",
+  "surfaceLight": "linear-gradient(180deg,rgba(255,254,250,0.97),rgba(244,247,253,0.94))",
+  "note": "她 560 实测 ::after 底色是 rgba(255,254,250,.54)→rgba(241,245,253,.4)；桌宠浮在任意桌面上，同 alpha 会变灰，只提不透明度。"
+ },
+ "composer": {
+  "form": "card",
+  "formNote": "胶囊态（border-radius:999px;max-width:320px）实测 :before{content:none}、输入行 display:none —— 没有蝴蝶结/缎带/蕾丝，桌宠要蝴蝶结 ⇒ 卡片态。",
+  "marginX": 16,
+  "bottom": 24,
+  "padTop": 44,
+  "padBottom": 8,
+  "note": "**整体 0.5 倍**：所有几何（卡宽/卡高参数/帧/描边/缎带/蕾丝/蝴蝶结/圆角）乘同一个 s=0.5，文字保持 13px。缎带中缝保持她的 fillInset（不连成一条）。卡片宽 = (视口−32)×s，居中。",
+  "radius": {
+   "card": 26,
+   "surface": 40,
+   "note": "她实测：卡片 border-radius 26；可见白面 ::after border-radius 40。40 不是随便取的 —— 它正好等于「侧边框 54 − 帧外扩 14」，也就是九宫格内角的尺寸，所以白面圆角与描边内弧天然重合。桌宠白面用 40。"
+  },
+  "frame": {
+   "top": 20,
+   "side": 14,
+   "bottom": 18,
+   "note": "她 [data-composer-card]:before 的 inset（-20 -14 -18），全档固定。"
+  },
+  "frameBorder": {
+   "top": 72,
+   "side": 54,
+   "bottom": 52,
+   "left": 54,
+   "slice": "170 120 115",
+   "note": "她 :before 的 border-width 与 border-image-slice —— **全档固定像素**（560 与 1280 都一样）。"
+  },
+  "lace": {
+   "tileW": 54,
+   "tileH": 33,
+   "note": "她：三段 repeat-x 54×33；左/右段 left|right:53、宽 max(0,50%-80)，中段 54 居中，top 28(窄)/30(全)"
+  },
+  "bow": {
+   "anchor": "frame-top",
+   "note": "她是 :before 的第 1 层 background（center top + 4px 窄屏）：顶 = 帧顶 + bowY，不是卡片顶边。"
+  },
+  "content": {
+   "minLines": 1,
+   "maxLines": 6,
+   "lineHeight": 1.45,
+   "fontPx": 13,
+   "note": "文字不缩；默认最小 1 行，最多 6 行后滚动。"
+  },
+  "scaleMode": "her-exact-half",
+  "designScale": 0.5,
+  "design": {
+   "cardHeight": 140,
+   "padTop": 26,
+   "padBottom": 14,
+   "toolbarH": 40,
+   "radiusCard": 26,
+   "radiusSurface": 40,
+   "frameTop": 20,
+   "frameSide": 14,
+   "frameBottom": 18,
+   "bwTop": 72,
+   "bwSide": 54,
+   "bwBottom": 52,
+   "bowH": 54,
+   "bowY": 4,
+   "capW": 64,
+   "capH": 20,
+   "capX": 53,
+   "capY": 8,
+   "fillX": 116,
+   "fillInset": 146,
+   "laceTop": 28,
+   "laceSide": 53,
+   "laceW": 54,
+   "laceH": 33,
+   "note": "她 560 档实测（≤700 窄屏那套）：card 528×140 / radius 26（白面 40）/ 边框 72 54 52 / 端头 64×20@53 8 / 填充 max(0,50%-146)@116 8 / 蝴蝶结 auto 54 @+4 / 蕾丝 54×33 @28。桌宠 1:1 照用。",
+   "surface": {
+    "top": 4,
+    "side": -8,
+    "bottom": -10
+   },
+   "surfaceNote": "衬底是**独立一层**（她 ::after 的 inset 4 / -8 / -10），不是卡片本体。所有装饰锚在布局盒上，衬底相对布局盒内收上 4、外扩左右 8 与下 10 —— 这样描边/缎带/蕾丝/蝴蝶结相对衬底的偏移才与她的实测一致（-6/+6/-24/+28、端头 +47、蝴蝶结 -20）。"
+  },
+  "bottomNote": "卡片底距 = 24（设计值，×s 后 18.7）。**必须大于帧下外扩 18**：九宫格的 ::before 向卡片下方多伸 18，卡片贴底太近（原值 8）时下边框会被窗口裁掉 —— 这就是「底部被裁切」的原因。"
+ },
+ "assets": [
+  {
+   "key": "composer-bow",
+   "file": "dcf64a43ad6b9e71c24c91fb9b1d7fe8af534497fd421213472bea96e6bc04b5.webp",
+   "srcW": 268,
+   "srcH": 121,
+   "role": "overlay",
+   "anchor": "frame-top-center",
+   "hostPx": 54,
+   "note": "她窄屏档 auto 54px（全档 69px，见 composer.branches）"
+  },
+  {
+   "key": "ribbon-cap-l",
+   "file": "70152698b4ffa11ce3d5ebb11373cb86222a68971222baf917f45f7ae2da9ef4.webp",
+   "srcW": 240,
+   "srcH": 76,
+   "role": "overlay",
+   "anchor": "frame-top-left",
+   "hostW": 64,
+   "hostH": 20,
+   "offsetX": 53
+  },
+  {
+   "key": "ribbon-cap-r",
+   "file": "944d281c6d6bb8e3b92ef682b95e107093bb8c4ba2c63e247dd615750d613ed1.webp",
+   "srcW": 240,
+   "srcH": 76,
+   "role": "overlay",
+   "anchor": "frame-top-right",
+   "hostW": 64,
+   "hostH": 20,
+   "offsetX": 53
+  },
+  {
+   "key": "ribbon-fill-l",
+   "file": "3d7e6d87938275bb735ecf980c2bbc3392893131e3b5aa594cf96f98cb00703e.webp",
+   "srcW": 360,
+   "srcH": 76,
+   "role": "stretch-x",
+   "anchor": "frame-top-left",
+   "hostH": 20,
+   "offsetX": 116,
+   "fillInsetPx": 146
+  },
+  {
+   "key": "ribbon-fill-r",
+   "file": "55f08096101b735ac656bcc4776dac8fb225f4b43bbc35b82aeda2cb33218355.webp",
+   "srcW": 360,
+   "srcH": 76,
+   "role": "stretch-x",
+   "anchor": "frame-top-right",
+   "hostH": 20,
+   "offsetX": 116,
+   "fillInsetPx": 146
+  },
+  {
+   "key": "composer-lace",
+   "file": "2789906568a926c4cf8c4a5639b1566e0eaf55ab947756839bdfd6a8d6354d92.png",
+   "srcW": 123,
+   "srcH": 75,
+   "role": "tile-x",
+   "anchor": "card-top",
+   "hostW": 54,
+   "hostH": 33
+  },
+  {
+   "key": "top-trim",
+   "file": "e49115f3942ea5c5034c81016c61944b5261c8ea410318cb0419b445c990b063.webp",
+   "srcW": 386,
+   "srcH": 321,
+   "role": "tile",
+   "anchor": "top",
+   "hostPx": 51,
+   "containerPx": 56,
+   "unusedReason": "桌宠是透明悬浮窗：除有效元素外不叠位图，顶部蕾丝条不启用"
+  },
+  {
+   "key": "sidebar-corner",
+   "file": "707f05bf4abed25405ca45c5c32bcf95ab7cb3a6dae3e53da29f814a8495665c.webp",
+   "srcW": 1254,
+   "srcH": 1254,
+   "role": "corner",
+   "anchor": "top-right",
+   "hostPx": 62,
+   "sourceScale": 130
+  },
+  {
+   "key": "sidebar-swag",
+   "file": "cd728ce5c1794ec4958ef75c4cdd60a3d513b871bea99e3b526656f14089fd74.webp",
+   "srcW": 1200,
+   "srcH": 303,
+   "role": "stretch-w",
+   "anchor": "bottom",
+   "hostPx": 44
+  },
+  {
+   "key": "settings-frame",
+   "file": "3d2b126caf0549c2e86684dcbc0ff4443b887e5e1684190710d2df7940466d98.webp",
+   "srcW": 2172,
+   "srcH": 320,
+   "role": "frame",
+   "slice": "0 220 fill",
+   "unusedReason": "实测：这是她的「按钮框」（横向 40px 级控件）。套 322×360 面板会吃掉左右 24px 并把素材竖拉，已改细金边卡片"
+  },
+  {
+   "key": "new-session",
+   "file": "fa6d49a717c04651fd7d1afb30b853f63cbaa5bf483e58cb4bfe5ef69fc6ff50.webp",
+   "srcW": 1400,
+   "srcH": 308,
+   "role": "frame",
+   "slice": "0 210 fill",
+   "unusedReason": "桌宠没有「新建会话」按钮"
+  },
+  {
+   "key": "workspace-crest",
+   "file": "e2b04c3eca1871c5e73417674582a09b13de60119ca9bb9c112317232c5049fa.webp",
+   "srcW": 1185,
+   "srcH": 240,
+   "role": "overlay",
+   "anchor": "inline",
+   "hostPx": 18
+  }
+ ],
+ "slots": [
+  {
+   "host": "#chatbar",
+   "form": "composer",
+   "assets": [
+    "composer-bow",
+    "ribbon-cap-l",
+    "ribbon-cap-r",
+    "ribbon-fill-l",
+    "ribbon-fill-r",
+    "composer-lace"
+   ],
+   "layout": {
+    "frame": {
+     "inset": "-20 -14 -18",
+     "borderWidth": "72 54 52 54",
+     "slice": "170 120 115"
+    },
+    "bow": {
+     "pos": "center top +4(窄) / +0(全)",
+     "size": "auto 54 / auto 69"
+    },
+    "ribbon": {
+     "cap": "64×20 @53 8（窄）",
+     "fill": "max(0,50%-146) @116 8（窄）"
+    },
+    "lace": {
+     "pos": "top 28 / left 53..right 53（窄）",
+     "size": "54×33 repeat-x"
+    }
+   }
+  },
+  {
+   "host": "#left-rail",
+   "form": "rail",
+   "assets": [
+    "sidebar-corner",
+    "sidebar-swag"
+   ]
+  }
+ ]
+}

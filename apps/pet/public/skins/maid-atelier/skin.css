@@ -1,0 +1,423 @@
+/* 深海女仆工坊皮肤 —— 按她的装饰栈「反推」重建（V4）
+ *
+ * 【怎么量出来的】Playwright 自签 DSH 会话 cookie 进她跑着的 5207，读 [data-composer-card] 的 rect 与
+ *   :before 的 computed（background-position/size/origin + border-image-*），九档扫描 560…1600。
+ *   证据：tmp/maid_probe_sweep.json；结论：§11.5。
+ *
+ * 【她的输入框是四层叠出来的（同一个 :before 干两件事）】
+ *   ① 九宫格双层描边 + 四角蕾丝团   :before 的 border-image（slice 170 120 115 / width 72 54 52）
+ *   ② 缎带                          :before 的 4 层 background（cap 102×32 @53；fill max(0,50%-184) @154）
+ *   ③ 蕾丝流苏                      [data-skin-chrome=composer-lace] 三段 repeat-x 54×33、top:30、53..F-53
+ *   ④ 蝴蝶结                        :before 的第 1 层 background，position: center top ⇒ 顶 = 帧顶
+ *   卡片 padding-top:34 —— 让开 ①~④
+ *
+ * 【V4 的因果关系】她的装饰栈决定卡片高度，不是反过来：
+ *   蕾丝墨迹底 = 卡片顶 +43 ⇒ 内容从 +46 起 ⇒ 两行输入 44 + 底 5 ⇒ 卡片 95（base 720；560 实测 73.89）
+ *   蝴蝶结顶 = 帧顶 = 卡片顶 −20 ⇒ 蝴蝶结底 = 卡片顶 +49（560：+38.11）
+ *
+ * 【素材原始像素】BOW 268×121 / CAP 240×76 / FILL 360×76 / LACE 123×75 / FRAME_SHELL 1800×588 /
+ *   SIDEBAR_CORNER 1254×1254 / SIDEBAR_SWAG 1200×303 / SETTINGS 2172×320 / NEW_SESSION 1400×308
+ *
+ * 【透明窗铁律】桌宠浮在桌面上：除有效元素（工具栏/气泡/输入框/小宠/面板）外不叠任何位图。
+ */
+
+body.skin-maid {
+  --primary: #c5a468;
+  --plate: rgba(9, 20, 38, 0.88);
+  --edge: rgba(197, 164, 104, 0.45);
+  --plate-ink: #f2e7d5;
+  --maid-gold: #c5a468;
+  /* 她的浅暖白卡片。她 tokens 写 #fffefae0→#f4f7fdc2（alpha .88/.76）——那是在明亮宫墙上叠出来的白；
+   * 桌宠浮在任意桌面上，同 alpha 会变灰，所以只把不透明度提到 .97/.94（同色相，不变色） */
+  --maid-surface-light: linear-gradient(180deg, #fffefaf7, #f4f7fdf0);
+  --maid-surface-ink: #fbfcfaf7;
+  --maid-ink: #172347;
+  --maid-ink-dim: #6f7c99;
+  --maid-edge-gold: rgba(197, 164, 104, 0.55);
+
+  --maid-bow-art: url("/skins/maid-atelier/dcf64a43ad6b9e71c24c91fb9b1d7fe8af534497fd421213472bea96e6bc04b5.webp");
+  --maid-ribbon-left-cap-art: url("/skins/maid-atelier/70152698b4ffa11ce3d5ebb11373cb86222a68971222baf917f45f7ae2da9ef4.webp");
+  --maid-ribbon-left-fill-art: url("/skins/maid-atelier/3d7e6d87938275bb735ecf980c2bbc3392893131e3b5aa594cf96f98cb00703e.webp");
+  --maid-ribbon-right-fill-art: url("/skins/maid-atelier/55f08096101b735ac656bcc4776dac8fb225f4b43bbc35b82aeda2cb33218355.webp");
+  --maid-ribbon-right-cap-art: url("/skins/maid-atelier/944d281c6d6bb8e3b92ef682b95e107093bb8c4ba2c63e247dd615750d613ed1.webp");
+  --maid-composer-frame-art: url("/skins/maid-atelier/cbc563ce4d9d0c299eda0acce30ba34b811cc4ac6d4abcf0e2ea066e69278ff5.webp");
+  --maid-composer-lace-art: url("/skins/maid-atelier/2789906568a926c4cf8c4a5639b1566e0eaf55ab947756839bdfd6a8d6354d92.png");
+  --maid-sidebar-corner-art: url("/skins/maid-atelier/707f05bf4abed25405ca45c5c32bcf95ab7cb3a6dae3e53da29f814a8495665c.webp");
+  --maid-sidebar-swag-art: url("/skins/maid-atelier/cd728ce5c1794ec4958ef75c4cdd60a3d513b871bea99e3b526656f14089fd74.webp");
+  --maid-settings-frame-art: url("/skins/maid-atelier/3d2b126caf0549c2e86684dcbc0ff4443b887e5e1684190710d2df7940466d98.webp");
+  --maid-workspace-crest-art: url("/skins/maid-atelier/e2b04c3eca1871c5e73417674582a09b13de60119ca9bb9c112317232c5049fa.webp");
+
+  background: transparent;
+}
+
+/* 顶部不叠位图：桌面悬浮窗除有效元素外一律透明（她那条 56px 顶花边只在全屏宿主里成立）。
+ * 底部蕾丝条 + 94×54 纹章同理不叠 —— 桌宠底部整条被输入框卡片占用。 */
+
+/* ===== 输入框卡片：她的**固定像素**装饰（560 实测，不乘 k）+ 高度随内容 ===== */
+body.skin-maid #chatbar {
+  position: fixed;
+  left: var(--sk-composer-mx);
+  right: var(--sk-composer-mx);
+  bottom: var(--sk-composer-bottom);
+  min-height: var(--sk-composer-minh);
+  height: auto;                     /* 随 textarea 长高（她的卡片也是内容撑开） */
+  /* 她的输入框是竖向两行：上面文本区，下面一行工具栏（发送/模型选择）。
+   * 之前我把发送键塞进文本行，右边被切掉一大段 —— 改成 grid 两行。 */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: auto;
+  align-content: start;
+  gap: 4px;
+  box-sizing: border-box;
+  padding: var(--sk-composer-padtop) 14px var(--sk-composer-padbottom);
+  border: 0;
+  /* 白面圆角 = 九宫格内角（她 ::after 的 40 = 侧边框 54 − 帧外扩 14） */
+  /* 四角不是同一个半径：横向 = 侧边框−帧外扩；上 = 上边框−上外扩；下 = 下边框−下外扩。
+     她的九宫格内角本来就不等，用一个圆角会在底角「缩进去」。 */
+  border-radius: var(--sk-card-radius-x);
+  background: transparent;
+  /* 白底不再是卡片本体，而是独立的 #skin-maid-surface 子元素（她 ::after 的位置）。
+   * 布局盒（本元素）= 锚，衬底 = 锚上的白圆角矩形，装饰全部锚在本元素上。 */
+  box-shadow: none;
+  z-index: 16;
+}
+
+/* L1 衬底：可见白圆角矩形（她 ::after 的 inset 4 / -8 / -10、radius 40）。
+ * 它是**独立一层**，不是卡片本体：所有装饰锚在布局盒（#chatbar）上，相对衬底的偏移才与她的实测逐项一致
+ * （描边 -6/+6/-24/+28、缎带端头 +47、蝴蝶结顶 -20、蕾丝片 +47/+4）。 */
+body.skin-maid #chatbar > #skin-maid-surface {
+  position: absolute;
+  z-index: 0;
+  top: var(--sk-surface-top);
+  left: var(--sk-surface-side);
+  right: var(--sk-surface-side);
+  bottom: var(--sk-surface-bottom);
+  border-radius: var(--sk-card-radius-x);
+  background: var(--maid-surface-light);
+  box-shadow:
+    0 12px 28px rgba(19, 38, 87, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
+  pointer-events: none;
+}
+
+/* ① 九宫格双层描边（她的 border-width 72 54 52 54 / slice 170 120 115，固定像素）
+ * ② 缎带（她窄屏档 64×20 @53 8；填充 max(0,50%-146) @116 8） */
+body.skin-maid #chatbar::before {
+  content: "";
+  position: absolute;
+  z-index: 5;   /* 描边是装饰的最上层：内容(z4)不得压住它 */
+  inset: calc(-1 * var(--sk-frame-top)) calc(-1 * var(--sk-frame-side)) calc(-1 * var(--sk-frame-bottom));
+  box-sizing: border-box;
+  pointer-events: none;
+  border-style: solid;
+  border-width: var(--sk-frame-bw-top) var(--sk-frame-bw-side) var(--sk-frame-bw-bottom) var(--sk-frame-bw-side);
+  border-image-source: var(--maid-composer-frame-art);
+  border-image-slice: 170 120 115;
+  border-image-width: var(--sk-frame-bw-top) var(--sk-frame-bw-side) var(--sk-frame-bw-bottom) var(--sk-frame-bw-side);
+  border-image-repeat: stretch;
+  background-image:
+    var(--maid-ribbon-left-cap-art),
+    var(--maid-ribbon-right-cap-art),
+    var(--maid-ribbon-left-fill-art),
+    var(--maid-ribbon-right-fill-art);
+  background-position:
+    var(--sk-ribbon-capx) var(--sk-ribbon-capy),
+    right var(--sk-ribbon-capx) top var(--sk-ribbon-capy),
+    var(--sk-ribbon-fillx) var(--sk-ribbon-capy),
+    right var(--sk-ribbon-fillx) top var(--sk-ribbon-capy);
+  background-size:
+    var(--sk-ribbon-cap-w) var(--sk-ribbon-cap-h),
+    var(--sk-ribbon-cap-w) var(--sk-ribbon-cap-h),
+    max(0px, calc(50% - var(--sk-ribbon-fill-inset))) var(--sk-ribbon-cap-h),
+    max(0px, calc(50% - var(--sk-ribbon-fill-inset))) var(--sk-ribbon-cap-h);
+  background-origin: border-box;
+  background-clip: border-box;
+  background-repeat: no-repeat;
+}
+
+/* ③ 蕾丝流苏：53..F-53 一条 repeat-x 54×33 */
+body.skin-maid #chatbar::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  z-index: 1;
+  top: var(--sk-lace-top);
+  left: var(--sk-lace-left);
+  right: var(--sk-lace-left);
+  height: var(--sk-lace-h);
+  background-image: var(--maid-composer-lace-art);
+  background-repeat: repeat-x;
+  background-position: left top;
+  background-size: var(--sk-lace-w) var(--sk-lace-h);
+}
+
+/* ④ 蝴蝶结：她 :before 的第 1 层（center top + 窄屏 4px）⇒ 顶 = 帧顶 + bowY。
+ * 元素被移到卡片内部（绝对定位），卡片长高时它自动跟着卡片顶边，不会跑偏。 */
+body.skin-maid #chatbar > #skin-maid-bow {
+  display: block;
+  position: absolute;
+  z-index: 6;
+  top: var(--sk-bow-top);
+  left: calc(50% - var(--sk-bow-w) / 2);
+  width: var(--sk-bow-w);
+  height: var(--sk-bow-h);
+  background: var(--maid-bow-art) center top / 100% 100% no-repeat;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 3px rgba(19, 38, 87, 0.35));
+}
+
+body:not(.skin-maid) #skin-maid-bow {
+  display: none;
+}
+
+/* 输入区：多行、随内容长高（1~6 行），装饰跟着卡片顶边走 */
+body.skin-maid #chat-input {
+  position: relative;
+  z-index: 4;
+  grid-row: 1;
+  width: 100%;
+  min-width: 0;
+  align-self: start;
+  box-sizing: border-box;
+  /* 输入区最小 2 行（卡片最小高里还含工具栏行，不能把它算进输入区） */
+  min-height: calc(var(--sk-composer-fontpx) * 1.45 * var(--sk-min-lines, 1));
+  max-height: var(--sk-content-max);
+  height: auto;
+  padding: 0;
+  border: none;
+  outline: none;
+  resize: none;
+  overflow-y: auto;
+  font: var(--sk-composer-fontpx) / 1.45 var(--font-body);
+  background: transparent;
+  color: var(--maid-ink);
+}
+
+/* 选中态不要高亮描边：那圈蓝线正好压在金线描边上，看起来像「描边被压住」 */
+body.skin-maid #chatbar:focus-within {
+  outline: none;
+}
+
+body.skin-maid #chat-input::placeholder {
+  color: var(--maid-ink-dim);
+}
+
+/* 发送键：她的工坊金主行动键，贴在内容区右下 */
+body.skin-maid #chat-send {
+  position: relative;
+  z-index: 4;
+  grid-row: 2;
+  justify-self: end;
+  min-height: 0;
+  height: var(--sk-toolbar-h);
+  padding: 0 12px;
+  border: 1px solid rgba(255, 240, 210, 0.7);
+  border-radius: 999px;
+  font: 12px/1 var(--font-body);
+  background: linear-gradient(180deg, #d8b878, #b08a45);
+  color: #1a1206;
+}
+
+body.skin-maid #chat-send::after {
+  content: none;
+}
+
+/* 底部锚定的面板：产品里写死 bottom:100/56px，卡片一变高就被压住（大王截图里的「对话」面板）。
+ * 统一按「卡片高 + 底距 + 帧上外扩」让位，跟小宠用同一套口径。 */
+body.skin-maid #chat-panel,
+body.skin-maid #life-panel,
+body.skin-maid #acc-menu,
+body.skin-maid #gallery,
+body.skin-maid #system-board {
+  bottom: calc(var(--sk-card-h, 141px) + var(--sk-reserve-bottom) + 10px);
+}
+
+/* 平台小宠：卡片高度是动态的（--sk-card-h 由 ResizeObserver 写），按它 + 帧顶让位 */
+body.skin-maid #platform-pets {
+  bottom: calc(var(--sk-card-h, 104px) + var(--sk-reserve-bottom) + 6px);
+  z-index: 10;
+}
+
+body.skin-maid #platform-pets .pet-slot[data-has-img="1"] {
+  background: transparent;
+  border-color: transparent;
+}
+
+body.skin-maid #platform-pets .pet-slot:not([data-has-img="1"]) {
+  border-color: rgba(197, 164, 104, 0.45);
+  background: rgba(10, 22, 40, 0.5);
+}
+/* ===== 左侧栏（左上工具栏）：62×62 角饰（图按 130×130 放）+ 金线 + 底部垂饰 ===== */
+body.skin-maid #left-rail {
+  border: 1px solid rgba(197, 164, 104, 0.5);
+  background-color: rgba(9, 20, 38, 0.92);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(197, 164, 104, 0.18);
+}
+
+body.skin-maid #left-rail::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: var(--sk-sidebar-corner-w);
+  height: var(--sk-sidebar-corner-h);
+  background: var(--maid-sidebar-corner-art) top right / 210% 210% no-repeat;
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+body.skin-maid #left-rail.expanded::after {
+  content: "";
+  display: block;
+  height: var(--sk-sidebar-swag-h);
+  margin-top: 6px;
+  background: var(--maid-sidebar-swag-art) left top / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+/* ===== 按需弹出的面板：九宫格金框（只在打开时可见） ===== */
+/* 面板：**不用**九宫格边框 —— 她的 settings-frame 是「按钮框」（slice 0 220 fill / width 0 2em），
+ * 真正套在桌宠 322×360 的面板上时：左右各被吃掉 24~32px，素材侧片被竖着拉 360px，
+ * 实测变成四条焦褐竖条、内容区只剩 274px。改成细金边卡片，面板自带的蕾丝遮罩（--lace-mask）保留。 */
+body.skin-maid #life-panel,
+body.skin-maid #motion-panel,
+body.skin-maid #system-board,
+body.skin-maid #chat-panel,
+body.skin-maid #acc-menu,
+body.skin-maid #gallery,
+body.skin-maid .workshop-card {
+  border: 1px solid rgba(197, 164, 104, 0.55);
+  border-radius: 12px;
+  background-color: rgba(8, 18, 34, 0.94);
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 1px rgba(197, 164, 104, 0.14);
+}
+
+body.skin-maid .life-head,
+body.skin-maid #motion-panel .motion-title,
+body.skin-maid .sb-head,
+body.skin-maid .workshop-head {
+  border-bottom: 1px solid rgba(197, 164, 104, 0.35);
+  letter-spacing: 0.5px;
+  color: var(--maid-gold);
+}
+
+/* ===== 按钮/标签页：小控件不能用 border-image 的 fill（会把中间填成白色胶囊） ===== */
+body.skin-maid .rail-btn,
+body.skin-maid .life-tab,
+body.skin-maid .workshop-tab {
+  background: rgba(12, 26, 47, 0.78);
+  border: 1px solid rgba(197, 164, 104, 0.38);
+  border-radius: 4px;
+  color: var(--plate-ink);
+}
+
+body.skin-maid .rail-btn:hover,
+body.skin-maid .life-tab:hover,
+body.skin-maid .workshop-tab:hover {
+  background: rgba(26, 48, 82, 0.9);
+  border-color: rgba(197, 164, 104, 0.75);
+}
+
+body.skin-maid .life-tab.active,
+body.skin-maid .workshop-tab.active {
+  background: linear-gradient(180deg, rgba(197, 164, 104, 0.28), rgba(197, 164, 104, 0.08));
+  border-color: var(--maid-gold);
+  color: #fff6e2;
+  box-shadow: inset 0 -2px 0 var(--maid-gold);
+}
+
+body.skin-maid #workshop-start,
+body.skin-maid #workshop-upload,
+body.skin-maid #skin-lace-auto,
+body.skin-maid #skin-lace-off {
+  background: linear-gradient(180deg, #d8b878, #b08a45);
+  border: 1px solid rgba(255, 240, 210, 0.7);
+  border-radius: 4px;
+  color: #1a1206;
+  font-weight: 600;
+}
+
+body.skin-maid #workshop-start:hover,
+body.skin-maid #workshop-upload:hover {
+  filter: brightness(1.08);
+}
+
+body.skin-maid #skin-gallery .skin-card,
+body.skin-maid #motion-panel .motion-item,
+body.skin-maid .life-row {
+  background-color: rgba(16, 30, 50, 0.72);
+  border: 1px solid rgba(197, 164, 104, 0.32);
+  border-radius: 3px;
+}
+
+body.skin-maid #skin-gallery .skin-card:hover,
+body.skin-maid #motion-panel .motion-item:hover {
+  border-color: rgba(197, 164, 104, 0.7);
+  box-shadow: 0 0 0 1px rgba(197, 164, 104, 0.25), 0 6px 14px rgba(0, 0, 0, 0.4);
+}
+
+body.skin-maid #skin-gallery .skin-card.in-use {
+  border-color: var(--maid-gold);
+  box-shadow: 0 0 0 1px var(--maid-gold), 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+body.skin-maid #system-board .sb-channel::before,
+body.skin-maid #life-panel .life-section::before {
+  content: "";
+  display: inline-block;
+  width: var(--sk-workspace-crest-h);
+  height: var(--sk-workspace-crest-h);
+  margin-right: 6px;
+  vertical-align: -3px;
+  background: var(--maid-workspace-crest-art) center / contain no-repeat;
+}
+
+/* ===== 气泡（压在角色上的消息承载框）：金边 + 深海底 ===== */
+body.skin-maid #bubble {
+  border-color: rgba(197, 164, 104, 0.55);
+  background-color: rgba(8, 18, 34, 0.94);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.58), inset 0 0 0 1px rgba(197, 164, 104, 0.3);
+}
+
+/* 工坊生成的底边蕾丝与输入框抢同一条底边：皮肤激活时让位（气泡蕾丝不受影响） */
+body.skin-maid #skin-lace {
+  display: none;
+}
+
+/* 跳舞按钮高亮换金色，和宫殿底色协调 */
+body.skin-maid .rail-btn.dancing {
+  background: color-mix(in srgb, var(--maid-gold) 46%, transparent);
+  color: #14100a;
+}
+
+/* 输入框内的滚动条：和皮肤同一套语言（细、金、深海底），别露系统默认灰条 */
+body.skin-maid #chat-input::-webkit-scrollbar {
+  width: 6px;
+}
+
+body.skin-maid #chat-input::-webkit-scrollbar-track {
+  background: rgba(19, 38, 87, 0.08);
+  border-radius: 999px;
+}
+
+body.skin-maid #chat-input::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #d8b878, #b08a45);
+  border-radius: 999px;
+  border: 1px solid rgba(255, 248, 235, 0.6);
+}
+
+body.skin-maid #chat-input::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #e6c98c, #c39a52);
+}
+
+body.skin-maid ::-webkit-scrollbar-thumb {
+  background: rgba(197, 164, 104, 0.45);
+  border-radius: 2px;
+}
+
+body.skin-maid ::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.04);
+}

@@ -85,11 +85,19 @@ python engine/scripts/workspace_init.py --smoke-test
 
 ### 第 5 步 · 启动桌宠
 
-```bash
-npm start        # 或双击 start_pet.cmd
-```
+**双击 `start_pet.vbs`**（推荐，无黑窗）或桌面上的「硅炁桌宠」快捷方式；命令行等价：`npm start`。
 
-**改了前端要重开才生效 —— 双击 `restart_pet.cmd` 就行**（只关本仓的电子，不动 DSH/IDE；关干净了再按同一口径拉起，失败会停下报错，不会假装成功）。
+| 场景 | 用哪个 |
+|---|---|
+| 首次启动 / 已在跑（幂等，不会开第二只） | `start_pet.vbs` |
+| 改了前端要重开 | `restart_pet.vbs`（无黑窗）或 `restart_pet.cmd`（有日志，排错用） |
+| 只关不开 | `powershell -File scripts\restart_pet.ps1 -NoStart` |
+
+**为什么不再需要常驻一个 cmd 窗口**：桌宠由 `Win32_Process.Create` 拉起，父进程是 `WmiPrvSE.exe`，
+**不挂在启动器的控制台上** —— 关掉黑窗口、关掉快捷方式，桌宠都继续跑。
+（旧的 `Start-Process` 写法会把 electron 挂到调用者的控制台，关窗即触发 CTRL_CLOSE 一起退出。）
+
+启动后**托盘里有图标**：右键可显示/隐藏、刷新形象、退出；关掉桌宠窗口＝退出程序。
 
 桌宠会连本地引擎；引擎没起来时，桌宠以**降级模式**运行（能聊天、能共振，但没有记忆与门禁能力），并在界面上明说，不伪造。
 

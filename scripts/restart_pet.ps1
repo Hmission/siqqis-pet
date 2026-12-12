@@ -12,8 +12,9 @@
 
 [CmdletBinding()]
 param(
-  [switch]$NoStart,   # 只关不开（排查用）
-  [switch]$Quiet      # 少说两句
+  [switch]$NoStart,    # 只关不开（排查用）
+  [switch]$StartOnly,  # 只开不关（首次启动 / 托盘常驻）
+  [switch]$Quiet       # 少说两句
 )
 
 $ErrorActionPreference = 'Stop'
@@ -38,6 +39,7 @@ function Get-PetProcesses {
     Where-Object { $_.ExecutablePath -and ($_.ExecutablePath -ieq $exe) })
 }
 
+if (-not $StartOnly) {
 $before = Get-PetProcesses
 Say ("  当前在跑：{0} 个进程" -f $before.Count) 'DarkGray'
 
@@ -72,10 +74,20 @@ if ($before.Count -gt 0) {
 } else {
   Say "  没有在跑，直接启动" 'DarkGray'
 }
+}
 
 if ($NoStart) {
   Say "  -NoStart：只关不开" 'DarkGray'
   exit 0
+}
+
+# -StartOnly 的幂等：已经在跑就别再起第二个（双击快捷方式不会开出第二只）
+if ($StartOnly) {
+  $running = Get-PetProcesses
+  if ($running.Count -gt 0) {
+    Say ("  已经在跑（{0} 个进程），不再重复启动" -f $running.Count) 'DarkGray'
+    exit 0
+  }
 }
 
 # ── 启动：口径与 start_pet.cmd 一致
@@ -84,7 +96,19 @@ Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue
 $env:PET_PORT = ''
 Remove-Item Env:PET_PORT -ErrorAction SilentlyContinue
 
-$proc = Start-Process -FilePath $electron -ArgumentList '.' -WorkingDirectory $root -PassThru
+# 关键：用 Win32_Process.Create 而不是 Start-Process。
+#   Start-Process 起的子进程会挂在**调用者的控制台**上，关掉启动器窗口时 Windows 会给整个
+#   控制台组发 CTRL_CLOSE_EVENT，electron 跟着退 —— 就是「关了 cmd 服务就掉了」。
+#   Win32_Process.Create 出来的进程与调用者没有控制台归属，关窗、注销启动器都不影响它。
+$created = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{
+  CommandLine      = ('"{0}" .' -f $electron)
+  CurrentDirectory = $root
+}
+if (-not $created -or $created.ReturnValue -ne 0) {
+  Write-Host ("[ERROR] 启动失败：Win32_Process.Create 返回 {0}" -f ($created.ReturnValue)) -ForegroundColor Red
+  exit 1
+}
+$launchedPid = [int]$created.ProcessId
 Start-Sleep -Milliseconds 1800
 
 $after = Get-PetProcesses
@@ -94,6 +118,6 @@ if (-not $after -or $after.Count -eq 0) {
   exit 1
 }
 
-Say ("  已启动：PID {0}，共 {1} 个进程" -f $proc.Id, $after.Count) 'Green'
-Say "  窗口本体是无边框透明窗口，托盘里也能找到它。" 'DarkGray'
+Say ("  已启动：PID {0}，共 {1} 个进程（已脱离控制台，关掉这个窗口也不会退）" -f $launchedPid, $after.Count) 'Green'
+Say "  托盘里有图标：右键可显示/隐藏、退出。" 'DarkGray'
 exit 0

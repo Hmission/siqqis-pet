@@ -26,11 +26,11 @@ function createFakeSocket() {
   };
   socket.addMembership = (group, cb) => {
     calls.addMembership.push(group);
-    setImmediate(() => cb(null));
+    if (cb) setImmediate(() => cb(null));
   };
   socket.dropMembership = (group, cb) => {
     calls.dropMembership.push(group);
-    setImmediate(() => cb(null));
+    if (cb) setImmediate(() => cb(null));
   };
   socket.send = (buf, port, host, cb) => {
     calls.send.push({ buf: Buffer.from(buf), port, host });
@@ -168,4 +168,16 @@ test("close: dropMembership+close，幂等，关闭后 publish/subscribe 拒绝"
   assert.equal(calls.close, 1);
   await assert.rejects(() => transport.publish(CHANNEL, { v: 1 }), (err) => err instanceof SocialError && err.code === "transport_closed");
   await assert.rejects(() => transport.subscribe([CHANNEL], () => {}), (err) => err instanceof SocialError && err.code === "transport_closed");
+});
+
+test("真 UDP：addMembership 不接回调，start/health/close 不抛 EINVAL", async () => {
+  const port = 40000 + Math.floor(Math.random() * 4000);
+  const transport = new LocalTransport({ port });
+  await transport.start();
+  const health = await transport.health();
+  assert.equal(health.status, "ok");
+  assert.equal(health.port, port);
+  await transport.close();
+  const closed = await transport.health();
+  assert.equal(closed.status, "closed");
 });

@@ -1,7 +1,7 @@
 "use strict";
 
 const { SocialError } = require("../errors");
-const { assertStatus } = require("./catalog");
+const { assertStatus, assertGesture, assertInvite } = require("./catalog");
 
 const PULSE_SCHEMA = "siqqis.resonance.pulse.v1";
 const INTENT_CODES = Object.freeze(["companion", "focus", "help", "walk"]);
@@ -14,9 +14,12 @@ const PULSE_KEYS = Object.freeze([
   "kind",
   "pulse_id",
   "session_key",
+  "signing_key",
   "display_name",
   "avatar_pack",
   "status_code",
+  "gesture_code",
+  "invite_code",
   "tags",
   "intent",
   "geo_band",
@@ -81,6 +84,9 @@ function validatePulse(pulse) {
   if (typeof pulse.session_key !== "string" || !pulse.session_key.trim()) {
     throw new SocialError("pulse_invalid_session_key", "脉冲缺少 session_key", 400);
   }
+  if (typeof pulse.signing_key !== "string" || !pulse.signing_key.trim()) {
+    throw new SocialError("pulse_invalid_signing_key", "脉冲缺少 signing_key", 400);
+  }
   if (typeof pulse.display_name !== "string" || !pulse.display_name.trim() || pulse.display_name.length > MAX_DISPLAY_NAME) {
     throw new SocialError("pulse_invalid_display_name", `昵称不正确（1-${MAX_DISPLAY_NAME} 字）`, 400);
   }
@@ -88,6 +94,8 @@ function validatePulse(pulse) {
     throw new SocialError("pulse_invalid_avatar_pack", "脉冲缺少 avatar_pack", 400);
   }
   assertStatus(pulse.status_code);
+  if (pulse.gesture_code !== undefined) assertGesture(pulse.gesture_code);
+  if (pulse.invite_code !== undefined) assertInvite(pulse.invite_code);
   if (!INTENT_CODES.includes(pulse.intent)) {
     throw new SocialError("pulse_invalid_intent", `未知意图（unknown intent: ${pulse.intent}）`, 400);
   }

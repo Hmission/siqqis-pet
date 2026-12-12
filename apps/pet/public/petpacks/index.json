@@ -5,13 +5,116 @@
       "id": "deepfash2q",
       "name": "deepfash2Q",
       "created_at": "2026-12-11T11:18:30+08:00",
-      "default": true
+      "default": true,
+      "preview": "thumb.png"
     },
     {
       "id": "deepfash1q",
       "name": "deepfash1Q",
       "note": "上传图片",
       "created_at": "2026-12-11T18:52:33+08:00",
+      "preview": "thumb.png"
+    },
+    {
+      "id": "deepfash6q",
+      "name": "deepfash6Q",
+      "note": "蓝发鲸尾女仆（6Q）",
+      "preview": "thumb.png"
+    },
+    {
+      "id": "deepfash9q",
+      "name": "deepfash9Q",
+      "note": "蓝发鲸尾女仆（9Q）",
+      "preview": "thumb.png"
+    },
+    {
+      "id": "claude9q",
+      "name": "Claude9Q",
+      "note": "立绘批次：Claude9Q",
+      "preview": "thumb.png"
+    },
+    {
+      "id": "gemini9q",
+      "name": "Gemini9Q",
+      "note": "立绘批次：Gemini9Q.png",
+      "preview": "thumb.png"
+    },
+    {
+      "id": "claude1q",
+      "name": "Claude1Q",
+      "note": "立绘批次：Claude1Q.png",
+      "preview": "thumb.png"
+    },
+    {
+      "id": "gpt1q",
+      "name": "GPT1Q",
+      "note": "立绘批次：GPT1Q.png",
+      "preview": "thumb.png"
+    },
+    {
+      "id": "gpt9q",
+      "name": "GPT9Q",
+      "note": "立绘批次：GPT9Q.png",
+      "preview": "thumb.png"
+    },
+    {
+      "id": "gemini1q",
+      "name": "Gemini1Q",
+      "note": "立绘批次：Gemini1Q.png",
+      "preview": "thumb.png"
+    },
+    {
+      "id": "kimi9q",
+      "name": "Kimi9Q",
+      "note": "立绘批次：Kimi9Q.png",
+      "preview": "thumb.png"
+    },
+    {
+      "id": "qoder1q",
+      "name": "Qoder1Q",
+      "note": "立绘批次：Qoder1Q.png",
+      "preview": "thumb.png"
+    },
+    {
+      "id": "qwen9q",
+      "name": "Qwen9Q",
+      "note": "立绘批次：Qwen9Q.png",
+      "preview": "thumb.png"
+    },
+    {
+      "id": "xai1q",
+      "name": "Xai1Q",
+      "note": "立绘批次：Xai1Q.png",
+      "preview": "thumb.png"
+    },
+    {
+      "id": "xai9q",
+      "name": "Xai9Q",
+      "note": "立绘批次：Xai9Q.png",
+      "preview": "thumb.png"
+    },
+    {
+      "id": "zcode1q",
+      "name": "Zcode1Q",
+      "note": "立绘批次：Zcode1Q.png",
+      "preview": "thumb.png"
+    },
+    {
+      "id": "zcode9q",
+      "name": "Zcode9Q",
+      "note": "立绘批次：Zcode9Q.png",
+      "preview": "thumb.png"
+    },
+    {
+      "id": "deepfash8q",
+      "name": "deepfash8Q",
+      "note": "立绘批次：deepfash8Q.png",
+      "preview": "thumb.png"
+    },
+    {
+      "id": "meta9q",
+      "name": "meta9Q",
+      "note": "立绘批次：meta9Q.png",
       "preview": "thumb.png"
     }
   ]

@@ -10,6 +10,10 @@ const {
   INVITE_LABELS,
   PACKAGE_TYPES,
   PACKAGE_LABELS,
+  CHECKLIST_IDS,
+  CHECKLIST_LABELS,
+  POSTCARD_ASSET_IDS,
+  POSTCARD_ASSET_LABELS,
 } = require("../contracts/catalog");
 
 const KINDS = Object.freeze({
@@ -17,6 +21,8 @@ const KINDS = Object.freeze({
   gesture: { codes: GESTURE_CODES, labels: GESTURE_LABELS },
   invite: { codes: INVITE_CODES, labels: INVITE_LABELS },
   package: { codes: PACKAGE_TYPES, labels: PACKAGE_LABELS },
+  checklist: { codes: CHECKLIST_IDS, labels: CHECKLIST_LABELS },
+  postcard: { codes: POSTCARD_ASSET_IDS, labels: POSTCARD_ASSET_LABELS },
 });
 
 function list(kind) {
@@ -43,6 +49,14 @@ function listPackages() {
   return list("package");
 }
 
+function listChecklists() {
+  return list("checklist");
+}
+
+function listPostcards() {
+  return list("postcard");
+}
+
 function labelOf(kind, code) {
   const entry = KINDS[kind];
   if (!entry) {
@@ -59,5 +73,7 @@ module.exports = {
   listGestures,
   listInvites,
   listPackages,
+  listChecklists,
+  listPostcards,
   labelOf,
 };

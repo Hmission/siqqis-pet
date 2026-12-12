@@ -110,7 +110,13 @@ class ManualTransport {
   }
 }
 
+function encodeManual(channel, event) {
+  return encodePayload({ channel, event });
+}
+
 module.exports = {
   ManualTransport,
   MANUAL_CODE_PREFIX,
+  encodeManual,
+  decodeManual: decodeCode,
 };

@@ -4,10 +4,10 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const { SocialError } = require("../errors");
-const { validateTransportAdapter, TRANSPORT_IDS } = require("../contracts/transport");
+const { validateTransportAdapter, TRANSPORT_IDS, PULSE_SLOT, publishExpiration } = require("../contracts/transport");
 const { stableStringify } = require("../invite");
 const { ManualTransport, MANUAL_CODE_PREFIX } = require("../v1/transport/manual");
-const { NostrTransport, PULSE_RELAY_KIND } = require("../v1/transport/nostr");
+const { NostrTransport, PULSE_RELAY_KIND, buildEventTags, channelsOfEvent } = require("../v1/transport/nostr");
 const v1 = require("../v1");
 
 const SECRET_KEY = Uint8Array.from(Buffer.from("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "hex"));
@@ -110,8 +110,10 @@ test("NostrTransport: publish 构造 kind 30078 事件并签名，pool 收到正
   assert.equal(signed.kind, PULSE_RELAY_KIND);
   assert.equal(signed.created_at, FIXED_NOW);
   assert.equal(signed.content, stableStringify(pulse));
-  assert.deepEqual(signed.tags[0], ["t", CHANNEL]);
-  assert.deepEqual(signed.tags[1], ["siqqis", "pulse"]);
+  // 事件必须带显式可寻址槽位 d，否则所有脉冲落进 d="" 同一槽位并互相覆盖。
+  assert.deepEqual(signed.tags[0], ["d", PULSE_SLOT]);
+  assert.deepEqual(signed.tags[1], ["t", CHANNEL]);
+  assert.deepEqual(signed.tags[2], ["siqqis", "pulse"]);
 
   const nostr = await loadNostr();
   assert.equal(nostr.verifyEvent(signed), true);
@@ -131,6 +133,65 @@ test("NostrTransport: publish 等待 relay 结果，全部失败抛 nostr_publis
   const deadPool = createFakePool({ publishResults: [Promise.reject(new Error("relay1 down")), Promise.reject(new Error("relay2 down"))] });
   const deadTransport = new NostrTransport({ relays: RELAYS, secretKey: SECRET_KEY, pool: deadPool.pool, now: () => FIXED_NOW });
   await assert.rejects(() => deadTransport.publish(CHANNEL, { v: 1 }), (err) => err instanceof SocialError && err.code === "nostr_publish_failed");
+});
+
+test("NostrTransport: publishMany 一次脉冲只发一个多标签事件", async () => {
+  const { pool, calls } = createFakePool();
+  const transport = new NostrTransport({ relays: RELAYS, secretKey: SECRET_KEY, pool, now: () => FIXED_NOW });
+  const channels = [CHANNEL, "siqqis-resonance-v1/2026-12-11T10:00/abc12/tag98"];
+  const pulse = { v: 1, kind: "siqqis.resonance.pulse.v1", pulse_id: "p-many", time_bucket: "2026-12-11T10:30" };
+
+  const signed = await transport.publishMany(channels, pulse);
+
+  // 关键回归：一次脉冲 = 一次 relay 发布 = 一个事件
+  assert.equal(calls.publish.length, 1);
+  assert.deepEqual(channelsOfEvent(signed), channels);
+  assert.deepEqual(signed.tags[0], ["d", PULSE_SLOT]);
+  assert.equal(transport.lastPublishReport.channels.length, 2);
+  assert.deepEqual(transport.lastPublishReport.channels, channels);
+});
+
+test("buildEventTags: 时间桶生成 NIP-40 过期标签", () => {
+  const tags = buildEventTags([CHANNEL], "2026-12-11T10:30");
+  const expiration = tags.find((t) => t[0] === "expiration");
+  assert.ok(expiration, "缺少 expiration 标签");
+  assert.equal(Number(expiration[1]), publishExpiration("2026-12-11T10:30"));
+  // 30 分钟宽限：桶起点 + 1800 秒
+  assert.equal(Number(expiration[1]), Math.floor(Date.parse("2026-12-11T10:30:00Z") / 1000) + 1800);
+
+  // 没有时间桶（如单测里的最小事件）时不生成过期标签，而不是生成非法值
+  const noBucket = buildEventTags([CHANNEL], undefined);
+  assert.equal(noBucket.some((t) => t[0] === "expiration"), false);
+  assert.deepEqual(noBucket[0], ["d", PULSE_SLOT]);
+});
+
+test("NostrTransport: 解析 relay OK 原因，duplicate 算成功、rate-limited 可诊断", async () => {
+  const dupPool = createFakePool({ publishResults: [Promise.resolve("duplicate: already have this event")] });
+  const dupTransport = new NostrTransport({ relays: RELAYS, secretKey: SECRET_KEY, pool: dupPool.pool, now: () => FIXED_NOW });
+  const signed = await dupTransport.publish(CHANNEL, { v: 1, pulse_id: "p-dup" });
+  assert.equal(signed.kind, PULSE_RELAY_KIND);
+  assert.equal(dupTransport.lastPublishReport.codes.duplicate, 1);
+  assert.equal(dupTransport.lastPublishReport.accepted, 1);
+
+  const limitedPool = createFakePool({
+    publishResults: [Promise.reject(new Error("rate-limited: slow down there chief")), Promise.resolve("")],
+  });
+  const limitedTransport = new NostrTransport({ relays: RELAYS, secretKey: SECRET_KEY, pool: limitedPool.pool, now: () => FIXED_NOW });
+  await limitedTransport.publish(CHANNEL, { v: 1, pulse_id: "p-limited" });
+  assert.equal(limitedTransport.lastPublishReport.codes["rate-limited"], 1);
+  assert.equal(limitedTransport.lastPublishReport.codes.ok, 1);
+
+  const allLimitedPool = createFakePool({
+    publishResults: [Promise.reject(new Error("rate-limited: slow down")), Promise.reject(new Error("rate-limited: slow down"))],
+  });
+  const allLimitedTransport = new NostrTransport({ relays: RELAYS, secretKey: SECRET_KEY, pool: allLimitedPool.pool, now: () => FIXED_NOW });
+  await assert.rejects(
+    () => allLimitedTransport.publish(CHANNEL, { v: 1 }),
+    (err) => err instanceof SocialError && err.code === "nostr_publish_failed" && err.message.includes("rate-limited"),
+  );
+
+  const health = await limitedTransport.health();
+  assert.equal(health.last_publish.codes["rate-limited"], 1);
 });
 
 test("NostrTransport: 篡改 content 后验签失败", async () => {
@@ -161,14 +222,14 @@ test("NostrTransport: subscribe 传 kinds/[#t] filter，onevent 验签后回调�
 
   const nostr = await loadNostr();
   const goodEvent = nostr.finalizeEvent(
-    { kind: PULSE_RELAY_KIND, created_at: FIXED_NOW, tags: [["t", channels[0]], ["siqqis", "pulse"]], content: "{}" },
+    { kind: PULSE_RELAY_KIND, created_at: FIXED_NOW, tags: [["t", channels[0]], ["siqqis", "pulse"]], content: JSON.stringify({ pulse_id: "p1" }) },
     SECRET_KEY,
   );
   calls.subscribeMany[0].params.onevent(goodEvent);
   await new Promise((r) => setImmediate(r));
   assert.equal(received.length, 1);
   assert.equal(received[0].channel, channels[0]);
-  assert.equal(received[0].event, goodEvent);
+  assert.deepEqual(received[0].event, { pulse_id: "p1" });
 
   // 篡改事件不得进 handler：finalizeEvent 的 verifiedSymbol 缓存会让同对象重验短路，
   // 必须构造新对象并剥离标记，强制 verifyEvent 重算 hash/sig。
@@ -179,6 +240,15 @@ test("NostrTransport: subscribe 传 kinds/[#t] filter，onevent 验签后回调�
   await new Promise((r) => setImmediate(r));
   assert.equal(received.length, 1);
   assert.equal(transport.rejectedEvents, 1);
+
+  const badContent = nostr.finalizeEvent(
+    { kind: PULSE_RELAY_KIND, created_at: FIXED_NOW, tags: [["t", channels[0]], ["siqqis", "pulse"]], content: "not-json" },
+    SECRET_KEY,
+  );
+  calls.subscribeMany[0].params.onevent(badContent);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(received.length, 1);
+  assert.equal(transport.rejectedEvents, 2);
 
   sub.close();
   assert.equal(calls.sub.closed, true);

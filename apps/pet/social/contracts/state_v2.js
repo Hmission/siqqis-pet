@@ -28,7 +28,21 @@ function defaultStateV2() {
     focus: [],
     relationships_legacy: [],
     pending_invites_legacy: [],
+    blocked_pulses: [],
+    blocked_sessions: [],
+    help_pending: [],
     settings: defaultSettings(),
+  };
+}
+
+function normalizeStateV2(state) {
+  if (!isPlainObject(state)) return state;
+  return {
+    ...defaultStateV2(),
+    ...state,
+    blocked_pulses: Array.isArray(state.blocked_pulses) ? state.blocked_pulses : [],
+    blocked_sessions: Array.isArray(state.blocked_sessions) ? state.blocked_sessions : [],
+    help_pending: Array.isArray(state.help_pending) ? state.help_pending : [],
   };
 }
 
@@ -53,7 +67,7 @@ function validateStateV2(state) {
       throw new SocialError("state_invalid_attention_ledger", `attention_ledger 缺少 ${key} 对象`, 500);
     }
   }
-  for (const key of ["traces", "focus", "relationships_legacy", "pending_invites_legacy"]) {
+  for (const key of ["traces", "focus", "relationships_legacy", "pending_invites_legacy", "blocked_pulses", "blocked_sessions", "help_pending"]) {
     if (!Array.isArray(state[key])) {
       throw new SocialError("state_invalid_array", `${key} 必须是数组`, 500);
     }
@@ -102,6 +116,9 @@ function migrateStateV1(v1) {
     focus: [],
     relationships_legacy: legacyRecords(v1.relationships, "relationship_id"),
     pending_invites_legacy: legacyRecords(v1.pending_invites, "invite_id"),
+    blocked_pulses: [],
+    blocked_sessions: [],
+    help_pending: [],
     settings,
   };
 }
@@ -111,7 +128,7 @@ function migrateState(state) {
     throw new SocialError("state_invalid", "state 格式不正确（invalid state）", 500);
   }
   if (state.schema === STATE_SCHEMA_V2) {
-    return validateStateV2(JSON.parse(JSON.stringify(state)));
+    return validateStateV2(normalizeStateV2(JSON.parse(JSON.stringify(state))));
   }
   if (state.schema === STATE_SCHEMA) {
     return validateStateV2(migrateStateV1(state));
@@ -124,6 +141,7 @@ module.exports = {
   defaultStateV2,
   defaultSettings,
   defaultAttentionLedger,
+  normalizeStateV2,
   validateStateV2,
   migrateStateV1,
   migrateState,

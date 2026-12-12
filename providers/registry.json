@@ -1,0 +1,83 @@
+{
+  "schema": "siqqis.providers.v1",
+  "updated_at": "2026-12-12T00:00:00Z",
+  "providers": [
+    {
+      "id": "electron",
+      "kind": "runtime",
+      "required": true,
+      "description": "Electron 运行时，桌宠外壳的宿主进程。",
+      "check": { "type": "module", "name": "electron" }
+    },
+    {
+      "id": "ws",
+      "kind": "dependency",
+      "required": true,
+      "description": "ws 模块，代理传输与 relay 连接所需。",
+      "check": { "type": "module", "name": "ws" }
+    },
+    {
+      "id": "nostr-tools",
+      "kind": "dependency",
+      "required": true,
+      "description": "nostr-tools 模块，社交共鸣链路的协议实现。",
+      "check": { "type": "module", "name": "nostr-tools" }
+    },
+    {
+      "id": "petpacks-index",
+      "kind": "assets",
+      "required": true,
+      "description": "宠物包索引，列出全部可用形象包及其默认项。",
+      "check": { "type": "file", "path": "apps/pet/public/petpacks/index.json" }
+    },
+    {
+      "id": "petpack-build",
+      "kind": "assets",
+      "required": true,
+      "description": "默认包的 Mochi2D 模型产物，桌宠渲染的实际数据。",
+      "check": { "type": "file", "path": "apps/pet/dist/deepfash2q/model.model3.json" }
+    },
+    {
+      "id": "petpack-build-lock",
+      "kind": "assets",
+      "required": true,
+      "description": "默认包的构建锁，记录模型产物的来源与版本。",
+      "check": { "type": "file", "path": "apps/pet/dist/deepfash2q/build.lock.json" }
+    },
+    {
+      "id": "mochi2d-vendor",
+      "kind": "vendor",
+      "required": true,
+      "description": "Mochi2D 运行时 vendor 目录，模型播放能力底座。",
+      "check": { "type": "file", "path": "vendor/mochi2d" }
+    },
+    {
+      "id": "python-toolchain",
+      "kind": "toolchain",
+      "required": false,
+      "description": "Python 工具链，用于模型构建与安装脚本，非运行必需。",
+      "check": { "type": "command", "name": "python" }
+    },
+    {
+      "id": "ws-relay-default-1",
+      "kind": "relay",
+      "required": false,
+      "description": "默认 Nostr 中继之一（damus），离线时不影响本地桌宠。",
+      "check": { "type": "command", "name": "wss://relay.damus.io" }
+    },
+    {
+      "id": "ws-relay-default-2",
+      "kind": "relay",
+      "required": false,
+      "description": "默认 Nostr 中继之一（nos.lol），离线时不影响本地桌宠。",
+      "check": { "type": "command", "name": "wss://nos.lol" }
+    },
+    {
+      "id": "ws-relay-default-3",
+      "kind": "relay",
+      "required": false,
+      "description": "默认 Nostr 中继之一（relay.nostr.band），离线时不影响本地桌宠。",
+      "check": { "type": "command", "name": "wss://relay.nostr.band" }
+    }
+  ]
+}

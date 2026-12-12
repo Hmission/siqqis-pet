@@ -25,6 +25,7 @@ function basePulse(sessionKey) {
     kind: "siqqis.resonance.pulse.v1",
     pulse_id: crypto.randomUUID(),
     session_key: sessionKey,
+    signing_key: "signing-key-1",
     display_name: "小银",
     avatar_pack: "ai-20261208-arm-skel",
     status_code: "working",

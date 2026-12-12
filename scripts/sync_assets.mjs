@@ -16,8 +16,6 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEST = path.join(ROOT, "apps", "pet", "public", "petpacks");
-// 本机开发默认值；对外使用时请显式设置 PET_MODELS_SRC。
-const DEFAULT_SRC = "F:/Cursor/LLM_Local/deploy/siqqis_pet_spike/public/petpacks";
 
 const args = process.argv.slice(2);
 const opt = (name) => {
@@ -25,7 +23,13 @@ const opt = (name) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 const dryRun = args.includes("--dry-run");
-const src = path.resolve(opt("--src") || process.env.PET_MODELS_SRC || DEFAULT_SRC);
+const srcRaw = opt("--src") || process.env.PET_MODELS_SRC;
+if (!srcRaw) {
+  console.error("✗ 必须显式设置 PET_MODELS_SRC（或传 --src）指向模型源目录。");
+  console.error("  模型不进 git，不能依赖旧仓默认路径。");
+  process.exit(2);
+}
+const src = path.resolve(srcRaw);
 
 function sha256(file) {
   return createHash("sha256").update(fs.readFileSync(file)).digest("hex");

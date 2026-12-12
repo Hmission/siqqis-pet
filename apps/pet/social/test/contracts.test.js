@@ -22,6 +22,7 @@ function validPulse(overrides = {}) {
     kind: pulse.PULSE_SCHEMA,
     pulse_id: "pulse-1",
     session_key: "session-key-1",
+    signing_key: "signing-key-1",
     display_name: "小银",
     avatar_pack: "ai-20261208-arm-skel",
     status_code: "working",
@@ -83,7 +84,7 @@ function validHelpPackage(overrides = {}) {
     package_id: "pkg-1",
     package_type: "checklist",
     catalog_version: 1,
-    payload: { checklist_id: "checklist-1" },
+    payload: { checklist_id: "ship_preflight" },
     from_pet: "ed25519:aaa",
     to_pet: "ed25519:bbb",
     sig: "sig-1",
@@ -228,21 +229,21 @@ test("help_package: companion_25/review_walk 的 payload 必须为空对象", ()
 });
 
 test("help_package: checklist 必须且只能有 checklist_id", () => {
-  assert.ok(helpPackage.validateHelpPackage(validHelpPackage({ package_type: "checklist", payload: { checklist_id: "c-1" } })));
+  assert.ok(helpPackage.validateHelpPackage(validHelpPackage({ package_type: "checklist", payload: { checklist_id: "ship_preflight" } })));
   expectSocialError("help_package_payload_missing_key", () =>
     helpPackage.validateHelpPackage(validHelpPackage({ package_type: "checklist", payload: {} })));
   expectSocialError("help_package_payload_unknown_key", () =>
-    helpPackage.validateHelpPackage(validHelpPackage({ package_type: "checklist", payload: { checklist_id: "c-1", asset_id: "a-1" } })));
+    helpPackage.validateHelpPackage(validHelpPackage({ package_type: "checklist", payload: { checklist_id: "ship_preflight", asset_id: "postcard_tea" } })));
   expectSocialError("help_package_payload_invalid_value", () =>
     helpPackage.validateHelpPackage(validHelpPackage({ package_type: "checklist", payload: { checklist_id: "  " } })));
 });
 
 test("help_package: postcard 必须且只能有 asset_id", () => {
-  assert.ok(helpPackage.validateHelpPackage(validHelpPackage({ package_type: "postcard", payload: { asset_id: "a-1" } })));
+  assert.ok(helpPackage.validateHelpPackage(validHelpPackage({ package_type: "postcard", payload: { asset_id: "postcard_tea" } })));
   expectSocialError("help_package_payload_missing_key", () =>
     helpPackage.validateHelpPackage(validHelpPackage({ package_type: "postcard", payload: {} })));
   expectSocialError("help_package_payload_unknown_key", () =>
-    helpPackage.validateHelpPackage(validHelpPackage({ package_type: "postcard", payload: { checklist_id: "c-1" } })));
+    helpPackage.validateHelpPackage(validHelpPackage({ package_type: "postcard", payload: { checklist_id: "ship_preflight" } })));
 });
 
 test("transport: 适配器必须有 id/publish/subscribe/health", () => {

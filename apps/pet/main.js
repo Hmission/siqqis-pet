@@ -13,8 +13,23 @@ const { abortJob, releaseLeaseForJob, sweepJobs } = require(path.join(WORKSHOP_D
 const { SocialService } = require("./social/service");
 const { createSafeStorageBox } = require("./social/safe_storage");
 const { SocialError } = require("./social/errors");
+const { ResonanceRuntime } = require("./social/v1/resonance_runtime");
+const { NostrTransport } = require("./social/v1/transport/nostr");
+const { LocalTransport } = require("./social/v1/transport/local");
+const { CompositeTransport } = require("./social/v1/transport/composite");
+const { createProxyWebSocket } = require("./social/v1/transport/proxy_ws");
+const { encodeManual, decodeManual } = require("./social/v1/transport/manual");
+const { defaultStateV2, validateStateV2, migrateState, normalizeStateV2 } = require("./social/contracts/state_v2");
+const catalogView = require("./social/v1/catalog_view");
+const { CATALOG_VERSION } = require("./social/contracts/catalog");
+const { EngineSupervisor } = require("./engine_supervisor");
+const { MemoryApi } = require("./memory_api");
 
 app.commandLine.appendSwitch("enable-transparent-visuals");
+
+// 引擎（大脑）监管器：启动时创建，整个进程生命周期内唯一
+let engineSupervisor = null;
+let memoryApi = null;
 
 const SPIKE = __dirname;
 const PUBLIC = path.join(SPIKE, "public");
@@ -69,6 +84,7 @@ const MIME = {
 
 const DEV_ARTIFACTS = process.env.PET_DEV === "1";
 const LAB = process.env.PET_LAB === "1";
+const LEGACY_SOCIAL_ENABLED = process.env.PET_LEGACY_SOCIAL === "1";
 
 if (LAB) fs.mkdirSync(JOBS, { recursive: true });
 
@@ -76,7 +92,7 @@ let mainWindow = null;
 let activeJob = null;
 let refreshTrayMenu = null;
 let quitting = false;
-const socialRuntime = { service: null, error: null };
+const socialRuntime = { service: null, error: null, resonance: null, resonanceError: null };
 
 function sendJson(res, code, payload) {
   const body = Buffer.from(JSON.stringify(payload), "utf8");
@@ -368,14 +384,43 @@ function stopActiveJob(reason = "宿主退出") {
   })();
 }
 
-function proxyToLife(req, res, rawUrl) {
+/**
+ * 把请求转给引擎（大脑）。
+ *
+ * 与旧版的区别：旧版把端口写死 8888、失败只回 502 "unreachable"。
+ * 现在端口由 EngineSupervisor 决定（可能是自己起的、也可能是复用的外部实例），
+ * 引擎没装/没起时返回**结构化的降级响应**，让前端能明确显示"我现在没有大脑"，
+ * 而不是白屏或静默失败。
+ */
+function proxyToEngine(req, res, rawUrl, supervisor) {
+  if (!supervisor) {
+    sendJson(res, 503, {
+      ok: false,
+      code: "engine_unavailable",
+      error: "引擎未接入",
+      hint: "确认 <产品根>/engine 已安装（python scripts/install.py）",
+    });
+    return;
+  }
+  const st = supervisor.status();
+  if (st.state !== "running" && st.state !== "external") {
+    sendJson(res, 503, {
+      ok: false,
+      code: "engine_unavailable",
+      state: st.state,
+      error: st.error || "引擎未运行（降级模式）",
+      engine: st,
+      hint: "启动：npm run launch:engine；或检查 <产品根>/engine 是否已安装",
+    });
+    return;
+  }
   const upstream = http.request(
     {
-      hostname: "127.0.0.1",
-      port: 8888,
+      hostname: supervisor.host,
+      port: supervisor.port,
       path: rawUrl,
       method: req.method,
-      headers: { ...req.headers, host: "127.0.0.1:8888" },
+      headers: { ...req.headers, host: `${supervisor.host}:${supervisor.port}` },
     },
     (up) => {
       res.writeHead(up.statusCode || 502, up.headers);
@@ -386,7 +431,7 @@ function proxyToLife(req, res, rawUrl) {
     if (!res.headersSent) {
       res.writeHead(502, { "Content-Type": "application/json; charset=utf-8" });
     }
-    res.end(JSON.stringify({ ok: false, error: "life service unreachable", detail: err.message }));
+    res.end(JSON.stringify({ ok: false, code: "engine_upstream_error", error: err.message }));
   });
   req.pipe(upstream);
 }
@@ -468,6 +513,608 @@ async function handlePetSocial(req, res, urlPath, url, runtime) {
   }
 }
 
+function loadResonanceState(statePath, legacyPath) {
+  if (fs.existsSync(statePath)) {
+    const parsed = JSON.parse(fs.readFileSync(statePath, "utf8"));
+    return { state: validateStateV2(normalizeStateV2(parsed)), migrated: false };
+  }
+  if (legacyPath && fs.existsSync(legacyPath)) {
+    const legacy = JSON.parse(fs.readFileSync(legacyPath, "utf8"));
+    const state = migrateState(legacy);
+    saveResonanceState(statePath, state);
+    try {
+      const marker = `${legacyPath}.v1-migrated`;
+      if (!fs.existsSync(marker)) {
+        fs.writeFileSync(marker, JSON.stringify({ migrated_at: new Date().toISOString(), to: "resonance_state.json" }) + "\n", "utf8");
+      }
+    } catch (err) {
+      console.error("[resonance] failed to write migration marker", err.message);
+    }
+    return { state, migrated: true };
+  }
+  return { state: defaultStateV2(), migrated: false };
+}
+
+function saveResonanceState(statePath, state) {
+  fs.mkdirSync(path.dirname(statePath), { recursive: true });
+  const tmp = `${statePath}.tmp-${process.pid}-${crypto.randomBytes(4).toString("hex")}`;
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(state, null, 2), { encoding: "utf8", mode: 0o600 });
+    fs.renameSync(tmp, statePath);
+  } catch (err) {
+    try {
+      if (fs.existsSync(tmp)) fs.unlinkSync(tmp);
+    } catch {}
+    throw err;
+  }
+}
+
+function loadOrCreateNostrSecretKey(baseDir, nostr) {
+  const keyPath = path.join(baseDir, "nostr_secret.json");
+  if (fs.existsSync(keyPath)) {
+    const saved = JSON.parse(fs.readFileSync(keyPath, "utf8"));
+    const bytes = Buffer.from(String(saved.secret_key || ""), "base64");
+    if (bytes.length !== 32) {
+      throw new SocialError("nostr_key_invalid", "Nostr 传输密钥文件损坏", 500);
+    }
+    return new Uint8Array(bytes);
+  }
+  const key = nostr.generateSecretKey();
+  const tmp = `${keyPath}.tmp-${process.pid}-${crypto.randomBytes(4).toString("hex")}`;
+  fs.mkdirSync(path.dirname(keyPath), { recursive: true });
+  try {
+    fs.writeFileSync(tmp, JSON.stringify({ secret_key: Buffer.from(key).toString("base64") }, null, 2), {
+      encoding: "utf8",
+      mode: 0o600,
+    });
+    fs.renameSync(tmp, keyPath);
+  } catch (err) {
+    try {
+      if (fs.existsSync(tmp)) fs.unlinkSync(tmp);
+    } catch {}
+    throw err;
+  }
+  return key;
+}
+
+const DEFAULT_RELAYS = Object.freeze(["wss://relay.damus.io", "wss://nos.lol", "wss://relay.nostr.band"]);
+const MAX_RELAYS = 10;
+const LOCAL_API_TOKEN = crypto.randomBytes(24).toString("base64url");
+
+function normalizeRelayList(list) {
+  if (!Array.isArray(list)) {
+    throw new SocialError("relay_invalid", "relay 列表必须是数组", 400);
+  }
+  const seen = new Set();
+  const out = [];
+  for (const raw of list) {
+    if (typeof raw !== "string") {
+      throw new SocialError("relay_invalid", "relay 地址必须是字符串", 400);
+    }
+    const value = raw.trim();
+    if (!value) continue;
+    let url;
+    try {
+      url = new URL(value);
+    } catch (err) {
+      throw new SocialError("relay_invalid", `无效 relay 地址: ${value}`, 400);
+    }
+    if (url.protocol !== "wss:" && url.protocol !== "ws:") {
+      throw new SocialError("relay_invalid_scheme", "relay 只接受 ws:// 或 wss://", 400);
+    }
+    if (!url.hostname) {
+      throw new SocialError("relay_invalid", `relay 缺少主机名: ${value}`, 400);
+    }
+    const normalized = url.toString();
+    if (!seen.has(normalized)) {
+      seen.add(normalized);
+      out.push(normalized);
+    }
+  }
+  if (out.length === 0) {
+    throw new SocialError("relay_required", "至少保留一个 relay", 400);
+  }
+  if (out.length > MAX_RELAYS) {
+    throw new SocialError("relay_limit", `最多 ${MAX_RELAYS} 个 relay`, 400);
+  }
+  return out;
+}
+
+function resolveRelays(state) {
+  const envRelays = String(process.env.PET_RESONANCE_RELAYS || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+  if (envRelays.length > 0) return normalizeRelayList(envRelays);
+  if (Array.isArray(state.settings.relay_pool) && state.settings.relay_pool.length > 0) {
+    return normalizeRelayList(state.settings.relay_pool);
+  }
+  return [...DEFAULT_RELAYS];
+}
+
+function buildWebSocketImplementation() {
+  const proxy = process.env.PET_RESONANCE_PROXY;
+  if (!proxy) return null;
+  return createProxyWebSocket(require("ws"), proxy);
+}
+
+function createResonanceTransport(state, secretKey) {
+  const relays = resolveRelays(state);
+  const nostr = new NostrTransport({
+    relays,
+    secretKey,
+    websocketImplementation: buildWebSocketImplementation(),
+  });
+  const localOptions = {};
+  if (process.env.PET_LOCAL_GROUP) localOptions.group = process.env.PET_LOCAL_GROUP;
+  const localPort = Number(process.env.PET_LOCAL_PORT);
+  if (Number.isInteger(localPort) && localPort > 0) localOptions.port = localPort;
+  const transport = new CompositeTransport({
+    primary: nostr,
+    localFactory: () => new LocalTransport(localOptions),
+    localEnabled: Boolean(state.settings.local_enabled),
+  });
+  return { transport, relays };
+}
+
+async function initResonance(baseDir, service) {
+  const statePath = path.join(baseDir, "resonance_state.json");
+  const legacyStatePath = path.join(baseDir, "state.json");
+  const loaded = loadResonanceState(statePath, legacyStatePath);
+  const state = loaded.state;
+  if (loaded.migrated) {
+    console.log(`[resonance] migrated legacy state.json -> resonance_state.json at ${baseDir}`);
+  }
+  const secretKey = loadOrCreateNostrSecretKey(baseDir, await import("nostr-tools"));
+  const rawPowBits = Number(process.env.PET_RESONANCE_POW_BITS);
+  const powBits = Number.isInteger(rawPowBits) && rawPowBits >= 1 && rawPowBits <= 16 ? rawPowBits : 16;
+  const rawCooldown = Number(process.env.PET_RESONANCE_PUBLISH_COOLDOWN_MS);
+  const publishCooldownMs = Number.isFinite(rawCooldown) && rawCooldown >= 0 ? rawCooldown : 10 * 60 * 1000;
+  const signing = crypto.generateKeyPairSync("ed25519");
+  const exchange = crypto.generateKeyPairSync("x25519");
+  const identity = service && typeof service.getState === "function" ? service.getState().identity : null;
+  const tags = (process.env.PET_RESONANCE_TAGS || "aios,deskpet")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+  const makeRuntime = (transport) =>
+    new ResonanceRuntime({
+      state,
+      transport,
+      session: {
+        signingPrivateKey: signing.privateKey,
+        signingPublicKey: signing.publicKey.export({ type: "spki", format: "der" }).toString("base64url"),
+        exchangePublicKey: exchange.publicKey.export({ type: "spki", format: "der" }).toString("base64url"),
+      },
+      profile: {
+        displayName: (identity && identity.display_name) || "硅炁",
+        avatarPack: (identity && identity.avatar_pack) || process.env.PET_PACK || defaultPackId(),
+        geoBand: process.env.PET_GEO_BAND || "wx4g0",
+        tags,
+        intent: "companion",
+        statusCode: "working",
+      },
+      onAccepted: () => saveResonanceState(statePath, state),
+      powBits,
+      publishCooldownMs,
+    });
+
+  const { transport, relays } = createResonanceTransport(state, secretKey);
+  if (!process.env.PET_RESONANCE_RELAYS) state.settings.relay_pool = [...relays];
+  const runtime = makeRuntime(transport);
+  try {
+    await runtime.start();
+  } catch (err) {
+    if (state.settings.local_enabled) {
+      // 本地组播是可选补充：启动失败（多为防火墙拦 UDP）如实记录并关闭，不拖垮主路径。
+      console.error(`[resonance] local transport failed, disabled: ${err.message}`);
+      state.settings.local_enabled = false;
+      const retry = createResonanceTransport(state, secretKey);
+      await runtime.replaceTransport(retry.transport);
+      await runtime.start();
+      socialRuntime.resonance = { runtime, statePath, relays: retry.relays, secretKey, makeRuntime, enabled: true };
+      saveResonanceState(statePath, state);
+      console.log(`[resonance] ready relays=${retry.relays.join(",")} pow=${powBits} local=off (start failed)`);
+      return;
+    }
+    throw err;
+  }
+  socialRuntime.resonance = { runtime, statePath, relays, secretKey, makeRuntime, enabled: true };
+  socialRuntime.resonanceError = null;
+  saveResonanceState(statePath, state);
+  console.log(`[resonance] ready relays=${relays.join(",")} pow=${powBits} local=${state.settings.local_enabled ? "on" : "off"}`);
+}
+
+async function handleResonance(req, res, urlPath, runtime) {
+  const resonance = runtime.resonance;
+  if (!resonance) {
+    sendJson(res, 503, {
+      ok: false,
+      error: runtime.resonanceError
+        ? String(runtime.resonanceError.message || runtime.resonanceError)
+        : "共振服务未启动",
+    });
+    return;
+  }
+  const rt = resonance.runtime;
+  const isMutation =
+    req.method === "POST" &&
+    (urlPath.endsWith("/publish") ||
+      urlPath.endsWith("/ignore") ||
+      urlPath.endsWith("/report") ||
+      urlPath.endsWith("/interest") ||
+      urlPath.endsWith("/confirm") ||
+      urlPath.endsWith("/manual/export") ||
+      urlPath.endsWith("/manual/import") ||
+      urlPath.endsWith("/traces/delete") ||
+      urlPath.endsWith("/traces/clear") ||
+      urlPath.endsWith("/focus/start") ||
+      urlPath.endsWith("/focus/cancel") ||
+      urlPath.endsWith("/help/send") ||
+      urlPath.endsWith("/help/accept") ||
+      urlPath.endsWith("/help/ignore") ||
+      urlPath.endsWith("/help/return") ||
+      urlPath.endsWith("/settings"));
+  if (isMutation) {
+    const origin = req.headers.origin;
+    if (origin && origin !== `http://${req.headers.host}`) {
+      sendJson(res, 403, { ok: false, code: "origin_forbidden", error: "拒绝非本机页面来源" });
+      return;
+    }
+    const contentType = String(req.headers["content-type"] || "");
+    if (!contentType.startsWith("application/json")) {
+      sendJson(res, 415, { ok: false, code: "content_type_required", error: "只接受 application/json" });
+      return;
+    }
+    if (req.headers["x-pet-token"] !== LOCAL_API_TOKEN) {
+      sendJson(res, 403, { ok: false, code: "token_required", error: "缺少本机一次性令牌" });
+      return;
+    }
+    if (!rt.state.settings.resonance_enabled && !urlPath.endsWith("/settings")) {
+      sendJson(res, 409, { ok: false, code: "resonance_disabled", error: "共振已在设置中关闭" });
+      return;
+    }
+  }
+  try {
+    if (urlPath === "/api/pet-social/resonance/health" && req.method === "GET") {
+      const health = await rt.health();
+      sendJson(res, 200, {
+        ok: true,
+        transport: health.status,
+        connected: typeof health.connected === "number" ? health.connected : null,
+        total: typeof health.total === "number" ? health.total : null,
+        relays: resonance.relays,
+        local: health.local || null,
+        candidates: rt.candidates().length,
+        help_pending: rt.state.help_pending.length,
+        focus_running: rt.state.focus.filter((item) => item && item.state === "running").length,
+        traces: rt.state.traces.length,
+        blocked_pulses: rt.state.blocked_pulses.length,
+        blocked_sessions: rt.state.blocked_sessions.length,
+        settings: {
+          resonance_enabled: rt.state.settings.resonance_enabled,
+          local_enabled: rt.state.settings.local_enabled,
+        },
+      });
+      return;
+    }
+    if ((urlPath === "/api/pet-social/resonance/state" && req.method === "GET") || (urlPath === "/api/pet-social/resonance/refresh" && req.method === "POST")) {
+      rt.settleFocus();
+      const candidates = rt.candidates().map((candidate) => {
+        let confirmation = null;
+        try {
+          confirmation = candidate && candidate.pulse ? rt.confirmationStatus(candidate.pulse.pulse_id) : null;
+        } catch {}
+        return { ...candidate, confirmation };
+      });
+      sendJson(res, 200, {
+        ok: true,
+        health: await rt.health(),
+        profile: rt.profile,
+        candidates,
+        traces: rt.listTraces(),
+        focus: rt.state.focus,
+        help_pending: rt.listHelpPending(),
+        relays: resonance.relays,
+        settings: rt.state.settings,
+        catalog: {
+          version: CATALOG_VERSION,
+          statuses: catalogView.listStatuses(),
+          gestures: catalogView.listGestures(),
+          invites: catalogView.listInvites(),
+          packages: catalogView.listPackages(),
+          checklists: catalogView.listChecklists(),
+          postcards: catalogView.listPostcards(),
+        },
+      });
+      return;
+    }
+    if (urlPath === "/api/pet-social/resonance/code" && req.method === "POST") {
+      const body = await readJsonBody(req, 16 * 1024);
+      const pulseId = body && body.pulse_id;
+      if (!pulseId) {
+        sendJson(res, 400, { ok: false, error: "缺少 pulse_id" });
+        return;
+      }
+      sendJson(res, 200, { ok: true, code: rt.safetyCode(pulseId), confirmation: rt.confirmationStatus(pulseId) });
+      return;
+    }
+    if (urlPath === "/api/pet-social/resonance/confirm" && req.method === "POST") {
+      const body = await readJsonBody(req, 16 * 1024);
+      const pulseId = body && body.pulse_id;
+      if (!pulseId) {
+        sendJson(res, 400, { ok: false, error: "缺少 pulse_id" });
+        return;
+      }
+      const result = await rt.confirmSafetyCode(pulseId);
+      sendJson(res, 200, {
+        ok: true,
+        code: result.code,
+        receipt_sent: result.receipt_sent,
+        status: result.status,
+        traces: rt.listTraces(),
+      });
+      return;
+    }
+    if (urlPath === "/api/pet-social/resonance/publish" && req.method === "POST") {
+      const body = await readJsonBody(req, 16 * 1024);
+      const result = await rt.publish({
+        statusCode: body && body.status_code,
+        gestureCode: body && body.gesture_code,
+        inviteCode: body && body.invite_code,
+      });
+      saveResonanceState(resonance.statePath, rt.state);
+      sendJson(res, 200, {
+        ok: true,
+        pulse: result.pulse,
+        channels: result.channels,
+        candidates: rt.candidates(),
+        health: await rt.health(),
+      });
+      return;
+    }
+    if (urlPath === "/api/pet-social/resonance/manual/export" && req.method === "POST") {
+      const body = await readJsonBody(req, 16 * 1024);
+      const pulse = rt.createPulse({
+        statusCode: body && body.status_code,
+        gestureCode: body && body.gesture_code,
+        inviteCode: body && body.invite_code,
+      });
+      const channel = rt.channels(pulse.time_bucket)[0];
+      sendJson(res, 200, { ok: true, code: encodeManual(channel, pulse), channel, pulse });
+      return;
+    }
+    if (urlPath === "/api/pet-social/resonance/manual/import" && req.method === "POST") {
+      const body = await readJsonBody(req, 16 * 1024);
+      const payload = decodeManual(body && body.code);
+      const result = rt.receive(payload.event, { transportPubkey: payload.event.session_key });
+      if (!result.accepted) {
+        sendJson(res, 409, { ok: false, code: "manual_rejected", error: result.reason, result });
+        return;
+      }
+      sendJson(res, 200, { ok: true, result, candidates: rt.candidates() });
+      return;
+    }
+    if (urlPath === "/api/pet-social/resonance/focus/start" && req.method === "POST") {
+      const body = await readJsonBody(req, 16 * 1024);
+      const pulseId = body && body.pulse_id;
+      if (!pulseId) {
+        sendJson(res, 400, { ok: false, error: "缺少 pulse_id" });
+        return;
+      }
+      const result = await rt.publishFocus({
+        pulseId,
+        durationMinutes: body && body.duration_minutes ? Number(body.duration_minutes) : 25,
+      });
+      sendJson(res, 200, {
+        ok: true,
+        focus: result.focus,
+        channels: result.channels,
+        traces: rt.listTraces(),
+        candidates: rt.candidates(),
+      });
+      return;
+    }
+    if (urlPath === "/api/pet-social/resonance/focus/cancel" && req.method === "POST") {
+      const body = await readJsonBody(req, 16 * 1024);
+      const focusId = body && body.focus_id;
+      if (!focusId) {
+        sendJson(res, 400, { ok: false, error: "缺少 focus_id" });
+        return;
+      }
+      const result = await rt.cancelFocus(focusId);
+      sendJson(res, 200, {
+        ok: true,
+        focus: result.focus,
+        traces: rt.listTraces(),
+      });
+      return;
+    }
+    if (urlPath === "/api/pet-social/resonance/help/send" && req.method === "POST") {
+      const body = await readJsonBody(req, 16 * 1024);
+      const pulseId = body && body.pulse_id;
+      const packageType = body && body.package_type;
+      if (!pulseId || !packageType) {
+        sendJson(res, 400, { ok: false, error: "缺少 pulse_id 或 package_type" });
+        return;
+      }
+      const result = await rt.publishHelpPackage({
+        pulseId,
+        packageType,
+        checklistId: body && body.checklist_id,
+        assetId: body && body.asset_id,
+      });
+      sendJson(res, 200, {
+        ok: true,
+        package: result.package,
+        traces: rt.listTraces(),
+        candidates: rt.candidates(),
+      });
+      return;
+    }
+    if ((urlPath === "/api/pet-social/resonance/help/accept" || urlPath === "/api/pet-social/resonance/help/ignore" || urlPath === "/api/pet-social/resonance/help/return") && req.method === "POST") {
+      const body = await readJsonBody(req, 16 * 1024);
+      const packageId = body && body.package_id;
+      if (!packageId) {
+        sendJson(res, 400, { ok: false, error: "缺少 package_id" });
+        return;
+      }
+      if (urlPath.endsWith("/accept")) {
+        const result = await rt.acceptHelpPackage(packageId);
+        sendJson(res, 200, {
+          ok: true,
+          trace: result.trace,
+          receipt_sent: result.receipt_sent,
+          traces: rt.listTraces(),
+          help_pending: rt.listHelpPending(),
+        });
+        return;
+      }
+      if (urlPath.endsWith("/ignore")) {
+        rt.ignoreHelpPackage(packageId);
+        sendJson(res, 200, { ok: true, traces: rt.listTraces(), help_pending: rt.listHelpPending() });
+        return;
+      }
+      const result = await rt.returnHelpPackage(packageId, { assetId: body && body.asset_id });
+      sendJson(res, 200, {
+        ok: true,
+        package: result.package,
+        traces: rt.listTraces(),
+        help_pending: rt.listHelpPending(),
+      });
+      return;
+    }
+    if (urlPath === "/api/pet-social/resonance/traces/delete" && req.method === "POST") {
+      const body = await readJsonBody(req, 16 * 1024);
+      const traceId = body && body.trace_id;
+      if (!traceId) {
+        sendJson(res, 400, { ok: false, error: "缺少 trace_id" });
+        return;
+      }
+      if (!rt.removeTrace(traceId)) {
+        sendJson(res, 404, { ok: false, code: "trace_not_found", error: "痕迹不存在" });
+        return;
+      }
+      saveResonanceState(resonance.statePath, rt.state);
+      sendJson(res, 200, { ok: true, traces: rt.listTraces() });
+      return;
+    }
+    if (urlPath === "/api/pet-social/resonance/traces/clear" && req.method === "POST") {
+      const removed = rt.clearTraces();
+      saveResonanceState(resonance.statePath, rt.state);
+      sendJson(res, 200, { ok: true, removed, traces: rt.listTraces() });
+      return;
+    }
+    if (urlPath === "/api/pet-social/resonance/settings" && req.method === "POST") {
+      const body = await readJsonBody(req, 16 * 1024);
+      const state = rt.state;
+      let relaysChanged = false;
+      if (body && body.local_enabled !== undefined) {
+        const enabled = Boolean(body.local_enabled);
+        if (enabled !== state.settings.local_enabled) {
+          if (!state.settings.resonance_enabled) {
+            throw new SocialError("resonance_disabled", "共振关闭时不能启用本地模式", 409);
+          }
+          await rt.transport.setLocalEnabled(enabled);
+          state.settings.local_enabled = enabled;
+          saveResonanceState(resonance.statePath, state);
+          console.log(`[resonance] local transport ${enabled ? "enabled" : "disabled"}`);
+        }
+      }
+      if (body && body.relays !== undefined) {
+        const nextRelays = normalizeRelayList(body.relays);
+        if (JSON.stringify(nextRelays) !== JSON.stringify(resonance.relays)) {
+          const previous = [...resonance.relays];
+          const next = createResonanceTransport(
+            { ...state, settings: { ...state.settings, relay_pool: nextRelays } },
+            resonance.secretKey,
+          );
+          try {
+            await rt.replaceTransport(next.transport);
+          } catch (err) {
+            throw new SocialError("relay_switch_failed", `切换 relay 失败：${err.message}`, 502);
+          }
+          resonance.relays = next.relays;
+          state.settings.relay_pool = next.relays;
+          relaysChanged = true;
+          saveResonanceState(resonance.statePath, state);
+          console.log(`[resonance] relays switched ${previous.join(",")} -> ${next.relays.join(",")}`);
+        }
+      }
+      if (body && body.resonance_enabled !== undefined) {
+        const enabled = Boolean(body.resonance_enabled);
+        if (enabled !== state.settings.resonance_enabled) {
+          if (enabled) {
+            const next = createResonanceTransport(state, resonance.secretKey);
+            await rt.replaceTransport(next.transport);
+            await rt.start();
+            resonance.relays = next.relays;
+          } else {
+            await rt.stop();
+          }
+          state.settings.resonance_enabled = enabled;
+          console.log(`[resonance] resonance ${enabled ? "enabled" : "disabled"}`);
+        }
+      }
+      saveResonanceState(resonance.statePath, state);
+      sendJson(res, 200, {
+        ok: true,
+        settings: state.settings,
+        relays: resonance.relays,
+        relays_changed: relaysChanged,
+        health: await rt.health(),
+      });
+      return;
+    }
+    if ((urlPath === "/api/pet-social/resonance/ignore" || urlPath === "/api/pet-social/resonance/report" || urlPath === "/api/pet-social/resonance/interest") && req.method === "POST") {
+      const body = await readJsonBody(req, 16 * 1024);
+      const pulseId = body && body.pulse_id;
+      if (!pulseId) {
+        sendJson(res, 400, { ok: false, error: "缺少 pulse_id" });
+        return;
+      }
+      if (urlPath.endsWith("/interest")) {
+        const result = rt.recordInterest(pulseId);
+        saveResonanceState(resonance.statePath, rt.state);
+        sendJson(res, 200, {
+          ok: true,
+          trace: result.trace,
+          added: result.added,
+          candidates: rt.candidates(),
+          traces: rt.listTraces(),
+        });
+        return;
+      }
+      const reportedPulse = rt.pulses.get(pulseId);
+      const reportedTransport = rt.pulseTransportKeys.get(pulseId) || (reportedPulse && reportedPulse.session_key);
+      if (urlPath.endsWith("/report") && !reportedPulse) {
+        sendJson(res, 404, { ok: false, code: "pulse_not_found", error: "只能举报当前可见的脉冲" });
+        return;
+      }
+      rt.forget(pulseId);
+      if (urlPath.endsWith("/report")) {
+        if (!rt.state.blocked_pulses.includes(pulseId)) rt.state.blocked_pulses.push(pulseId);
+        if (reportedTransport && !rt.state.blocked_sessions.includes(reportedTransport)) {
+          rt.state.blocked_sessions.push(reportedTransport);
+        }
+        if (rt.state.blocked_pulses.length > 500) rt.state.blocked_pulses = rt.state.blocked_pulses.slice(-500);
+        if (rt.state.blocked_sessions.length > 500) rt.state.blocked_sessions = rt.state.blocked_sessions.slice(-500);
+      }
+      saveResonanceState(resonance.statePath, rt.state);
+      sendJson(res, 200, { ok: true, candidates: rt.candidates() });
+      return;
+    }
+    sendJson(res, 404, { ok: false, error: "resonance endpoint not found" });
+  } catch (err) {
+    if (err instanceof SocialError) {
+      sendJson(res, err.status || 400, { ok: false, code: err.code, error: err.message });
+      return;
+    }
+    console.error("[resonance] request failed", err);
+    sendJson(res, 500, { ok: false, error: "共振服务内部错误" });
+  }
+}
+
 // ---------------------------------------------------------------------------
 // 形象包构建产物（R1 运行时零注入）
 // 动作组在构建期由 scripts/pet/pet_build.py 合成进 dist/<pack>/model.model3.json，
@@ -494,24 +1141,120 @@ function resolveBuiltModel3(filePath) {
 
 function startServer() {
   return new Promise((resolve) => {
-    const server = http.createServer((req, res) => {
+    const server = http.createServer(async (req, res) => {
       const rawUrl = req.url || "/";
-      const urlPath = decodeURIComponent(rawUrl.split("?")[0]);
-      const url = new URL(rawUrl, "http://127.0.0.1");
+      let urlPath;
+      let url;
+      try {
+        urlPath = decodeURIComponent(rawUrl.split("?")[0]);
+        url = new URL(rawUrl, "http://127.0.0.1");
+      } catch (err) {
+        sendJson(res, 400, { ok: false, error: "invalid url" });
+        return;
+      }
       if (LAB && urlPath.startsWith("/api/workshop/")) {
         handleWorkshop(req, res, urlPath, url).catch((err) => {
           if (!res.headersSent) sendJson(res, 500, { ok: false, error: err.message });
         });
         return;
       }
+      if (urlPath.startsWith("/api/pet-social/resonance/")) {
+        handleResonance(req, res, urlPath, socialRuntime).catch((err) => {
+          if (!res.headersSent) sendJson(res, 500, { ok: false, error: err.message });
+        });
+        return;
+      }
       if (urlPath.startsWith("/api/pet-social/")) {
+        if (!LEGACY_SOCIAL_ENABLED) {
+          sendJson(res, 404, {
+            ok: false,
+            code: "legacy_social_disabled",
+            error: "V1 不提供好友图/好友请求/私聊",
+          });
+          return;
+        }
         handlePetSocial(req, res, urlPath, url, socialRuntime).catch((err) => {
           if (!res.headersSent) sendJson(res, 500, { ok: false, error: err.message });
         });
         return;
       }
+      // 唯一写入口：把"发生了什么"落进本地链日志（干净设备上这是唯一的记忆来源）
+      if (urlPath === "/api/engine/memory/event" && req.method === "POST") {
+        const origin = req.headers.origin;
+        if (origin && origin !== `http://${req.headers.host}`) {
+          sendJson(res, 403, { ok: false, code: "origin_forbidden", error: "拒绝非本机页面来源" });
+          return;
+        }
+        const contentType = String(req.headers["content-type"] || "");
+        if (!contentType.startsWith("application/json")) {
+          sendJson(res, 415, { ok: false, code: "content_type_required", error: "只接受 application/json" });
+          return;
+        }
+        try {
+          const body = await readJsonBody(req, 32 * 1024);
+          const out = memoryApi ? memoryApi.writeEvent(body) : { ok: false, code: "engine_unavailable" };
+          sendJson(res, out.ok ? 200 : 400, out);
+        } catch (err) {
+          sendJson(res, 400, { ok: false, code: "invalid_event", error: err.message });
+        }
+        return;
+      }      // ── siqqis.memory.v1：四能力 + 能力发现（转发层自算，不逼引擎改）──
+      if (urlPath === "/api/engine/capabilities" && req.method === "GET") {
+        if (!memoryApi) {
+          sendJson(res, 200, {
+            ok: false,
+            code: "engine_unavailable",
+            schema: "siqqis.capabilities.v1",
+            engine: { state: "absent", port: null },
+            memory: { session: false, gain: false, recall: false, relations: true },
+          });
+          return;
+        }
+        sendJson(res, 200, await memoryApi.capabilities());
+        return;
+      }
+      if (urlPath === "/api/engine/memory/session" && req.method === "GET") {
+        sendJson(res, 200, memoryApi ? await memoryApi.session() : { ok: false, code: "engine_unavailable" });
+        return;
+      }
+      if (urlPath === "/api/engine/memory/gain" && req.method === "GET") {
+        sendJson(res, 200, memoryApi ? await memoryApi.gain() : { ok: false, code: "engine_unavailable" });
+        return;
+      }
+      if (urlPath === "/api/engine/memory/recall" && req.method === "GET") {
+        const q = url.searchParams.get("q") || "";
+        sendJson(res, 200, memoryApi ? await memoryApi.recall(q) : { ok: false, code: "engine_unavailable" });
+        return;
+      }
+      if (urlPath === "/api/engine/relations" && req.method === "GET") {
+        sendJson(res, 200, memoryApi ? memoryApi.relations() : { ok: false, code: "engine_unavailable" });
+        return;
+      }      if (urlPath === "/api/engine/status" && req.method === "GET") {
+        sendJson(res, 200, {
+          ok: !!(engineSupervisor && ["running", "external"].includes(engineSupervisor.state)),
+          engine: engineSupervisor ? engineSupervisor.status() : null,
+          heartbeat: engineSupervisor ? engineSupervisor.heartbeat : null,
+        });
+        return;
+      }
+      if (urlPath === "/api/engine/restart" && req.method === "POST") {
+        const origin = req.headers.origin;
+        if (origin && origin !== `http://${req.headers.host}`) {
+          sendJson(res, 403, { ok: false, code: "origin_forbidden", error: "拒绝非本机页面来源" });
+          return;
+        }
+        if (!engineSupervisor) {
+          sendJson(res, 503, { ok: false, code: "engine_unavailable", error: "引擎未接入" });
+          return;
+        }
+        await engineSupervisor.stop();
+        memoryApi = new MemoryApi({ supervisor: engineSupervisor, socialRuntime, engineRoot: engineSupervisor.root });
+    const status = await engineSupervisor.start();
+        sendJson(res, 200, { ok: true, engine: status });
+        return;
+      }
       if (urlPath.startsWith("/api/")) {
-        proxyToLife(req, res, rawUrl);
+        proxyToEngine(req, res, rawUrl, engineSupervisor);
         return;
       }
       const rel = (urlPath === "/" ? "/index.html" : urlPath).replace(/^\/+/, "");
@@ -538,6 +1281,18 @@ function startServer() {
             return;
           }
           data = fs.readFileSync(built);
+        }
+        if (/\.html$/i.test(file)) {
+          const html = data.toString("utf8");
+          if (!html.includes("pet-local-token")) {
+            res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
+            res.end("index.html missing pet-local-token meta\n");
+            return;
+          }
+          data = Buffer.from(
+            html.replace('<meta name="pet-local-token" content="" />', `<meta name="pet-local-token" content="${LOCAL_API_TOKEN}" />`),
+            "utf8",
+          );
         }
         res.writeHead(200, {
           "Content-Type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream",
@@ -701,7 +1456,7 @@ function createWindow(port) {
         `(() => {
           if (window.siqqisAutoThrough) return;
           window.siqqisAutoThrough = true;
-          const interactiveSelector = "button, input, textarea, select, a, #drag, #chat-fab, #chatbar, #bubble, #gallery, #acc-menu, #status, #life-dot, #life-panel, #left-rail, #chat-panel, #friend-panel, #pet-card, #workshop .workshop-card";
+          const interactiveSelector = "button, input, textarea, select, a, #drag, #chat-fab, #chatbar, #bubble, #gallery, #acc-menu, #status, #life-dot, #life-panel, #left-rail, #chat-panel, #resonance-panel, #rail-resonance, #memory-panel, #rail-memory, #pet-card, #workshop .workshop-card";
           let last = null;
           let timer = 0;
           let lastX = 0;
@@ -892,23 +1647,53 @@ function createWindow(port) {
 }
 
 app.whenReady().then(async () => {
-  try {
-    const baseDir = process.env.PET_SOCIAL_DIR || path.join(app.getPath("userData"), "social");
-    const secretBox = createSafeStorageBox(safeStorage);
-    const service = new SocialService({
-      baseDir,
-      secretBox,
-      displayName: "硅炁",
-      avatarPack: process.env.PET_PACK || defaultPackId(),
-      focusGraceMs: Number(process.env.PET_FOCUS_GRACE_MS) || undefined,
-    });
-    service.init();
-    socialRuntime.service = service;
-    console.log(`[social] ready at ${baseDir}`);
-  } catch (err) {
-    socialRuntime.error = err;
-    console.error("[social] init failed", err);
+  const baseDir = process.env.PET_SOCIAL_DIR || path.join(app.getPath("userData"), "social");
+  let service = null;
+  if (LEGACY_SOCIAL_ENABLED) {
+    try {
+      const secretBox = createSafeStorageBox(safeStorage);
+      service = new SocialService({
+        baseDir,
+        secretBox,
+        displayName: "硅炁",
+        avatarPack: process.env.PET_PACK || defaultPackId(),
+        focusGraceMs: Number(process.env.PET_FOCUS_GRACE_MS) || undefined,
+      });
+      service.init();
+      socialRuntime.service = service;
+      console.log(`[social] legacy friend graph enabled at ${baseDir}`);
+    } catch (err) {
+      socialRuntime.error = err;
+      console.error("[social] init failed", err);
+    }
+  } else {
+    console.log("[social] legacy friend graph disabled (PET_LEGACY_SOCIAL=1 to enable)");
   }
+  try {
+    await initResonance(baseDir, service);
+  } catch (err) {
+    socialRuntime.resonanceError = err;
+    console.error("[resonance] init failed", err);
+  }
+
+  // 引擎：找得到就起，起不来就降级（不阻塞身体启动）
+  try {
+    engineSupervisor = new EngineSupervisor({
+      root: process.env.PET_ENGINE_DIR || path.join(__dirname, "..", "..", "engine"),
+      port: Number(process.env.PET_ENGINE_PORT) || undefined,
+      python: process.env.PET_PYTHON || undefined,
+      autoStart: process.env.PET_ENGINE_AUTOSTART !== "0",
+    });
+    memoryApi = new MemoryApi({ supervisor: engineSupervisor, socialRuntime, engineRoot: engineSupervisor.root });
+    const status = await engineSupervisor.start();
+    console.log(`[engine] state=${status.state} port=${status.port} pid=${status.pid || "-"}`);
+    if (status.state === "absent") console.log(`[engine] 降级运行：${status.error}`);
+    if (status.state === "degraded") console.log(`[engine] 端口通了但健康检查未过：${status.error}`);
+  } catch (err) {
+    console.error("[engine] supervisor failed", err);
+    engineSupervisor = null;
+  }
+
   const server = await startServer();
   const port = server.address().port;
   console.log(`server http://127.0.0.1:${port}/`);
@@ -943,9 +1728,19 @@ app.whenReady().then(async () => {
 app.on("before-quit", (event) => {
   if (quitting) return;
   quitting = true;
-  // 等作业收口 + 租约释放再真正退出；没有活动作业时 stopActiveJob 立即返回。
+  // 等作业收口 + 租约释放 + 引擎收尾再真正退出。
   event.preventDefault();
-  stopActiveJob("窗口退出").finally(() => app.quit());
+  const finish = () => app.quit();
+  stopActiveJob("窗口退出").finally(() => {
+    if (engineSupervisor) {
+      engineSupervisor
+        .stop()
+        .catch((err) => console.error("[engine] stop failed", err))
+        .finally(finish);
+    } else {
+      finish();
+    }
+  });
 });
 
 app.on("window-all-closed", () => app.quit());

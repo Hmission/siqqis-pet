@@ -9,12 +9,32 @@
     "start": "electron .",
     "test": "node --test apps/pet/social/test/*.test.js",
     "sync-assets": "node scripts/sync_assets.mjs",
-    "verify": "node scripts/verify.mjs"
+    "verify": "node scripts/verify.mjs",
+    "doctor": "node scripts/doctor.mjs",
+    "build": "python scripts/pet_build.py build --all",
+    "build:verify": "python scripts/pet_build.py verify --pack deepfash2q",
+    "package": "node scripts/package.mjs",
+    "e2e:resonance": "node test/e2e_resonance.mjs",
+    "e2e:public": "node test/e2e_public.mjs",
+    "e2e:manual": "node test/e2e_manual.mjs",
+    "e2e:dom": "node test/e2e_dom.mjs",
+    "check:relay-slot": "node test/relay_slot_check.mjs",
+    "init": "python scripts/init_pet.py",
+    "install": "python scripts/install.py",
+    "check:payload": "python scripts/payload_scope.py check build/stage --strict",
+    "selftest:payload": "python scripts/payload_scope.py selftest",
+    "smoke:daemon": "python scripts/smoke_daemon.py --stage build/stage",
+    "launch:engine": "python scripts/launch_engine.py --engine-dir build/stage",
+    "test:supervisor": "node test/engine_supervisor.check.mjs",
+    "test:memory": "node test/memory_api.check.mjs",
+    "test:memory:live": "node test/memory_live.check.mjs",
+    "e2e:focus": "node test/e2e_focus.mjs"
   },
   "devDependencies": {
     "electron": "^45.6.1"
   },
   "dependencies": {
-    "nostr-tools": "^2.26.1"
+    "nostr-tools": "^2.26.1",
+    "ws": "^8.18.0"
   }
 }

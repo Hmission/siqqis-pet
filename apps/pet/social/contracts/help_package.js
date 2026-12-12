@@ -1,7 +1,7 @@
 "use strict";
 
 const { SocialError } = require("../errors");
-const { assertPackageType, CATALOG_VERSION } = require("./catalog");
+const { assertPackageType, assertChecklistId, assertPostcardAssetId, CATALOG_VERSION } = require("./catalog");
 
 const HELP_PACKAGE_SCHEMA = "siqqis.help_package.v1";
 const PAYLOAD_RULES = Object.freeze({
@@ -82,6 +82,20 @@ function validateHelpPackage(pkg) {
   }
   if (payloadKeys.length !== allowedKeys.length) {
     throw new SocialError("help_package_payload_missing_key", `帮助包 ${pkg.package_type} 的 payload 必须且只能包含 ${allowedKeys.join(",") || "（空对象）"}`, 400);
+  }
+  if (pkg.package_type === "checklist") {
+    try {
+      assertChecklistId(pkg.payload.checklist_id);
+    } catch {
+      throw new SocialError("help_package_payload_unknown_id", `帮助包 payload.checklist_id 未登记（unknown checklist: ${pkg.payload.checklist_id}）`, 400);
+    }
+  }
+  if (pkg.package_type === "postcard") {
+    try {
+      assertPostcardAssetId(pkg.payload.asset_id);
+    } catch {
+      throw new SocialError("help_package_payload_unknown_id", `帮助包 payload.asset_id 未登记（unknown postcard asset: ${pkg.payload.asset_id}）`, 400);
+    }
   }
   if (typeof pkg.from_pet !== "string" || !PET_ID_RE.test(pkg.from_pet)) {
     throw new SocialError("help_package_invalid_from", "from_pet 必须是 ed25519:<key> 形式", 400);

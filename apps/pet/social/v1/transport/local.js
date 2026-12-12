@@ -36,7 +36,17 @@ class LocalTransport {
     if (this._started) return;
     this._socket = this._socketFactory();
     await this._call(this._socket, "bind", this.port);
-    await this._call(this._socket, "addMembership", this.group);
+    // dgram 的 addMembership/dropMembership 是同步方法，不接回调；
+    // 传回调会被当作 multicastInterface 字符串解析而抛 EINVAL。
+    try {
+      this._socket.addMembership(this.group);
+    } catch (err) {
+      try {
+        this._socket.close();
+      } catch {}
+      this._socket = null;
+      throw err;
+    }
     this._socket.on("message", (buf) => this._onMessage(buf));
     this._started = true;
   }
@@ -102,7 +112,11 @@ class LocalTransport {
     this._socket = null;
     this._started = false;
     if (!socket) return;
-    if (wasStarted) await this._teardown(socket, "dropMembership", this.group);
+    if (wasStarted) {
+      try {
+        socket.dropMembership(this.group);
+      } catch {}
+    }
     await this._teardown(socket, "close");
   }
 

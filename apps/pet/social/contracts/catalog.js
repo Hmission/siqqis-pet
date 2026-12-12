@@ -43,11 +43,28 @@ const PACKAGE_LABELS = Object.freeze({
   postcard: "明信片资产 ID",
 });
 
+const CHECKLIST_IDS = Object.freeze(["ship_preflight", "focus_reset", "review_trip"]);
+const CHECKLIST_LABELS = Object.freeze({
+  ship_preflight: "发布前自检",
+  focus_reset: "专注复位",
+  review_trip: "评审三问",
+});
+
+const POSTCARD_ASSET_IDS = Object.freeze(["postcard_tea", "postcard_ladder", "postcard_goodnight", "postcard_spark"]);
+const POSTCARD_ASSET_LABELS = Object.freeze({
+  postcard_tea: "递茶明信片",
+  postcard_ladder: "梯子明信片",
+  postcard_goodnight: "晚安明信片",
+  postcard_spark: "火花明信片",
+});
+
 const COUNTS = Object.freeze({
   statuses: STATUS_CODES.length,
   gestures: GESTURE_CODES.length,
   invites: INVITE_CODES.length,
   help_packages: PACKAGE_TYPES.length,
+  checklists: CHECKLIST_IDS.length,
+  postcards: POSTCARD_ASSET_IDS.length,
 });
 
 function assertStatus(code) {
@@ -78,6 +95,20 @@ function assertPackageType(code) {
   return code;
 }
 
+function assertChecklistId(code) {
+  if (!CHECKLIST_IDS.includes(code)) {
+    throw new SocialError("catalog_invalid_checklist", `未知清单 ID（unknown checklist: ${code}）`, 400);
+  }
+  return code;
+}
+
+function assertPostcardAssetId(code) {
+  if (!POSTCARD_ASSET_IDS.includes(code)) {
+    throw new SocialError("catalog_invalid_postcard", `未知明信片资产 ID（unknown postcard asset: ${code}）`, 400);
+  }
+  return code;
+}
+
 module.exports = {
   CATALOG_VERSION,
   STATUS_CODES,
@@ -88,9 +119,15 @@ module.exports = {
   INVITE_LABELS,
   PACKAGE_TYPES,
   PACKAGE_LABELS,
+  CHECKLIST_IDS,
+  CHECKLIST_LABELS,
+  POSTCARD_ASSET_IDS,
+  POSTCARD_ASSET_LABELS,
   COUNTS,
   assertStatus,
   assertGesture,
   assertInvite,
   assertPackageType,
+  assertChecklistId,
+  assertPostcardAssetId,
 };

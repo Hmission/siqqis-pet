@@ -260,12 +260,28 @@ async function main() {
     }
     await shot(cdp, "ui-01-skin-card.png");
 
-    // ---- A3 外点收起（用真实鼠标事件，不用合成 dispatchEvent）----
-    await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", x: 40, y: 700, button: "left", clickCount: 1, pointerType: "mouse" });
-    await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: 40, y: 700, button: "left", clickCount: 1, pointerType: "mouse" });
+    // ---- A3 外点收起（用真实鼠标事件；落点动态找一块"真空地"，别固定坐标——
+    //      小宠会在左下角出现，固定点会点到 .pet-slot 上（那是 KEEP 名单，本来就不该收卡片）----
+    const blank = await cdp.evaluate(`(() => {
+      const KEEP = '#left-rail,#chat-panel,#chatbar,#chat-fab,#bubble,#workshop,#drag,.pet-slot,#pet-tip,#gallery,#life-panel,#resonance-panel,#pet-card';
+      for (let y = 40; y < window.innerHeight - 20; y += 24) {
+        for (let x = 12; x < window.innerWidth - 12; x += 24) {
+          const el = document.elementFromPoint(x, y);
+          if (!el) continue;
+          if (el.closest(KEEP)) continue;
+          if (el.id === 'model' || el === document.body || el === document.documentElement) return { x, y, id: el.id || el.tagName };
+        }
+      }
+      return null;
+    })()`);
+    if (!blank) fail("A3 找不到可点击的空白区（全被面板/小宠盖住了）");
+    else {
+      await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", x: blank.x, y: blank.y, button: "left", clickCount: 1, pointerType: "mouse" });
+      await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: blank.x, y: blank.y, button: "left", clickCount: 1, pointerType: "mouse" });
+    }
     await sleep(320);
     const galleryClosed = await cdp.evaluate("(() => { const g = document.getElementById('gallery'); return !g || getComputedStyle(g).display === 'none'; })()");
-    assert(galleryClosed, "A3 点空白处皮肤卡自动收起", "A3 点空白处皮肤卡仍开着");
+    assert(galleryClosed, "A3 点空白处皮肤卡自动收起", `A3 点空白处皮肤卡仍开着（落点=${blank ? blank.id + "@" + blank.x + "," + blank.y : "none"}）`);
 
     // ---- A4 小宠两档可见 ----
     const pets = await cdp.evaluate(`(() => {
@@ -474,6 +490,8 @@ async function main() {
     assert(decorMaid !== "none" && decorMaid !== "missing", "B3 深海女仆工坊主题仍保留装饰", `B3 maid 装饰丢了：${decorMaid}`);
 
     // ---- B4 共振面板也要让位 ----
+    await cdp.evaluate("(() => { const g = document.getElementById('gallery'); if (g) g.style.display = 'none'; document.body.classList.remove('life-active'); return true; })()");
+    await sleep(700);
     const shift = await cdp.evaluate(`(async () => {
       const view = window.siqqisPet && window.siqqisPet.view;
       const read = () => (view && view.viewTransform ? Number(view.viewTransform.x) : NaN);

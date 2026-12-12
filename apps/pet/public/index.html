@@ -309,7 +309,6 @@ body[data-theme="crimson"] {
       }
       /* D5 a11y：动态生成的按钮/小宠也要有同样的焦点环（原来只有静态按钮有） */
       .pet-slot:focus-visible,
-      #motion-panel .motion-item:focus-visible,
       #skin-gallery .skin-apply:focus-visible,
       #skin-gallery .skin-card a:focus-visible {
         outline: 2px solid var(--focus);
@@ -607,52 +606,6 @@ body[data-theme="crimson"] {
         from { transform: translate(-50%, 10px); opacity: 0.3; }
         to { transform: translate(-50%, 0); opacity: 1; }
       }
-
-      #acc-menu {
-        position: fixed;
-        left: 92px;
-        top: 104px;
-        right: auto;
-        bottom: auto;
-        z-index: 23;
-        display: none;
-        flex-direction: column;
-        gap: 3px;
-        min-width: 112px;
-        max-width: 240px;
-        max-height: 56vh;
-        overflow-y: auto;
-        box-sizing: border-box;
-        padding: 6px;
-        border: 1px solid var(--edge);
-        border-radius: var(--rounded-lg);
-        background: var(--surface-card);
-        box-shadow: var(--shadow-2);
-        pointer-events: auto;
-        -webkit-app-region: no-drag;
-      }
-      #acc-menu .acc-item {
-        height: 28px;
-        padding: 0 10px;
-        border: none;
-        border-radius: var(--rounded-sm);
-        background: transparent;
-        color: var(--fg);
-        font: 13px var(--font-body);
-        text-align: left;
-        cursor: pointer;
-      }
-      #acc-menu .acc-item:hover {
-        background: var(--veil);
-      }
-      #acc-menu .acc-item:focus-visible {
-        outline: 2px solid var(--focus);
-        outline-offset: 2px;
-      }
-      #acc-menu .acc-item.active {
-        background: var(--primary);
-        color: var(--on-primary);
-      }
       #workshop {
         position: fixed;
         inset: 0;
@@ -908,49 +861,6 @@ body[data-theme="crimson"] {
         border-color: var(--live);
         color: var(--live);
       }
-      /* P10 动作预览面板：点一下就能看某个动作怎么动（大王不用猜） */
-      #motion-panel {
-        position: fixed;
-        left: 92px;
-        top: 72px;
-        width: 268px;
-        max-height: 62vh;
-        overflow-y: auto;
-        z-index: 23;
-        display: none;
-        flex-wrap: wrap;
-        align-content: flex-start;
-        gap: 6px;
-        box-sizing: border-box;
-        padding: 8px;
-        border: 1px solid var(--edge);
-        border-radius: var(--rounded-lg);
-        background: var(--plate);
-        box-shadow: var(--shadow-2);
-        color: var(--plate-ink);
-      }
-      #motion-panel .motion-title {
-        width: 100%;
-        font: 10px/1.4 var(--font-body);
-        color: var(--dim);
-      }
-      #motion-panel .motion-item {
-        padding: 3px 6px;
-        border: 1px solid var(--edge);
-        border-radius: var(--rounded-md);
-        background: var(--veil);
-        color: var(--dim);
-        font: 11px/1.3 var(--font-body);
-        cursor: pointer;
-      }
-      #motion-panel .motion-item:hover,
-      #motion-panel .motion-item.playing {
-        border-color: var(--live);
-        color: var(--live);
-      }
-      #motion-panel .motion-item.bvh {
-        border-style: dashed;
-      }
       .workshop-row {
         display: flex;
         gap: 6px;
@@ -1046,7 +956,6 @@ body[data-theme="crimson"] {
       .workshop-action.secondary:hover {
         background: var(--edge);
       }
-      #acc-menu .acc-item:disabled,
       #gallery .skin:disabled,
       .workshop-action:disabled {
         opacity: 0.5;
@@ -1361,7 +1270,6 @@ body[data-theme="crimson"] {
         gap: 6px;
       }
       .lab-off #workshop,
-      .lab-off #ai-btn,
       .lab-off #gallery .new-skin {
         display: none !important;
       }
@@ -2104,37 +2012,6 @@ body[data-theme="crimson"] {
       @media (prefers-reduced-motion: reduce) {
         #platform-pets .pet-slot { animation: none !important; }
       }
-    /* P6f-1 右下系统看板（常驻信息窗，不参与互斥） */
-      #system-board {
-        position: fixed;
-        right: 8px;
-        bottom: 56px;
-        width: 210px;
-        max-height: 150px;
-        z-index: 20;
-        display: none;
-        flex-direction: column;
-        box-sizing: border-box;
-        border: 1px solid var(--edge);
-        border-radius: var(--rounded-lg);
-        background: var(--plate);
-        box-shadow: var(--shadow-2);
-        color: var(--plate-ink);
-        font: 12px/1.5 var(--font-body);
-        pointer-events: auto;
-        -webkit-app-region: no-drag;
-        overflow: hidden;
-      }
-      #system-board.open {
-        display: flex;
-      }
-      #system-board.collapsed {
-        width: auto;
-        max-height: none;
-      }
-      #system-board.collapsed #system-board-body {
-        display: none;
-      }
       .sb-head {
         flex: 0 0 auto;
         display: flex;
@@ -2147,22 +2024,6 @@ body[data-theme="crimson"] {
         color: var(--dim);
         font-size: 12px;
         font-weight: 600;
-      }
-      #system-board-toggle {
-        border: none;
-        padding: 0 4px;
-        background: transparent;
-        color: var(--primary);
-        font: 12px var(--font-body);
-        cursor: pointer;
-      }
-      #system-board-toggle:focus-visible {
-        outline: 2px solid var(--focus);
-        outline-offset: 2px;
-      }
-      #system-board-body {
-        overflow-y: auto;
-        padding: 0 10px 8px;
       }
       .sb-row {
         padding: 3px 0;
@@ -2237,25 +2098,6 @@ body[data-theme="crimson"] {
         font-size: 9px;
         opacity: 0.8;
       }
-      #system-board::before,
-      #system-board::after {
-        content: "✦";
-        position: absolute;
-        color: var(--dim);
-        font-size: 7px;
-        line-height: 1;
-        opacity: 0.5;
-        pointer-events: none;
-        z-index: 1;
-      }
-      #system-board::before { top: 3px; right: 30px; }
-      #system-board::after { bottom: 3px; left: 4px; }
-      #system-board {
-        scrollbar-width: thin;
-      }
-      #system-board-body {
-        scrollbar-width: thin;
-      }
       /* 气泡尾巴已并入 .toast[data-kind="speech"]::after（P3） */
       /* 聊天窗：标题两侧装饰线 + 细花边内环 */
       .chat-head .chat-title {
@@ -2276,32 +2118,24 @@ body[data-theme="crimson"] {
       /* 各滚动区细滚动条统一美化 */
       #chat-log,
       #life-content,
-      #bubble-scroll,
       #chat-sessions-list,
       #gallery,
-      #acc-menu,
       .workshop-card {
         scrollbar-width: thin;
         scrollbar-color: var(--veil) transparent;
       }
       #chat-log::-webkit-scrollbar,
       #life-content::-webkit-scrollbar,
-      #bubble-scroll::-webkit-scrollbar,
       #chat-sessions-list::-webkit-scrollbar,
       #gallery::-webkit-scrollbar,
-      #acc-menu::-webkit-scrollbar,
-      .workshop-card::-webkit-scrollbar,
-      #system-board-body::-webkit-scrollbar {
+      .workshop-card::-webkit-scrollbar{
         width: 6px;
       }
       #chat-log::-webkit-scrollbar-thumb,
       #life-content::-webkit-scrollbar-thumb,
-      #bubble-scroll::-webkit-scrollbar-thumb,
       #chat-sessions-list::-webkit-scrollbar-thumb,
       #gallery::-webkit-scrollbar-thumb,
-      #acc-menu::-webkit-scrollbar-thumb,
-      .workshop-card::-webkit-scrollbar-thumb,
-      #system-board-body::-webkit-scrollbar-thumb {
+      .workshop-card::-webkit-scrollbar-thumb{
         background: var(--veil);
         border-radius: var(--rounded-pill);
       }
@@ -2360,7 +2194,7 @@ body[data-theme="crimson"] {
          ① 所有弹窗/卡片一律不要投影（皮肤自带的也用 !important 压掉）；
          ② 像素图/SVG 叠加装饰只属于「深海女仆工坊」主题，其他主题保持干净。 */
       #left-rail, #chatbar, #chat-panel, #gallery, #life-panel, #resonance-panel,
-      #pet-card, #motion-panel, #acc-menu, #system-board, #workshop, #workshop .workshop-card,
+      #pet-card, #workshop, #workshop .workshop-card,
       #skin-gallery .skin-card, #bubble, #bubble .toast, #pet-tip {
         box-shadow: none !important;
       }
@@ -2850,8 +2684,14 @@ body[data-theme="crimson"] {
           lastKindNotifyAt.set(item.kind, now);
         }
         lastNotifyAt = now;
-        // ③ 满了先挤掉最旧一条，新条从底部进
-        if (activeToasts.length >= TOAST_MAX) dismissToast(activeToasts[0]);
+        // ③ 满了就排队（不丢消息）：出栈时 pullPending 补上，同时显示「还有 N 条」
+        if (activeToasts.length >= TOAST_MAX) {
+          pendingToasts.push(item);
+          if (pendingToasts.length > 20) pendingToasts.shift();
+          moreCount = pendingToasts.length;
+          syncMore();
+          return null;
+        }
         return mountToast(item);
       }
       // 兼容层：老调用点全部走这里（window.__petBubble 外部与测试在用）
@@ -3429,8 +3269,6 @@ body[data-theme="crimson"] {
         }
 
         async function playLifeMotion(state) {
-          // 大王点「跳舞」后，生命态轮换不许插队（否则跳到一半被打断，看起来就是"不跳"）
-          if (danceMode) return false;
           const rule = LIFE_RULES[state];
           if (!rule) return false;
           const group = nextStateGroup(state) || lifeMotionGroup(state);
@@ -5177,167 +5015,6 @@ body[data-theme="crimson"] {
         });
 
 
-        // P10 动作预览：点「动作」按钮 → 列出全部动作组 → 点一个就播一个（不用猜它在动什么）
-        const motionPanelEl = $("motion-panel");
-        const motionBtnEl = $("motion-btn");
-        let previewMotionName = "";
-        function markPreviewPlaying() {
-          if (!motionPanelEl) return;
-          for (const btn of motionPanelEl.querySelectorAll(".motion-item")) {
-            btn.classList.toggle("playing", btn.dataset.group === previewMotionName);
-          }
-        }
-
-        // ---- 动作可用性（构建期已定） ----------------------------------------------
-        // 动作组在 pet_build 阶段按 rig.params 与 capability 过滤过，
-        // 运行期**不再**做覆盖率判断/标灰/提示 —— 不支持的组根本不在列表里（R2 能力显式）。
-        function motionUnsupported() {
-          return false;
-        }
-        window.__siqqisMotionUsable = () => (model.motionGroups || []).map((g) => g.name);
-
-        // ---- 跳舞模式（大王：「说了七八次还是看不到跳舞」）--------------------------------
-        // 之前的问题不是动作坏了，是①默认形象包根本没有舞蹈动作组 ②舞蹈只躺在动作面板里，
-        // 要人自己去点。这里给一个一键「跳舞」：连播模型里所有舞蹈组，生命态轮换不许插队。
-        let danceMode = false;
-        let danceTimer = null;
-        let danceIndex = 0;
-        let danceList = [];
-        const DANCE_NAME = /dance|dancing|舞/i;
-
-        function collectDances() {
-          const groups = (model.motionGroups || []).map((g) => g.name);
-          const hits = groups.filter((n) => DANCE_NAME.test(n));
-          // 再补几条「有大动作」的：连播只有 2 首太单薄，大王要的是「一眼能看出在表演」。
-          // 注意：Happy / Bounce 是给老模型写的（参数名对不上骨骼版），真机实测 0° 位移，
-          // 放进连播就是"播了没动"，所以用实测有效的 BvhStretch / BvhWalk / BvhRun / Hop / Wave。
-          for (const extra of ["BvhSway", "BvhStretch", "BvhRun", "Hop", "Wave"]) {  // 走路不进舞蹈连播
-            // findMotion() 返回的是「动作组对象」，不是名字——这里必须取 .name，
-            // 否则列表里会混进对象，startMotion 收到 [object Object] 直接播不动（曾经的真 bug）。
-            const found = findMotion(new RegExp(`^${extra}$`, "i"));
-            const name = typeof found === "string" ? found : (found && found.name);
-            if (name && !hits.includes(name)) hits.push(name);
-          }
-          return hits;
-        }
-
-        function playDanceNext() {
-          if (!danceMode) return;
-          if (!danceList.length) return;
-          const group = danceList[danceIndex % danceList.length];
-          danceIndex += 1;
-          try {
-            model.stopMotions();
-            model.startMotion(group, 0, { priority: 10 }).catch(() => {});
-            previewMotionName = group;
-            markPreviewPlaying();
-            danceBtnEl.classList.add("dancing");
-            danceBtnEl.textContent = `跳舞 ${((danceIndex - 1) % danceList.length) + 1}/${danceList.length}`;
-            // P3：动作/舞蹈播放不再弹气泡（按钮自己就在显示进度）
-            const entry = (model.motionGroups || []).find((g) => g.name === group);
-            const dur = (entry && entry.entries && entry.entries[0] && entry.entries[0].duration) || 2.5;
-            danceTimer = setTimeout(playDanceNext, 5000);
-          } catch (err) {
-            danceTimer = setTimeout(playDanceNext, 1200);
-          }
-        }
-
-        function setDanceMode(on) {
-          danceMode = Boolean(on);
-          if (danceTimer) {
-            clearTimeout(danceTimer);
-            danceTimer = null;
-          }
-          danceBtnEl.classList.toggle("dancing", danceMode);
-          if (!danceMode) {
-            danceBtnEl.textContent = "跳舞";
-            danceList = [];
-            danceIndex = 0;
-            previewMotionName = "";
-            markPreviewPlaying();
-            try {
-              model.stopMotions();
-            } catch {}
-            return;
-          }
-          danceList = collectDances();
-          danceIndex = 0;
-          if (!danceList.length) {
-            danceMode = false;
-            danceBtnEl.classList.remove("dancing");
-            danceBtnEl.textContent = "跳舞";
-            notify({ kind: "system", tag: "提示", title: "这个形象没有可用的骨骼动画（换「骨骼版」形象才跳得起来）", ttl: 5000 });
-            return;
-          }
-          playDanceNext();
-        }
-
-        const danceBtnEl = $("dance-btn");
-        if (danceBtnEl) {
-          danceBtnEl.addEventListener("click", () => setDanceMode(!danceMode));
-          // 能力显式（R2）：动作库里没有舞蹈组就不显示跳舞按钮。
-          // 2026-12-11：动作库整体换成官方 Live2D 样例（Haru），里面没有舞蹈组，
-          // 留着就是死按钮（点了只弹"换骨骼版"），而骨骼版现在也没有舞蹈组了。
-          if (!collectDances().length) danceBtnEl.hidden = true;
-        }
-        function playPreviewMotion(name) {
-          previewMotionName = name;
-          try {
-            model.stopMotions();
-            model.startMotion(name, 0, { priority: 6 }).catch(() => {});
-            // P3：动作预览不再弹气泡
-          } catch (err) {
-            console.warn("preview motion failed", err);
-          }
-          markPreviewPlaying();
-        }
-        function buildMotionPanel() {
-          if (!motionPanelEl) return;
-          motionPanelEl.replaceChildren();
-          const names = model.motionGroups.map((g) => g.name);
-          const bvh = names.filter((n) => /^Bvh/i.test(n)).sort();
-          const rest = names.filter((n) => !/^Bvh/i.test(n));
-          const section = (title, list) => {
-            if (!list.length) return;
-            const label = document.createElement("div");
-            label.className = "motion-title";
-            label.textContent = title;
-            motionPanelEl.appendChild(label);
-            for (const name of list) {
-              const btn = document.createElement("button");
-              btn.type = "button";
-              btn.className = "motion-item" + (/^Bvh/i.test(name) ? " bvh" : "");
-              btn.dataset.group = name;
-              // 显示名友好化：Live2D_haru_m03 -> 官方 03（group 名本身不动，播放要用原名）
-              btn.textContent = name.replace(/^Live2D_haru_/i, "官方 ").replace(/^haru_/i, "官方 ");
-              btn.addEventListener("click", () => playPreviewMotion(name));
-              motionPanelEl.appendChild(btn);
-            }
-          };
-          section(`动作（${names.length} 个，点一下播放）`, names);
-          if (bvh.length) {
-            const note = document.createElement("div");
-            note.className = "motion-title";
-            note.textContent = `其中 ${bvh.length} 个来自 CMU 动捕转制`;
-            motionPanelEl.appendChild(note);
-          }
-          markPreviewPlaying();
-        }
-        if (motionBtnEl && motionPanelEl) {
-          motionBtnEl.addEventListener("click", () => {
-            const open = motionPanelEl.style.display === "flex";
-            if (!open) {
-              closeOtherPanels("motion");
-              buildMotionPanel();
-            }
-            motionPanelEl.style.display = open ? "none" : "flex";
-            if (!open) {
-              // D5：键盘用户打开面板后要能直接 Tab / 回车播动作，先把焦点送进面板
-              const first = motionPanelEl.querySelector(".motion-item");
-              if (first) first.focus({ preventScroll: true });
-            }
-          });
-        }
         const workshopEl = $("workshop");
         const workshopPrompt = $("workshop-prompt");
         const workshopPromptWrap = $("workshop-prompt-wrap");
@@ -5709,7 +5386,7 @@ body[data-theme="crimson"] {
         // ===== P1 二级卡片统一收口 =====
         // 以前只有小宠事件卡做了「外点收起」，成长/皮肤/共振/记忆/动作全靠 Esc 或再点一次。
         // 现在一条规则：点在卡片外面（角色身上、空白处、别的控件上）→ 全收；点卡片里面 → 不动。
-        const TRANSIENT_PANELS = ["#gallery", "#life-panel", "#resonance-panel", "#pet-card", "#motion-panel"];
+        const TRANSIENT_PANELS = ["#gallery", "#life-panel", "#resonance-panel", "#pet-card"];
         const TRANSIENT_KEEP =
           "#left-rail,#chat-panel,#chatbar,#chat-fab,#bubble,#workshop,#drag,.pet-slot,#pet-tip";
         function transientOpen(sel) {
@@ -5736,10 +5413,6 @@ body[data-theme="crimson"] {
           }
           if (petCardEl && !petCardEl.hidden) {
             hidePlatformCard();
-            closed = true;
-          }
-          if (motionPanelEl && motionPanelEl.style.display === "flex") {
-            motionPanelEl.style.display = "none";
             closed = true;
           }
           return closed;
@@ -5788,12 +5461,6 @@ body[data-theme="crimson"] {
           }
           if (galleryEl.style.display === "flex") {
             galleryEl.style.display = "none";
-            return;
-          }
-          // D5：动作面板也能用 Esc 收起，焦点回到「动作」按钮（原来只能再点一次）
-          if (motionPanelEl && motionPanelEl.style.display === "flex") {
-            motionPanelEl.style.display = "none";
-            if (motionBtnEl) motionBtnEl.focus({ preventScroll: true });
             return;
           }
           if (workshopEl.classList.contains("open") && !workshopRunning) closeWorkshop();

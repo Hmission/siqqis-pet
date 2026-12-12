@@ -1408,14 +1408,16 @@ body[data-theme="crimson"] {
     /* P6d 脚下平台小宠占位区（本波只留 DOM 与样式） */
       #platform-pets {
         position: fixed;
-        left: 96px;
+        /* 小宠在窗口最底部（y≈590 起），和左上工具栏（y 24–190）纵向不相交，
+           所以不必让开 96px —— 吃满宽度后每只多 20%（原来让位白扔了 84px）。 */
+        left: 12px;
         right: 12px;
         bottom: 48px;
         z-index: 10;
         display: none;
         justify-content: center;
         align-items: flex-end;
-        gap: 10px;
+        gap: 8px;
         pointer-events: none;
       }
       #platform-pets.has-pets {

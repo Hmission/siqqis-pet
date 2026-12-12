@@ -1156,7 +1156,7 @@ function startServer() {
         sendJson(res, 400, { ok: false, error: "invalid url" });
         return;
       }
-      if (LAB && urlPath.startsWith("/api/workshop/")) {
+      if (urlPath.startsWith("/api/workshop/")) {
         handleWorkshop(req, res, urlPath, url).catch((err) => {
           if (!res.headersSent) sendJson(res, 500, { ok: false, error: err.message });
         });
@@ -1204,6 +1204,11 @@ function startServer() {
         return;
       }      // ── siqqis.memory.v1：四能力 + 能力发现（转发层自算，不逼引擎改）──
       if (urlPath === "/api/engine/capabilities" && req.method === "GET") {
+        // V34：工坊是正式功能，能不能用由「运行时在不在」决定，不由 PET_LAB 开关决定
+        const workshop = {
+          available: Boolean(workshopPyResolved && fs.existsSync(RUNNER)),
+          python: workshopPyResolved ? WORKSHOP_PY : null,
+        };
         if (!memoryApi) {
           sendJson(res, 200, {
             ok: false,
@@ -1211,10 +1216,12 @@ function startServer() {
             schema: "siqqis.capabilities.v1",
             engine: { state: "absent", port: null },
             memory: { session: false, gain: false, recall: false, relations: true },
+            workshop,
           });
           return;
         }
-        sendJson(res, 200, await memoryApi.capabilities());
+        const caps = await memoryApi.capabilities();
+        sendJson(res, 200, { ...caps, workshop });
         return;
       }
       if (urlPath === "/api/engine/memory/session" && req.method === "GET") {

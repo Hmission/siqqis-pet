@@ -7,7 +7,7 @@
 #      万一还有孤儿（主进程先退的情况），第二轮按同一路径补刀。
 #   ③ **确认死了才拉新**：最多等 10 秒，还在就报错并退出 1（不假装成功）。
 #
-# 启动口径与 start_pet.cmd 对齐（PET_LAB=1、清 ELECTRON_RUN_AS_NODE），
+# 启动口径与 start_pet.cmd 对齐（清 ELECTRON_RUN_AS_NODE；工坊由能力接口决定），
 # 所以「双击 start_pet.cmd」和「双击 restart_pet.cmd」拉起来的是同一个东西。
 
 [CmdletBinding()]
@@ -81,7 +81,6 @@ if ($NoStart) {
 # ── 启动：口径与 start_pet.cmd 一致
 #    ELECTRON_RUN_AS_NODE 必须清掉，否则 electron 退化成普通 node（app 为 undefined 直接崩）
 Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue
-$env:PET_LAB = '1'
 $env:PET_PORT = ''
 Remove-Item Env:PET_PORT -ErrorAction SilentlyContinue
 

@@ -10,6 +10,7 @@
     "test": "node --test apps/pet/social/test/*.test.js",
     "sync-assets": "node scripts/sync_assets.mjs",
     "verify": "node scripts/verify.mjs",
+    "verify:release": "node scripts/verify.mjs && node test/ui_layout.check.mjs",
     "doctor": "node scripts/doctor.mjs",
     "build": "python scripts/pet_build.py build --all",
     "build:verify": "python scripts/pet_build.py verify --pack deepfash2q",

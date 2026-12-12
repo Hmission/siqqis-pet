@@ -318,6 +318,19 @@ for (const f of releaseItems) {
   }
 }
 
+// 7) 前端死代码门（2026-12-12 审计：死样式/死 $()/未加载脚本不许再无声长大）
+{
+  const lintFile = path.join(ROOT, 'scripts/lint_frontend.mjs');
+  if (!fs.existsSync(lintFile)) {
+    fail('scripts/lint_frontend.mjs missing');
+  } else {
+    const run = spawnSync(process.execPath, [lintFile], { cwd: ROOT, encoding: 'utf8' });
+    const tail = String(run.stdout || '').trim().split(/\r?\n/).slice(-1)[0] || '';
+    if (run.status === 0) pass(`frontend dead-code lint: ${tail}`);
+    else fail(`frontend dead-code lint failed (exit ${run.status})`);
+  }
+}
+
 if (failures === 0) {
   console.log(`[verify] RESULT PASS${warnings ? ` (with ${warnings} warn${warnings === 1 ? '' : 's'})` : ''}`);
   process.exit(0);

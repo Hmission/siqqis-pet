@@ -1269,8 +1269,8 @@ body[data-theme="crimson"] {
         align-items: center;
         gap: 6px;
       }
-      .lab-off #workshop,
-      .lab-off #gallery .new-skin {
+      .no-workshop #workshop,
+      .no-workshop #gallery .new-skin {
         display: none !important;
       }
     /* P6a 身前聊天窗（与底部输入条联动）
@@ -2210,7 +2210,7 @@ body[data-theme="crimson"] {
     <link rel="stylesheet" href="/chat.css" />
     <link rel="stylesheet" href="/resonance_panel.css" />
   </head>
-  <body class="life-idle lab-off" data-theme="star-sea">
+  <body class="life-idle no-workshop" data-theme="star-sea">
     <canvas id="model"></canvas>
     <div id="sparkles" aria-hidden="true">
       <span class="sparkle">✦</span>
@@ -2746,7 +2746,15 @@ body[data-theme="crimson"] {
         const params = new URLSearchParams(location.search);
         const LAB = params.get("lab") === "1";
         const DEV = params.get("dev") === "1";
-        document.body.classList.toggle("lab-off", !LAB);
+        // V34：工坊入口由能力决定（问主进程：工坊运行时在不在），?lab=1 只给探针强制开
+        let workshopAvailable = LAB;
+        try {
+          const caps = await fetch("/api/engine/capabilities", { cache: "no-store" }).then((r) => r.json());
+          if (caps && caps.workshop && typeof caps.workshop.available === "boolean") {
+            workshopAvailable = caps.workshop.available || LAB;
+          }
+        } catch {}
+        document.body.classList.toggle("no-workshop", !workshopAvailable);
         // 皮肤是否挂载由主题决定：applyTheme() 在文件末尾统一调用 applySkinForTheme()，
         // 这里不能提前调用（THEMES 尚未初始化，会踩 TDZ）。
         // L1 皮肤契约：所有装饰尺寸由 skin.json × k 推导（CSS 里不再有魔法像素）
@@ -5150,8 +5158,8 @@ body[data-theme="crimson"] {
         }
 
         function openWorkshop() {
-          if (!LAB) {
-            notify({ kind: "system", tag: "提示", title: "实验室未开启", key: "lab-off" });
+          if (!workshopAvailable) {
+            notify({ kind: "system", tag: "提示", title: "这台机器没有可用的工坊运行时（缺 Python 或工坊脚本）", key: "workshop-unavailable" });
             return;
           }
           // V26：工坊入口现在在皮肤卡里，而"同一时刻只一个浮层"会把卡收掉 ——

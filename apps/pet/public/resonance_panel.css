@@ -1,12 +1,18 @@
 #resonance-panel {
   position: fixed;
-  left: 92px;
+  /* 2026-12-12：贴左缘（12px）而不是 92px —— 面板本身宽，贴左能让出更多右侧空间，
+     角色让位后脸不会被面板盖住；左栏（y 24–190）和面板（y 233 起）竖向不重叠。 */
+  left: 12px;
   bottom: 56px;
   width: min(64vw, 320px);
   max-height: 62vh;
   z-index: 21;
   display: none;
   flex-direction: column;
+  /* 内容比 62vh 高时要在卡片里滚，不能溢出到卡片外面（原来「待收帮助」会掉在卡外） */
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
   box-sizing: border-box;
   padding: 10px 12px 12px;
   border: 1px solid var(--edge);

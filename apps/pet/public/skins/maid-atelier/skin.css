@@ -255,11 +255,11 @@ body.skin-maid #platform-pets .pet-slot:not([data-has-img="1"]) {
   border-color: rgba(197, 164, 104, 0.45);
   background: rgba(10, 22, 40, 0.5);
 }
-/* ===== 左侧栏（左上工具栏）：62×62 角饰（图按 130×130 放）+ 金线 + 底部垂饰 ===== */
+/* ===== 左侧栏（左上工具栏）：62×62 角饰（图按 130×130 放）+ 金线 =====
+ * 2026-12-12 大王判词：底部那条垂饰（swag）位置跑位、卡片投影也统一去掉，两项都撤。 */
 body.skin-maid #left-rail {
   border: 1px solid rgba(197, 164, 104, 0.5);
   background-color: rgba(9, 20, 38, 0.92);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(197, 164, 104, 0.18);
 }
 
 body.skin-maid #left-rail::before {
@@ -272,15 +272,6 @@ body.skin-maid #left-rail::before {
   background: var(--maid-sidebar-corner-art) top right / 210% 210% no-repeat;
   pointer-events: none;
   opacity: 0.9;
-}
-
-body.skin-maid #left-rail.expanded::after {
-  content: "";
-  display: block;
-  height: var(--sk-sidebar-swag-h);
-  margin-top: 6px;
-  background: var(--maid-sidebar-swag-art) left top / 100% 100% no-repeat;
-  pointer-events: none;
 }
 
 /* ===== 按需弹出的面板：九宫格金框（只在打开时可见） ===== */

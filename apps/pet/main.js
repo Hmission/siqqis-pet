@@ -1460,7 +1460,7 @@ function createWindow(port) {
         `(() => {
           if (window.siqqisAutoThrough) return;
           window.siqqisAutoThrough = true;
-          const interactiveSelector = "button, input, textarea, select, a, #drag, #chat-fab, #chatbar, #bubble, #gallery, #acc-menu, #status, #life-dot, #life-panel, #left-rail, #chat-panel, #resonance-panel, #rail-resonance, #memory-panel, #rail-memory, #pet-card, #workshop .workshop-card";
+          const interactiveSelector = "button, input, textarea, select, a, #drag, #chat-fab, #chatbar, #bubble, #gallery, #acc-menu, #status, #life-dot, #life-panel, #left-rail, #chat-panel, #resonance-panel, #rail-resonance, #pet-card, #workshop .workshop-card";
           let last = null;
           let timer = 0;
           let lastX = 0;

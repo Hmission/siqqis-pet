@@ -132,25 +132,46 @@ async function main() {
     })()`);
     await sleep(300);
 
-    // ① 左上胶囊（展开态 + 四字状态 + 脑）
-    await cdp.evaluate(`(() => {
-      const rail = document.getElementById('left-rail');
-      rail.classList.add('expanded');
+    // ① 纯色主题（星海夜航）：无投影 + 无蕾丝/蝴蝶结叠加 + 卡片贴边
+    await cdp.evaluate(`(async () => {
+      document.body.dataset.theme = 'star-sea';
+      document.body.classList.remove('skin-maid');
+      document.getElementById('left-rail').classList.add('expanded');
+      document.getElementById('rail-skin').click();
+      await new Promise((r) => setTimeout(r, 1200));
       return true;
     })()`);
-    await sleep(320);
-    await shot(cdp, "ui-01-status.png");
+    await sleep(500);
+    await shot(cdp, "ui-01-plain-star-sea.png");
 
-    // ② 皮肤卡
-    await cdp.evaluate("document.getElementById('left-rail').classList.remove('expanded'); document.getElementById('rail-skin').click(); true");
-    await sleep(1400);
-    await shot(cdp, "ui-02-skin.png");
-
-    // ③ 小宠 + 通知栈
+    // ② 深海女仆工坊：装饰保留（左上角饰）但投影去掉、工具栏下蕾丝已删
     await cdp.evaluate(`(async () => {
-      const ui = window.__siqqisPetUI;
+      document.body.dataset.theme = 'maid';
+      document.body.classList.add('skin-maid');
       const g = document.getElementById('gallery');
       if (g) g.style.display = 'none';
+      await new Promise((r) => setTimeout(r, 400));
+      return true;
+    })()`);
+    await sleep(400);
+    await shot(cdp, "ui-02-maid-no-shadow.png");
+
+    // ③ 共振面板 + 角色让位（成长/皮肤/共振三者口径一致）
+    await cdp.evaluate(`(async () => {
+      document.getElementById('left-rail').classList.remove('expanded');
+      document.body.classList.remove('skin-maid');
+      document.body.dataset.theme = 'star-sea';
+      document.body.classList.add('resonance-active');
+      await new Promise((r) => setTimeout(r, 900));
+      return true;
+    })()`);
+    await sleep(400);
+    await shot(cdp, "ui-03-resonance-shift.png");
+
+    // ④ 小宠 + 通知栈（无投影）
+    await cdp.evaluate(`(async () => {
+      const ui = window.__siqqisPetUI;
+      document.body.classList.remove('resonance-active');
       ui.renderPlatforms({ platforms: [
         { id: 'qoder', label: 'Qoder', state: 'working', evidence: { tier: 'T1_log' }, last_event: 'UserPromptSubmit' },
         { id: 'workbuddy', label: 'WorkBuddy', state: 'waiting', evidence: { tier: 'T0_hook' }, last_event: 'PermissionRequest' },
@@ -163,19 +184,11 @@ async function main() {
       ui.notify({ kind: 'alert', tag: '告警', title: '巡检 2 项异常待处理' });
       await new Promise((r) => setTimeout(r, 1400));
       ui.notify({ kind: 'social', tag: '来信', title: '3 条' });
-      await new Promise((r) => setTimeout(r, 700));
+      await new Promise((r) => setTimeout(r, 600));
       return true;
     })()`);
     await sleep(400);
-    await shot(cdp, "ui-03-toasts.png");
-
-    // ④ 对话窗（上锚定 + 收窄）
-    await cdp.evaluate(`(() => {
-      document.body.classList.add('chat-open', 'chat-compose');
-      return true;
-    })()`);
-    await sleep(500);
-    await shot(cdp, "ui-04-chat.png");
+    await shot(cdp, "ui-04-toasts.png");
   } finally {
     try { cdp.ws.close(); } catch {}
     if (child.pid) spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });

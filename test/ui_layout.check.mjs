@@ -334,12 +334,17 @@ async function main() {
     await cdp.evaluate("(() => { localStorage.removeItem('siqqis_pet_slot_bubble'); window.__siqqisPetUI.renderPlatforms({ platforms: [] }); return true; })()");
 
     // ---- A6 通知栈 ----
-    const stack = await cdp.evaluate(`(() => {
+    const stack = await cdp.evaluate(`(async () => {
       const ui = window.__siqqisPetUI;
+      // 页面自己会周期性冒「断流」告警，先等跨类限流窗口空出来
+      for (let i = 0; i < 10 && Date.now() - ui.debug().lastAt < 300; i++) {
+        await new Promise((r) => setTimeout(r, 120));
+      }
       ui.hideBubble();
       const kinds = ['task', 'info', 'alert', 'social', 'done'];
       for (let i = 0; i < 6; i++) {
         ui.notify({ kind: kinds[i % kinds.length], title: '第 ' + (i + 1) + ' 条通知·链路修复升级方案交付' });
+        await new Promise((r) => setTimeout(r, 320)); // 跨过 250ms 跨类缝隙，别被限流吃掉
       }
       const items = [...document.querySelectorAll('#bubble .toast')];
       const more = document.querySelector('#bubble .toast-more');
@@ -417,6 +422,87 @@ async function main() {
     assert(chat.top < chat.vh * 0.45 && chat.top > 60, `A8 对话窗上移到 ${chat.top}px（窗口高 ${chat.vh}）`, `A8 对话窗位置异常 top=${chat.top}`);
     assert(chat.petsTop === null || chat.bottom < chat.petsTop, "A8 对话窗不压小宠", `A8 对话窗底 ${chat.bottom} 压到小宠顶 ${chat.petsTop}`);
     assert(chat.width <= Math.min(chat.vw * 0.72, 344), `A8 对话窗收窄到 ${chat.width}px`, `A8 对话窗仍宽 ${chat.width}px ${JSON.stringify(chat)}`);
+
+    // ---- B1 卡片一律无投影 ----
+    const shadows = await cdp.evaluate(`(() => {
+      const ui = window.__siqqisPetUI;
+      ui.hideBubble();
+      ui.notify({ kind: 'info', tag: '通知', title: '影子检查' });
+      const sels = ['#left-rail', '#chatbar', '#chat-panel', '#gallery', '#life-panel', '#resonance-panel', '#pet-card', '#bubble .toast'];
+      const out = {};
+      for (const sel of sels) {
+        const el = document.querySelector(sel);
+        out[sel] = el ? getComputedStyle(el).boxShadow : 'missing';
+      }
+      return out;
+    })()`);
+    const shadowBad = Object.entries(shadows).filter(([, v]) => v !== "none" && v !== "missing");
+    assert(shadowBad.length === 0, "B1 所有卡片/气泡无投影", `B1 仍有投影：${JSON.stringify(shadowBad)}`);
+
+    // ---- B2 非 maid 主题：叠加装饰全部关闭 ----
+    const decorPlain = await cdp.evaluate(`(() => {
+      document.body.classList.remove('skin-maid');
+      document.body.dataset.theme = 'star-sea';
+      const grab = (sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return { content: 'missing', mask: 'missing' };
+        const cs = getComputedStyle(el, '::before');
+        return { content: cs.content, mask: cs.maskImage || cs.webkitMaskImage || 'none' };
+      };
+      return { chat: grab('#chat-panel'), life: grab('#life-panel'), rail: grab('#left-rail') };
+    })()`);
+    // 判据用 mask：蝴蝶结/蕾丝都是 mask 画的；空 content 的 1px 分隔线不算装饰
+    const decorLeak = Object.entries(decorPlain).filter(([, v]) => v !== "missing" && v.mask && v.mask !== "none");
+    assert(decorLeak.length === 0, "B2 非深海女仆主题下没有任何叠加装饰（mask 全关）", `B2 装饰仍在：${JSON.stringify(decorPlain)}`);
+    // 非 maid 主题：工坊蕾丝也不显示
+    const lace = await cdp.evaluate(`(() => {
+      const el = document.getElementById('skin-lace');
+      el.classList.add('on');
+      const none = getComputedStyle(el).display === 'none';
+      el.classList.remove('on');
+      return none;
+    })()`);
+    assert(lace, "B2 非深海女仆主题下工坊蕾丝不显示", "B2 非 maid 主题仍显示工坊蕾丝");
+
+    // ---- B3 maid 主题：装饰保留 ----
+    const decorMaid = await cdp.evaluate(`(() => {
+      document.body.classList.add('skin-maid');
+      document.body.dataset.theme = 'maid';
+      const el = document.querySelector('.chat-head .chat-title');
+      return el ? getComputedStyle(el, '::before').content : 'missing';
+    })()`);
+    assert(decorMaid !== "none" && decorMaid !== "missing", "B3 深海女仆工坊主题仍保留装饰", `B3 maid 装饰丢了：${decorMaid}`);
+
+    // ---- B4 共振面板也要让位 ----
+    const shift = await cdp.evaluate(`(async () => {
+      const view = window.siqqisPet && window.siqqisPet.view;
+      const read = () => (view && view.viewTransform ? Number(view.viewTransform.x) : NaN);
+      const ppu = view && view.viewTransform ? Number(view.viewTransform.pixelsPerUnit) || 0 : 0;
+      document.body.classList.remove('resonance-active');
+      await new Promise((r) => setTimeout(r, 600));
+      const before = read();
+      document.body.classList.add('resonance-active');
+      await new Promise((r) => setTimeout(r, 700));
+      const opened = read();
+      document.body.classList.remove('resonance-active');
+      await new Promise((r) => setTimeout(r, 700));
+      const closed = read();
+      // view.x 是模型单位，换算成屏幕像素才好判大小
+      return { before, opened, closed, ppu, px: (before - opened) * ppu, hasView: Boolean(view) };
+    })()`);
+    if (!shift.hasView || !Number.isFinite(shift.before)) fail("B4 拿不到 view.viewTransform，无法判定让位");
+    else {
+      assert(shift.px > 60, `B4 共振打开后角色让位 ${Math.round(shift.px)}px`, `B4 共振打开让位不足：${JSON.stringify(shift)}`);
+      assert(Math.abs(shift.closed - shift.before) <= 2, "B4 共振关闭后角色归位", `B4 关闭未归位：${JSON.stringify(shift)}`);
+    }
+
+    // ---- B5 记忆已下线 ----
+    const memory = await cdp.evaluate(`(() => ({
+      rail: Boolean(document.getElementById('rail-memory')),
+      panel: Boolean(document.getElementById('memory-panel')),
+      active: document.body.classList.contains('memory-active')
+    }))()`);
+    assert(!memory.rail && !memory.panel, "B5 记忆入口与面板均已移除", `B5 记忆还在：${JSON.stringify(memory)}`);
 
     // ---- A9 音效总线 ----
     const sfx = await cdp.evaluate(`(() => {

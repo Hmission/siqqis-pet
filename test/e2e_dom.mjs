@@ -499,7 +499,7 @@ async function main() {
   else fail("panel button hit-test failed");
 
   const transparent = await cdpB.evaluate(`(() => {
-    const selector = "button, input, textarea, select, a, #drag, #chat-fab, #chatbar, #bubble, #gallery, #acc-menu, #status, #life-dot, #life-panel, #left-rail, #chat-panel, #resonance-panel, #rail-resonance, #memory-panel, #rail-memory, #pet-card, #workshop .workshop-card";
+    const selector = "button, input, textarea, select, a, #drag, #chat-fab, #chatbar, #bubble, #gallery, #acc-menu, #status, #life-dot, #life-panel, #left-rail, #chat-panel, #resonance-panel, #rail-resonance, #pet-card, #workshop .workshop-card";
     document.getElementById('resonance-panel').style.display = 'none';
     const w = window.innerWidth, h = window.innerHeight;
     for (let x = 10; x < w; x += 40) {

@@ -1299,6 +1299,7 @@ body[data-theme="crimson"] {
       }
       body.chat-open #chat-panel {
         display: flex;
+      }
       .chat-head {
         position: relative;
         z-index: 1;
@@ -1477,7 +1478,7 @@ body[data-theme="crimson"] {
         object-fit: contain;
       }
       /* 小宠也可以是绑定形象（moc3）：canvas 与大宠共用同一套渲染器。
-         绑定形象按 3 倍渲染（78 → 234），向上溢出槽位、不挡点击；贴图仍按 78 */}
+         绑定形象按 3 倍渲染（78 → 234），向上溢出槽位、不挡点击；贴图仍按 78 */
       #platform-pets .pet-slot canvas.pet-canvas {
         height: auto;
         width: auto;
@@ -3593,6 +3594,21 @@ body[data-theme="crimson"] {
           platformPetsEl.appendChild(slot);
           return slot;
         }
+        // 小宠缩放：按槽位实际宽度反推（216 是画布基准尺寸）。
+        // 写死"几只 → 多少"必错：560 窗下 4 只的槽位只有 ~106px，0.66×216=143 会压到邻居身上。
+        function syncPetScale() {
+          if (!platformPetsEl) return;
+          const slot = platformPetsEl.querySelector(".pet-slot.active");
+          if (!slot) return;
+          const width = slot.getBoundingClientRect().width;
+          if (!width) return;
+          const scale = Math.min(1, Math.max(0.42, (width - 6) / 216));
+          platformPetsEl.style.setProperty("--pet-scale", String(Math.round(scale * 1000) / 1000));
+        }
+        window.addEventListener("resize", () => {
+          if (platformPetsEl) syncPetScale();
+        }, { passive: true });
+
         function renderPlatformPets(block) {
           lastPlatformsBlock = block;
           if (!platformPetsEl) return;
@@ -3675,6 +3691,8 @@ body[data-theme="crimson"] {
             slot.removeAttribute("aria-hidden");
             slot.tabIndex = 0;
           }
+          syncPetScale();
+
           // 事件卡开着时跟着新读数刷新（同一只就不重定位，避免卡片乱跳）
           if (petCardId && petCardEl && !petCardEl.hidden) {
             const keep = visible.find((one) => one && one.id === petCardId);

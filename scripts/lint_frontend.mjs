@@ -54,6 +54,31 @@ for (const id of deadCss) problems.push(`CSS 有、DOM 无：#${id}`);
 for (const id of deadJs) problems.push(`JS $("${id}") 取不到`);
 for (const name of unloaded) problems.push(`public/${name} 没有被任何 <script> 加载`);
 
+// ④ 结构：普通规则体内不许再出现普通规则（CSS 嵌套）。本次事故：删规则时漏删右括号，
+//   后面整段 CSS 被浏览器当嵌套吞进 body.chat-open #chat-panel，小宠容器因此丢掉 position:fixed。
+//   @keyframes / @media 里的花括号是合法的，用栈区分父级是不是 @ 规则。
+{
+  const stack = [];
+  let segStart = 0;
+  for (let i = 0; i < css.length; i++) {
+    const ch = css[i];
+    if (ch === "{") {
+      const raw = css.slice(segStart, i);
+      const sel = raw.replace(/\/\*[\s\S]*?\*\//g, "").trim().replace(/\s+/g, " ").slice(0, 60);
+      const isAt = sel.startsWith("@");
+      const parentIsPlainRule = stack.length > 0 && stack[stack.length - 1] === false;
+      if (parentIsPlainRule && !isAt) {
+        problems.push(`CSS 结构损坏：普通规则里嵌套了规则（内层 ${sel}）`);
+      }
+      stack.push(isAt);
+      segStart = i + 1;
+    } else if (ch === "}") {
+      stack.pop();
+      segStart = i + 1;
+    }
+  }
+}
+
 console.log(`[lint] DOM id ${domIds.size} / CSS id ${cssIds.length} / JS $() ${jsIds.length} / public js ${publicJs.length}`);
 if (problems.length) {
   console.log(`[lint] 发现 ${problems.length} 处死代码：`);

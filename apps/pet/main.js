@@ -80,6 +80,10 @@ const MIME = {
   ".woff2": "font/woff2",
   ".ttf": "font/ttf",
   ".moc3": "application/octet-stream",
+  // P5 音效：不给对 MIME 时 <audio> 在部分 Chromium 上会拒绝解码（表现就是「静音」）
+  ".wav": "audio/wav",
+  ".mp3": "audio/mpeg",
+  ".ogg": "audio/ogg",
 };
 
 const DEV_ARTIFACTS = process.env.PET_DEV === "1";

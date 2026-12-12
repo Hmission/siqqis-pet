@@ -25,3 +25,11 @@
 ## 四、第三方资产
 
 `vendor/` 下的引擎与其文档随 **MIT** 分发（见 `vendor/mochi2d/LICENSE`）；其中若含示例模型，示例模型另有其自身条款，不得当作本项目资产使用。
+
+## 五、本仓自产的 UI 音效（2026-12-12 起）
+
+`apps/pet/public/sfx/*.wav` 由本仓脚本 `tools/gen_sfx.py` **纯合成**产出（正弦谐波 + 包络 + 短混响，无采样、无第三方素材）。
+
+- 许可：随本仓代码一同按 **MIT** 分发，可商用、可修改、无需署名。
+- 可复现：`python tools/gen_sfx.py` 重新生成，参数即全部依据。
+- 可替换：文件名就是前端契约（`task/done/waiting/alert/info/social/system/ui.wav`）。若换成第三方音效包（例如 BOOTH「かわいい効果音パック40種」，免费商用 / 无需署名），**同名覆盖即可，代码不用改**；替换后必须在本节登记来源与许可，并在 `docs/ui/sfx-credits.md` 记录。

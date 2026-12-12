@@ -37,6 +37,19 @@
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.45);
   --shadow-3: 0 12px 32px rgba(0, 0, 0, 0.55);
+  /* ==== UI 统一件 token（状态胶囊 / 通知栈 / 面板锚点 / 小宠画布溢出）==== */
+  --chip-h: 20px;
+  --chip-pad: 0 8px;
+  --chip-gap: 5px;
+  --chip-dot: 5px;
+  --chip-font: 11px;
+  --toast-w: 216px;
+  --toast-w-speech: 236px;
+  --toast-gap: 6px;
+  --toast-top: 76px;
+  --panel-top: 196px;
+  --panel-w: min(70vw, 340px);
+  --art-rise: 0px;
 }
 
 body[data-theme="star-sea"] {
@@ -155,7 +168,9 @@ body[data-theme="crimson"] {
         position: fixed;
         left: 8px;
         top: 24px;
-        width: 96px;
+        /* P1：宽度跟着内容走（「等待确认」+「脑」也要放得下），不再写死 96 */
+        width: max-content;
+        max-width: min(62vw, 208px);
         height: 36px;
         max-height: calc(100vh - 120px);
         z-index: 22;
@@ -176,7 +191,7 @@ body[data-theme="crimson"] {
         cursor: pointer;
       }
       #left-rail.expanded {
-        width: 80px;
+        width: 104px;
         height: auto;
         padding: 8px 6px;
         flex-direction: column;
@@ -200,8 +215,11 @@ body[data-theme="crimson"] {
         display: flex;
         align-items: center;
         gap: 6px;
+        width: 100%;
+        min-width: 0;
         min-height: 24px;
         padding: 0 6px;
+        box-sizing: border-box;
       }
       #rail-dot {
         flex: 0 0 auto;
@@ -218,9 +236,11 @@ body[data-theme="crimson"] {
       #rail-dot[data-tone="unknown"] { background: var(--unknown); }
       /* 引擎（大脑）状态芯片：与系统状态点并列，各说各的 */
       #engine-chip {
-        margin-left: 4px; padding: 0 4px; min-width: 16px; height: 16px; line-height: 16px;
-        font-size: 10px; border-radius: 4px; border: 1px solid currentColor;
-        background: transparent; color: var(--unknown); cursor: pointer;
+        /* P1：与状态胶囊同族（高度/圆角/描边比例一致），只小一号 */
+        flex: 0 0 auto;
+        margin-left: 2px; padding: 0 5px; min-width: 18px; height: 18px; line-height: 16px;
+        font-size: 10px; border-radius: var(--rounded-pill); border: 1px solid currentColor;
+        background: color-mix(in srgb, currentColor 12%, transparent); color: var(--unknown); cursor: pointer;
       }
       #engine-chip[data-tone="live"] { color: var(--live); }
       #engine-chip[data-tone="weak"] { color: var(--warning); }
@@ -257,6 +277,10 @@ body[data-theme="crimson"] {
       .memory-gauge { padding: 1px 8px; border-radius: 999px; background: rgba(255,255,255,0.1); }
       .memory-note { white-space: pre-wrap; opacity: 0.9; }
       #status-text {
+        /* P1：能给收缩、也能给上限，超长才省略；4 字以内全显 */
+        flex: 1 1 auto;
+        min-width: 0;
+        max-width: 6em;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -325,64 +349,165 @@ body[data-theme="crimson"] {
       .pet-slot[aria-hidden="true"] {
         pointer-events: none;
       }
-      /* P6f-1 气泡区：角色头部旁弹出，左侧小三角指向角色 */
+      /* ===== P1 统一状态胶囊 =====
+         左上状态点 / 小宠状态 / 事件卡状态 / 引擎脑 四处共用同一套语言：
+         高度 20、圆点 5、描边 32%、底色 12%、语义色走 currentColor。
+         语义不变（青=执行 / 琥珀=等待 / 绿=完成 / 红=异常 / 灰=静息），变的是形状与字阶。 */
+      .ui-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--chip-gap);
+        flex: 0 0 auto;
+        max-width: 100%;
+        height: var(--chip-h);
+        padding: var(--chip-pad);
+        box-sizing: border-box;
+        border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+        border-radius: var(--rounded-pill);
+        background: color-mix(in srgb, currentColor 12%, transparent);
+        color: var(--dim);
+        font: var(--chip-font)/1 var(--font-body);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .ui-chip::before {
+        content: "";
+        flex: 0 0 auto;
+        width: var(--chip-dot);
+        height: var(--chip-dot);
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .ui-chip[data-tone="live"] { color: var(--live); }
+      .ui-chip[data-tone="weak"] { color: var(--warning); }
+      .ui-chip[data-tone="done"] { color: var(--success); }
+      .ui-chip[data-tone="error"] { color: var(--danger); }
+      .ui-chip[data-tone="calm"] { color: var(--dim); }
+
+      /* ===== P3 通知栈（原「右上气泡」重做）=====
+         一条总线、最多 3 条；新条从底部滑入，旧的整体上滚，第 4 条挤掉最旧一条。
+         宽度 216（560 窗下左沿 334）—— 刻意不越角色中线，不再压脸。 */
       #bubble {
         position: fixed;
         left: auto;
-        right: 8px;
-        top: 12%;
+        right: 10px;
+        top: var(--toast-top);
         bottom: auto;
         z-index: 24;
-        display: none;
-        /* 气泡：宽度不越过角色中线（560 下 ≤188px）、最长 5 行后滚动，避免长文本压住脸 */
-        max-width: min(56vw, 268px);
-        max-height: 132px;
-        padding: 12px 15px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: var(--toast-gap);
+        max-width: var(--toast-w);
+        pointer-events: none;
+        -webkit-app-region: no-drag;
+      }
+      .toast {
+        position: relative;
+        width: var(--toast-w);
+        max-width: var(--toast-w);
+        box-sizing: border-box;
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+        padding: 7px 9px 7px 10px;
         border: 1px solid var(--edge);
-        border-radius: 20px 20px 20px 7px;
+        border-left: 2px solid var(--kind, var(--primary));
+        border-radius: 12px 12px 12px 5px;
         background: var(--plate);
-        box-shadow: var(--shadow-3), inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent);
+        box-shadow: var(--shadow-2);
         color: var(--plate-ink);
-        font: 13.5px/1.6 var(--font-body);
-        white-space: pre-wrap;
-        word-break: break-word;
+        font: 12px/1.45 var(--font-body);
+        text-align: left;
         cursor: pointer;
         pointer-events: auto;
-        -webkit-app-region: no-drag;
-        overflow: visible;
+        animation: toast-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        will-change: transform, opacity;
       }
-      /* mini 档气泡：动作/工具类**短提示**专用（大王 2026-12-11：样式备好了但 UI 没用起来）。
-         与主气泡的区别只有三件事：更小、更紧、不带尖角 —— 它不像"回话"，像"角标吐了个字" */
-      #bubble[data-size="mini"] {
-        padding: 4px 10px;
-        max-width: 210px;
-        border-radius: 999px;
-        font-size: 11px;
-        line-height: 1.4;
-        letter-spacing: 0.2px;
+      .toast[data-kind="task"] { --kind: var(--primary); }
+      .toast[data-kind="info"] { --kind: var(--live); }
+      .toast[data-kind="waiting"] { --kind: var(--warning); }
+      .toast[data-kind="done"] { --kind: var(--success); }
+      .toast[data-kind="social"] { --kind: #f472b6; }
+      .toast[data-kind="alert"] { --kind: var(--danger); }
+      .toast[data-kind="system"] { --kind: var(--dim); }
+      .toast[data-kind="speech"] {
+        --kind: var(--primary);
+        width: var(--toast-w-speech);
+        max-width: var(--toast-w-speech);
+        padding: 10px 12px;
+        border-radius: 14px 14px 14px 5px;
+        font-size: 13px;
+        line-height: 1.55;
+        cursor: default;
       }
-      #bubble[data-size="mini"]::before { display: none; }
-      #bubble[data-size="mini"] #bubble-scroll { max-height: 2.6em; }
-
-      #bubble::before {
+      .toast[data-kind="speech"]::after {
         content: "";
         position: absolute;
-        left: -8px;
-        top: 16px;
-        border: 6px solid transparent;
-        border-right-color: var(--plate);
+        left: 18px;
+        bottom: -6px;
+        width: 11px;
+        height: 11px;
+        background: var(--plate);
+        border-right: 1px solid var(--edge);
+        border-bottom: 1px solid var(--edge);
+        transform: rotate(45deg);
         pointer-events: none;
       }
-      #bubble-scroll {
-        max-height: 32vh;
-        overflow-y: auto;
+      .toast-tag {
+        flex: 0 0 auto;
+        margin-top: 1px;
+        color: var(--kind);
+        font-size: 10px;
+        letter-spacing: 0.3px;
+        opacity: 0.95;
       }
-      #bubble:hover {
-        background: var(--surface-card);
+      .toast[data-kind="speech"] .toast-tag { display: none; }
+      .toast-text {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        word-break: break-word;
+        white-space: pre-wrap;
       }
-      #bubble:focus-visible {
-        outline: 2px solid var(--focus);
-        outline-offset: 2px;
+      .toast-count {
+        flex: 0 0 auto;
+        min-width: 18px;
+        padding: 0 4px;
+        border-radius: var(--rounded-pill);
+        background: color-mix(in srgb, var(--kind) 20%, transparent);
+        color: var(--kind);
+        font-size: 10px;
+        line-height: 16px;
+        text-align: center;
+      }
+      .toast.out {
+        animation: toast-out 0.16s ease forwards;
+        pointer-events: none;
+      }
+      .toast-more {
+        flex: 0 0 auto;
+        padding: 2px 8px;
+        border-radius: var(--rounded-pill);
+        background: var(--veil);
+        color: var(--dim);
+        font-size: 10px;
+        pointer-events: auto;
+        cursor: default;
+      }
+      @keyframes toast-in {
+        from { opacity: 0; transform: translateY(6px) scale(0.98); }
+        to { opacity: 1; transform: none; }
+      }
+      @keyframes toast-out {
+        to { opacity: 0; transform: translateY(-10px) scale(0.98); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .toast, .toast.out { animation: none; }
       }
       #chatbar {
         position: fixed;
@@ -465,7 +590,7 @@ body[data-theme="crimson"] {
         width: min(44vw, 240px);           /* V20：角色会自己让开，卡片不必再缩成窄条 */
         min-width: 0;
         max-width: min(44vw, 240px);
-        max-height: calc(100vh - var(--sk-card-h, 0px) - var(--sk-reserve-bottom, 96px) - 48px);
+        max-height: min(56vh, calc(100vh - var(--sk-card-h, 0px) - var(--sk-reserve-bottom, 96px) - 48px));
         margin: 0;
         z-index: 23;
         overflow-y: auto;
@@ -483,21 +608,21 @@ body[data-theme="crimson"] {
         to { transform: translate(0, -50%); opacity: 1; }
       }
 
-      /* V20：对话记录窗挪到「角色正前方」——居中、压住角色、贴着输入条上沿。
-       以前它跟着左侧抽屉走（left:92），看着像"又一个工具面板"；大王要的是
-       Galgame/游戏那种：记录就摊在角色身上，读起来才像在听她说话。 */
+      /* V20：对话记录窗挪到「角色正前方」——居中、压住角色。
+        P4：底部是小宠的地盘，贴底会被小宠和输入条夹住 —— 改成**上锚定**（窗口上部起、往下长），
+            宽度收窄到 340 并居中；压住大宠是大王批过的。 */
       body #chat-panel {
         position: fixed;
         left: 50%;
         right: auto;
-        top: auto;
-        bottom: calc(var(--sk-card-h, 0px) + var(--sk-reserve-bottom, 96px) + 8px);
-        width: min(88vw, 468px);
+        top: var(--panel-top);
+        bottom: auto;
+        width: var(--panel-w);
         max-width: none;
         max-height: min(46vh, 372px);
         margin: 0;
         transform: translateX(-50%);
-        z-index: 22;
+        z-index: 21;
         overflow: hidden;
         box-sizing: border-box;
         border-radius: 14px;
@@ -1267,16 +1392,20 @@ body[data-theme="crimson"] {
       .lab-off #gallery .new-skin {
         display: none !important;
       }
-    /* P6a 身前聊天窗（与底部输入条联动） */
+    /* P6a 身前聊天窗（与底部输入条联动）
+         P4：不再贴底（那里是小宠的地盘）。改成上锚定 + 居中收窄，压住大宠是允许的。 */
       #chat-panel {
         position: fixed;
-        left: 20%;
-        right: 20%;
-        bottom: 100px;
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+        top: var(--panel-top);
+        bottom: auto;
         z-index: 21;
         display: none;
         flex-direction: column;
-        max-height: 42vh;
+        width: var(--panel-w);
+        max-height: min(46vh, 380px);
         overflow: hidden;
         box-sizing: border-box;
         border: 1px solid var(--edge);
@@ -1580,10 +1709,21 @@ body[data-theme="crimson"] {
         position: absolute;
         left: 50%;
         bottom: 16px;
-        transform: translateX(-50%);
+        /* 固定按 216 渲染，再按「同屏只数」整体缩放：以前按挂载顺序给 234/140，
+           于是先挂的两只 234、后挂的两只 140，同一排大小不一。 */
+        transform-origin: 50% 100%;
+        transform: translateX(-50%) scale(var(--pet-scale, 1));
         pointer-events: none;
         overflow: visible;
       }
+      /* 只数越多整体越小；比例只作用于画布，不动槽位与状态胶囊。
+         1–2 只 0.9（≈194px 看得清），4 只 0.66（≈143px 不再互相压）。 */
+      #platform-pets[data-pet-count="1"],
+      #platform-pets[data-pet-count="2"] { --pet-scale: 0.9; }
+      #platform-pets[data-pet-count="3"] { --pet-scale: 0.78; }
+      #platform-pets[data-pet-count="4"] { --pet-scale: 0.66; }
+      #platform-pets[data-pet-count="5"],
+      #platform-pets[data-pet-count="6"] { --pet-scale: 0.58; }
       #platform-pets .pet-slot[data-pet-model] { overflow: visible; }
       #platform-pets .pet-slot .pet-mark {
         display: grid;
@@ -1593,58 +1733,30 @@ body[data-theme="crimson"] {
         font-size: 26px;
         color: var(--dim);
       }
-      /* V26：状态标签从裸文本改成胶囊（圆点 + 底色 + 描边，按 tone 上色） */
+      /* P2：状态标签并入统一胶囊（.ui-chip）—— 形状/字阶/描边/透明度全走 token，
+         这里只留槽位内的排布与语义色，不再各写一套「蓝色半透明块」。 */
       #platform-pets .pet-slot .pet-state {
-        display: inline-flex;
-        flex: 0 0 auto;          /* V26：胶囊不许被 flex 压扁（qoder 那只就是这么被挤成一条线的） */
-        align-items: center;
         justify-content: center;
-        gap: 4px;
-        min-height: 18px;
         max-width: 100%;
-        padding: 1px 8px;
-        border-radius: var(--rounded-pill);
-        border: 1px solid var(--edge);
-        background: color-mix(in srgb, var(--dim) 12%, transparent);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        font: 11px/1.5 var(--font-body);
-        color: var(--dim);
       }
-      #platform-pets .pet-slot .pet-state::before {
-        content: "";
-        flex: 0 0 auto;
-        width: 5px;
-        height: 5px;
-        border-radius: 50%;
-        background: currentColor;
+      #platform-pets .pet-slot[data-tone="live"] .pet-state { color: var(--live); }
+      #platform-pets .pet-slot[data-tone="weak"] .pet-state { color: var(--warning); }
+      #platform-pets .pet-slot[data-tone="done"] .pet-state { color: var(--success); }
+      #platform-pets .pet-slot[data-tone="error"] .pet-state { color: var(--danger); }
+      /* 只有进程、没有活动证据：灰显占位（不再整只消失），胶囊文案写「未活动」 */
+      #platform-pets .pet-slot[data-evidence="process"] img,
+      #platform-pets .pet-slot[data-evidence="process"] canvas.pet-canvas {
+        filter: grayscale(0.6) opacity(0.5);
+        animation: none;
       }
-      #platform-pets .pet-slot[data-tone="live"] .pet-state {
-        color: var(--live);
-        border-color: color-mix(in srgb, var(--live) 38%, transparent);
-        background: color-mix(in srgb, var(--live) 14%, transparent);
-      }
-      #platform-pets .pet-slot[data-tone="weak"] .pet-state {
-        color: var(--warning);
-        border-color: color-mix(in srgb, var(--warning) 38%, transparent);
-        background: color-mix(in srgb, var(--warning) 14%, transparent);
-      }
-      #platform-pets .pet-slot[data-tone="done"] .pet-state {
-        color: var(--success, var(--live));
-        border-color: color-mix(in srgb, var(--success, var(--live)) 38%, transparent);
-        background: color-mix(in srgb, var(--success, var(--live)) 14%, transparent);
-      }
-      #platform-pets .pet-slot[data-tone="error"] .pet-state {
-        color: var(--danger);
-        border-color: color-mix(in srgb, var(--danger) 38%, transparent);
-        background: color-mix(in srgb, var(--danger) 14%, transparent);
-      }
-      /* 头顶消息气泡：只在状态/事件变化时冒一次，自动收 */
+      /* 头顶消息气泡：只在状态/事件变化时冒一次，自动收。
+         默认**下线**（大王 2026-12-12 判词：同一件事不许大宠小宠各冒一次）。
+         想留就写 localStorage siqqis_pet_slot_bubble=1。
+         --art-rise = 画布高出槽顶的像素（JS 实测写入），气泡跟着画布走，不再压脸。 */
       #platform-pets .pet-slot .pet-bubble {
         position: absolute;
         left: 50%;
-        bottom: calc(100% - 6px);
+        bottom: calc(100% + var(--art-rise, 0px) + 4px);
         transform: translate(-50%, 4px);
         z-index: 3;
         max-width: 168px;
@@ -1679,10 +1791,39 @@ body[data-theme="crimson"] {
         border-bottom: 1px solid var(--edge);
         background: var(--plate);
       }
-      /* V26 皮肤卡：四段分组（形象 / 配饰 / AI 生成 / 主题） */
+      /* P2：小宠悬停提示 —— 本地小提示，不再借用大宠的右上气泡（那里是全局通知的地盘） */
+      #pet-tip {
+        position: fixed;
+        z-index: 23;
+        max-width: 184px;
+        padding: 5px 9px;
+        box-sizing: border-box;
+        border: 1px solid var(--edge);
+        border-radius: 10px;
+        background: var(--plate);
+        color: var(--plate-ink);
+        box-shadow: var(--shadow-1);
+        font: 11px/1.4 var(--font-body);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        pointer-events: none;
+        opacity: 0;
+        transform: translate(-50%, 4px);
+        transition: opacity 0.14s ease, transform 0.14s ease;
+      }
+      #pet-tip.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #pet-tip { transition: none; }
+      }
+      /* V26 皮肤卡：四段分组（形象 / 配饰 / AI 生成 / 主题）
+         P1：原 268px 比内容宽出约 1/3，收窄到 204 —— 行内容不再悬空。 */
       body #gallery {
-        width: min(50vw, 268px);
-        max-width: min(50vw, 268px);
+        width: min(38vw, 204px);
+        max-width: min(38vw, 204px);
       }
       .skin-sec {
         display: flex;
@@ -1708,6 +1849,7 @@ body[data-theme="crimson"] {
       .skin-form-row {
         display: flex;
         align-items: center;
+        justify-content: flex-start;
         gap: 7px;
         padding: 5px 7px;
         border: 1px solid var(--edge);
@@ -1727,7 +1869,7 @@ body[data-theme="crimson"] {
         flex: 0 0 auto;
       }
       .skin-form-name {
-        flex: 1;
+        flex: 0 1 auto;
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -1735,6 +1877,7 @@ body[data-theme="crimson"] {
       }
       .skin-form-badge {
         flex: 0 0 auto;
+        margin-left: auto;
         padding: 0 6px;
         border-radius: var(--rounded-pill);
         background: color-mix(in srgb, var(--primary) 24%, transparent);
@@ -1850,15 +1993,10 @@ body[data-theme="crimson"] {
       }
       .pet-card-state {
         flex: 0 0 auto;
-        padding: 1px 7px;
-        border-radius: var(--rounded-pill);
-        background: var(--veil);
-        color: var(--dim);
-        font-size: 10px;
       }
       .pet-card-state[data-tone="live"] { color: var(--live); }
       .pet-card-state[data-tone="weak"] { color: var(--warning); }
-      .pet-card-state[data-tone="done"] { color: var(--success, var(--live)); }
+      .pet-card-state[data-tone="done"] { color: var(--success); }
       .pet-card-state[data-tone="error"] { color: var(--danger); }
       .pet-card-close {
         flex: 0 0 auto;
@@ -1955,8 +2093,9 @@ body[data-theme="crimson"] {
       #skin-lace.on {
         display: block;
       }
-      /* P7 皮肤上界面扩展：气泡内侧底边铺一条蕾丝收口（用背景图，不溢出、不挡点击） */
-      #bubble[data-lace="1"] {
+      /* P7 皮肤上界面扩展：说话类气泡底边铺一条蕾丝收口（P3 起气泡变成通知栈，
+         蕾丝只挂在 speech 那一条上，不再撑开整块栈） */
+      #bubble[data-lace="1"] .toast[data-kind="speech"] {
         background-image: var(--lace-img, none);
         background-repeat: repeat-x;
         background-position: left calc(100% - 2px);
@@ -2144,21 +2283,7 @@ body[data-theme="crimson"] {
       #system-board-body {
         scrollbar-width: thin;
       }
-      /* 气泡右上角小星标 */
-      /* V26：尾巴（原来这里是 ✦ 星标，让位给气泡形状） */
-      #bubble::after {
-        content: "";
-        position: absolute;
-        left: 18px;
-        bottom: -6px;
-        width: 13px;
-        height: 13px;
-        background: var(--plate);
-        border-right: 1px solid var(--edge);
-        border-bottom: 1px solid var(--edge);
-        transform: rotate(45deg);
-        pointer-events: none;
-      }
+      /* 气泡尾巴已并入 .toast[data-kind="speech"]::after（P3） */
       /* 聊天窗：标题两侧装饰线 + 细花边内环 */
       .chat-head .chat-title {
         display: flex;
@@ -2313,7 +2438,9 @@ body[data-theme="crimson"] {
       <button id="rail-memory" class="rail-btn" type="button" title="记忆（近事·认知·关系）">记忆</button>
     </aside>
     <div id="skin-maid-bow" aria-hidden="true"></div>
-    <div id="bubble" role="status" aria-live="polite" aria-atomic="true"><div id="bubble-scroll"><span id="bubble-text"></span></div></div>
+    <!-- P3：这里从「单条气泡」改成「通知栈」容器；条目由 notify() 动态生成 -->
+    <div id="bubble" role="status" aria-live="polite" aria-atomic="false"></div>
+    <div id="pet-tip" role="tooltip" aria-hidden="true"></div>
     <div id="memory-panel" role="dialog" aria-label="记忆">
       <div class="memory-head">
         <span class="memory-title">记忆</span>
@@ -2482,7 +2609,7 @@ body[data-theme="crimson"] {
     <div id="pet-card" role="dialog" aria-modal="false" aria-label="小宠事件卡" hidden>
       <div class="pet-card-head">
         <span id="pet-card-title" class="pet-card-title">平台</span>
-        <span id="pet-card-state" class="pet-card-state"></span>
+        <span id="pet-card-state" class="pet-card-state ui-chip"></span>
         <button id="pet-card-close" class="pet-card-close" type="button" title="收起">×</button>
       </div>
       <div id="pet-card-meta" class="pet-card-meta"></div>
@@ -2552,6 +2679,7 @@ body[data-theme="crimson"] {
     <script src="/resonance_panel.js" defer></script>
     <script src="/engine_status.js" defer></script>
     <script src="/memory_panel.js" defer></script>
+    <script src="/pet_sfx.js" defer></script>
     <script type="module">
       import { MochiView } from "/mochi2d.js";
       import { initSkin } from "/pet_skin.js";
@@ -2559,7 +2687,7 @@ body[data-theme="crimson"] {
       const $ = (id) => document.getElementById(id);
       const errEl = $("err");
       const bubbleEl = $("bubble");
-      const bubbleText = $("bubble-text");
+      const toastStackEl = bubbleEl;
       const inputEl = $("chat-input");
       const sendEl = $("chat-send");
       const chatbarEl = $("chatbar");
@@ -2590,38 +2718,215 @@ body[data-theme="crimson"] {
         errEl.textContent = `${err.name || "Error"}: ${err.message || err}`;
         console.error(err);
       };
-      let bubbleTimer = null;
-      let bubbleHideCallback = null;
-      window.__petBubble = showBubble;
+      /* ===== P3 通知栈 =====
+         原来 32 个调用点共用一条单条气泡（任务/巡检/来信/告警/动作/配饰/报错全挤一起），
+         宽度上限 268 正好压住脸、长任务名铺满 8 秒。现在收成一条总线：
+         ① 最多 3 条；满了先挤掉最旧一条（上方淡出），其余整体上滚，新条从底部滑入
+         ② 同 key 30s 内合并成 ×N；全局 1.2s 限流（说话类不限），超了记「还有 N 条」
+         ③ 宽度 216（说话 236）、最多 3 行，左沿固定 334，绝不越角色中线
+         ④ 动作播放 / hover / 状态类不许走这里（见各调用点） */
+      const TOAST_MAX = 3;
+      const TOAST_TAG = { task: "任务", info: "通知", waiting: "待确认", social: "来信", alert: "告警", done: "完成", system: "系统" };
+      const TOAST_TTL = { speech: 8000, task: 6000, info: 5000, waiting: 9000, social: 6000, alert: 10000, done: 4500, system: 5000 };
+      const activeToasts = [];
+      const pendingToasts = [];
+      const toastByKey = new Map();
+      const lastKindNotifyAt = new Map();
+      let toastMoreEl = null;
+      let lastNotifyAt = 0;
+      let moreCount = 0;
+
+      function ttlFor(item) {
+        if (item && Number.isFinite(item.ttl)) return item.ttl;
+        return TOAST_TTL[(item && item.kind) || "info"] || 5000;
+      }
+      function syncMore() {
+        if (!moreCount) {
+          if (toastMoreEl) {
+            toastMoreEl.remove();
+            toastMoreEl = null;
+          }
+          return;
+        }
+        if (!toastMoreEl) {
+          toastMoreEl = document.createElement("span");
+          toastMoreEl.className = "toast-more";
+          toastStackEl.appendChild(toastMoreEl);
+        }
+        toastMoreEl.textContent = `还有 ${moreCount} 条`;
+      }
+      function shiftUp(before, skipEl) {
+        for (const [el, top] of before) {
+          if (!el.isConnected || el === skipEl) continue;
+          const dy = top - el.getBoundingClientRect().top;
+          if (Math.abs(dy) < 0.5) continue;
+          el.style.transition = "none";
+          el.style.transform = `translateY(${dy}px)`;
+          requestAnimationFrame(() => {
+            el.style.transition = "";
+            el.style.transform = "";
+          });
+        }
+      }
+      function pullPending() {
+        // 限流时暂存的条目：等前面的走一条再补上来，不丢
+        if (!pendingToasts.length || activeToasts.length >= TOAST_MAX) return;
+        const next = pendingToasts.shift();
+        moreCount = pendingToasts.length;
+        syncMore();
+        mountToast(next);
+      }
+      function scheduleToast(rec, ttl) {
+        if (rec.timer) clearTimeout(rec.timer);
+        rec.timer = null;
+        if (!ttl) return; // ttl=0 → 常驻（错误类，点一下才收）
+        rec.timer = setTimeout(() => dismissToast(rec), ttl);
+      }
+      function dismissToast(rec, instant = false) {
+        if (!rec || rec.gone) return;
+        rec.gone = true;
+        if (rec.timer) clearTimeout(rec.timer);
+        rec.timer = null;
+        if (rec.onHide) {
+          const cb = rec.onHide;
+          rec.onHide = null;
+          try { cb(); } catch {}
+        }
+        if (rec.key && toastByKey.get(rec.key) === rec) toastByKey.delete(rec.key);
+        const idx = activeToasts.indexOf(rec);
+        if (idx >= 0) activeToasts.splice(idx, 1);
+        // 一次性清空（hideBubble）不走淡出：多条同时淡出会叠在同一位置，看着像糊了一块
+        if (instant) {
+          rec.el.remove();
+          return;
+        }
+        const before = activeToasts.map((one) => [one.el, one.el.getBoundingClientRect().top]);
+        // 立刻脱离文档流腾位置，剩余条目跟着上滚（FLIP）
+        const host = toastStackEl.getBoundingClientRect();
+        const box = rec.el.getBoundingClientRect();
+        rec.el.style.position = "absolute";
+        rec.el.style.right = "0";
+        rec.el.style.top = `${Math.max(0, box.top - host.top)}px`;
+        rec.el.style.width = `${box.width}px`;
+        rec.el.classList.add("out");
+        shiftUp(before, rec.el);
+        setTimeout(() => {
+          rec.el.remove();
+          pullPending();
+        }, 180);
+      }
+      function mountToast(item) {
+        const el = document.createElement("div");
+        el.className = "toast";
+        el.dataset.kind = item.kind;
+        if (item.key) el.dataset.key = item.key;
+        if (item.kind !== "speech") {
+          const tag = document.createElement("span");
+          tag.className = "toast-tag";
+          tag.textContent = item.tag || TOAST_TAG[item.kind] || "";
+          el.appendChild(tag);
+        }
+        const text = document.createElement("span");
+        text.className = "toast-text";
+        text.textContent = item.title;
+        el.appendChild(text);
+        el.title = item.title;
+        const rec = { el, item, key: item.key, onHide: item.onHide, timer: null, count: 1, gone: false, at: Date.now() };
+        if (item.kind !== "speech") el.addEventListener("click", () => dismissToast(rec));
+        activeToasts.push(rec);
+        toastStackEl.insertBefore(el, toastMoreEl || null);
+        if (item.key) toastByKey.set(item.key, rec);
+        scheduleToast(rec, ttlFor(item));
+        if (item.kind !== "speech" && item.kind !== "system") {
+          try { if (window.siqqisSfx) window.siqqisSfx.play(item.kind); } catch {}
+        }
+        return rec;
+      }
+      function normalizeNotify(input) {
+        const o = typeof input === "string" ? { title: input } : input || {};
+        const kind = o.kind === "speech" || TOAST_TAG[o.kind] ? o.kind : "info";
+        const title = String(o.title == null ? "" : o.title).trim();
+        if (!title) return null;
+        return {
+          kind,
+          title,
+          tag: String(o.tag || ""),
+          key: String(o.key || ""),
+          ttl: Number.isFinite(o.ttl) ? o.ttl : null,
+          onHide: typeof o.onHide === "function" ? o.onHide : null,
+        };
+      }
+      function notify(input) {
+        const item = normalizeNotify(input);
+        if (!item) return null;
+        const now = Date.now();
+        // ① 同 key 合并
+        if (item.key) {
+          const hit = toastByKey.get(item.key);
+          if (hit && !hit.gone && now - (hit.at || 0) < 30000) {
+            hit.count += 1;
+            hit.at = now;
+            let badge = hit.el.querySelector(".toast-count");
+            if (!badge) {
+              badge = document.createElement("span");
+              badge.className = "toast-count";
+              hit.el.appendChild(badge);
+            }
+            badge.textContent = `×${hit.count}`;
+            const textEl = hit.el.querySelector(".toast-text");
+            if (textEl) textEl.textContent = item.title;
+            hit.el.title = item.title;
+            scheduleToast(hit, ttlFor(item));
+            return hit;
+          }
+        }
+        // ② 限流：同类 1.2s 一条（别连珠），跨类只留 250ms 缝（不许不同类别互相饿死）
+        if (item.kind !== "speech") {
+          const kindLast = lastKindNotifyAt.get(item.kind) || 0;
+          const tooSoon = now - kindLast < 1200 || now - lastNotifyAt < 250;
+          if (tooSoon) {
+            pendingToasts.push(item);
+            if (pendingToasts.length > 20) pendingToasts.shift();
+            moreCount = pendingToasts.length;
+            syncMore();
+            return null;
+          }
+          lastKindNotifyAt.set(item.kind, now);
+        }
+        lastNotifyAt = now;
+        // ③ 满了先挤掉最旧一条，新条从底部进
+        if (activeToasts.length >= TOAST_MAX) dismissToast(activeToasts[0]);
+        return mountToast(item);
+      }
+      // 兼容层：老调用点全部走这里（window.__petBubble 外部与测试在用）
       function showBubble(text, { persist = false, onHide = null, mini = false } = {}) {
-        // 被新气泡顶替视同隐藏：先兑现旧回调，防通知队列锁死（notifyBusy 永久 true）
-        if (bubbleHideCallback) {
-          const previous = bubbleHideCallback;
-          bubbleHideCallback = null;
-          previous();
-        }
-        bubbleText.textContent = String(text || "");
-        // 档位：mini = 动作/工具短提示（收得快、体量小）；默认 = 正经一句话
-        bubbleEl.dataset.size = mini ? "mini" : "";
-        bubbleEl.style.display = "block";
-        bubbleHideCallback = onHide;
-        if (bubbleTimer) clearTimeout(bubbleTimer);
-        bubbleTimer = null;
-        if (!persist) {
-          bubbleTimer = setTimeout(() => hideBubble(), mini ? 2600 : 8000);
-        }
+        return notify({
+          kind: mini ? "system" : "speech",
+          title: text,
+          ttl: persist ? 0 : mini ? 2600 : 8000,
+          onHide,
+        });
       }
       function hideBubble() {
-        if (bubbleTimer) {
-          clearTimeout(bubbleTimer);
-          bubbleTimer = null;
-        }
-        bubbleEl.style.display = "none";
-        const callback = bubbleHideCallback;
-        bubbleHideCallback = null;
-        if (callback) callback();
+        for (const rec of activeToasts.slice()) dismissToast(rec, true);
+        pendingToasts.length = 0;
+        moreCount = 0;
+        syncMore();
       }
-      bubbleEl.addEventListener("click", () => hideBubble());
+      window.__petBubble = showBubble;
+      window.__siqqisPetUI = {
+        notify,
+        hideBubble,
+        count: () => activeToasts.length,
+        kinds: () => activeToasts.map((rec) => rec.el.dataset.kind),
+        debug: () => ({ keys: [...toastByKey.keys()], active: activeToasts.length, pending: pendingToasts.length, lastAt: lastNotifyAt, byKind: Object.fromEntries(lastKindNotifyAt) }),
+      };
+      // 界面音（开合类）—— 默认关，开关在「皮肤 → 声音」里
+      function uiSound() {
+        try {
+          if (window.siqqisSfx) window.siqqisSfx.play("ui");
+        } catch {}
+      }
       // 注意：这两个函数必须在 try 块**外面**。
       // 之前 setLifeTone 写在 try{} 里（块级作用域），setOffline 在块外调它，
       // 平时 life 服务正常永远走不到；服务一 502 就 ReferenceError → 整个页面停摆。
@@ -2880,28 +3185,12 @@ body[data-theme="crimson"] {
         let lastLifeState = "";
         let lifeData = null;
         let lastFeed = { init: false, activity: "", task: "", patrol: 0, social: 0, notif: null };
-        // P6f-1 雨幕退役：通知类气泡顺序排队，前一条消失后 2 秒再显示下一条
-        const notifyQueue = [];
-        let notifyBusy = false;
-        function queueNotify(text) {
-          notifyQueue.push(String(text));
-          pumpNotifyQueue();
-        }
-        function pumpNotifyQueue() {
-          if (notifyBusy || !notifyQueue.length) return;
-          notifyBusy = true;
-          const text = notifyQueue.shift();
-          showBubble(text, {
-            onHide: () => {
-              notifyBusy = false;
-              setTimeout(pumpNotifyQueue, 2000);
-            },
-          });
-        }
+        // P3：通知不再串行排队（旧 notifyBusy 锁会卡死），全部交给 notify() 总线做去重/限流/堆叠
         function updateSystemFeed(data) {
           const activity = (data.activity && data.activity.state) || "unknown";
           const task = data.task || {};
-          const taskTitle = task.active && task.title ? String(task.title).slice(0, 26) : "";
+          // 18 字：够认人，又不会把 216px 的气泡铺满 3 行压住脸
+          const taskTitle = task.active && task.title ? String(task.title).slice(0, 18) : "";
           const patrolItems =
             data.patrol && data.patrol.inspections && Array.isArray(data.patrol.inspections.items)
               ? data.patrol.inspections.items
@@ -2913,24 +3202,31 @@ body[data-theme="crimson"] {
           if (!lastFeed.init) {
             // 首载只登记当前水位，不排队播报（与"首载不播旧完成事件"同纪律）
           } else {
-            if (taskTitle && taskTitle !== lastFeed.task) queueNotify(`任务 · ${taskTitle}`);
+            if (taskTitle && taskTitle !== lastFeed.task) {
+              notify({ kind: "task", tag: "任务", title: taskTitle, key: "task" });
+            }
             if (patrolCount !== lastFeed.patrol && patrolCount > 0) {
-              queueNotify(`巡检 · ${patrolCount} 项待处理`);
+              notify({ kind: "info", tag: "巡检", title: `${patrolCount} 项待处理`, key: "patrol" });
             }
             if (socialCount !== lastFeed.social && socialCount > 0) {
-              queueNotify(`来信 · ${socialCount} 条`);
+              notify({ kind: "social", tag: "来信", title: `${socialCount} 条`, key: "social" });
             }
             if (Number.isFinite(notifUnread) && notifUnread !== lastFeed.notif && notifUnread > 0) {
-              queueNotify(`大王消息 · ${notifUnread} 条未读`);
+              notify({ kind: "info", tag: "消息", title: `大王 ${notifUnread} 条未读`, key: "notif" });
             }
             if (activity !== lastFeed.activity) {
               if (activity === "alert") {
-                queueNotify(`告警 · ${(data.activity && data.activity.reason) || "异常"}`);
-              } else if (activity === "patrol") {
-                queueNotify("巡检 · 进行中");
+                notify({
+                  kind: "alert",
+                  tag: "告警",
+                  title: String((data.activity && data.activity.reason) || "异常").slice(0, 40),
+                  key: "alert",
+                });
               } else if (activity === "waiting") {
-                queueNotify("等待确认");
+                // 需要大王动手，值得一声；同 key 会合并，不会连珠
+                notify({ kind: "waiting", tag: "待确认", title: "有事情等你点头", key: "waiting" });
               }
+              // 巡检进行中 / 静息 / 执行中：状态已在左上胶囊上，不再单独弹
             }
           }
           lastFeed = {
@@ -3031,18 +3327,8 @@ body[data-theme="crimson"] {
         function actionPulse(name) {
           if (/^(Bounce|Happy)$/i.test(name)) screenPulse("hop");
           else if (/^(Sway|Lean|TurnLook)$/i.test(name)) screenPulse("sway");
-          // 短提示：动作触发时用 mini 档吐一个词，不再占用主气泡的 8 秒。
-          // 没映射过的动作不许把原始 id 吐出来（"haru_m03" 这种不是给人看的字）。
-          const raw = String(name || "");
-          const key = raw.toLowerCase();
-          let label = ACTION_LABELS[key] || "";
-          if (!label && /^live2d_haru_m\d+$/.test(key)) label = "小动作";
-          // 短提示也要限流：3 秒内最多一条，别让"小动作"刷成跑马灯
-          const now = performance.now();
-          if (label && now - (window.__siqqisLastActionHint || 0) > 3000) {
-            window.__siqqisLastActionHint = now;
-            showBubble(label, { mini: true });
-          }
+          // P3：动作播放**不再弹气泡**（动作是"它自己在动"，不该占通知层、更不该盖脸）。
+          // 视觉反馈只留屏幕脉冲与 rail 微光；ACTION_LABELS 先留着，将来做动作角标再用。
         }
 
         // P6f-2 参数化身体语言：rAF 驱动 #model CSS transform（呼吸 scaleY + 轻摆 rotate）
@@ -3089,7 +3375,7 @@ body[data-theme="crimson"] {
           if (!window.__siqqisMissingHints) window.__siqqisMissingHints = new Set();
           if (!window.__siqqisMissingHints.has(missingKey)) {
             window.__siqqisMissingHints.add(missingKey);
-            showBubble(`当前形象缺少${kind === "motion" ? "动作" : "表情"}：${name}`, { mini: true });
+            notify({ kind: "system", tag: "提示", title: `当前形象缺少${kind === "motion" ? "动作" : "表情"}：${name}`, ttl: 4000 });
           }
         }
 
@@ -3313,19 +3599,40 @@ body[data-theme="crimson"] {
             /* 素材库还没有就继续用字母 */
           }
         }
+        function slotBubbleEnabled() {
+          // P2：小宠头顶气泡默认下线（大王 2026-12-12 判词），要留就写 siqqis_pet_slot_bubble=1
+          try { return localStorage.getItem("siqqis_pet_slot_bubble") === "1"; } catch { return false; }
+        }
+        function measureSlotArtRise(slot) {
+          // 画布比槽位高出一截（向上溢出），气泡得跟着画布走，不然就压在角色脸上
+          const art = slot.querySelector("canvas.pet-canvas") || slot.querySelector("img");
+          if (!art) {
+            slot.style.removeProperty("--art-rise");
+            return;
+          }
+          requestAnimationFrame(() => {
+            const box = slot.getBoundingClientRect();
+            const artBox = art.getBoundingClientRect();
+            const rise = Math.max(0, Math.round(box.top - artBox.top));
+            slot.style.setProperty("--art-rise", `${rise}px`);
+          });
+        }
         function appendPlatformChrome(slot, prevText, prevShown) {
           // 状态胶囊 + 气泡：贴图和 moc3 两条路都要挂
           slot.querySelectorAll(".pet-state,.pet-bubble").forEach((el) => el.remove());
           const stateEl = document.createElement("span");
-          stateEl.className = "pet-state";
+          stateEl.className = "pet-state ui-chip";
           slot.appendChild(stateEl);
-          const bubble = document.createElement("span");
-          bubble.className = "pet-bubble";
-          if (prevText) {
-            bubble.textContent = prevText;
-            bubble.classList.toggle("show", prevShown);
+          if (slotBubbleEnabled()) {
+            const bubble = document.createElement("span");
+            bubble.className = "pet-bubble";
+            if (prevText) {
+              bubble.textContent = prevText;
+              bubble.classList.toggle("show", prevShown);
+            }
+            slot.appendChild(bubble);
           }
-          slot.appendChild(bubble);
+          measureSlotArtRise(slot);
         }
 
         function platformBadgeImage(slot, id, label) {
@@ -3348,6 +3655,7 @@ body[data-theme="crimson"] {
             mark.textContent = PLATFORM_SHORT[id] || String(label || id).slice(0, 1);
             if (img.parentNode === slot) slot.replaceChild(mark, img);
           });
+          img.addEventListener("load", () => measureSlotArtRise(slot), { once: true });
           img.src = `/petpacks/${file}`;
           slot.dataset.hasImg = "1";
           return img;
@@ -3364,10 +3672,10 @@ body[data-theme="crimson"] {
           const canvas = document.createElement("canvas");
           canvas.className = "pet-canvas";
           const dpr = Math.min(2, window.devicePixelRatio || 1);
-          // 小宠与大宠同一套渲染器。尺寸按"同时挂几个"自适应：
-          // 只挂 1–2 个时给 234px（看得清），4 个并排时缩到 140px（不互相压）
-          const mounted = smallPetViews.size + 1;
-          const SMALL_PET_PX = mounted >= 3 ? 140 : 234;
+          // P2：固定 216 渲染，只数多寡交给 CSS 的 --pet-scale 整体缩放。
+          // 以前按 smallPetViews.size+1 算（= 挂载顺序）：先挂的两只 234、后挂的两只 140，
+          // 同一排大小不一 —— 这才是「小宠放大了/忽大忽小」的真根因。
+          const SMALL_PET_PX = 216;
           canvas.width = Math.round(SMALL_PET_PX * dpr);
           canvas.height = Math.round(SMALL_PET_PX * dpr);
           slot.appendChild(canvas);
@@ -3468,7 +3776,9 @@ body[data-theme="crimson"] {
           const reopen = petCardId !== item.id || petCardEl.hidden;
           petCardId = item.id;
           petCardTitleEl.textContent = item.label || item.id;
-          petCardStateEl.textContent = PLATFORM_STATE_TEXT[item.state] || item.state || "";
+          petCardStateEl.textContent = isStrongPlatform(item)
+            ? PLATFORM_STATE_TEXT[item.state] || item.state || ""
+            : "未活动";
           petCardStateEl.dataset.tone =
             item.state === "working" || item.state === "thinking"
               ? "live"
@@ -3545,41 +3855,84 @@ body[data-theme="crimson"] {
           showPlatformCard(item, slot);
         }
 
-        // C6 悬停/聚焦提示：原生 title 只有鼠标停 1 秒才出、键盘用户完全看不到，
-        // 所以自己出气泡；离开或失焦就收起（只收自己出的那条，别抢别的通知）。
-        let hoverBubbleText = "";
+        // C6 悬停/聚焦提示：原生 title 只有鼠标停 1 秒才出、键盘用户完全看不到，所以自己出。
+        // P2：改成本地小提示（#pet-tip）—— 右上那层是全局通知的地盘，小宠不许借用。
+        const petTipEl = $("pet-tip");
         function platformPetText(item) {
-          const state = PLATFORM_STATE_TEXT[item.state] || item.state || "未知";
+          const state = isStrongPlatform(item) ? (PLATFORM_STATE_TEXT[item.state] || item.state || "未知") : "未活动";
           const tier = item.evidence && item.evidence.tier ? ` · ${item.evidence.tier}` : "";
           return `${item.label || item.id} · ${state}${tier}`;
         }
-        function showPlatformHover(item) {
+        function showPlatformHover(item, slot) {
           const text = platformPetText(item);
-          if (!text) return;
-          hoverBubbleText = text;
-          showBubble(text);
+          if (!text || !petTipEl || !slot) return;
+          petTipEl.textContent = text;
+          petTipEl.classList.add("show");
+          petTipEl.setAttribute("aria-hidden", "false");
+          const box = slot.getBoundingClientRect();
+          const rise = Number.parseFloat(getComputedStyle(slot).getPropertyValue("--art-rise")) || 0;
+          const width = petTipEl.offsetWidth || 120;
+          const height = petTipEl.offsetHeight || 22;
+          const left = Math.min(Math.max(8 + width / 2, box.left + box.width / 2), innerWidth - width / 2 - 8);
+          const top = Math.max(4, box.top - rise - height - 6);
+          petTipEl.style.left = `${Math.round(left)}px`;
+          petTipEl.style.top = `${Math.round(top)}px`;
         }
         function hidePlatformHover() {
-          if (!hoverBubbleText) return;
-          if (bubbleText.textContent === hoverBubbleText) hideBubble();
-          hoverBubbleText = "";
+          if (!petTipEl) return;
+          petTipEl.classList.remove("show");
+          petTipEl.setAttribute("aria-hidden", "true");
+        }
+        // P2 两档可见性 + 粘滞：
+        //  · T0/T1（有活动证据）→ 正常亮
+        //  · T2_process（只有进程）→ 灰显占位、胶囊写「未活动」（默认开，可关）
+        //  · 断线/单次缺块不再立刻撤位：15s 拿不到才收，避免整排一闪一闪
+        const PLATFORM_IDLE_KEY = "siqqis_pet_show_idle";
+        let platformsSticky = { at: 0, items: [] };
+        function platformIdleVisible() {
+          try { return localStorage.getItem(PLATFORM_IDLE_KEY) !== "0"; } catch { return true; }
+        }
+        function isStrongPlatform(item) {
+          return Boolean(item && item.evidence && item.evidence.tier && item.evidence.tier !== "T2_process");
+        }
+        function ensurePlatformSlot(id, label) {
+          if (!platformPetsEl || !id) return null;
+          const found = platformPetsEl.querySelector(`.pet-slot[data-platform="${String(id).replace(/["\\]/g, "")}"]`);
+          if (found) return found;
+          // 平台是数据驱动的：默认 4 个槽不够就补，上限 6（再多窗口就挤了）
+          if (platformPetsEl.querySelectorAll(".pet-slot").length >= 6) return null;
+          const slot = document.createElement("div");
+          slot.className = "pet-slot";
+          slot.dataset.platform = id;
+          slot.setAttribute("role", "button");
+          slot.tabIndex = -1;
+          slot.setAttribute("aria-hidden", "true");
+          slot.setAttribute("aria-label", String(label || id));
+          platformPetsEl.appendChild(slot);
+          return slot;
         }
         function renderPlatformPets(block) {
           lastPlatformsBlock = block;
           if (!platformPetsEl) return;
           const items = block && Array.isArray(block.platforms) ? block.platforms : [];
-          // V20 小宠只认「有活动证据」：T0 hook 直连 / T1 日志。
-          // 只凭"进程在"（T2_process）不算在线 —— WorkBuddy 托盘/更新器常驻、DSH 只是开着进程，
-          // 以前都按 idle 硬画出来，看着像"它在线"，其实一条活动证据都没有。
-          const visible = items.filter(
-            (item) => item && item.evidence && item.evidence.tier !== "T2_process",
+          // P2 两档可见性：T0/T1 亮着；T2_process 灰显占位（胶囊写「未活动」）。
+          // 断线或单次缺块不再立刻撤位 —— 15s 内沿用上一份读数，避免整排一闪一闪。
+          const source = items.length || Date.now() - platformsSticky.at > 15000 ? items : platformsSticky.items;
+          if (items.length) platformsSticky = { at: Date.now(), items };
+          const visible = source.filter(
+            (item) => item && item.id && (isStrongPlatform(item) || (platformIdleVisible() && Boolean(item.evidence))),
           );
+          for (const item of visible) ensurePlatformSlot(item.id, item.label);
           const key = visible
-            .map((item) => `${item.id}:${item.state}:${item.last_event || ""}:${(item.events || []).length}`)
+            .map(
+              (item) =>
+                `${item.id}:${item.state}:${item.last_event || ""}:${(item.events || []).length}:${isStrongPlatform(item) ? "s" : "p"}`,
+            )
             .sort()
             .join("|");
           if (key === platformPetsKey) return; // 只在变化时动 DOM，别每 5 秒重排一次
           platformPetsKey = key;
+          platformPetsEl.dataset.petCount = String(visible.length);
           platformPetsEl.classList.toggle("has-pets", visible.length > 0);
           for (const slot of platformPetsEl.querySelectorAll(".pet-slot")) {
             const id = slot.dataset.platform;
@@ -3600,8 +3953,12 @@ body[data-theme="crimson"] {
               slot.tabIndex = -1;
               continue;
             }
-            slot.dataset.tone =
-              item.state === "working" || item.state === "thinking"
+            const strong = isStrongPlatform(item);
+            slot.dataset.evidence = strong ? "active" : "process";
+            // 只有进程：灰显（calm），不许跳/闪，避免又被误读成「它在线在干活」
+            slot.dataset.tone = !strong
+              ? "calm"
+              : item.state === "working" || item.state === "thinking"
                 ? "live"
                 : item.state === "waiting"
                   ? "weak"
@@ -3612,14 +3969,18 @@ body[data-theme="crimson"] {
                       : "calm";
             platformBadge(slot, id, item.label);
             const stateEl = slot.querySelector(".pet-state");
-            if (stateEl) stateEl.textContent = PLATFORM_STATE_TEXT[item.state] || item.state || "";
+            if (stateEl) {
+              stateEl.textContent = strong
+                ? PLATFORM_STATE_TEXT[item.state] || item.state || ""
+                : "未活动";
+            }
             announcePlatformEvent(slot, id, item);
             const text = platformPetText(item);
             const activate = () => platformPetClick(item);
             slot.onclick = activate;
-            slot.onmouseenter = () => showPlatformHover(item);
+            slot.onmouseenter = () => showPlatformHover(item, slot);
             slot.onmouseleave = hidePlatformHover;
-            slot.onfocus = () => showPlatformHover(item);
+            slot.onfocus = () => showPlatformHover(item, slot);
             slot.onblur = hidePlatformHover;
             // 键盘：Enter/Space 等同点击（原生 button 的行为，div 要自己实现）
             slot.onkeydown = (event) => {
@@ -3639,6 +4000,9 @@ body[data-theme="crimson"] {
             else hidePlatformCard();
           }
         }
+
+        // 测试钩子：布局探针可以注入平台块，不必等真实 life 服务
+        if (window.__siqqisPetUI) window.__siqqisPetUI.renderPlatforms = renderPlatformPets;
 
         function updateLifeChrome(data) {
           lifeSessionEl.textContent = data.session && data.session.id ? `会话 ${data.session.id}` : "";
@@ -4057,6 +4421,7 @@ body[data-theme="crimson"] {
         }
         function setLifePanel(open) {
           panelOpen = Boolean(open);
+          uiSound();
           if (panelOpen) closeOtherPanels("life");
           document.body.classList.toggle("life-active", panelOpen);
           if (panelOpen) document.body.classList.remove("life-hover");
@@ -4104,7 +4469,7 @@ body[data-theme="crimson"] {
           lastAutoBubbleAt = now;
           try { localStorage.setItem(BUBBLE_TS_KEY, String(now)); } catch {}
           const who = String((done ? head.title : head.agent) || head.title || head.agent || "任务").slice(0, 12);
-          showBubble(done ? `完成 · ${who}` : `未完成 · ${who}`);
+          notify({ kind: "done", tag: done ? "完成" : "未完成", title: String(who), key: done ? "task-done" : "task-undone" });
         }
 
         view.on("motionend", (event) => {
@@ -4251,7 +4616,7 @@ body[data-theme="crimson"] {
         pollLife();
         setInterval(pollLife, 5000);
         setTimeout(() => {
-          if (!online) showBubble("生命服务暂时不可用，奴家先待机陪你。");
+          if (!online) notify({ kind: "alert", tag: "断流", title: "生命服务暂时不可用，奴家先待机陪你。", key: "life-offline", ttl: 0 });
         }, 2500);
 
         
@@ -4358,6 +4723,7 @@ body[data-theme="crimson"] {
         }
         function showChatPanel() {
           if (workshopEl.classList.contains("open") && workshopRunning) return;
+          uiSound();
           closeOtherPanels("chat");
           hideChatSessions();
           if (!chatVisible) {
@@ -4369,6 +4735,7 @@ body[data-theme="crimson"] {
         }
         function hideChatPanel() {
           if (!chatVisible && !document.body.classList.contains("chat-compose")) return;
+          uiSound();
           chatVisible = false;
           document.body.classList.remove("chat-open", "chat-compose");
           hideChatSessions();
@@ -4410,7 +4777,7 @@ body[data-theme="crimson"] {
             showChatPanel();
           } catch (err) {
             console.warn("chat history failed", err);
-            showBubble("聊天记录暂时不可用");
+            notify({ kind: "system", tag: "提示", title: "聊天记录暂时不可用", key: "chat-history" });
           }
         }
         function startNewChat() {
@@ -4453,7 +4820,7 @@ body[data-theme="crimson"] {
             if (!res.ok || !contentType.includes("text/event-stream")) {
               console.warn("pet chat unavailable", res.status, contentType);
               dropChatPlaceholder(replyEl);
-              showBubble("生命服务暂时不可用", { persist: true });
+              notify({ kind: "alert", tag: "断流", title: "生命服务暂时不可用，奴家先待机陪你。", key: "life-offline", ttl: 0 });
               return;
             }
             const reader = res.body.getReader();
@@ -4494,7 +4861,7 @@ body[data-theme="crimson"] {
                       }
                     }
                   } else if (event.type === "error") {
-                    showBubble(event.message || "生命服务暂时不可用", { persist: true });
+                    notify({ kind: "alert", tag: "断流", title: event.message || "生命服务暂时不可用", key: "life-offline", ttl: 0 });
                   } else if (event.type === "done") {
                     if (event.session_id) {
                       localStorage.setItem("siqqis_pet_session", event.session_id);
@@ -4506,7 +4873,7 @@ body[data-theme="crimson"] {
             }
             if (!gotReply) {
               dropChatPlaceholder(replyEl);
-              showBubble("生命服务暂时不可用", { persist: true });
+              notify({ kind: "alert", tag: "断流", title: "生命服务暂时不可用，奴家先待机陪你。", key: "life-offline", ttl: 0 });
             } else {
               const last = chatMessages[chatMessages.length - 1];
               if (last && last.role === "assistant") last.content = reply;
@@ -4516,7 +4883,7 @@ body[data-theme="crimson"] {
           } catch (err) {
             console.warn("pet chat error", err);
             dropChatPlaceholder(replyEl);
-            showBubble("生命服务暂时不可用", { persist: true });
+            notify({ kind: "alert", tag: "断流", title: "生命服务暂时不可用，奴家先待机陪你。", key: "life-offline", ttl: 0 });
           } finally {
             setChatting(false);
             const idle = nextIdleGroup();
@@ -4554,7 +4921,7 @@ body[data-theme="crimson"] {
           // 宿主刚 open 会异步拉一次历史并重绘消息区 —— 立刻发会被那次重绘盖掉（实测 0 条可见）
           if (justOpened) await new Promise((done) => setTimeout(done, 700));
           if (!agentSendText(message)) {
-            showBubble("对话客户端没加载起来", { persist: true });
+            notify({ kind: "alert", tag: "断流", title: "对话客户端没加载起来", key: "chat-client", ttl: 0 });
             return;
           }
           setChatting(true);
@@ -4633,7 +5000,7 @@ body[data-theme="crimson"] {
         }
         function toggleAccessoryPart() {
           if (!accessoryAvailable()) {
-            showBubble("这个形象的配饰不能单独开关");
+            notify({ kind: "system", tag: "提示", title: "这个形象的配饰不能单独开关", key: "acc-toggle" });
             return false;
           }
           const next = !accessoryOn;
@@ -4643,7 +5010,7 @@ body[data-theme="crimson"] {
             return true;
           } catch (err) {
             console.warn("accessory toggle failed", err);
-            showBubble("这个形象的配饰暂时不能单独开关");
+            notify({ kind: "system", tag: "提示", title: "这个形象的配饰暂时不能单独开关", key: "acc-toggle" });
             return false;
           }
         }
@@ -4790,9 +5157,42 @@ body[data-theme="crimson"] {
           }
           themeSec.appendChild(themeGrid);
           galleryEl.appendChild(themeSec);
+
+          // ⑤ 声音（P5）：提示音开关 + 界面音开关（默认只在事件跳变响，界面音默认关）
+          const soundSec = skinSec("声音", "提示音 / 界面音");
+          const soundRow = document.createElement("div");
+          soundRow.className = "skin-slots";
+          const sfx = window.siqqisSfx;
+          const soundBtn = document.createElement("button");
+          soundBtn.type = "button";
+          soundBtn.className = "skin-slot" + (sfx && !sfx.isMuted() ? " on" : "");
+          soundBtn.textContent = sfx && sfx.isMuted() ? "提示音 · 关" : "提示音 · 开";
+          soundBtn.addEventListener("click", () => {
+            if (!sfx) return;
+            const muted = sfx.setMuted(!sfx.isMuted());
+            soundBtn.textContent = muted ? "提示音 · 关" : "提示音 · 开";
+            soundBtn.classList.toggle("on", !muted);
+            if (!muted) sfx.play("info");
+          });
+          soundRow.appendChild(soundBtn);
+          const uiBtn = document.createElement("button");
+          uiBtn.type = "button";
+          uiBtn.className = "skin-slot" + (sfx && sfx.isUiSounds() ? " on" : "");
+          uiBtn.textContent = sfx && sfx.isUiSounds() ? "界面音 · 开" : "界面音 · 关";
+          uiBtn.addEventListener("click", () => {
+            if (!sfx) return;
+            const on = sfx.setUiSounds(!sfx.isUiSounds());
+            uiBtn.textContent = on ? "界面音 · 开" : "界面音 · 关";
+            uiBtn.classList.toggle("on", on);
+            if (on) sfx.play("ui");
+          });
+          soundRow.appendChild(uiBtn);
+          soundSec.appendChild(soundRow);
+          galleryEl.appendChild(soundSec);
         }
 
         railSkinEl.addEventListener("click", async () => {
+          uiSound();
           if (galleryEl.style.display === "flex") {
             galleryEl.style.display = "none";
             return;
@@ -4801,7 +5201,7 @@ body[data-theme="crimson"] {
             await renderSkinCard();
           } catch (err) {
             console.warn("skin card failed", err);
-            showBubble("皮肤卡暂时打不开");
+            notify({ kind: "alert", tag: "告警", title: "皮肤卡暂时打不开", key: "skin-card" });
           }
         });
 
@@ -4862,12 +5262,11 @@ body[data-theme="crimson"] {
             markPreviewPlaying();
             danceBtnEl.classList.add("dancing");
             danceBtnEl.textContent = `跳舞 ${((danceIndex - 1) % danceList.length) + 1}/${danceList.length}`;
-            showBubble(`跳舞中：${group}（再点「跳舞」停止）`);
+            // P3：动作/舞蹈播放不再弹气泡（按钮自己就在显示进度）
             const entry = (model.motionGroups || []).find((g) => g.name === group);
             const dur = (entry && entry.entries && entry.entries[0] && entry.entries[0].duration) || 2.5;
             danceTimer = setTimeout(playDanceNext, 5000);
           } catch (err) {
-            showBubble("这条舞蹈播不了，换下一首");
             danceTimer = setTimeout(playDanceNext, 1200);
           }
         }
@@ -4888,7 +5287,6 @@ body[data-theme="crimson"] {
             try {
               model.stopMotions();
             } catch {}
-            showBubble("不跳了");
             return;
           }
           danceList = collectDances();
@@ -4897,7 +5295,7 @@ body[data-theme="crimson"] {
             danceMode = false;
             danceBtnEl.classList.remove("dancing");
             danceBtnEl.textContent = "跳舞";
-            showBubble("这个形象没有可用的骨骼动画（换「骨骼版」形象才跳得起来）");
+            notify({ kind: "system", tag: "提示", title: "这个形象没有可用的骨骼动画（换「骨骼版」形象才跳得起来）", ttl: 5000 });
             return;
           }
           playDanceNext();
@@ -4916,9 +5314,9 @@ body[data-theme="crimson"] {
           try {
             model.stopMotions();
             model.startMotion(name, 0, { priority: 6 }).catch(() => {});
-            showBubble(`动作：${name}`);
+            // P3：动作预览不再弹气泡
           } catch (err) {
-            showBubble("这个动作播不了");
+            console.warn("preview motion failed", err);
           }
           markPreviewPlaying();
         }
@@ -5105,7 +5503,7 @@ body[data-theme="crimson"] {
 
         function openWorkshop() {
           if (!LAB) {
-            showBubble("实验室未开启");
+            notify({ kind: "system", tag: "提示", title: "实验室未开启", key: "lab-off" });
             return;
           }
           // V26：工坊入口现在在皮肤卡里，而"同一时刻只一个浮层"会把卡收掉 ——
@@ -5219,7 +5617,7 @@ body[data-theme="crimson"] {
             later.addEventListener("click", () => {
               resetWorkshopResult();
               closeWorkshop();
-              showBubble("新形象已加入衣橱，点“衣橱”可切换。");
+              notify({ kind: "done", tag: "完成", title: "新形象已加入衣橱，点「皮肤」可切换", key: "skin-added" });
             });
             workshopResult.append(apply, later);
             workshopResult.style.display = "flex";
@@ -5337,10 +5735,76 @@ body[data-theme="crimson"] {
         }
         railGrowthEl.addEventListener("click", () => setLifePanel(!panelOpen));
         lifeCloseEl.addEventListener("click", () => setLifePanel(false));
+        // ===== P1 二级卡片统一收口 =====
+        // 以前只有小宠事件卡做了「外点收起」，成长/皮肤/共振/记忆/动作全靠 Esc 或再点一次。
+        // 现在一条规则：点在卡片外面（角色身上、空白处、别的控件上）→ 全收；点卡片里面 → 不动。
+        const TRANSIENT_PANELS = ["#gallery", "#life-panel", "#resonance-panel", "#memory-panel", "#pet-card", "#motion-panel"];
+        const TRANSIENT_KEEP =
+          "#left-rail,#chat-panel,#chatbar,#chat-fab,#bubble,#workshop,#drag,.pet-slot,#pet-tip";
+        function transientOpen(sel) {
+          const el = document.querySelector(sel);
+          if (!el || el.hidden) return false;
+          return getComputedStyle(el).display !== "none";
+        }
+        function closeTransientPanels() {
+          let closed = false;
+          if (galleryEl && galleryEl.style.display === "flex") {
+            galleryEl.style.display = "none";
+            closed = true;
+          }
+          if (panelOpen) {
+            setLifePanel(false);
+            closed = true;
+          }
+          if (document.body.classList.contains("resonance-active")) {
+            const btn = document.getElementById("resonance-panel-close");
+            if (btn) {
+              btn.click();
+              closed = true;
+            }
+          }
+          if (document.body.classList.contains("memory-active")) {
+            const btn = document.getElementById("memory-panel-close");
+            if (btn) {
+              btn.click();
+              closed = true;
+            }
+          }
+          if (petCardEl && !petCardEl.hidden) {
+            hidePlatformCard();
+            closed = true;
+          }
+          if (motionPanelEl && motionPanelEl.style.display === "flex") {
+            motionPanelEl.style.display = "none";
+            closed = true;
+          }
+          return closed;
+        }
+        document.addEventListener(
+          "pointerdown",
+          (event) => {
+            if (event.button !== 0) return;
+            const target = event.target;
+            if (!target || !target.closest) return;
+            if (target.closest(`${TRANSIENT_KEEP},${TRANSIENT_PANELS.join(",")}`)) return;
+            if (!TRANSIENT_PANELS.some(transientOpen)) return;
+            closeTransientPanels();
+          },
+          true,
+        );
         for (const tab of document.querySelectorAll("[data-life-tab]")) {
           tab.addEventListener("click", () => setLifeTab(tab.dataset.lifeTab));
         }
         document.addEventListener("keydown", (event) => {
+          // P5：Ctrl/Cmd+Shift+M 一键静音（不用进卡片也能关）
+          if ((event.ctrlKey || event.metaKey) && event.shiftKey && String(event.key).toLowerCase() === "m") {
+            event.preventDefault();
+            const sfx = window.siqqisSfx;
+            if (!sfx) return;
+            const muted = sfx.setMuted(!sfx.isMuted());
+            notify({ kind: "system", tag: "声音", title: muted ? "提示音已关" : "提示音已开", key: "sfx-mute", ttl: 2400 });
+            return;
+          }
           if (event.key !== "Escape") return;
           if (petCardEl && !petCardEl.hidden) {
             hidePlatformCard();

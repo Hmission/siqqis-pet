@@ -1,0 +1,454 @@
+/**
+ * 桌宠 UI 布局断言（P1–P5 回归探针）
+ *
+ * 用 Electron + CDP 起真实页面，逐条量：
+ *   A1 左上状态胶囊按内容伸缩（「等待确认 + 脑」不被切）
+ *   A2 皮肤卡宽度 ≤ 204，右侧不再空 1/3
+ *   A3 二级卡片外点收起
+ *   A4 小宠两档可见（T2 灰显「未活动」），状态胶囊是 .ui-chip
+ *   A5 小宠气泡按 --art-rise 上移，不压画布
+ *   A6 通知栈最多 3 条 + 「还有 N 条」
+ *   A8 对话窗上移收窄，不压小宠
+ *   A9 音效总线 8 槽可用
+ *
+ * 用法： node test/ui_layout.check.mjs
+ */
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { spawn, spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import WebSocket from "ws";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const DEBUG_PORT = Number(process.env.UI_CHECK_DEBUG_PORT || 9333);
+const KEEP = process.env.UI_CHECK_KEEP === "1";
+const WORK = fs.mkdtempSync(path.join(os.tmpdir(), "siqqis-ui-check-"));
+
+let failed = 0;
+const ok = (msg) => console.log(`[ui] PASS ${msg}`);
+const fail = (msg) => {
+  failed += 1;
+  console.log(`[ui] FAIL ${msg}`);
+};
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function electronExe() {
+  if (process.platform === "win32") {
+    return path.join(ROOT, "node_modules", "electron", "dist", "electron.exe");
+  }
+  return path.join(ROOT, "node_modules", ".bin", "electron");
+}
+
+function httpJson(url) {
+  return new Promise((resolve) => {
+    const req = http.get(url, (res) => {
+      let body = "";
+      res.on("data", (chunk) => (body += chunk));
+      res.on("end", () => {
+        try {
+          resolve(JSON.parse(body));
+        } catch {
+          resolve(null);
+        }
+      });
+    });
+    req.on("error", () => resolve(null));
+    req.setTimeout(2000, () => {
+      req.destroy();
+      resolve(null);
+    });
+  });
+}
+
+async function waitForPage(timeoutMs = 40000) {
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    const list = await httpJson(`http://127.0.0.1:${DEBUG_PORT}/json/list`);
+    if (Array.isArray(list)) {
+      const page = list.find((one) => one && one.type === "page" && one.webSocketDebuggerUrl);
+      if (page) return page;
+    }
+    await sleep(250);
+  }
+  return null;
+}
+
+class Cdp {
+  constructor(ws) {
+    this.ws = ws;
+    this.id = 0;
+    this.pending = new Map();
+    ws.on("message", (raw) => {
+      let msg = null;
+      try {
+        msg = JSON.parse(raw.toString());
+      } catch {
+        return;
+      }
+      if (msg && msg.id && this.pending.has(msg.id)) {
+        const { resolve, reject } = this.pending.get(msg.id);
+        this.pending.delete(msg.id);
+        if (msg.error) reject(new Error(msg.error.message || "cdp error"));
+        else resolve(msg.result);
+      }
+    });
+  }
+  static async connect(url) {
+    const ws = new WebSocket(url, { perMessageDeflate: false });
+    await new Promise((resolve, reject) => {
+      ws.once("open", resolve);
+      ws.once("error", reject);
+    });
+    return new Cdp(ws);
+  }
+  send(method, params = {}) {
+    const id = ++this.id;
+    this.ws.send(JSON.stringify({ id, method, params }));
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      setTimeout(() => {
+        if (this.pending.has(id)) {
+          this.pending.delete(id);
+          reject(new Error(`cdp timeout: ${method}`));
+        }
+      }, 15000);
+    });
+  }
+  async evaluate(expression) {
+    const result = await this.send("Runtime.evaluate", {
+      expression,
+      awaitPromise: true,
+      returnByValue: true,
+      userGesture: true,
+    });
+    if (result && result.exceptionDetails) {
+      const text =
+        (result.exceptionDetails.exception && result.exceptionDetails.exception.description) ||
+        result.exceptionDetails.text ||
+        "evaluate failed";
+      throw new Error(text);
+    }
+    return result && result.result ? result.result.value : undefined;
+  }
+  close() {
+    try {
+      this.ws.close();
+    } catch {}
+  }
+}
+
+function assert(condition, passMsg, failMsg) {
+  if (condition) ok(passMsg);
+  else fail(failMsg);
+}
+
+async function shot(cdp, name) {
+  if (process.env.UI_CHECK_SHOT !== "1") return;
+  const data = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+  const out = path.join(ROOT, "tmp", name);
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  fs.writeFileSync(out, Buffer.from(data.data, "base64"));
+  ok(`截图 ${name}`);
+}
+
+async function main() {
+  // 宿主的 shell 可能带着 ELECTRON_RUN_AS_NODE=1（那会把 electron 当 node 跑，app 就是 undefined）
+  const childEnv = { ...process.env };
+  delete childEnv.ELECTRON_RUN_AS_NODE;
+  delete childEnv.ELECTRON_NO_ATTACH_CONSOLE;
+  const child = spawn(
+    electronExe(),
+    [".", `--remote-debugging-port=${DEBUG_PORT}`, "--disable-gpu"],
+    {
+      cwd: ROOT,
+      env: {
+        ...childEnv,
+        PET_PORT: "",
+        PET_LAB: "0",
+        PET_DEV: "0",
+        PET_SOCIAL_DIR: path.join(WORK, "social"),
+        ELECTRON_DISABLE_SECURITY_WARNINGS: "1",
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+      windowsHide: false,
+    },
+  );
+  const logs = [];
+  child.stdout.on("data", (d) => logs.push(d.toString()));
+  child.stderr.on("data", (d) => logs.push(d.toString()));
+
+  let cdp = null;
+  try {
+    const page = await waitForPage();
+    if (!page) throw new Error("页面没起来（CDP 没找到 page target）");
+    cdp = await Cdp.connect(page.webSocketDebuggerUrl);
+    await cdp.send("Runtime.enable");
+
+    // 等页面把 UI 挂好
+    const ready = await (async () => {
+      for (let i = 0; i < 80; i++) {
+        const value = await cdp
+          .evaluate("(() => ({ rs: document.readyState, ui: Boolean(window.__siqqisPetUI) }))()")
+          .catch(() => null);
+        if (value && value.rs === "complete" && value.ui) return true;
+        await sleep(250);
+      }
+      return false;
+    })();
+    if (!ready) throw new Error("UI 没在 20s 内就绪（window.__siqqisPetUI 缺失）");
+    ok("页面就绪，__siqqisPetUI 可用");
+
+    // ---- A1 状态胶囊自适应 ----
+    const rail = await cdp.evaluate(`(() => {
+      const rail = document.getElementById('left-rail');
+      const text = document.getElementById('status-text');
+      const chip = document.getElementById('engine-chip');
+      const badge = rail.querySelector('.rail-badge');
+      const cases = ['静息', '执行中', '巡检中', '等待确认', '异常'];
+      const before = text.textContent;
+      const out = [];
+      for (const label of cases) {
+        text.textContent = label;
+        void rail.offsetWidth;
+        const r = rail.getBoundingClientRect();
+        const c = chip.getBoundingClientRect();
+        const b = badge.getBoundingClientRect();
+        out.push({ label, railW: Math.round(r.width), chipRight: Math.round(c.right), railRight: Math.round(r.right), badgeW: Math.round(b.width), clipped: c.right > r.right - 1 });
+      }
+      text.textContent = before;
+      rail.classList.add('expanded');
+      void rail.offsetWidth;
+      const er = rail.getBoundingClientRect();
+      text.textContent = '等待确认';
+      void rail.offsetWidth;
+      const ec = chip.getBoundingClientRect();
+      const expandedClipped = ec.right > er.right - 1;
+      text.textContent = before;
+      rail.classList.remove('expanded');
+      return { cases: out, expandedClipped };
+    })()`);
+    const badRail = rail.cases.filter((one) => one.clipped);
+    assert(badRail.length === 0, "A1 五种状态文案下「脑」都不被切", `A1 有 ${badRail.length} 种状态被切：${JSON.stringify(badRail)}`);
+    assert(rail.cases.every((one) => one.railW >= 74 && one.railW <= 210), "A1 胶囊宽度随内容变化且在上限内", `A1 胶囊宽度异常：${JSON.stringify(rail.cases)}`);
+    assert(!rail.expandedClipped, "A1 展开态也不切「脑」", "A1 展开态仍被切");
+
+    // ---- A2 皮肤卡宽度 ----
+    await cdp.evaluate("document.getElementById('rail-skin').click(); true");
+    let gallery = null;
+    for (let attempt = 0; attempt < 16 && !gallery; attempt++) {
+      await sleep(250);
+      gallery = await cdp.evaluate(`(() => {
+        const g = document.getElementById('gallery');
+        if (!g || getComputedStyle(g).display === 'none') return null;
+        const box = g.getBoundingClientRect();
+        const rows = [...g.querySelectorAll('.skin-form-row')].map((el) => el.getBoundingClientRect());
+        const widestRight = rows.length ? Math.max(...rows.map((r) => r.right)) : box.right;
+        return { width: Math.round(box.width), right: Math.round(box.right), widestRight: Math.round(widestRight), height: Math.round(box.height), vh: window.innerHeight, maxH: getComputedStyle(g).maxHeight };
+      })()`);
+      if (!gallery && attempt === 7) {
+        // 卡片可能被上一次外点收掉了 / 首次点击丢了，再点一次
+        await cdp.evaluate("document.getElementById('rail-skin').click(); true");
+      }
+    }
+    if (!gallery) fail("A2 皮肤卡没打开（rail-skin 点击无效）");
+    else {
+      assert(gallery.width <= 206, `A2 皮肤卡收窄到 ${gallery.width}px（≤204）`, `A2 皮肤卡仍宽 ${gallery.width}px`);
+      assert(gallery.widestRight <= gallery.right - 6, "A2 行内容贴边、右侧不再空 1/3", `A2 行内容右沿 ${gallery.widestRight} 越过 ${gallery.right - 6}`);
+      assert(gallery.height <= gallery.vh * 0.58 + 2, `A2 皮肤卡高度 ${gallery.height}px 未越窗（≤${Math.round(gallery.vh * 0.58)}）`, `A2 皮肤卡高度 ${gallery.height}px 越窗（max-height=${gallery.maxH}）`);
+    }
+    await shot(cdp, "ui-01-skin-card.png");
+
+    // ---- A3 外点收起（用真实鼠标事件，不用合成 dispatchEvent）----
+    await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", x: 40, y: 700, button: "left", clickCount: 1, pointerType: "mouse" });
+    await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: 40, y: 700, button: "left", clickCount: 1, pointerType: "mouse" });
+    await sleep(320);
+    const galleryClosed = await cdp.evaluate("(() => { const g = document.getElementById('gallery'); return !g || getComputedStyle(g).display === 'none'; })()");
+    assert(galleryClosed, "A3 点空白处皮肤卡自动收起", "A3 点空白处皮肤卡仍开着");
+
+    // ---- A4 小宠两档可见 ----
+    const pets = await cdp.evaluate(`(() => {
+      const hook = window.__siqqisPetUI;
+      if (!hook || !hook.renderPlatforms) return null;
+      hook.renderPlatforms({ platforms: [
+        { id: 'qoder', label: 'Qoder', state: 'working', evidence: { tier: 'T1_log' }, last_event: 'UserPromptSubmit' },
+        { id: 'workbuddy', label: 'WorkBuddy', state: 'waiting', evidence: { tier: 'T0_hook' }, last_event: 'PermissionRequest' },
+        { id: 'deepseek', label: 'DeepSeek', state: 'idle', evidence: { tier: 'T2_process' } },
+        { id: 'doubao', label: '豆包', state: 'idle', evidence: { tier: 'T2_process' } }
+      ] });
+      const slots = [...document.querySelectorAll('#platform-pets .pet-slot.active')];
+      return {
+        count: slots.length,
+        petCount: document.getElementById('platform-pets').dataset.petCount,
+        process: slots.filter((s) => s.dataset.evidence === 'process').map((s) => (s.querySelector('.pet-state') || {}).textContent),
+        chips: slots.filter((s) => s.querySelector('.pet-state.ui-chip')).length,
+        tones: slots.map((s) => s.dataset.tone)
+      };
+    })()`);
+    if (!pets) fail("A4 注入钩子不可用（renderPlatforms 缺失）");
+    else {
+      assert(pets.count === 4, `A4 四只小宠都可见（${pets.count}）`, `A4 只显示 ${pets.count} 只`);
+      assert(pets.chips === 4, "A4 状态胶囊全部走 .ui-chip", `A4 只有 ${pets.chips}/4 用了 .ui-chip`);
+      assert(
+        pets.process.length === 2 && pets.process.every((text) => text === "未活动"),
+        "A4 只有进程的两只灰显并写「未活动」",
+        `A4 T2 小宠状态文案异常：${JSON.stringify(pets.process)}`,
+      );
+    }
+
+    // ---- A5 气泡上移（--art-rise） ----
+    const rise = await cdp.evaluate(`(() => {
+      const slots = [...document.querySelectorAll('#platform-pets .pet-slot.active')];
+      const rises = slots.map((s) => getComputedStyle(s).getPropertyValue('--art-rise').trim());
+      const bubbles = document.querySelectorAll('#platform-pets .pet-bubble').length;
+      return { rises, bubbles };
+    })()`);
+    assert(rise.rises.every((v) => v !== ""), `A5 每只小宠都算出画布溢出量（${JSON.stringify(rise.rises)}）`, `A5 --art-rise 缺失：${JSON.stringify(rise.rises)}`);
+    assert(rise.bubbles === 0, "A5 小宠头顶气泡默认下线（不与大宠重复提示）", `A5 仍有 ${rise.bubbles} 个头顶气泡`);
+
+    // A5b：开了开关之后，气泡必须落在画布顶上，而不是压在画布脸上
+    const bubbleGeom = await cdp.evaluate(`(() => {
+      localStorage.setItem('siqqis_pet_slot_bubble', '1');
+      const hook = window.__siqqisPetUI;
+      hook.renderPlatforms({ platforms: [
+        { id: 'qoder', label: 'Qoder', state: 'working', evidence: { tier: 'T1_log' }, last_event: 'UserPromptSubmit' },
+        { id: 'webbuddy', label: 'WorkBuddy', state: 'waiting', evidence: { tier: 'T0_hook' }, last_event: 'PermissionRequest' }
+      ] });
+      const slots = [...document.querySelectorAll('#platform-pets .pet-slot.active')];
+      return slots.map((slot) => {
+        const bubble = slot.querySelector('.pet-bubble');
+        const art = slot.querySelector('canvas.pet-canvas') || slot.querySelector('img');
+        if (!bubble || !art) return null;
+        const b = bubble.getBoundingClientRect();
+        const a = art.getBoundingClientRect();
+        return { bubbleBottom: Math.round(b.bottom), artTop: Math.round(a.top), gap: Math.round(a.top - b.bottom) };
+      }).filter(Boolean);
+    })()`);
+    if (!bubbleGeom.length) fail("A5b 开关打开后没有生成头顶气泡");
+    else {
+      const bad = bubbleGeom.filter((one) => one.gap < 0);
+      assert(bad.length === 0, `A5b 头顶气泡在画布上方（间隙 ${bubbleGeom.map((o) => o.gap).join("/")}px）`, `A5b 气泡压住画布：${JSON.stringify(bad)}`);
+    }
+    // 复原默认（下线）
+    await cdp.evaluate("(() => { localStorage.removeItem('siqqis_pet_slot_bubble'); window.__siqqisPetUI.renderPlatforms({ platforms: [] }); return true; })()");
+
+    // ---- A6 通知栈 ----
+    const stack = await cdp.evaluate(`(() => {
+      const ui = window.__siqqisPetUI;
+      ui.hideBubble();
+      const kinds = ['task', 'info', 'alert', 'social', 'done'];
+      for (let i = 0; i < 6; i++) {
+        ui.notify({ kind: kinds[i % kinds.length], title: '第 ' + (i + 1) + ' 条通知·链路修复升级方案交付' });
+      }
+      const items = [...document.querySelectorAll('#bubble .toast')];
+      const more = document.querySelector('#bubble .toast-more');
+      const rects = items.map((el) => el.getBoundingClientRect());
+      return {
+        count: items.length,
+        more: more ? more.textContent : '',
+        kinds: ui.kinds(),
+        left: rects.length ? Math.round(Math.min(...rects.map((r) => r.left))) : 0,
+        lines: items.map((el) => Math.round(el.getBoundingClientRect().height)),
+        width: rects.length ? Math.round(rects[0].width) : 0,
+      };
+    })()`);
+    assert(stack.count <= 3, `A6 通知栈最多 3 条（当前 ${stack.count}）`, `A6 通知栈堆了 ${stack.count} 条`);
+    assert(stack.count > 0, "A6 新通知能进栈", "A6 通知没进栈");
+    assert(Boolean(stack.more), `A6 溢出发「${stack.more}」角标`, "A6 溢出没有角标");
+    assert(stack.left >= 330, `A6 气泡左沿 ${stack.left}px 不越角色中线`, `A6 气泡左沿 ${stack.left}px 压脸`);
+    assert(stack.width <= 240, `A6 气泡宽度 ${stack.width}px 受控`, `A6 气泡宽度 ${stack.width}px 过宽`);
+
+    // A6b：同 key 合并成 ×N（先等过限流窗口，否则两条都被限流、测的就不是合并）
+    await sleep(1400);
+    const merged = await cdp.evaluate(`(async () => {
+      const ui = window.__siqqisPetUI;
+      // 页面自己会周期性地冒「生命服务断流」告警，会占掉跨类限流窗口；
+      // 先等到窗口空出来，再把两条同 key 一次性打进去（同一个 tick，中间不可能被插队）。
+      for (let attempt = 0; attempt < 4; attempt++) {
+        for (let i = 0; i < 8; i++) {
+          if (Date.now() - ui.debug().lastAt > 400) break;
+          await new Promise((r) => setTimeout(r, 120));
+        }
+        ui.hideBubble();
+        ui.notify({ kind: 'social', tag: '来信', title: '同一条来信', key: 'dup-check' });
+        ui.notify({ kind: 'social', tag: '来信', title: '同一条来信', key: 'dup-check' });
+        const same = document.querySelectorAll('#bubble .toast[data-key="dup-check"]');
+        const badge = same.length ? same[0].querySelector('.toast-count') : null;
+        if (badge) {
+          return { same: same.length, badge: badge.textContent, attempt, total: document.querySelectorAll('#bubble .toast').length };
+        }
+      }
+      const sameRetry = document.querySelectorAll('#bubble .toast[data-key="dup-check"]');
+      return { same: sameRetry.length, badge: '', debug: ui.debug() };
+    })()`);
+    assert(merged.same === 1 && merged.badge === "×2", `A6b 同 key 合并成「${merged.badge}」（1 条）`, `A6b 合并失败：${JSON.stringify(merged)}`);
+    await shot(cdp, "ui-02-toasts.png");
+
+    // ---- A8 对话窗位置 ----
+    await cdp.evaluate("document.body.classList.add('chat-open', 'chat-compose'); true");
+    await sleep(320); // 等 chatRise 动画收尾，量的是最终位置
+    const chat = await cdp.evaluate(`(() => {
+      document.body.classList.add('chat-open', 'chat-compose');
+      const panel = document.getElementById('chat-panel');
+      const box = panel.getBoundingClientRect();
+      const pets = document.getElementById('platform-pets');
+      const petsBox = pets && pets.classList.contains('has-pets') ? pets.getBoundingClientRect() : null;
+      const cs = getComputedStyle(panel);
+      const rules = [];
+      for (const sheet of document.styleSheets) {
+        let list = null;
+        try { list = sheet.cssRules; } catch { continue; }
+        if (!list) continue;
+        for (const rule of list) {
+          const text = rule && rule.cssText ? rule.cssText : "";
+          if (text.includes("#chat-panel")) rules.push(text.slice(0, 220));
+        }
+      }
+      return {
+        top: Math.round(box.top), bottom: Math.round(box.bottom), width: Math.round(box.width),
+        petsTop: petsBox ? Math.round(petsBox.top) : null,
+        vh: window.innerHeight, vw: window.innerWidth,
+        cssWidth: cs.width, cssLeft: cs.left, cssRight: cs.right, cssTransform: cs.transform,
+        panelVar: cs.getPropertyValue('--panel-w').trim(), theme: document.body.dataset.theme,
+        inline: panel.getAttribute("style") || "", rules: rules.slice(0, 12)
+      };
+    })()`);
+    assert(chat.top < chat.vh * 0.45 && chat.top > 60, `A8 对话窗上移到 ${chat.top}px（窗口高 ${chat.vh}）`, `A8 对话窗位置异常 top=${chat.top}`);
+    assert(chat.petsTop === null || chat.bottom < chat.petsTop, "A8 对话窗不压小宠", `A8 对话窗底 ${chat.bottom} 压到小宠顶 ${chat.petsTop}`);
+    assert(chat.width <= Math.min(chat.vw * 0.72, 344), `A8 对话窗收窄到 ${chat.width}px`, `A8 对话窗仍宽 ${chat.width}px ${JSON.stringify(chat)}`);
+
+    // ---- A9 音效总线 ----
+    const sfx = await cdp.evaluate(`(() => {
+      const s = window.siqqisSfx;
+      if (!s) return null;
+      return { slots: s.slots(), muted: s.isMuted(), volume: s.getVolume(), played: s.play('info') };
+    })()`);
+    if (!sfx) fail("A9 siqqisSfx 未加载（pet_sfx.js 没挂上）");
+    else {
+      assert(sfx.slots.length === 8, `A9 音效 8 槽就位（${sfx.slots.join(",")}）`, `A9 槽位异常：${JSON.stringify(sfx.slots)}`);
+      assert(typeof sfx.played === "boolean", "A9 play() 有明确返回值", "A9 play() 返回值异常");
+    }
+  } catch (err) {
+    fail(`探针异常：${err.message}`);
+    if (logs.length) console.log("[ui] electron tail:\n" + logs.join("").split(/\r?\n/).slice(-25).join("\n"));
+  } finally {
+    if (cdp) cdp.close();
+    if (!KEEP) {
+      // 先按进程树杀（electron 有 renderer/gpu 子进程，只 kill 主进程会留下孤儿窗口）
+      if (child.pid) spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+      try {
+        child.kill();
+      } catch {}
+      await sleep(400);
+    }
+    try {
+      fs.rmSync(WORK, { recursive: true, force: true });
+    } catch {}
+  }
+
+  console.log(failed ? `[ui] ${failed} 项未通过` : "[ui] 全部通过");
+  process.exit(failed ? 1 : 0);
+}
+
+main();

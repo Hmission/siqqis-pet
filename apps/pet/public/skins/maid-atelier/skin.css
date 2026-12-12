@@ -233,6 +233,13 @@ body.skin-maid #system-board {
   bottom: calc(var(--sk-card-h, 141px) + var(--sk-reserve-bottom) + 10px);
 }
 
+/* P4：对话窗改成上锚定（底部是小宠的地盘），皮肤这里必须把 bottom 锚顶掉，
+ * 否则两套口径打架 —— 大王截图里「对话压住小宠」就是这条 skin 规则干的。 */
+body.skin-maid #chat-panel {
+  top: var(--panel-top, 196px);
+  bottom: auto;
+}
+
 /* 平台小宠：卡片高度是动态的（--sk-card-h 由 ResizeObserver 写），按它 + 帧顶让位 */
 body.skin-maid #platform-pets {
   bottom: calc(var(--sk-card-h, 104px) + var(--sk-reserve-bottom) + 6px);
@@ -375,8 +382,9 @@ body.skin-maid #life-panel .life-section::before {
   background: var(--maid-workspace-crest-art) center / contain no-repeat;
 }
 
-/* ===== 气泡（压在角色上的消息承载框）：金边 + 深海底 ===== */
-body.skin-maid #bubble {
+/* ===== 气泡（压在角色上的消息承载框）：金边 + 深海底 =====
+ * P3 起 #bubble 是「通知栈容器」，金边要挂在每条 .toast 上，不能给容器描边（会画成一大块黑板）。 */
+body.skin-maid #bubble .toast {
   border-color: rgba(197, 164, 104, 0.55);
   background-color: rgba(8, 18, 34, 0.94);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.58), inset 0 0 0 1px rgba(197, 164, 104, 0.3);

@@ -46,9 +46,12 @@ Say ("  当前在跑：{0} 个进程" -f $before.Count) 'DarkGray'
 
 if ($before.Count -gt 0) {
   # ① 直接按 PID 全部结束（主进程 + renderer 一起；先杀主会留孤儿）
+  #    taskkill 走 cmd 并吞掉 stderr：主进程一杀，后面的子进程 PID 往往已经消失，
+  #    taskkill 会报 "process not found"。直调时该 stderr 在 $ErrorActionPreference='Stop'
+  #    下会变成终止错误，脚本中止（实测 rc=1 且没执行启动）——这就是历史偶发 rc=1 的根因。
   foreach ($p in $before) {
     Say ("+ 关闭 PID {0}" -f $p.ProcessId) 'DarkYellow'
-    & taskkill /PID $p.ProcessId /T /F 2>&1 | Out-Null
+    $null = cmd /c "taskkill /PID $($p.ProcessId) /T /F 1>nul 2>nul"
   }
 
   # ② 等它真的死；超时则按同一路径补刀（处理主进程先退、子进程变孤儿的情况）
@@ -60,7 +63,7 @@ if ($before.Count -gt 0) {
 
   if ($rest.Count -gt 0) {
     Say ("+ 还有 {0} 个残留，强制清理" -f $rest.Count) 'DarkYellow'
-    foreach ($p in $rest) { & taskkill /PID $p.ProcessId /F 2>&1 | Out-Null }
+    foreach ($p in $rest) { $null = cmd /c "taskkill /PID $($p.ProcessId) /F 1>nul 2>nul" }
     Start-Sleep -Milliseconds 600
     $rest = Get-PetProcesses
   }
@@ -110,7 +113,14 @@ $psi.FileName = $electron
 $psi.Arguments = '.'
 $psi.WorkingDirectory = $root
 $psi.UseShellExecute = $true
-[System.Diagnostics.Process]::Start($psi) | Out-Null
+try {
+  [System.Diagnostics.Process]::Start($psi) | Out-Null
+} catch {
+  Write-Host "[ERROR] 无法启动桌宠程序（electron 启动被拒绝）。" -ForegroundColor Red
+  Write-Host ("        原因：{0}" -f $_.Exception.Message) -ForegroundColor Yellow
+  Write-Host "        详细日志：logs\launcher.log；也可在仓库目录手动跑一次 npm start 看输出。" -ForegroundColor Yellow
+  exit 1
+}
 
 # 等它真的起来：冷启动 + 机器忙时 1.8 秒不够（实测偶发 5~15 秒），
 # 这里轮询到 20 秒，别因为"还没起来"就误报失败、弹一个吓人的错误框。

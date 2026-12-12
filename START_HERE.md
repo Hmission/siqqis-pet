@@ -85,17 +85,18 @@ python engine/scripts/workspace_init.py --smoke-test
 
 ### 第 5 步 · 启动桌宠
 
-**双击 `start_pet.vbs`**（推荐，无黑窗）或桌面上的「硅炁桌宠」快捷方式；命令行等价：`npm start`。
+**双击桌面上的「硅炁桌宠」快捷方式**（推荐，无黑窗），或直接双击仓库根目录的 `PetLauncher.exe`；命令行等价：`npm start`。
 
 | 场景 | 用哪个 |
 |---|---|
-| 首次启动 / 已在跑（幂等，不会开第二只） | `start_pet.vbs` |
-| 改了前端要重开 | `restart_pet.vbs`（无黑窗）或 `restart_pet.cmd`（有日志，排错用） |
+| 首次启动 / 已在跑（幂等，不会开第二只） | 桌面「硅炁桌宠」/ `PetLauncher.exe` |
+| 改了前端要重开 | `restart_pet.cmd`（会闪一下黑窗，有日志，排错用） |
 | 只关不开 | `powershell -File scripts\restart_pet.ps1 -NoStart` |
 
-**为什么不再需要常驻一个 cmd 窗口**：桌宠由 `Win32_Process.Create` 拉起，父进程是 `WmiPrvSE.exe`，
-**不挂在启动器的控制台上** —— 关掉黑窗口、关掉快捷方式，桌宠都继续跑。
-（旧的 `Start-Process` 写法会把 electron 挂到调用者的控制台，关窗即触发 CTRL_CLOSE 一起退出。）
+**启动器是仓库根目录的 `PetLauncher.exe`**（源码 `tools/launcher/PetLauncher.cs`，`tools\launcher\build.cmd` 可重编译）。
+它用 `CreateProcess` + `DETACHED_PROCESS` 拉起 electron，不挂任何控制台——关掉启动器、关掉快捷方式、关掉黑窗，桌宠都继续跑。
+启动失败时不弹看不懂的错误码：详情写进 `logs\launcher.log`，界面上只有一句人话提示。
+快捷方式丢了可跑 `powershell -File tools\launcher\create_shortcut.ps1` 重建。
 
 启动后**托盘里有图标**：右键可显示/隐藏、刷新形象、退出；关掉桌宠窗口＝退出程序。
 

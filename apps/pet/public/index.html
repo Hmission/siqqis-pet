@@ -5734,11 +5734,6 @@ body[data-theme="crimson"] {
               closed = true;
             }
           }
-          if (document.body.classList.contains("memory-active")) {
-            // 兼容旧状态：记忆面板已下线（2026-12-12），只清类名，不再点按钮
-            document.body.classList.remove("memory-active");
-            closed = true;
-          }
           if (petCardEl && !petCardEl.hidden) {
             hidePlatformCard();
             closed = true;

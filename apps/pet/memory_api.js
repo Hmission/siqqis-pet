@@ -1,25 +1,29 @@
 "use strict";
 
 /**
- * 契约 siqqis.memory.v1 + 数据源优先级链。
+ * 契约 siqqis.memory.v1 · **单源**（2026-12-12 链路修复 D3/D4/E）
  *
- * 接入规则（不枚举环境，只定规则）：
+ * 取数：桌宠对引擎只有一条路径，就是 supervisor 指向的那个引擎进程（8099/18099）。
  *
- *   取数优先级
- *     P1 本地链日志  <engineRoot>/data/chain_logs/*.jsonl   ← 干净设备唯一可用，主源
- *     P2 引擎接口    /api/dawangshan/context-gain|session-memory
- *                    （引擎可能把它透传到 8888 具身观测面；8888 是否可用由引擎决定）
+ *   session  → GET /api/dawangshan/session-memory
+ *   gain     → GET /api/dawangshan/context-gain/snapshot
+ *   recall   → GET /api/dawangshan/memory/recall（capability 位决定有没有）
+ *   relations→ 本地（**唯一例外**：社交数据不经引擎，见下）
  *
- *   规则：
- *     - P1 有数据就用 P1；P1 无数据才问 P2；两者都空 → 返回空态（不是错误）。
- *     - 能力位（capabilities）表达"通道是否可用"，不表达"有没有数据"。
- *       有通道无数据 = 空态；无通道 = capability_missing / engine_unavailable。
- *     - 8888 只是 P2 的上游之一，**不是唯一来源**，也不是必需依赖。
+ * 为什么不再读 <engineRoot>/data/chain_logs（D3）：
+ *   那是**引擎自己的数据**。绕开引擎直读＝第二条取数路径，会在干净设备上
+ *   制造"引擎没起但记忆有数据"的假象，把真断链藏起来；也会让"引擎在跑但没挂该路由"
+ *   这种故障永远暴露不出来。单源之后，引擎不写在面板上就没有——这是特性，不是缺陷。
  *
- *   写入规则
- *     - 唯一写入口：POST /api/engine/memory/event
- *     - 落点：<engineRoot>/data/chain_logs/<YYYY-MM-DD>.jsonl（与既有消费端同构）
- *     - 只写"发生了什么"（≤5 条、每条 ≤200 字），不写原文、不出本机。
+ * 错误语义（D-3 · 报错不是兜底）：
+ *   - 引擎没起（absent/stopped/crashed） → engine_unavailable（明说，不换源、不编数据）
+ *   - 引擎起了但没这个能力（404/501）    → capability_missing（明说缺哪个）
+ *   - 有通道、没数据                     → 空态（不是错误）
+ *   任何情况下都不存在"引擎不行就本地读"的分支。
+ *
+ * 写入（不变）：POST /api/engine/memory/event → <engineRoot>/data/chain_logs/<day>.jsonl
+ *   - 与引擎消费端同构（extra.context_gain_notes），落盘后由**引擎**投影出来给面板读；
+ *   - 写是本机事实采集，读必须过引擎，两者不混。
  */
 
 const fs = require("node:fs");
@@ -36,12 +40,13 @@ const SESSION_UPSTREAM = "/api/dawangshan/session-memory";
 const GAIN_UPSTREAM = "/api/dawangshan/context-gain/snapshot";
 const RECALL_UPSTREAM = "/api/dawangshan/memory/recall";
 
-function engineUnavailable(engine) {
+function engineUnavailable(engine, detail) {
   return {
     ok: false,
     code: "engine_unavailable",
     schema: SCHEMA,
     state: (engine && engine.state) || "absent",
+    detail: detail || null,
     hint: "启动：npm run launch:engine；或检查 <产品根>/engine 是否已安装",
   };
 }
@@ -88,20 +93,6 @@ function chainLogDir(engineRoot) {
   return path.join(engineRoot, "data", "chain_logs");
 }
 
-function listChainLogFiles(engineRoot) {
-  const dir = chainLogDir(engineRoot);
-  try {
-    return fs
-      .readdirSync(dir)
-      .filter((f) => f.endsWith(".jsonl"))
-      .sort()
-      .reverse()
-      .map((f) => path.join(dir, f));
-  } catch {
-    return [];
-  }
-}
-
 function normalizeNotes(raw) {
   if (raw == null || raw === "" || (Array.isArray(raw) && raw.length === 0)) return [];
   if (Array.isArray(raw)) {
@@ -115,90 +106,6 @@ function normalizeNotes(raw) {
   }
   const text = String(raw).trim();
   return text ? [text.slice(0, MAX_NOTE_LEN * 2)] : [];
-}
-
-/** P1：读本地链日志，返回 { entries: [{ts, notes, session_id}], files } */
-function readLocalChain(engineRoot, { maxFiles = 14, maxLines = 4000 } = {}) {
-  const files = listChainLogFiles(engineRoot).slice(0, maxFiles);
-  const entries = [];
-  let scanned = 0;
-  for (const file of files) {
-    let lines = [];
-    try {
-      lines = fs.readFileSync(file, "utf8").split("\n");
-    } catch {
-      continue;
-    }
-    for (let i = lines.length - 1; i >= 0 && scanned < maxLines; i -= 1) {
-      const line = lines[i].trim();
-      if (!line) continue;
-      scanned += 1;
-      let row = null;
-      try {
-        row = JSON.parse(line);
-      } catch {
-        continue;
-      }
-      const extra = row && typeof row.extra === "object" && row.extra ? row.extra : {};
-      const notes = normalizeNotes(extra.context_gain_notes);
-      if (!notes.length) continue;
-      entries.push({
-        ts: row.timestamp || row.ts || null,
-        session_id: row.session_id || null,
-        kind: (extra.siqqis_event_kind || row.task_type || null),
-        notes,
-      });
-    }
-  }
-  entries.sort((a, b) => String(b.ts || "").localeCompare(String(a.ts || "")));
-  return { entries, files: files.length };
-}
-
-/** P1 → MemoryGainV1 */
-function gainFromLocal(local) {
-  const items = local.entries;
-  const noteCount = items.reduce((n, e) => n + e.notes.length, 0);
-  return {
-    ok: true,
-    schema: SCHEMA,
-    kind: "MemoryGainV1",
-    source: "local",
-    has_notes: noteCount > 0,
-    note_count: noteCount,
-    item_count: items.length,
-    // 本地直读无法还原上游的清晰度算法 → 如实给 null，不编造
-    clarity_score: null,
-    latest_note: items.length ? items[0].notes[0] : null,
-    latest_ts: items.length ? items[0].ts : null,
-    empty_reason: noteCount ? null : "no_notes",
-    empty_message_cn: noteCount ? null : "还没有认知沉淀。做完一件事后回来看看。",
-  };
-}
-
-/** P1 → MemorySessionV1（按日聚合） */
-function sessionFromLocal(local) {
-  const byDay = new Map();
-  for (const e of local.entries) {
-    const day = String(e.ts || "").slice(0, 10) || "unknown";
-    if (!byDay.has(day)) byDay.set(day, { day, count: 0, title: "" });
-    const bucket = byDay.get(day);
-    bucket.count += e.notes.length;
-    if (!bucket.title) bucket.title = e.notes[0];
-  }
-  const entries = [...byDay.values()]
-    .sort((a, b) => b.day.localeCompare(a.day))
-    .map((b) => ({ ts: b.day, title: b.title || `${b.count} 条记录`, count: b.count }));
-  return {
-    ok: true,
-    schema: SCHEMA,
-    kind: "MemorySessionV1",
-    source: "local",
-    date: entries.length ? entries[0].ts : null,
-    total: entries.reduce((n, e) => n + e.count, 0),
-    entries,
-    empty_reason: entries.length ? null : "no_entries",
-    empty_message_cn: entries.length ? null : "还没有记录。等我和你一起做点事，这里会开始长。",
-  };
 }
 
 function normalizeSession(raw) {
@@ -237,7 +144,9 @@ function normalizeGain(raw) {
     latest_note: src.latest_note || null,
     latest_ts: src.latest_ts || null,
     empty_reason: count ? null : "no_notes",
-    empty_message_cn: count ? null : "还没有认知沉淀。做完一件事后回来看看。",
+    empty_message_cn: count
+      ? null
+      : src.empty_message_cn || "还没有认知沉淀。做完一件事后回来看看。",
   };
 }
 
@@ -267,7 +176,7 @@ class MemoryApi {
   }
 
   engineUsable() {
-    if (!this.supervisor) return false;
+    if (!this.supervisor || !this.supervisor.port) return false;
     const st = this.supervisor.status();
     return st.state === "running" || st.state === "external";
   }
@@ -277,40 +186,31 @@ class MemoryApi {
   }
 
   /**
-   * 本地源是否"可读"。
+   * 能力位：只问引擎。
    *
-   * 判据是**引擎根存在**，不是"链日志目录里有文件"——
-   * 装好的引擎第一次启动时链日志本来就是空的，那是**空态**，不是故障。
-   * 把空态误判成不可用，会让面板第一次打开就报错。
+   * 语义是"通道是否可用"，不是"有没有数据"：
+   *   引擎没起 → 全 false（relations 除外，那是本地社交数据）
+   *   引擎起了 → 逐接口探 HTTP 200
+   * 没有任何"本地可读"参与判定（D4 删掉的就是这一条）。
    */
-  localAvailable() {
-    if (!this.engineRoot) return false;
-    try {
-      return fs.statSync(this.engineRoot).isDirectory();
-    } catch {
-      return false;
-    }
-  }
-
   async _probeCapabilities() {
     const now = Date.now();
     if (this._probe && now - this._probeAt < PROBE_TTL_MS) return this._probe;
 
-    const local = this.localAvailable();
-    const usable = this.engineUsable();
-    const caps = { session: local, gain: local, recall: false, relations: true };
+    const caps = { session: false, gain: false, recall: false, relations: true };
 
-    if (usable) {
+    if (this.engineUsable()) {
       const { host, port } = this.supervisor;
       const [s, g, r] = await Promise.all([
         httpJson(host, port, SESSION_UPSTREAM),
         httpJson(host, port, GAIN_UPSTREAM),
         httpJson(host, port, RECALL_UPSTREAM),
       ]);
-      caps.session = caps.session || s.status === 200;
-      caps.gain = caps.gain || g.status === 200;
+      caps.session = s.status === 200;
+      caps.gain = g.status === 200;
       caps.recall = r.status === 200;
     }
+
     this._probe = caps;
     this._probeAt = now;
     return caps;
@@ -324,9 +224,9 @@ class MemoryApi {
       schema: CAP_SCHEMA,
       engine: { state: st ? st.state : "absent", port: st ? st.port : null },
       sources: {
-        local: this.localAvailable(),
         engine: this.engineUsable(),
-        note: "P1 本地链日志为主源；P2 引擎接口为备源（可能透传 8888 具身观测面）",
+        relations: "local",
+        note: "单源：session/gain/recall 只问引擎；relations 是本地社交数据（唯一例外）",
       },
       memory,
     };
@@ -337,56 +237,47 @@ class MemoryApi {
     return httpJson(host, port, upstream);
   }
 
+  /** 引擎没起 / 起了但取数失败时的统一出口——全都明说，不换源。 */
+  _failure(capability, res) {
+    if (!this.engineUsable()) return engineUnavailable(this.engineState());
+    if (res && res.status === 0) {
+      return engineUnavailable(this.engineState(), `${capability} 上游无响应（连接失败）`);
+    }
+    return capabilityMissing(
+      capability,
+      `引擎返回 ${res ? res.status : "无状态"}${res && res.json && res.json.hint ? "：" + res.json.hint : ""}`
+    );
+  }
+
   async gain() {
     const caps = await this._probeCapabilities();
-    if (!caps.gain) {
-      return this.engineUsable() || this.localAvailable()
-        ? capabilityMissing("gain", "本地无链日志且引擎无该接口")
-        : engineUnavailable(this.engineState());
-    }
-    // P1 优先
-    const local = readLocalChain(this.engineRoot);
-    if (local.entries.length) return gainFromLocal(local);
-
-    // P2 兜底
-    if (this.engineUsable()) {
-      const res = await this._get(GAIN_UPSTREAM);
-      if (res.status === 200 && res.json) return normalizeGain(res.json);
-    }
-    return gainFromLocal(local); // 空态（非错误）
+    if (!this.engineUsable()) return engineUnavailable(this.engineState());
+    if (!caps.gain) return capabilityMissing("gain", "引擎没有 /api/dawangshan/context-gain/snapshot");
+    const res = await this._get(GAIN_UPSTREAM);
+    if (res.status !== 200 || !res.json) return this._failure("gain", res);
+    return normalizeGain(res.json);
   }
 
   async session() {
     const caps = await this._probeCapabilities();
-    if (!caps.session) {
-      return this.engineUsable() || this.localAvailable()
-        ? capabilityMissing("session", "本地无链日志且引擎无该接口")
-        : engineUnavailable(this.engineState());
-    }
-    const local = readLocalChain(this.engineRoot);
-    if (local.entries.length) return sessionFromLocal(local);
-
-    if (this.engineUsable()) {
-      const res = await this._get(SESSION_UPSTREAM);
-      if (res.status === 200 && res.json) return normalizeSession(res.json);
-    }
-    return sessionFromLocal(local);
+    if (!this.engineUsable()) return engineUnavailable(this.engineState());
+    if (!caps.session) return capabilityMissing("session", "引擎没有 /api/dawangshan/session-memory");
+    const res = await this._get(SESSION_UPSTREAM);
+    if (res.status !== 200 || !res.json) return this._failure("session", res);
+    return normalizeSession(res.json);
   }
 
   async recall(q) {
     const caps = await this._probeCapabilities();
-    if (!caps.recall) {
-      return this.engineUsable()
-        ? capabilityMissing("recall", "我还没学会长期记忆。")
-        : engineUnavailable(this.engineState());
-    }
+    if (!this.engineUsable()) return engineUnavailable(this.engineState());
+    if (!caps.recall) return capabilityMissing("recall", "我还没学会长期记忆。");
     const suffix = q ? `?q=${encodeURIComponent(q)}` : "";
     const res = await this._get(`${RECALL_UPSTREAM}${suffix}`);
-    if (res.status !== 200 || !res.json) return capabilityMissing("recall", "上游返回异常");
+    if (res.status !== 200 || !res.json) return this._failure("recall", res);
     return normalizeRecall({ ...res.json, query: q || "" });
   }
 
-  /** 唯一写入口：追加到 <engineRoot>/data/chain_logs/<day>.jsonl */
+  /** 唯一写入口：追加到 <engineRoot>/data/chain_logs/<day>.jsonl（由引擎投影出来） */
   writeEvent(event) {
     if (!this.engineRoot) {
       return { ok: false, code: "engine_unavailable", hint: "引擎根未知，无法落盘" };
@@ -442,10 +333,11 @@ class MemoryApi {
     };
     fs.mkdirSync(dir, { recursive: true });
     fs.appendFileSync(file, JSON.stringify(row) + "\n", "utf8");
-    this._probe = null; // 让能力位下一次重新探测
+    this._probe = null; // 让能力位下一次重新探测（引擎可能刚起来）
     return { ok: true, appended: 1, day };
   }
 
+  /** 本地社交数据（单源的唯一例外：不经引擎） */
   relations() {
     const rt = this.socialRuntime && this.socialRuntime.resonance ? this.socialRuntime.resonance.runtime : null;
     let traces = [];
@@ -487,7 +379,6 @@ module.exports = {
   normalizeGain,
   normalizeRecall,
   normalizeNotes,
-  readLocalChain,
   chainLogDir,
   capabilityMissing,
   engineUnavailable,

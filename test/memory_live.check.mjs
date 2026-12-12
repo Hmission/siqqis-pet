@@ -1,14 +1,20 @@
-// 真实引擎联调：起引擎 → MemoryApi 取 session/gain → 断言归一化结果。
+// 真实引擎联调：起引擎 → MemoryApi 取 session/gain/recall → 断言归一化结果。
 // 用法：node test/memory_live.check.mjs
+//      PET_ENGINE_DIR=<引擎根> node test/memory_live.check.mjs   # 测发行产物（G-4 干净设备）
 import { createRequire } from "node:module";
 import path from "node:path";
 import net from "node:net";
+import http from "node:http";
 
 const require = createRequire(import.meta.url);
 const { EngineSupervisor } = require("../apps/pet/engine_supervisor.js");
 const { MemoryApi } = require("../apps/pet/memory_api.js");
 
-const ENGINE_DIR = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\//, "")), "..", "engine");
+// 2026-12-12 链路修复 F 节：允许指向发行产物（默认仍是 <产品根>/engine）。
+// 干净设备验收必须拿**产物**跑，不能拿开发机上那份（它可能还在转发 8888，测了个假象）。
+const ENGINE_DIR = process.env.PET_ENGINE_DIR
+  ? path.resolve(process.env.PET_ENGINE_DIR)
+  : path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\//, "")), "..", "engine");
 
 let failed = 0;
 const ok = (m) => console.log(`[live] PASS ${m}`);
@@ -61,6 +67,39 @@ try {
     const r = await api.recall("测试");
     if (r.code === "capability_missing") ok(`recall → capability_missing（hint: ${r.hint}）`);
     else fail(`recall 应返回 capability_missing，实际 ${r.code || r.ok}`);
+
+    // G-4 干净设备观测面：引擎自己就能答 /api/siqqis/observation（不再靠 8888 转发）
+    const obs = await new Promise((resolve) => {
+      const req = http.request(
+        { host: sup.host, port: sup.port, path: "/api/siqqis/observation", method: "GET", timeout: 5000 },
+        (res) => {
+          let body = "";
+          res.on("data", (c) => {
+            body += c;
+          });
+          res.on("end", () => {
+            let json = null;
+            try {
+              json = JSON.parse(body);
+            } catch {
+              /* 非 JSON */
+            }
+            resolve({ status: res.statusCode, json });
+          });
+        }
+      );
+      req.on("timeout", () => {
+        req.destroy();
+        resolve({ status: 0, json: null });
+      });
+      req.on("error", () => resolve({ status: 0, json: null }));
+      req.end();
+    });
+    if (obs.status === 200 && obs.json && obs.json.schema === "siqqis.observation.v1") {
+      ok(`observation 原生 200（schema=${obs.json.schema}，观测雨有源）`);
+    } else {
+      fail(`observation 期望 200 + siqqis.observation.v1，实际 ${obs.status} ${JSON.stringify(obs.json).slice(0, 120)}`);
+    }
   }
 } catch (err) {
   fail(`异常：${err.message}`);

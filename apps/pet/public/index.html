@@ -1497,14 +1497,10 @@ body[data-theme="crimson"] {
         pointer-events: none;
         overflow: visible;
       }
-      /* 只数越多整体越小；比例只作用于画布，不动槽位与状态胶囊。
-         1–2 只 0.9（≈194px 看得清），4 只 0.66（≈143px 不再互相压）。 */
-      #platform-pets[data-pet-count="1"],
-      #platform-pets[data-pet-count="2"] { --pet-scale: 0.9; }
-      #platform-pets[data-pet-count="3"] { --pet-scale: 0.78; }
-      #platform-pets[data-pet-count="4"] { --pet-scale: 0.66; }
-      #platform-pets[data-pet-count="5"],
-      #platform-pets[data-pet-count="6"] { --pet-scale: 0.58; }
+      /* 小宠图像高度契约：234px（大王判词 2026-12-12；见 docs/ui/PET_SMALL_PET_SIZE_CONTRACT.md）。
+         12-11 首版 1–2 只时就是 234px；12-12 的 P1-P5 曾静默改成按只数缩小（4 只 ≈122px），已回归。
+         同排多只时 234 宽会在 128px 槽位上横向重叠 —— 这是既有观感，别再"优化"成按只数缩。 */
+      #platform-pets { --pet-scale: 1; }
       #platform-pets .pet-slot[data-pet-model] { overflow: visible; }
       #platform-pets .pet-slot .pet-mark {
         display: grid;
@@ -3357,10 +3353,10 @@ body[data-theme="crimson"] {
           const canvas = document.createElement("canvas");
           canvas.className = "pet-canvas";
           const dpr = Math.min(2, window.devicePixelRatio || 1);
-          // P2：固定 216 渲染，只数多寡交给 CSS 的 --pet-scale 整体缩放。
-          // 以前按 smallPetViews.size+1 算（= 挂载顺序）：先挂的两只 234、后挂的两只 140，
-          // 同一排大小不一 —— 这才是「小宠放大了/忽大忽小」的真根因。
-          const SMALL_PET_PX = 216;
+          // 固定 234 渲染（小宠图像高度契约，大王判词 2026-12-12；见
+          // docs/ui/PET_SMALL_PET_SIZE_CONTRACT.md）。历史：曾按挂载顺序给 234/140
+          // （同一排大小不一，已修），也曾按只数给 216×--pet-scale（静默缩小一半，已回归）。
+          const SMALL_PET_PX = 234;
           canvas.width = Math.round(SMALL_PET_PX * dpr);
           canvas.height = Math.round(SMALL_PET_PX * dpr);
           slot.appendChild(canvas);
@@ -3596,20 +3592,9 @@ body[data-theme="crimson"] {
           platformPetsEl.appendChild(slot);
           return slot;
         }
-        // 小宠缩放：按槽位实际宽度反推（216 是画布基准尺寸）。
-        // 写死"几只 → 多少"必错：560 窗下 4 只的槽位只有 ~106px，0.66×216=143 会压到邻居身上。
-        function syncPetScale() {
-          if (!platformPetsEl) return;
-          const slot = platformPetsEl.querySelector(".pet-slot.active");
-          if (!slot) return;
-          const width = slot.getBoundingClientRect().width;
-          if (!width) return;
-          const scale = Math.min(1, Math.max(0.42, (width - 6) / 216));
-          platformPetsEl.style.setProperty("--pet-scale", String(Math.round(scale * 1000) / 1000));
-        }
-        window.addEventListener("resize", () => {
-          if (platformPetsEl) syncPetScale();
-        }, { passive: true });
+        // 小宠尺寸是契约值（234px 图像高度），不再按槽宽/只数做运行时缩放。
+        // 曾经这里有个 syncPetScale() 按槽宽反推 --pet-scale（4 只 → 0.565），
+        // 把 234 直接压成 122 —— 12-12 大王判词「小宠缩小了一倍」就是它，已删除。
 
         function renderPlatformPets(block) {
           lastPlatformsBlock = block;
@@ -3693,7 +3678,6 @@ body[data-theme="crimson"] {
             slot.removeAttribute("aria-hidden");
             slot.tabIndex = 0;
           }
-          syncPetScale();
 
           // 事件卡开着时跟着新读数刷新（同一只就不重定位，避免卡片乱跳）
           if (petCardId && petCardEl && !petCardEl.hidden) {

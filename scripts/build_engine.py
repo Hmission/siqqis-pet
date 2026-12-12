@@ -78,6 +78,9 @@ DEFAULT_SMOKE_TARGETS = [
     f"{PKG_TO}.api.dawangshan_router",
     f"{PKG_TO}.services.siqqis.body_projection",
     f"{PKG_TO}.services.siqqis.chat_projection",
+    # 2026-12-12 断流修复：生命面（/api/siqqis/life）。它只活在母仓 serve.py 里，
+    # 引擎源仓长期没有这份文件；D-1 拆转发帘后桌宠立刻判"断流"。
+    f"{PKG_TO}.services.siqqis.life_projection",
 ]
 
 

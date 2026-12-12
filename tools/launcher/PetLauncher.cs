@@ -143,6 +143,7 @@ class PetLauncher
         // start_pet.cmd clears this; inherited, electron degrades to plain node and main.js dies.
         Environment.SetEnvironmentVariable("ELECTRON_RUN_AS_NODE", null);
         Environment.SetEnvironmentVariable("PET_PORT", null);
+        LoadEnvFile(root);
 
         var sw = Stopwatch.StartNew();
         if (!Launch())
@@ -170,6 +171,37 @@ class PetLauncher
 
         Log("ok | " + count + " processes | " + sw.ElapsedMilliseconds + "ms");
         return 0;
+    }
+
+    // Optional launcher.env (repo root, KEY=VALUE per line, # comments): lets a dev machine
+// wire the pet to a real AIOS instance (e.g. PET_ENGINE_PORT=8099) instead of the
+// bundled isolated engine. System environment wins when the key is already set.
+    static void LoadEnvFile(string repoRoot)
+    {
+        try
+        {
+            string envFile = Path.Combine(repoRoot, "launcher.env");
+            if (!File.Exists(envFile)) return;
+            foreach (var raw in File.ReadAllLines(envFile))
+            {
+                string line = raw.Trim();
+                if (line.Length == 0 || line.StartsWith("#")) continue;
+                int eq = line.IndexOf('=');
+                if (eq <= 0) continue;
+                string key = line.Substring(0, eq).Trim();
+                string val = line.Substring(eq + 1).Trim();
+                if (key.Length == 0) continue;
+                if (Environment.GetEnvironmentVariable(key) == null)
+                {
+                    Environment.SetEnvironmentVariable(key, val);
+                    Log("env | " + key + "=" + val);
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Log("env file error: " + e.Message);
+        }
     }
 
     static string FindRoot()

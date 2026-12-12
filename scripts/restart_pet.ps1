@@ -22,6 +22,19 @@ $root = Split-Path -Parent $PSScriptRoot
 if (-not $root) { $root = (Get-Location).Path }
 $electron = Join-Path $root 'node_modules\electron\dist\electron.exe'
 
+# 可选开发机接线（launcher.env）：与 PetLauncher.exe / start_pet.cmd 同一份配置。
+# 让桌宠直连 AIOS 母仓的真实实例（PET_ENGINE_PORT=8099），而不是自带隔离 engine。
+$envFile = Join-Path $root 'launcher.env'
+if (Test-Path $envFile) {
+  Get-Content $envFile | ForEach-Object {
+    $line = $_.Trim()
+    if ($line -and -not $line.StartsWith('#') -and $line.Contains('=')) {
+      $k, $v = $line -split '=', 2
+      if ($k.Trim()) { Set-Item -Path ("Env:" + $k.Trim()) -Value $v.Trim() }
+    }
+  }
+}
+
 function Say($text, $color = 'Gray') {
   if (-not $Quiet) { Write-Host $text -ForegroundColor $color }
 }
@@ -93,30 +106,21 @@ if ($StartOnly) {
   }
 }
 
-# ── 启动：口径与 start_pet.cmd 一致
-#    ELECTRON_RUN_AS_NODE 必须清掉，否则 electron 退化成普通 node（app 为 undefined 直接崩）
-Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue
-$env:PET_PORT = ''
-Remove-Item Env:PET_PORT -ErrorAction SilentlyContinue
-
-# 关键：用 `start` 拉起（不是 Start-Process）。
-#   Start-Process 起的子进程会挂在调用者的控制台上，关掉启动器窗口 →
-#   Windows 给控制台组发 CTRL_CLOSE_EVENT → electron 跟着退（"关了 cmd 服务就掉了"）。
-#   `cmd /c start` 走 ShellExecute，新进程不继承启动器控制台；cmd 立刻退出。
-#   为什么不用 Win32_Process.Create：这台机器 WMI 常被 hook 抢，实测会偶发阻塞 20s+。
-# 用 ShellExecute（UseShellExecute=true）拉起：
-#   - 立刻返回（不像 `cmd /c start` 那样把手柄继承给子进程、导致等待到超时）
-#   - 不带控制台归属（不像 Start-Process，关掉启动器窗口不会把 electron 带走）
-#   - 不碰 WMI（Win32_Process.Create 在这台机器上会被 hook 抢到 20s+）
-$psi = New-Object System.Diagnostics.ProcessStartInfo
-$psi.FileName = $electron
-$psi.Arguments = '.'
-$psi.WorkingDirectory = $root
-$psi.UseShellExecute = $true
+# ── 启动：统一走 PetLauncher.exe（WinExe）。
+#   为什么不再在 PowerShell 里直接起 electron：PowerShell 的 UseShellExecute 走 shell 拉起，
+#   **不传递本进程改过的环境变量**（实测 launcher.env 里的 PET_ENGINE_PORT 丢在壳里，
+#   桌宠又连回自带 engine → 小宠永远「未活动」）。PetLauncher 自己读 launcher.env、
+#   判重、CreateProcess(DETACHED_PROCESS) 拉起，三个入口（桌面快捷方式/本脚本/start_pet.cmd）口径一致。
+$launcher = Join-Path $root 'PetLauncher.exe'
+if (-not (Test-Path $launcher)) {
+  Write-Host "[ERROR] 找不到启动器 PetLauncher.exe。" -ForegroundColor Red
+  Write-Host "        重编译一次：tools\launcher\build.cmd" -ForegroundColor Yellow
+  exit 1
+}
 try {
-  [System.Diagnostics.Process]::Start($psi) | Out-Null
+  Start-Process -FilePath $launcher -WindowStyle Hidden | Out-Null
 } catch {
-  Write-Host "[ERROR] 无法启动桌宠程序（electron 启动被拒绝）。" -ForegroundColor Red
+  Write-Host "[ERROR] 无法启动桌宠程序（启动器被拒绝）。" -ForegroundColor Red
   Write-Host ("        原因：{0}" -f $_.Exception.Message) -ForegroundColor Yellow
   Write-Host "        详细日志：logs\launcher.log；也可在仓库目录手动跑一次 npm start 看输出。" -ForegroundColor Yellow
   exit 1

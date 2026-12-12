@@ -9,6 +9,9 @@ setlocal
 set ELECTRON_RUN_AS_NODE=
 cd /d "%~dp0"
 
+rem Optional dev wiring (engine port etc.) — keep in sync with PetLauncher.exe.
+if exist "%~dp0launcher.env" for /f "usebackq eol=# tokens=1,* delims==" %%a in ("%~dp0launcher.env") do set "%%a=%%b"
+
 if not exist "node_modules\electron\dist\electron.exe" (
   echo [ERROR] Dependencies missing. Run: npm install
   pause

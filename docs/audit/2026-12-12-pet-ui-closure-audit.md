@@ -176,3 +176,59 @@ CSS 有 DOM 无 **7 个 id**；`$()` 取不到 **3 个 id**；`public/` 未被�
 但同轮已用 `agent_router.py gate` 拿到 3 次 `agent_active`（`act-5e80b4ae / act-6b03b230`）。
 说明守卫记时用的不是 router 的 gate 状态（疑似读 `route_detail-*.json` 的 mtime），**守卫与 router 的门禁时钟不同源**。
 本次按 §3「逃生仅限 hook 自身 bug」用 `AIOS_SKIP_GATE_GUARD=1` 落盘。建议把守卫的时钟锚到 `gate_full_packet.json`。
+
+---
+
+## 8. 执行结果（2026-12-12 晚 · 按大王拍板 A→C）
+
+> 拍板：工坊「保留实验但由能力决定」、旧仓「归档只读 + 测试改指新仓」、范围「全做」。
+
+### 8.1 A 修门（已闭环）
+
+| 动作 | 结果 |
+|---|---|
+| 契约测试靶子 | `tests/pet/conftest.py` → `scripts/pet/pet_paths.py`（旧仓兜底已删）；三份测试不再硬编码 |
+| 改前 / 改后 | 61 passed（**验旧仓**）→ **64 passed / 5 skipped（验产品仓）** |
+| 契约升版 | V30 三入口 / V31 通知栈+无投影 / V32 记忆下线 / V33 对话窗上锚定 / **V34 工坊能力化** |
+| 旧仓 | `READONLY_ARCHIVED.md` 已落；写入由 `pet-repo-moved-guard.py` 拦截 |
+
+### 8.2 B 砍到锋利（部分闭环）
+
+| 动作 | 结果 |
+|---|---|
+| 死样式 | 删 **38 条**死选择器（`#motion-panel`/`#acc-menu`/`#system-board`/`#ai-btn`/`#bubble-scroll`/`.acc-item`/`.motion-item`） |
+| 死 JS | 删 **161 行**（动作面板 + 跳舞整块）+ `danceMode` 守卫 + 4 处引用 |
+| WIP 文件 | `friend_panel.js/.css`、`obs_rain.js` 移出 `public/` → `docs/wip/`（不再随包发布） |
+| 通知 | 满栈从「挤掉最旧」改为「排队 + 还有 N 条」，不丢消息、语义与文案一致 |
+| 工坊（V34） | `/api/workshop/*` 常驻；`capabilities.workshop.available` 由「Python + 工坊脚本齐备」算出；前端切 `.no-workshop`；`start_pet.cmd` / `restart_pet.ps1` 不再设 `PET_LAB` |
+| **未做** | **B3 旧对话链路退役**（见 §8.4） |
+
+### 8.3 C 加固（已闭环）
+
+| 动作 | 结果 |
+|---|---|
+| 死代码门 | 新增 `scripts/lint_frontend.mjs`（死 CSS id / 死 `$()` / 未加载 js），已接进 `npm run verify` |
+| 发布门 | 新增 `npm run verify:release` = verify + `test/ui_layout.check.mjs` |
+| 母仓指针 | `config/siqqis_pet_limb.json` 已跟上产品仓 HEAD |
+
+### 8.4 唯一剩余：B3 旧对话链路（未做，说明原因）
+
+`#chat-log` / `#chat-sessions` / `#chat-history-btn` 被 `display:none` 隐藏，但 `sendChatLegacy` / `appendChatMessage` / `replayChatSession` / `startNewChat` 仍在写它。
+**没动的原因**：这段与活的 `chat_client.js` 共用 `showChatPanel` / `hideChatPanel` / `currentSessionTitle` / `chatMessages`，
+删它要同时改活路径，必须配 `e2e:dom` 回归；本轮闸门时间不够，**不拿半截删除冒充闭环**。
+
+下一步（单独一轮）：
+1. 先跑 `npm run e2e:dom` 建立基线；
+2. 删 DOM 三件 + 六个 legacy 函数 + 对应状态；
+3. 把 `currentSessionTitle` 若仍被 `sendChat` 使用，则迁到 `chat_client` 的 session 接口；
+4. 再跑 e2e:dom + ui_layout + verify，绿了才算完。
+
+### 8.5 本轮回卷读数
+
+```
+node test/ui_layout.check.mjs   # 30 PASS（含 A1–A9 / B1–B5）
+node scripts/lint_frontend.mjs  # PASS 无死样式/死 $()/未加载脚本
+npm test                        # 193/193
+npm run verify                  # RESULT PASS（内含死代码门）
+pytest tests/pet                # 64 passed / 5 skipped（靶子=产品仓）
+```

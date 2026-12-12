@@ -201,7 +201,7 @@ CSS 有 DOM 无 **7 个 id**；`$()` 取不到 **3 个 id**；`public/` 未被�
 | WIP 文件 | `friend_panel.js/.css`、`obs_rain.js` 移出 `public/` → `docs/wip/`（不再随包发布） |
 | 通知 | 满栈从「挤掉最旧」改为「排队 + 还有 N 条」，不丢消息、语义与文案一致 |
 | 工坊（V34） | `/api/workshop/*` 常驻；`capabilities.workshop.available` 由「Python + 工坊脚本齐备」算出；前端切 `.no-workshop`；`start_pet.cmd` / `restart_pet.ps1` 不再设 `PET_LAB` |
-| **未做** | **B3 旧对话链路退役**（见 §8.4） |
+| 旧对话链路（B3） | `#chat-log` / `#chat-sessions` / `#chat-history-btn` / `#chat-panel-hit` + `sendChatLegacy` / `appendChatMessage` / `replayChatSession` / `startNewChat` + 旧 CSS 全删；消息渲染唯一由 `chat_client.js` 负责（契约 V35） |
 
 ### 8.3 C 加固（已闭环）
 
@@ -211,17 +211,24 @@ CSS 有 DOM 无 **7 个 id**；`$()` 取不到 **3 个 id**；`public/` 未被�
 | 发布门 | 新增 `npm run verify:release` = verify + `test/ui_layout.check.mjs` |
 | 母仓指针 | `config/siqqis_pet_limb.json` 已跟上产品仓 HEAD |
 
-### 8.4 唯一剩余：B3 旧对话链路（未做，说明原因）
+### 8.4 B3 旧对话链路退役（已闭环）
 
-`#chat-log` / `#chat-sessions` / `#chat-history-btn` 被 `display:none` 隐藏，但 `sendChatLegacy` / `appendChatMessage` / `replayChatSession` / `startNewChat` 仍在写它。
-**没动的原因**：这段与活的 `chat_client.js` 共用 `showChatPanel` / `hideChatPanel` / `currentSessionTitle` / `chatMessages`，
-删它要同时改活路径，必须配 `e2e:dom` 回归；本轮闸门时间不够，**不拿半截删除冒充闭环**。
+`#chat-log` / `#chat-sessions` / `#chat-history-btn` 被 `display:none` 藏着、`sendChatLegacy` 一族还在写它 —— 现在整套删掉：
 
-下一步（单独一轮）：
-1. 先跑 `npm run e2e:dom` 建立基线；
-2. 删 DOM 三件 + 六个 legacy 函数 + 对应状态；
-3. 把 `currentSessionTitle` 若仍被 `sendChat` 使用，则迁到 `chat_client` 的 session 接口；
-4. 再跑 e2e:dom + ui_layout + verify，绿了才算完。
+| 删了什么 | 数量 |
+|---|---|
+| DOM | `#chat-log`、`#chat-sessions`（含新对话按钮/列表）、`#chat-history-btn`、`#chat-panel-hit` |
+| JS 函数 | `sendChatLegacy`、`appendChatMessage`、`dropChatPlaceholder`、`chatScrollToEnd`、`loadChatSessions`、`upsertChatSession`、`formatChatTime`、`renderChatSessions`、`showChatSessions`、`hideChatSessions`、`replayChatSession`、`startNewChat` |
+| 状态/常量 | `chatMessages`、`currentSessionTitle`、5 个 DOM 常量 |
+| 监听/分支 | 记录+新对话按钮监听、旧滚轮监听、Esc 里的会话分支 |
+| CSS | `#chat-log`、`.chat-msg*`、`.chat-sessions*`、`#chat-sessions-list`、`#chat-panel-hit`（18 条选择器） |
+| chat.css | 「旧日志与会话列表退役（结构还在，避免旧处理器报错）」这段兜底注释整段删除 |
+
+活路径不变：`sendChat` → `agentSendText` → `chat_client.js`（`/api/dawangshan/chat*`）。
+
+**顺带修掉两个真问题**（都是做完 B3 复跑时暴露的）：
+1. `--art-rise` 只量一次，小宠只数变化（4→2）导致缩放变化时气泡偏低压脸 → 改成挂载后量三次（rAF/+120ms/+400ms），实测间隙回到 4px；
+2. `e2e:dom` 的「面板按钮命中」基线本来就红（共振卡改卡内滚动后按钮不在首屏）→ 测试里先 `scrollIntoView` 再命中，`RESULT PASS`。
 
 ### 8.5 本轮回卷读数
 

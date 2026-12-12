@@ -324,13 +324,15 @@ async function main() {
     assert(rise.bubbles === 0, "A5 小宠头顶气泡默认下线（不与大宠重复提示）", `A5 仍有 ${rise.bubbles} 个头顶气泡`);
 
     // A5b：开了开关之后，气泡必须落在画布顶上，而不是压在画布脸上
-    const bubbleGeom = await cdp.evaluate(`(() => {
+    const bubbleGeom = await cdp.evaluate(`(async () => {
       localStorage.setItem('siqqis_pet_slot_bubble', '1');
       const hook = window.__siqqisPetUI;
       hook.renderPlatforms({ platforms: [
         { id: 'qoder', label: 'Qoder', state: 'working', evidence: { tier: 'T1_log' }, last_event: 'UserPromptSubmit' },
         { id: 'webbuddy', label: 'WorkBuddy', state: 'waiting', evidence: { tier: 'T0_hook' }, last_event: 'PermissionRequest' }
       ] });
+      // 只数从 4 变 2 → --pet-scale 变 → 画布实际高度变 → --art-rise 要等重测（rAF/延时）后才准
+      await new Promise((r) => setTimeout(r, 520));
       const slots = [...document.querySelectorAll('#platform-pets .pet-slot.active')];
       return slots.map((slot) => {
         const bubble = slot.querySelector('.pet-bubble');

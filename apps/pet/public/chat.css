@@ -327,12 +327,7 @@
 /* 输入区由桌宠底部输入条负责，这里永远隐藏（保留 DOM 供客户端读写） */
 #chat-panel .dws-chat-composer { display: none !important; }
 
-/* 旧日志与会话列表退役（结构还在，避免旧处理器报错） */
-#chatbar, #chat-log, #chat-history-btn, #chat-sessions { }
-#chat-panel #chat-log,
-#chat-panel #chat-sessions,
-#chat-panel #chat-history-btn { display: none !important; }
-#chat-panel #chat-panel-hit { pointer-events: none; }
+/* 2026-12-12：旧日志/会话列表已整体退役（DOM 与处理器一起删），这里不再保留空壳。 */
 /* ── V21：highlight.js 代码高亮（vendor 版）—— 用桌宠主题令牌上色，别引外部主题，
    免得切主题时代码块还是黑的。缺库时这一段不影响任何东西。 ── */
 #chat-panel .hljs { color: var(--fg); background: transparent; }

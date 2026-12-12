@@ -1299,18 +1299,6 @@ body[data-theme="crimson"] {
       }
       body.chat-open #chat-panel {
         display: flex;
-      }
-      #chat-panel-hit {
-        position: absolute;
-        inset: 0;
-        z-index: 0;
-        border: none;
-        padding: 0;
-        background: transparent;
-        opacity: 0;
-        cursor: default;
-        pointer-events: auto;
-      }
       .chat-head {
         position: relative;
         z-index: 1;
@@ -1353,97 +1341,6 @@ body[data-theme="crimson"] {
         color: var(--fg);
         font-size: 16px;
         line-height: 1;
-      }
-      #chat-log {
-        position: relative;
-        z-index: 1;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        min-height: 48px;
-        max-height: 36vh;
-        overflow-y: auto;
-        padding: 6px 10px 10px;
-        font: 13px/1.5 var(--font-body);
-        pointer-events: none;
-      }
-      .chat-msg {
-        max-width: 86%;
-        padding: 6px 9px;
-        border-radius: var(--rounded-md);
-        white-space: pre-wrap;
-        word-break: break-word;
-        pointer-events: none;
-      }
-      .chat-msg.user {
-        align-self: flex-end;
-        background: var(--primary);
-        color: var(--on-primary);
-        border-bottom-right-radius: 2px;
-      }
-      .chat-msg.assistant {
-        align-self: flex-start;
-        background: var(--veil);
-        color: var(--fg);
-        border-bottom-left-radius: 2px;
-      }
-      .chat-msg.system {
-        align-self: center;
-        background: transparent;
-        color: var(--dim);
-        font-size: 12px;
-      }
-      .chat-sessions {
-        position: absolute;
-        inset: 40px 8px 8px;
-        z-index: 2;
-        display: none;
-        flex-direction: column;
-        overflow: hidden;
-        border: 1px solid var(--edge);
-        border-radius: var(--rounded-md);
-        background: var(--plate);
-        box-shadow: var(--shadow-2);
-        pointer-events: none;
-      }
-      .chat-sessions.open {
-        display: flex;
-      }
-      .chat-sessions-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding: 8px 10px;
-        border-bottom: 1px solid var(--veil);
-        color: var(--dim);
-        font: 12px var(--font-body);
-      }
-      .chat-sessions-head button {
-        pointer-events: auto;
-        height: 24px;
-        padding: 0 8px;
-        border: none;
-        border-radius: var(--rounded-sm);
-        background: var(--primary);
-        color: var(--on-primary);
-        font: 12px var(--font-body);
-        cursor: pointer;
-      }
-      .chat-sessions-head button:hover {
-        background: var(--primary-hover);
-      }
-      .chat-sessions-head button:focus-visible {
-        outline: 2px solid var(--focus);
-        outline-offset: 2px;
-      }
-      #chat-sessions-list {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        overflow-y: auto;
-        padding: 6px;
       }
       .session-item {
         pointer-events: auto;
@@ -2115,25 +2012,18 @@ body[data-theme="crimson"] {
       #chat-panel {
         box-shadow: var(--shadow-3), inset 0 0 0 1px var(--veil);
       }
-      /* 各滚动区细滚动条统一美化 */
-      #chat-log,
       #life-content,
-      #chat-sessions-list,
       #gallery,
       .workshop-card {
         scrollbar-width: thin;
         scrollbar-color: var(--veil) transparent;
       }
-      #chat-log::-webkit-scrollbar,
       #life-content::-webkit-scrollbar,
-      #chat-sessions-list::-webkit-scrollbar,
       #gallery::-webkit-scrollbar,
       .workshop-card::-webkit-scrollbar{
         width: 6px;
       }
-      #chat-log::-webkit-scrollbar-thumb,
       #life-content::-webkit-scrollbar-thumb,
-      #chat-sessions-list::-webkit-scrollbar-thumb,
       #gallery::-webkit-scrollbar-thumb,
       .workshop-card::-webkit-scrollbar-thumb{
         background: var(--veil);
@@ -2357,11 +2247,9 @@ body[data-theme="crimson"] {
 
 
     <div id="chat-panel">
-      <button id="chat-panel-hit" type="button" tabindex="-1" aria-hidden="true"></button>
       <div class="chat-head">
         <span class="chat-title">对话</span>
-        <button id="chat-history-btn" type="button" title="会话记录">记录</button>
-        <button id="chat-panel-close" type="button" title="收起">×</button>
+          <button id="chat-panel-close" type="button" title="收起">×</button>
       </div>
       <!-- V20 结构化对话：同具身页的 #dws-chat-* 结构（渲染由 /chat_client.js 负责，样式 /chat.css）。
            输入区仍由底部输入条驱动；自带 composer 只是 DOM 占位，CSS 里永久隐藏。 -->
@@ -2379,14 +2267,6 @@ body[data-theme="crimson"] {
         <button id="dws-chat-btn" type="button" hidden>对话</button>
         <button id="dws-chat-close" type="button" hidden>关闭</button>
         <button id="dws-chat-expand" type="button" hidden>展开</button>
-      </div>
-      <div id="chat-log"></div>
-      <div id="chat-sessions" class="chat-sessions">
-        <div class="chat-sessions-head">
-          <span>会话记录</span>
-          <button id="chat-new-btn" type="button">新对话</button>
-        </div>
-        <div id="chat-sessions-list"></div>
       </div>
     </div>
     <div id="skin-lace" aria-hidden="true"></div>
@@ -2483,12 +2363,6 @@ body[data-theme="crimson"] {
       const chatbarEl = $("chatbar");
       const chatPanelEl = $("chat-panel");
       const chatFabEl = $("chat-fab");
-      const chatPanelHitEl = $("chat-panel-hit");
-      const chatLogEl = $("chat-log");
-      const chatSessionsEl = $("chat-sessions");
-      const chatSessionsListEl = $("chat-sessions-list");
-      const chatHistoryBtn = $("chat-history-btn");
-      const chatNewBtn = $("chat-new-btn");
       const chatPanelCloseEl = $("chat-panel-close");
       const railDotEl = $("rail-dot");
       const statusTextEl = $("status-text");
@@ -3406,18 +3280,24 @@ body[data-theme="crimson"] {
           try { return localStorage.getItem("siqqis_pet_slot_bubble") === "1"; } catch { return false; }
         }
         function measureSlotArtRise(slot) {
-          // 画布比槽位高出一截（向上溢出），气泡得跟着画布走，不然就压在角色脸上
+          // 画布比槽位高出一截（向上溢出），气泡得跟着画布走，不然就压在角色脸上。
+          // 关键：挂载瞬间画布尺寸还没settle（模型异步 load、缩放变量后到），只量一次会量小 →
+          // 气泡偏低压住角色。这里量三次（下一帧 / +120ms / +400ms），以最后一次为准。
           const art = slot.querySelector("canvas.pet-canvas") || slot.querySelector("img");
           if (!art) {
             slot.style.removeProperty("--art-rise");
             return;
           }
-          requestAnimationFrame(() => {
+          const measure = () => {
+            if (!slot.isConnected || !art.isConnected) return;
             const box = slot.getBoundingClientRect();
             const artBox = art.getBoundingClientRect();
             const rise = Math.max(0, Math.round(box.top - artBox.top));
             slot.style.setProperty("--art-rise", `${rise}px`);
-          });
+          };
+          requestAnimationFrame(measure);
+          setTimeout(measure, 120);
+          setTimeout(measure, 400);
         }
         function appendPlatformChrome(slot, prevText, prevShown) {
           // 状态胶囊 + 气泡：贴图和 moc3 两条路都要挂
@@ -4444,118 +4324,21 @@ body[data-theme="crimson"] {
           sendEl.disabled = value;
         }
 
-        // P6a 身前聊天窗：消息流 + 会话记录（localStorage 元数据 + 后端 history 回放）
-        let chatMessages = [];
-        let currentSessionTitle = "";
-        function chatScrollToEnd() {
-          chatLogEl.scrollTop = chatLogEl.scrollHeight;
-        }
-        function appendChatMessage(role, content) {
-          const el = document.createElement("div");
-          el.className = `chat-msg ${role === "user" ? "user" : role === "system" ? "system" : "assistant"}`;
-          el.textContent = String(content ?? "");
-          chatLogEl.appendChild(el);
-          if (role !== "system") chatMessages.push({ role, content: String(content ?? "") });
-          chatScrollToEnd();
-          return el;
-        }
-        function dropChatPlaceholder(el) {
-          if (el && el.parentNode) el.parentNode.removeChild(el);
-          const last = chatMessages[chatMessages.length - 1];
-          if (last && last.role === "assistant" && !last.content) chatMessages.pop();
-        }
-        function loadChatSessions() {
-          try {
-            const raw = JSON.parse(localStorage.getItem("siqqis_chat_sessions") || "[]");
-            return Array.isArray(raw) ? raw.filter((item) => item && typeof item.id === "string") : [];
-          } catch {
-            return [];
-          }
-        }
-        function saveChatSessions(list) {
-          try {
-            localStorage.setItem("siqqis_chat_sessions", JSON.stringify(list.slice(0, 30)));
-          } catch {}
-        }
-        function upsertChatSession(id, title) {
-          if (!id) return;
-          const list = loadChatSessions();
-          const entry = list.find((item) => item.id === id);
-          const now = Date.now();
-          if (entry) {
-            entry.updatedAt = now;
-            if (title && !entry.title) entry.title = title;
-          } else {
-            list.unshift({ id, title: title || "对话", updatedAt: now });
-          }
-          list.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
-          saveChatSessions(list);
-        }
-        function formatChatTime(ts) {
-          const value = Number(ts) || 0;
-          if (!value) return "";
-          try {
-            return new Date(value).toLocaleString("zh-CN", {
-              month: "2-digit",
-              day: "2-digit",
-              hour: "2-digit",
-              minute: "2-digit",
-            });
-          } catch {
-            return "";
-          }
-        }
-        function renderChatSessions() {
-          chatSessionsListEl.replaceChildren();
-          const list = loadChatSessions();
-          if (!list.length) {
-            const empty = document.createElement("div");
-            empty.className = "session-empty";
-            empty.textContent = "暂无会话记录";
-            chatSessionsListEl.appendChild(empty);
-            return;
-          }
-          const currentId = localStorage.getItem("siqqis_pet_session") || "";
-          for (const session of list) {
-            const item = document.createElement("button");
-            item.type = "button";
-            item.className = "session-item" + (session.id === currentId ? " active" : "");
-            const title = document.createElement("span");
-            title.className = "session-title";
-            title.textContent = session.title || session.id;
-            const time = document.createElement("span");
-            time.className = "session-time";
-            time.textContent = formatChatTime(session.updatedAt);
-            item.append(title, time);
-            item.addEventListener("click", () => replayChatSession(session.id));
-            chatSessionsListEl.appendChild(item);
-          }
-        }
-        function showChatSessions() {
-          renderChatSessions();
-          chatSessionsEl.classList.add("open");
-        }
-        function hideChatSessions() {
-          chatSessionsEl.classList.remove("open");
-        }
         function showChatPanel() {
           if (workshopEl.classList.contains("open") && workshopRunning) return;
           uiSound();
           closeOtherPanels("chat");
-          hideChatSessions();
           if (!chatVisible) {
             chatVisible = true;
             document.body.classList.add("chat-open");
             updateViewShift();
           }
-          chatScrollToEnd();
         }
         function hideChatPanel() {
           if (!chatVisible && !document.body.classList.contains("chat-compose")) return;
           uiSound();
           chatVisible = false;
           document.body.classList.remove("chat-open", "chat-compose");
-          hideChatSessions();
           if (document.activeElement === inputEl) inputEl.blur();
           updateViewShift();
         }
@@ -4568,143 +4351,6 @@ body[data-theme="crimson"] {
             inputEl.focus({ preventScroll: true });
           } catch {
             inputEl.focus();
-          }
-        }
-        async function replayChatSession(id) {
-          if (!id) return;
-          try {
-            const res = await fetch(
-              `/api/siqqis/chat/history?session_id=${encodeURIComponent(id)}&limit=50`,
-              { cache: "no-store" },
-            );
-            const data = await res.json();
-            if (!res.ok || !data || !data.ok || !Array.isArray(data.messages)) {
-              throw new Error("history unavailable");
-            }
-            chatLogEl.replaceChildren();
-            chatMessages = [];
-            for (const message of data.messages) {
-              const role = message && message.role === "user" ? "user" : message && message.role === "system" ? "system" : "assistant";
-              appendChatMessage(role, (message && message.content) || "");
-            }
-            localStorage.setItem("siqqis_pet_session", id);
-            const entry = loadChatSessions().find((item) => item.id === id);
-            currentSessionTitle = (entry && entry.title) || "";
-            hideChatSessions();
-            showChatPanel();
-          } catch (err) {
-            console.warn("chat history failed", err);
-            notify({ kind: "system", tag: "提示", title: "聊天记录暂时不可用", key: "chat-history" });
-          }
-        }
-        function startNewChat() {
-          try {
-            localStorage.removeItem("siqqis_pet_session");
-          } catch {}
-          chatLogEl.replaceChildren();
-          chatMessages = [];
-          currentSessionTitle = "";
-          hideChatSessions();
-          appendChatMessage("system", "已开始新对话");
-          showChatPanel();
-        }
-        async function sendChatLegacy(text) {
-          if (chatting) return;
-          const message = String(text ?? inputEl.value).trim();
-          if (!message) return;
-          console.log("pet chat send", message);
-          inputEl.value = "";
-        inputEl.dispatchEvent(new Event("input"));
-          showChatPanel();
-          appendChatMessage("user", message);
-          if (!currentSessionTitle) currentSessionTitle = message.slice(0, 18);
-          setChatting(true);
-          let reply = "";
-          let talking = false;
-          const replyEl = appendChatMessage("assistant", "");
-          let gotReply = false;
-          try {
-            const res = await fetch("/api/siqqis/chat/stream", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                message,
-                session_id: localStorage.getItem("siqqis_pet_session") || undefined,
-                presentation: "compact",
-              }),
-            });
-            const contentType = res.headers.get("content-type") || "";
-            if (!res.ok || !contentType.includes("text/event-stream")) {
-              console.warn("pet chat unavailable", res.status, contentType);
-              dropChatPlaceholder(replyEl);
-              notify({ kind: "alert", tag: "断流", title: "生命服务暂时不可用，奴家先待机陪你。", key: "life-offline", ttl: 0 });
-              return;
-            }
-            const reader = res.body.getReader();
-            const decoder = new TextDecoder();
-            let buffer = "";
-            while (true) {
-              const { done, value } = await reader.read();
-              if (done) break;
-              buffer += decoder.decode(value, { stream: true });
-              let index;
-              while ((index = buffer.indexOf("\n\n")) >= 0) {
-                const chunk = buffer.slice(0, index).replace(/\r/g, "");
-                buffer = buffer.slice(index + 2);
-                for (const line of chunk.split("\n")) {
-                  if (!line.startsWith("data:")) continue;
-                  const raw = line.slice(5).trim();
-                  if (!raw) continue;
-                  let event;
-                  try {
-                    event = JSON.parse(raw);
-                  } catch {
-                    continue;
-                  }
-                  if (
-                    event.type === "token" ||
-                    event.type === "response" ||
-                    (event.type === "set" && event.kind === "response")
-                  ) {
-                    const piece = event.content || event.text || "";
-                    if (piece) {
-                      reply += piece;
-                      gotReply = true;
-                      replyEl.textContent = reply;
-                      chatScrollToEnd();
-                      if (!talking && talkGroup) {
-                        talking = true;
-                        model.startMotion(talkGroup.name, undefined, { priority: 5 }).catch(() => {});
-                      }
-                    }
-                  } else if (event.type === "error") {
-                    notify({ kind: "alert", tag: "断流", title: event.message || "生命服务暂时不可用", key: "life-offline", ttl: 0 });
-                  } else if (event.type === "done") {
-                    if (event.session_id) {
-                      localStorage.setItem("siqqis_pet_session", event.session_id);
-                      upsertChatSession(event.session_id, currentSessionTitle);
-                    }
-                  }
-                }
-              }
-            }
-            if (!gotReply) {
-              dropChatPlaceholder(replyEl);
-              notify({ kind: "alert", tag: "断流", title: "生命服务暂时不可用，奴家先待机陪你。", key: "life-offline", ttl: 0 });
-            } else {
-              const last = chatMessages[chatMessages.length - 1];
-              if (last && last.role === "assistant") last.content = reply;
-              const currentId = localStorage.getItem("siqqis_pet_session");
-              if (currentId) upsertChatSession(currentId, currentSessionTitle);
-            }
-          } catch (err) {
-            console.warn("pet chat error", err);
-            dropChatPlaceholder(replyEl);
-            notify({ kind: "alert", tag: "断流", title: "生命服务暂时不可用，奴家先待机陪你。", key: "life-offline", ttl: 0 });
-          } finally {
-            setChatting(false);
-            const idle = nextIdleGroup();
-            if (idle) model.startMotion(idle.name).catch(() => {});
           }
         }
         // ---- V20 结构化对话：渲染与协议全部交给 /chat_client.js（搬自具身页），桌宠只做三件事 ----
@@ -4767,16 +4413,7 @@ body[data-theme="crimson"] {
         chatbarEl.addEventListener("click", (event) => {
           if (event.target === chatbarEl) inputEl.focus();
         });
-        chatHistoryBtn.addEventListener("click", () => {
-          if (chatSessionsEl.classList.contains("open")) hideChatSessions();
-          else showChatSessions();
-        });
-        chatNewBtn.addEventListener("click", startNewChat);
         chatPanelCloseEl.addEventListener("click", hideChatPanel);
-        chatPanelHitEl.addEventListener("wheel", (event) => {
-          event.preventDefault();
-          chatLogEl.scrollTop += event.deltaY;
-        }, { passive: false });
         // 多行输入（textarea）：Enter 发送、Shift+Enter 换行；高度随内容长高（1~6 行后滚动）
         const CHAT_INPUT_MAX_ROWS = 6;
         const autoGrowChatInput = () => {
@@ -5453,10 +5090,6 @@ body[data-theme="crimson"] {
           if (event.key !== "Escape") return;
           if (petCardEl && !petCardEl.hidden) {
             hidePlatformCard();
-            return;
-          }
-          if (chatSessionsEl.classList.contains("open")) {
-            hideChatSessions();
             return;
           }
           if (chatVisible) {

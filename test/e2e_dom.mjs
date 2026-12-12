@@ -493,7 +493,7 @@ async function main() {
 
   // 点击穿透语义（DOM 证据）：面板内命中面板，透明区不命中交互选择器
   const insidePanel = await cdpB.evaluate(
-    "(() => { const b = document.querySelector('#resonance-list .resonance-card [data-action=\"help\"]'); if (!b) return null; const r = b.getBoundingClientRect(); const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return Boolean(el && el.closest('#resonance-panel')); })()",
+    "(() => { const b = document.querySelector('#resonance-list .resonance-card [data-action=\"help\"]'); if (!b) return null; b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return Boolean(el && el.closest('#resonance-panel')); })()",
   );
   if (insidePanel) ok("panel buttons hit-test inside #resonance-panel");
   else fail("panel button hit-test failed");

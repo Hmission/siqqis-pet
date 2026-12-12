@@ -32,11 +32,12 @@ if (-not (Test-Path $electron)) {
   exit 1
 }
 
-# ── 只认这个可执行文件（不管命令行是相对路径还是绝对路径，ExecutablePath 一定是全路径）
+# ── 只认这个可执行文件（Get-Process 比 WMI 快一个数量级；这台机器 WMI 常被 hook 抢）
 function Get-PetProcesses {
   $exe = (Resolve-Path $electron).Path
-  @(Get-CimInstance Win32_Process -Filter "Name='electron.exe'" -ErrorAction Stop |
-    Where-Object { $_.ExecutablePath -and ($_.ExecutablePath -ieq $exe) })
+  @(Get-Process -Name electron -ErrorAction SilentlyContinue |
+    Where-Object { $_.Path -and ($_.Path -ieq $exe) } |
+    ForEach-Object { [pscustomobject]@{ ProcessId = $_.Id; Name = $_.ProcessName } })
 }
 
 if (-not $StartOnly) {
@@ -44,10 +45,9 @@ $before = Get-PetProcesses
 Say ("  当前在跑：{0} 个进程" -f $before.Count) 'DarkGray'
 
 if ($before.Count -gt 0) {
-  # ① 先按主进程（命令行里没有 --type= 的那个）杀进程树
-  $mains = @($before | Where-Object { $_.CommandLine -and ($_.CommandLine -notmatch '--type=') })
-  foreach ($p in $mains) {
-    Say ("+ 关闭 主进程 PID {0}" -f $p.ProcessId) 'DarkYellow'
+  # ① 直接按 PID 全部结束（主进程 + renderer 一起；先杀主会留孤儿）
+  foreach ($p in $before) {
+    Say ("+ 关闭 PID {0}" -f $p.ProcessId) 'DarkYellow'
     & taskkill /PID $p.ProcessId /T /F 2>&1 | Out-Null
   }
 
@@ -96,28 +96,37 @@ Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue
 $env:PET_PORT = ''
 Remove-Item Env:PET_PORT -ErrorAction SilentlyContinue
 
-# 关键：用 Win32_Process.Create 而不是 Start-Process。
-#   Start-Process 起的子进程会挂在**调用者的控制台**上，关掉启动器窗口时 Windows 会给整个
-#   控制台组发 CTRL_CLOSE_EVENT，electron 跟着退 —— 就是「关了 cmd 服务就掉了」。
-#   Win32_Process.Create 出来的进程与调用者没有控制台归属，关窗、注销启动器都不影响它。
-$created = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{
-  CommandLine      = ('"{0}" .' -f $electron)
-  CurrentDirectory = $root
-}
-if (-not $created -or $created.ReturnValue -ne 0) {
-  Write-Host ("[ERROR] 启动失败：Win32_Process.Create 返回 {0}" -f ($created.ReturnValue)) -ForegroundColor Red
-  exit 1
-}
-$launchedPid = [int]$created.ProcessId
-Start-Sleep -Milliseconds 1800
+# 关键：用 `start` 拉起（不是 Start-Process）。
+#   Start-Process 起的子进程会挂在调用者的控制台上，关掉启动器窗口 →
+#   Windows 给控制台组发 CTRL_CLOSE_EVENT → electron 跟着退（"关了 cmd 服务就掉了"）。
+#   `cmd /c start` 走 ShellExecute，新进程不继承启动器控制台；cmd 立刻退出。
+#   为什么不用 Win32_Process.Create：这台机器 WMI 常被 hook 抢，实测会偶发阻塞 20s+。
+# 用 ShellExecute（UseShellExecute=true）拉起：
+#   - 立刻返回（不像 `cmd /c start` 那样把手柄继承给子进程、导致等待到超时）
+#   - 不带控制台归属（不像 Start-Process，关掉启动器窗口不会把 electron 带走）
+#   - 不碰 WMI（Win32_Process.Create 在这台机器上会被 hook 抢到 20s+）
+$psi = New-Object System.Diagnostics.ProcessStartInfo
+$psi.FileName = $electron
+$psi.Arguments = '.'
+$psi.WorkingDirectory = $root
+$psi.UseShellExecute = $true
+[System.Diagnostics.Process]::Start($psi) | Out-Null
 
-$after = Get-PetProcesses
+# 等它真的起来：冷启动 + 机器忙时 1.8 秒不够（实测偶发 5~15 秒），
+# 这里轮询到 20 秒，别因为"还没起来"就误报失败、弹一个吓人的错误框。
+$after = @()
+$deadline = (Get-Date).AddSeconds(20)
+do {
+  Start-Sleep -Milliseconds 400
+  $after = @(Get-PetProcesses)
+} while ($after.Count -eq 0 -and (Get-Date) -lt $deadline)
+
 if (-not $after -or $after.Count -eq 0) {
   Write-Host "[ERROR] 进程没起来（electron 可能启动即退）。" -ForegroundColor Red
   Write-Host "        手动跑一次看报错： `"$electron`" ." -ForegroundColor Yellow
   exit 1
 }
 
-Say ("  已启动：PID {0}，共 {1} 个进程（已脱离控制台，关掉这个窗口也不会退）" -f $launchedPid, $after.Count) 'Green'
+Say ("  已启动：PID {0}，共 {1} 个进程（已脱离控制台，关掉这个窗口也不会退）" -f ($after[0].ProcessId), $after.Count) 'Green'
 Say "  托盘里有图标：右键可显示/隐藏、退出。" 'DarkGray'
 exit 0

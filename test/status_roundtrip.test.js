@@ -1,0 +1,79 @@
+"use strict";
+// writer(hook) → reader(status_projection) 同一套 schema 的 round-trip 冒烟（data-contract-smoke 规则）。
+// 真隔离：mkdtemp 临时根 + PET_ACTIVITY_ROOT 注入，绝不写生产 data 目录；进程枚举用注入假 probe。
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { execFileSync } = require("node:child_process");
+const { buildStatus } = require("../apps/pet/status/status_projection.js");
+const { loadContract, runtimePaths } = require("../apps/pet/status/activity_reader.js");
+
+const HOOK = path.join(__dirname, "..", "scripts", "hooks", "pet_activity_hook.py");
+const REGISTRY = require("../config/platforms.json");
+
+function runHook(root, event, platform) {
+  execFileSync("python", [HOOK, event, platform], {
+    env: { ...process.env, PET_ACTIVITY_ROOT: root },
+  });
+}
+
+test("hook 写 → reader 读：字段齐、类型对、schema 一致", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "petstatus-"));
+  try {
+    runHook(root, "UserPromptSubmit", "qoder");
+    const contract = loadContract();
+    const written = runtimePaths(root, contract).activityPath;
+    assert.ok(fs.existsSync(written), "hook 未落盘到显式根");
+    const doc = JSON.parse(fs.readFileSync(written, "utf8"));
+    for (const f of ["platform", "state", "label", "ts"]) assert.ok(f in doc, `缺字段 ${f}`);
+
+    const out = buildStatus({ root, registry: REGISTRY, probe: () => [] });
+    assert.strictEqual(out.schema, "siqqis.pet.status.v1");
+    const qoder = out.platforms.platforms.find((p) => p.id === "qoder");
+    assert.strictEqual(qoder.state, "working");
+    assert.strictEqual(qoder.evidence.tier, "T0_hook");
+    assert.strictEqual(out.activity.state, "working");
+    assert.strictEqual(out.platforms.status, "measured");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("hook 两次事件 → 最新态只留最后一条 + 流水两行（事件卡数据源）", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "petstatus-"));
+  try {
+    runHook(root, "UserPromptSubmit", "deepseek");
+    runHook(root, "Stop", "deepseek");
+    const contract = loadContract();
+    const { activityPath, eventsPath } = runtimePaths(root, contract);
+    const latest = JSON.parse(fs.readFileSync(activityPath, "utf8"));
+    assert.strictEqual(latest.platform, "deepseek");
+    assert.strictEqual(latest.state, "done");
+    const rows = fs.readFileSync(eventsPath, "utf8").split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l));
+    assert.strictEqual(rows.length, 2);
+    assert.ok(rows.every((r) => r.platform === "deepseek"));
+
+    const out = buildStatus({ root, registry: REGISTRY, probe: () => [] });
+    const ds = out.platforms.platforms.find((p) => p.id === "deepseek");
+    assert.deepStrictEqual(ds.events.map((e) => e.event), ["UserPromptSubmit", "Stop"]);
+    assert.strictEqual(ds.events[ds.events.length - 1].state, "done");
+    assert.ok(out.events.recent.some((e) => e.platform === "deepseek" && e.kind === "Stop"));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("F9：未登记/未启用平台不占槽位，但其事件仍进 events.recent", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "petstatus-"));
+  try {
+    // workbuddy 在注册表里 enabled:false → 不占槽位；事件仍须可见。
+    runHook(root, "Stop", "workbuddy");
+    const out = buildStatus({ root, registry: REGISTRY, probe: () => [] });
+    assert.ok(!out.platforms.platforms.some((p) => p.id === "workbuddy"), "未启用平台不该占槽位");
+    assert.ok(out.events.recent.some((e) => e.platform === "workbuddy"), "未登记平台事件被静默丢弃（F9 回归）");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

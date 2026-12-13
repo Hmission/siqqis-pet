@@ -1,0 +1,10 @@
+{
+  "schema": "siqqis.platforms.v1",
+  "platforms": [
+    { "id": "qoder",     "label": "Qoder",    "enabled": true,  "process_keywords": ["qoder"],           "hook_aliases": ["qoder"] },
+    { "id": "cursor",    "label": "Cursor",   "enabled": true,  "process_keywords": ["cursor"],          "hook_aliases": ["cursor"] },
+    { "id": "deepseek",  "label": "DeepSeek", "enabled": true,  "process_keywords": ["dsh", "deepseek"], "hook_aliases": ["deepseek", "dsh"] },
+    { "id": "doubao",    "label": "豆包",      "enabled": true,  "process_keywords": ["doubao"],          "hook_aliases": ["doubao"] },
+    { "id": "workbuddy", "label": "WorkBuddy","enabled": false, "process_keywords": ["workbuddy"],       "hook_aliases": ["workbuddy"] }
+  ]
+}

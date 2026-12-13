@@ -1,0 +1,25 @@
+{
+  "schema": "siqqis.pet.status_contract.v1",
+  "status_schema": "siqqis.pet.status.v1",
+  "activity_root_layout": "data/runtime",
+  "activity_file": "pet_activity.json",
+  "events_file": "pet_activity_events.jsonl",
+  "t0_max_age_sec": 90,
+  "events_per_platform": 6,
+  "events_read_tail_lines": 600,
+  "events_rotate_lines": 400,
+  "t0_state_map": {
+    "working": "working", "thinking": "working", "waiting": "idle",
+    "idle": "idle", "done": "done", "error": "error"
+  },
+  "hook_event_state": {
+    "SessionStart": "working", "UserPromptSubmit": "working", "Stop": "done",
+    "SessionEnd": "idle", "PostToolUseFailure": "error", "PermissionRequest": "waiting"
+  },
+  "event_text": {
+    "SessionStart": "上线了", "UserPromptSubmit": "收到指令", "Stop": "干完了",
+    "PermissionRequest": "等你确认", "PostToolUseFailure": "出错了", "SessionEnd": "下线了"
+  },
+  "activity_state_priority": ["error", "waiting", "working"],
+  "aggregate_status": { "all_offline_or_unknown": "missing", "any_t0": "measured", "else": "partial" }
+}

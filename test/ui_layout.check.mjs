@@ -589,28 +589,35 @@ async function main() {
       assert(typeof sfx.played === "boolean", "A9 play() 有明确返回值", "A9 play() 返回值异常");
     }
 
-    // ---- A10 缩放把手：四边 + 四角齐全，方向与光标正确 ----
-    // 设计依据：PANEL_SCALE_LOCK_CONTRACT §1（2026-12-13 扩为四边+四角，大王要求）。
+    // ---- A10 缩放把手：左/右/底 + 右上/左下/右下（顶部中间是移动抓手，不放缩放） ----
     const grips = await cdp.evaluate(`(() => {
       const nodes = [...document.querySelectorAll('#panel-scale-handle, .panel-scale-edge, .panel-scale-corner')];
       const box = (el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; };
-      return nodes.map((el) => ({
-        edge: el.dataset.edge || '',
-        cursor: getComputedStyle(el).cursor,
-        box: box(el),
-        inner: [innerWidth, innerHeight],
-      }));
+      return nodes.map((el) => ({ edge: el.dataset.edge || '', cursor: getComputedStyle(el).cursor, box: box(el), inner: [innerWidth, innerHeight] }));
     })()`);
     const edgeSet = new Set(grips.map((g) => g.edge));
-    for (const want of ["left", "right", "top", "bottom", "top-left", "top-right", "bottom-left", "bottom-right"]) {
+    const EXPECT_EDGES = ["left", "right", "bottom", "top-right", "bottom-left", "bottom-right"];
+    for (const want of EXPECT_EDGES) {
       assert(edgeSet.has(want), `A10 缩放把手存在：${want}`, `A10 缺少把手：${want}（现有 ${[...edgeSet].join(",")}）`);
     }
+    assert(!edgeSet.has("top") && !edgeSet.has("top-left"), "A10 顶部不放缩放把手（那里是移动抓手）", `A10 顶部出现缩放把手：${[...edgeSet].join(",")}`);
+    assert(edgeSet.size === EXPECT_EDGES.length, `A10 把手数量为 ${EXPECT_EDGES.length}`, `A10 实际 ${edgeSet.size} 个：${[...edgeSet].join(",")}`);
     const cursorOf = (edge) => (grips.find((g) => g.edge === edge) || {}).cursor || "";
     assert(cursorOf("left") === "ew-resize" && cursorOf("right") === "ew-resize", "A10 左右边 ew-resize", `A10 左右光标：${cursorOf("left")}/${cursorOf("right")}`);
-    assert(cursorOf("top") === "ns-resize" && cursorOf("bottom") === "ns-resize", "A10 上下边 ns-resize", `A10 上下光标：${cursorOf("top")}/${cursorOf("bottom")}`);
-    const corners = ["top-left", "top-right", "bottom-left", "bottom-right"].map(cursorOf);
-    assert(corners.every((c) => c === "nwse-resize" || c === "nesw-resize"), "A10 四角对角光标", `A10 角光标：${corners.join(",")}`);
-    // 四角必须真的贴在窗口四角（±2px）
+    assert(cursorOf("bottom") === "ns-resize", "A10 底边 ns-resize", `A10 底边光标：${cursorOf("bottom")}`);
+    const corners = ["top-right", "bottom-left", "bottom-right"].map(cursorOf);
+    assert(corners.every((c) => c === "nwse-resize" || c === "nesw-resize"), "A10 三角为对角光标", `A10 角光标：${corners.join(",")}`);
+    // 命中区要够大（大王：手柄要醒目、命中要扩大）
+    for (const g of grips) {
+      if (g.edge === "left" || g.edge === "right") {
+        assert(g.box.w >= 12 && g.box.h >= 120, `A10 侧边命中区够大：${g.edge} ${g.box.w}x${g.box.h}`, `A10 侧边命中区偏小：${JSON.stringify(g)}`);
+      } else if (g.edge === "bottom") {
+        assert(g.box.h >= 16 && g.box.w >= 160, `A10 底边命中区够大：${g.box.w}x${g.box.h}`, `A10 底边命中区偏小：${JSON.stringify(g)}`);
+      } else if (g.edge.includes("-")) {
+        assert(g.box.w >= 28 && g.box.h >= 28, `A10 角命中区够大：${g.edge} ${g.box.w}x${g.box.h}`, `A10 角命中区偏小：${JSON.stringify(g)}`);
+      }
+    }
+    // 角必须真贴窗口角（±2px）
     for (const g of grips.filter((x) => x.edge.includes("-"))) {
       const [w, h] = g.inner;
       const atX = g.edge.endsWith("left") ? Math.abs(g.box.x) <= 2 : Math.abs(g.box.x + g.box.w - w) <= 2;

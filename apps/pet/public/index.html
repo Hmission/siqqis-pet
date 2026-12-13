@@ -163,44 +163,11 @@ body[data-theme="crimson"] {
       #drag:hover::after {
         opacity: 0.85;
       }
-      /* 面板缩放把手：左边缘中部，向左拖放大 / 向右拖缩小（右下角锚定，见主进程 panel-scale）。
-         悬停才浮现，不抢视觉；锁定态整条隐藏。 */
-      #panel-scale-handle {
-        position: fixed;
-        left: 0;
-        top: 50%;
-        transform: translateY(-50%);
-        width: 12px;
-        height: 72px;
-        z-index: 30;
-        cursor: ew-resize;
-        -webkit-app-region: no-drag;
-        border-radius: 0 8px 8px 0;
-        background: transparent;
-        transition: background 0.15s;
-      }
-      #panel-scale-handle::after {
-        content: "⋮";
-        position: absolute;
-        inset: 0;
-        display: grid;
-        place-items: center;
-        font: 15px/1 var(--font-body);
-        color: var(--plate-ink);
-        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-        /* 平时不出现，悬停才浮现（大王 2026-12-13 判词）；浮现时用近白 + 中性底保证看得见。 */
-        opacity: 0;
-        transition: opacity 0.12s;
-      }
-      #panel-scale-handle:hover {
-        background: rgba(127, 127, 127, 0.22);
-      }
-      #panel-scale-handle:hover::after {
-        opacity: 1;
-      }
-      /* 面板缩放把手：四边 + 四角。**平时完全隐形，悬停到该边/角才浮现**，
-         且浮现要清楚（近白 + 中性底）——淡到看不见等于没有（2026-12-13 大王两次反馈）。
-         锁定态整组隐藏。 */
+      /* 面板缩放把手：左 / 右 / 底 + 右上 / 左下 / 右下。
+         **顶部不放**——顶部中间是移动抓手（#drag）。
+         平时完全隐形，悬停到该边/角才浮现；浮现要醒目（近白 + 底座 + 阴影），
+         且命中区比视觉大一圈（好看的要小、好点的要大）。锁定态整组隐藏。 */
+      #panel-scale-handle,
       .panel-scale-edge,
       .panel-scale-corner {
         position: fixed;
@@ -208,46 +175,68 @@ body[data-theme="crimson"] {
         background: transparent;
         -webkit-app-region: no-drag;
       }
+      #panel-scale-handle::after,
       .panel-scale-edge::after,
       .panel-scale-corner::after {
         content: "";
         position: absolute;
         background: var(--plate-ink);
+        box-shadow: 0 0 6px rgba(0, 0, 0, 0.55);
         opacity: 0;
         transition: opacity 0.12s;
       }
+      #panel-scale-handle:hover::after,
       .panel-scale-edge:hover::after,
       .panel-scale-corner:hover::after {
-        opacity: 0.95;
+        opacity: 1;
       }
+
+      /* 左边缘：命中 12×128，视觉为 52px 高的竖向胶囊（含 ⋮） */
+      #panel-scale-handle {
+        left: 0; top: 50%; transform: translateY(-50%);
+        width: 12px; height: 128px; cursor: ew-resize;
+        border-radius: 0 10px 10px 0;
+        transition: background 0.12s;
+      }
+      #panel-scale-handle::after {
+        content: "⋮";
+        left: 1px; right: 1px; top: 50%; transform: translateY(-50%);
+        height: 52px;
+        display: grid;
+        place-items: center;
+        font: 18px/1 var(--font-body);
+        color: var(--plate-ink);
+        background: rgba(18, 24, 38, 0.82);
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        border-radius: 9px;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+      }
+      #panel-scale-handle:hover {
+        background: rgba(127, 127, 127, 0.18);
+      }
+      /* 右边缘：命中 16×128（右侧不压任何 UI，可以放宽），视觉 3px 竖线 */
       .panel-scale-edge[data-edge="right"] {
         right: 0; top: 50%; transform: translateY(-50%);
-        width: 12px; height: 72px; cursor: ew-resize;
+        width: 16px; height: 128px; cursor: ew-resize;
       }
       .panel-scale-edge[data-edge="right"]::after {
-        right: 4px; top: 8px; bottom: 8px; width: 2px; border-radius: 1px;
+        right: 5px; top: 16px; bottom: 16px; width: 3px; border-radius: 2px;
       }
-      .panel-scale-edge[data-edge="top"] {
-        top: 0; left: 50%; transform: translateX(-50%);
-        width: 72px; height: 12px; cursor: ns-resize;
-      }
-      .panel-scale-edge[data-edge="top"]::after {
-        top: 4px; left: 8px; right: 8px; height: 2px; border-radius: 1px;
-      }
+      /* 底边：命中 180×16，视觉 3px 横线 */
       .panel-scale-edge[data-edge="bottom"] {
         bottom: 0; left: 50%; transform: translateX(-50%);
-        width: 72px; height: 12px; cursor: ns-resize;
+        width: 180px; height: 16px; cursor: ns-resize;
       }
       .panel-scale-edge[data-edge="bottom"]::after {
-        bottom: 4px; left: 8px; right: 8px; height: 2px; border-radius: 1px;
+        bottom: 5px; left: 24px; right: 24px; height: 3px; border-radius: 2px;
       }
+      /* 角：命中 28×28，视觉 8px 圆点（右上 / 左下 / 右下） */
       .panel-scale-corner {
-        width: 16px; height: 16px;
+        width: 28px; height: 28px;
       }
       .panel-scale-corner::after {
-        inset: 6px; width: 4px; height: 4px; border-radius: 50%;
+        inset: 9px; width: 8px; height: 8px; border-radius: 50%;
       }
-      .panel-scale-corner[data-edge="top-left"] { left: 0; top: 0; cursor: nwse-resize; }
       .panel-scale-corner[data-edge="top-right"] { right: 0; top: 0; cursor: nesw-resize; }
       .panel-scale-corner[data-edge="bottom-left"] { left: 0; bottom: 0; cursor: nesw-resize; }
       .panel-scale-corner[data-edge="bottom-right"] { right: 0; bottom: 0; cursor: nwse-resize; }
@@ -1697,9 +1686,7 @@ body[data-theme="crimson"] {
     <div id="drag" title="拖动"></div>
     <div id="panel-scale-handle" data-edge="left" title="拖动调整面板大小（向外拖放大）" aria-hidden="true"></div>
     <div class="panel-scale-edge" data-edge="right" aria-hidden="true"></div>
-    <div class="panel-scale-edge" data-edge="top" aria-hidden="true"></div>
     <div class="panel-scale-edge" data-edge="bottom" aria-hidden="true"></div>
-    <div class="panel-scale-corner" data-edge="top-left" aria-hidden="true"></div>
     <div class="panel-scale-corner" data-edge="top-right" aria-hidden="true"></div>
     <div class="panel-scale-corner" data-edge="bottom-left" aria-hidden="true"></div>
     <div class="panel-scale-corner" data-edge="bottom-right" aria-hidden="true"></div>
@@ -2192,6 +2179,9 @@ body[data-theme="crimson"] {
           ["ParamAngleZ", 1.5, 5.3, 2.0, 0],
           ["ParamBodyAngleX", 2.5, 7.8, 0.7, 0],
           ["ParamBodyAngleZ", 1.2, 9.1, 1.5, 0],
+          // 2026-12-13：左右腿独立弯曲（包里没有这两个参数时自动跳过，行为不变）
+          ["ParamLegBendL", 0.28, 12.7, 0.0, 0],
+          ["ParamLegBendR", 0.28, 12.7, Math.PI, 0],
           ["ParamBodyLean", 1.2, 11.3, 0.2, 0],
           ["ParamArmLSwing", 4.0, 5.8, 0, 0],
           ["ParamArmRSwing", 4.0, 5.8, Math.PI, 0],

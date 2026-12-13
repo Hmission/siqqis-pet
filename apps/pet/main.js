@@ -1339,17 +1339,82 @@ function startServer() {
   });
 }
 
-function createWindow(port) {
-  const display = screen.getPrimaryDisplay();
-  const winW = 560;
-  const winH = 760;
-  const margin = 24;
-  const bounds = {
-    x: Math.round(display.workArea.x + display.workArea.width - winW - margin),
-    y: Math.round(display.workArea.y + display.workArea.height - winH - margin),
-    width: winW,
-    height: winH,
+// ── 面板形态（缩放 / 锁定）：用户可见契约，见 docs/ui/PANEL_SCALE_LOCK_CONTRACT.md ──
+// 持久化 userData/panel_state.json（唯一写者=主进程，tmp+rename 原子写）。
+// 缩放：右下角锚定（桌宠贴屏幕右下），窗口尺寸 × scale + webContents.setZoomFactor(scale) 同步；
+// 上限 200% 且按屏幕工作区自动收（1440 屏实际约 180%），下限 50%。
+const PANEL_SCHEMA = "siqqis.panel_state.v1";
+const PANEL_BASE_W = 560;
+const PANEL_BASE_H = 760;
+const PANEL_MARGIN = 24;
+const PANEL_MIN_SCALE = 0.5;
+const PANEL_MAX_SCALE = 2;
+let panelState = { scale: 1, locked: false };
+
+function panelStatePath() {
+  return path.join(app.getPath("userData"), "panel_state.json");
+}
+
+function loadPanelState() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(panelStatePath(), "utf8"));
+    if (raw && raw.schema === PANEL_SCHEMA) {
+      const s = Number(raw.scale);
+      panelState = {
+        scale: Number.isFinite(s) ? Math.min(PANEL_MAX_SCALE, Math.max(PANEL_MIN_SCALE, s)) : 1,
+        locked: Boolean(raw.locked),
+      };
+    }
+  } catch {
+    // 文件缺失/损坏 → 默认 100% 未锁，不崩、不弹错
+  }
+  return panelState;
+}
+
+function savePanelState() {
+  try {
+    const target = panelStatePath();
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    const tmp = `${target}.tmp`;
+    fs.writeFileSync(
+      tmp,
+      JSON.stringify(
+        { schema: PANEL_SCHEMA, scale: panelState.scale, locked: panelState.locked, updated_at: new Date().toISOString() },
+        null,
+        2,
+      ),
+      { encoding: "utf8", mode: 0o600 },
+    );
+    fs.renameSync(tmp, target);
+  } catch (err) {
+    console.error("[panel] save state failed", err);
+  }
+}
+
+function panelScaleBounds(scale) {
+  const wa = screen.getPrimaryDisplay().workArea;
+  let s = Number(scale);
+  if (!Number.isFinite(s)) s = 1;
+  s = Math.min(PANEL_MAX_SCALE, Math.max(PANEL_MIN_SCALE, s));
+  s = Math.min(s, (wa.width - PANEL_MARGIN * 2) / PANEL_BASE_W, (wa.height - PANEL_MARGIN * 2) / PANEL_BASE_H);
+  const width = Math.round(PANEL_BASE_W * s);
+  const height = Math.round(PANEL_BASE_H * s);
+  return {
+    scale: s,
+    bounds: {
+      x: Math.round(wa.x + wa.width - width - PANEL_MARGIN),
+      y: Math.round(wa.y + wa.height - height - PANEL_MARGIN),
+      width,
+      height,
+    },
   };
+}
+
+function createWindow(port) {
+  loadPanelState();
+  const initial = panelScaleBounds(panelState.scale);
+  panelState.scale = initial.scale;
+  const bounds = initial.bounds;
   const win = new BrowserWindow({
     ...bounds,
     transparent: true,
@@ -1369,6 +1434,8 @@ function createWindow(port) {
   mainWindow = win;
   win.setAlwaysOnTop(true, "screen-saver");
   win.setMenuBarVisibility(false);
+  // 面板缩放：页面按 560×760 CSS 像素布局，物理尺寸由窗口 bounds×scale + zoomFactor 等比放大。
+  win.webContents.setZoomFactor(panelState.scale);
   const query = [];
   // V23：默认形象只认 petpacks/index.json 里 default:true 的那一包。
   // 以前这里写死过一个骨包 id，于是任何"没带 PET_PACK"的启动（含大王的重启脚本、
@@ -1406,6 +1473,11 @@ function createWindow(port) {
   let dragSession = null; // 顶部三点拖窗会话（见下方 siqqis:drag-start）
   const applyMouseMode = () => {
     if (!mainWindow) return;
+    // 锁定 = 位置+尺寸+鼠标穿透三合一：面板彻底点不到，唯一解锁入口是托盘右键菜单。
+    if (panelState.locked) {
+      mainWindow.setIgnoreMouseEvents(true, { forward: true });
+      return;
+    }
     if (mouseMode === "on") {
       mainWindow.setIgnoreMouseEvents(true, { forward: true });
     } else if (mouseMode === "off") {
@@ -1435,6 +1507,7 @@ function createWindow(port) {
   };
   ipcMain.on("siqqis:drag-start", (event) => {
     if (!mainWindow || event.sender !== mainWindow.webContents || dragSession) return;
+    if (panelState.locked) return; // 锁定：拖不动
     const start = screen.getCursorScreenPoint();
     const [winX, winY] = mainWindow.getPosition();
     // 拖窗期间必须可接收鼠标，否则窗口在光标下"漏"过去，指针增量就断了
@@ -1461,13 +1534,91 @@ function createWindow(port) {
     stopWindowDrag();
   });
   win.on("closed", stopWindowDrag);
+  if (panelState.locked) applyMouseMode(); // 启动即锁定：直接进穿透态（托盘右键是唯一出口）
+  win.webContents.on("did-finish-load", () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      // Chromium 的 zoomFactor 按 origin 持久化：页面加载完成时会把上次的 zoom 恢复回来
+      // （实测 setZoomFactor 放在 loadURL 前会被覆盖，整个 CSS 坐标系错位）。这里必须再压一次。
+      mainWindow.webContents.setZoomFactor(panelState.scale);
+      mainWindow.webContents.send("siqqis:panel-locked", panelState.locked);
+      mainWindow.webContents.send("siqqis:panel-scale", panelState.scale);
+    }
+  });
+
+  // ── 面板缩放：左边缘把手拖动（与拖窗同一套 16ms 光标跟随；右下角锚定） ──
+  let scaleSession = null;
+  const stopPanelScale = () => {
+    if (scaleSession && scaleSession.timer) clearInterval(scaleSession.timer);
+    scaleSession = null;
+    if (!panelState.locked && mouseMode !== "off") applyMouseMode();
+  };
+  const applyPanelScale = (scale, persist = false) => {
+    const applied = panelScaleBounds(scale);
+    panelState.scale = applied.scale;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.setBounds(applied.bounds, false);
+      mainWindow.webContents.setZoomFactor(applied.scale);
+      mainWindow.webContents.send("siqqis:panel-scale", applied.scale);
+    }
+    if (persist) savePanelState();
+  };
+  ipcMain.on("siqqis:panel-scale-start", (event) => {
+    if (!mainWindow || event.sender !== mainWindow.webContents || scaleSession || panelState.locked) return;
+    const start = screen.getCursorScreenPoint();
+    const startBounds = mainWindow.getBounds();
+    mainWindow.setIgnoreMouseEvents(false); // 拖动期间必须可接鼠标（与拖窗同理）
+    const timer = setInterval(() => {
+      if (!scaleSession || !mainWindow) return;
+      const now = screen.getCursorScreenPoint();
+      scaleSession.lastX = now.x;
+      // 左边缘把手：向左拖（dx<0）放大 → 宽度 = 起始宽 - dx
+      applyPanelScale((scaleSession.startW - (now.x - scaleSession.startX)) / PANEL_BASE_W);
+    }, 16);
+    scaleSession = { startX: start.x, startW: startBounds.width, lastX: start.x, timer };
+    console.log(`[panel] scale start ${panelState.scale} w=${startBounds.width} cursorX=${start.x}`);
+  });
+  ipcMain.on("siqqis:panel-scale-end", (event) => {
+    if (!mainWindow || event.sender !== mainWindow.webContents || !scaleSession) return;
+    const { startX, lastX, startW } = scaleSession;
+    stopPanelScale();
+    savePanelState();
+    rebuildMenu();
+    console.log(`[panel] scale end ${panelState.scale} startX=${startX} lastX=${lastX} startW=${startW}`);
+  });
+  ipcMain.on("siqqis:panel-lock", (event, locked) => {
+    if (!mainWindow || event.sender !== mainWindow.webContents) return;
+    setPanelLocked(Boolean(locked));
+  });
+  ipcMain.on("siqqis:panel-scale-set", (event, scale) => {
+    if (!mainWindow || event.sender !== mainWindow.webContents || panelState.locked) return;
+    applyPanelScale(Number(scale), true);
+    rebuildMenu();
+  });
+  ipcMain.handle("siqqis:panel-state-get", (event) => {
+    if (!mainWindow || event.sender !== mainWindow.webContents) return null;
+    return { scale: panelState.scale, locked: panelState.locked };
+  });
+  function setPanelLocked(locked) {
+    if (panelState.locked === locked) return;
+    panelState.locked = locked;
+    stopWindowDrag();
+    if (scaleSession) stopPanelScale();
+    savePanelState();
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("siqqis:panel-locked", locked);
+    }
+    applyMouseMode();
+    rebuildMenu();
+    updateTrayTip();
+    console.log(`[panel] locked=${locked}`);
+  }
   win.webContents.on("did-finish-load", () => {
     win.webContents
       .executeJavaScript(
         `(() => {
           if (window.siqqisAutoThrough) return;
           window.siqqisAutoThrough = true;
-          const interactiveSelector = "button, input, textarea, select, a, #drag, #chat-fab, #chatbar, #bubble, #gallery, #acc-menu, #status, #life-dot, #life-panel, #left-rail, #chat-panel, #resonance-panel, #rail-resonance, #pet-card, #workshop .workshop-card";
+          const interactiveSelector = "button, input, textarea, select, a, #drag, #chat-fab, #chatbar, #bubble, #gallery, #acc-menu, #status, #life-dot, #life-panel, #left-rail, #chat-panel, #resonance-panel, #rail-resonance, #pet-card, #panel-scale-handle, #workshop .workshop-card";
           let last = null;
           let timer = 0;
           let lastX = 0;
@@ -1584,7 +1735,9 @@ function createWindow(port) {
     );
   const trayIcon = nativeImage.createFromPath(path.join(PUBLIC, "icon.png"));
   const tray = new Tray(trayIcon);
-  tray.setToolTip("硅炁桌宠 spike");
+  const updateTrayTip = () =>
+    tray.setToolTip(panelState.locked ? "硅炁桌宠 spike（已锁定 — 右键托盘解锁）" : "硅炁桌宠 spike");
+  updateTrayTip();
   const rebuildMenu = () => {
     let packs = [];
     try {
@@ -1595,6 +1748,24 @@ function createWindow(port) {
         {
           label: win.isVisible() ? "隐藏" : "显示",
           click: () => (win.isVisible() ? win.hide() : win.show()),
+        },
+        {
+          label: `面板缩放：${Math.round(panelState.scale * 100)}%（拖左边缘把手调整）`,
+          enabled: false,
+        },
+        {
+          label: "重置面板为 100%",
+          enabled: !panelState.locked,
+          click: () => {
+            applyPanelScale(1, true);
+            rebuildMenu();
+          },
+        },
+        {
+          label: "锁定面板（位置/尺寸/鼠标穿透）",
+          type: "checkbox",
+          checked: panelState.locked,
+          click: () => setPanelLocked(!panelState.locked),
         },
         {
           label: `点击穿透：${mouseMode === "auto" ? "自动" : mouseMode === "on" ? "强制开" : "关闭"}`,

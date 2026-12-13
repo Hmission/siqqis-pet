@@ -11,4 +11,28 @@ contextBridge.exposeInMainWorld("siqqisShell", {
   dragEnd() {
     ipcRenderer.send("siqqis:drag-end");
   },
+  // 面板缩放（左边缘把手）：主进程按光标增量算新 scale，右下角锚定。
+  panelScaleStart() {
+    ipcRenderer.send("siqqis:panel-scale-start");
+  },
+  panelScaleEnd() {
+    ipcRenderer.send("siqqis:panel-scale-end");
+  },
+  // Ctrl+滚轮微调：页面算好目标 scale 后直接设置（锁定态主进程会拒绝）。
+  panelScaleSet(scale) {
+    ipcRenderer.send("siqqis:panel-scale-set", Number(scale));
+  },
+  // 锁定 = 位置/尺寸/鼠标穿透三合一；解锁唯一入口是托盘右键菜单。
+  panelLock(locked) {
+    ipcRenderer.send("siqqis:panel-lock", Boolean(locked));
+  },
+  panelStateGet() {
+    return ipcRenderer.invoke("siqqis:panel-state-get");
+  },
+  onPanelScale(cb) {
+    ipcRenderer.on("siqqis:panel-scale", (_event, scale) => cb(scale));
+  },
+  onPanelLocked(cb) {
+    ipcRenderer.on("siqqis:panel-locked", (_event, locked) => cb(locked));
+  },
 });

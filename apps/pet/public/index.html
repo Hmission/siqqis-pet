@@ -163,6 +163,48 @@ body[data-theme="crimson"] {
       #drag:hover::after {
         opacity: 0.85;
       }
+      /* 面板缩放把手：左边缘中部，向左拖放大 / 向右拖缩小（右下角锚定，见主进程 panel-scale）。
+         悬停才浮现，不抢视觉；锁定态整条隐藏。 */
+      #panel-scale-handle {
+        position: fixed;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 12px;
+        height: 72px;
+        z-index: 30;
+        cursor: ew-resize;
+        -webkit-app-region: no-drag;
+        border-radius: 0 8px 8px 0;
+        background: transparent;
+        transition: background 0.15s;
+      }
+      #panel-scale-handle::after {
+        content: "⋮";
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font: 13px/1 var(--font-body);
+        color: var(--dim);
+        opacity: 0;
+        transition: opacity 0.15s;
+      }
+      #panel-scale-handle:hover {
+        background: var(--veil, rgba(10, 22, 40, 0.35));
+      }
+      #panel-scale-handle:hover::after {
+        opacity: 0.9;
+      }
+      /* 锁定态：把手消失（锁位置/尺寸/穿透；解锁走托盘右键） */
+      body.panel-locked #panel-scale-handle,
+      body.panel-locked #drag {
+        display: none;
+      }
+      /* 面板缩到 80% 以下：小宠行自动下线，只留大宠（通知本就只走大宠右上角） */
+      body.panel-small #platform-pets {
+        display: none !important;
+      }
       /* P6f-1 左侧 rail：默认折叠为胶囊，悬停或点按固定后展开为竖条 */
       #left-rail {
         position: fixed;
@@ -2112,6 +2154,7 @@ body[data-theme="crimson"] {
       <span class="sparkle">·</span>
     </div>
     <div id="drag" title="拖动"></div>
+    <div id="panel-scale-handle" title="拖动调整面板大小（向左拖放大）" aria-hidden="true"></div>
     <aside id="left-rail" aria-label="系统区" tabindex="-1">
       <div class="rail-badge" title="状态">
         <span id="rail-dot" data-tone="unknown"></span>
@@ -2125,6 +2168,7 @@ body[data-theme="crimson"] {
       <button id="rail-growth" class="rail-btn" type="button" title="成长（生命·治理·档案）">成长</button>
       <button id="rail-skin" class="rail-btn" type="button" title="皮肤（形象·配饰·AI生成·主题）">皮肤</button>
       <button id="rail-resonance" class="rail-btn" type="button" title="共振（状态·手势·邀请）">共振</button>
+      <button id="rail-lock" class="rail-btn" type="button" title="锁定面板（位置/尺寸/鼠标穿透；解锁走托盘右键）">锁定</button>
     </aside>
     <div id="skin-maid-bow" aria-hidden="true"></div>
     <!-- P3：这里从「单条气泡」改成「通知栈」容器；条目由 notify() 动态生成 -->
@@ -5172,6 +5216,90 @@ body[data-theme="crimson"] {
           dragHandleEl.addEventListener("pointercancel", finishWindowDrag);
           window.addEventListener("blur", finishWindowDrag);
           window.addEventListener("pointerup", finishWindowDrag);
+        }
+
+        // ── 面板缩放把手：pointerdown/up 交给主进程（它按真实光标 16ms 跟随，右下角锚定） ──
+        const panelScaleHandleEl = $("panel-scale-handle");
+        let panelScalePointer = null;
+        const finishPanelScale = () => {
+          if (panelScalePointer === null) return;
+          panelScalePointer = null;
+          window.siqqisDragging = false;
+          if (window.siqqisShell && window.siqqisShell.panelScaleEnd) window.siqqisShell.panelScaleEnd();
+        };
+        if (panelScaleHandleEl) {
+          panelScaleHandleEl.addEventListener("pointerdown", (event) => {
+            if (event.button !== 0 || panelScalePointer !== null) return;
+            if (document.body.classList.contains("panel-locked")) return;
+            if (!window.siqqisShell || !window.siqqisShell.panelScaleStart) return;
+            event.preventDefault();
+            panelScalePointer = event.pointerId;
+            // 缩放期间按拖动处理：注入的穿透脚本看到 siqqisDragging 不会把窗口拉回穿透态
+            window.siqqisDragging = true;
+            try {
+              panelScaleHandleEl.setPointerCapture(event.pointerId);
+            } catch {
+              /* 拿不到 capture 也不挡缩放，只是出了边界收不到 up */
+            }
+            window.siqqisShell.panelScaleStart();
+          });
+          panelScaleHandleEl.addEventListener("pointerup", finishPanelScale);
+          panelScaleHandleEl.addEventListener("pointercancel", finishPanelScale);
+          window.addEventListener("blur", finishPanelScale);
+          window.addEventListener("pointerup", finishPanelScale);
+        }
+
+        // ── 锁定按钮 + 面板状态镜像（主进程是唯一写者；页面只跟状态改 UI） ──
+        const railLockEl = $("rail-lock");
+        const applyPanelLockedUI = (locked) => {
+          document.body.classList.toggle("panel-locked", Boolean(locked));
+          if (railLockEl) {
+            railLockEl.textContent = locked ? "已锁" : "锁定";
+            railLockEl.setAttribute("aria-pressed", locked ? "true" : "false");
+            railLockEl.title = locked ? "已锁定（右键托盘图标解锁）" : "锁定面板（位置/尺寸/鼠标穿透）";
+          }
+        };
+        let currentPanelScale = 1;
+        const applyPanelScaleUI = (scale) => {
+          const value = Number(scale);
+          if (Number.isFinite(value)) currentPanelScale = value;
+          const small = value < 0.8;
+          document.body.classList.toggle("panel-small", small);
+          if (small) hidePlatformCard();
+        };
+        // Ctrl+滚轮微调（±5%）：只在面板可交互（未穿透）时收得到 wheel
+        window.addEventListener(
+          "wheel",
+          (event) => {
+            if (!event.ctrlKey) return;
+            if (document.body.classList.contains("panel-locked")) return;
+            if (!window.siqqisShell || !window.siqqisShell.panelScaleSet) return;
+            event.preventDefault();
+            const delta = event.deltaY < 0 ? 0.05 : -0.05;
+            const next = Math.min(2, Math.max(0.5, Math.round((currentPanelScale + delta) * 100) / 100));
+            if (next !== currentPanelScale) window.siqqisShell.panelScaleSet(next);
+          },
+          { passive: false },
+        );
+        if (railLockEl) {
+          railLockEl.addEventListener("click", () => {
+            if (!window.siqqisShell || !window.siqqisShell.panelLock) return;
+            window.siqqisShell.panelLock(true);
+          });
+        }
+        if (window.siqqisShell) {
+          if (window.siqqisShell.onPanelLocked) window.siqqisShell.onPanelLocked(applyPanelLockedUI);
+          if (window.siqqisShell.onPanelScale) window.siqqisShell.onPanelScale(applyPanelScaleUI);
+          if (window.siqqisShell.panelStateGet) {
+            window.siqqisShell
+              .panelStateGet()
+              .then((state) => {
+                if (!state) return;
+                applyPanelLockedUI(state.locked);
+                applyPanelScaleUI(state.scale);
+              })
+              .catch(() => {});
+          }
         }
 
         // P6f-1 左 rail 折叠：默认胶囊，悬停展开、移开 1.2s 收起，点胶囊切换固定

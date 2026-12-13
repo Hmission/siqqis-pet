@@ -2692,17 +2692,21 @@ body[data-theme="crimson"] {
           const SMALL_PET_PX = 234;
           canvas.width = Math.round(SMALL_PET_PX * dpr);
           canvas.height = Math.round(SMALL_PET_PX * dpr);
+          // 必须先在 DOM 里：MochiView 靠布局盒尺寸建 GL 视口，脱离 DOM 会渲染成一个小点。
+          // 先用 visibility 藏着，等加载成功再显示——期间旧形象（贴图/旧画布）仍在，不出现空槽。
+          canvas.style.visibility = "hidden";
+          slot.appendChild(canvas);
           slot.dataset.hasImg = "1";
           slot.dataset.petModel = modelRel;
           const view = new MochiView(canvas, { background: "transparent", look: "none", fit: 0.95 });
           const model = await view.load(new URL(modelRel, `${location.origin}/petpacks/`).toString());
-          // 加载成功才换上台：期间保留旧形象，槽里不会先"抹空再等异步"。
-          const oldBubble = slot.querySelector(".pet-bubble");
-          const prevText = oldBubble ? oldBubble.textContent : "";
-          const prevShown = oldBubble ? oldBubble.classList.contains("show") : false;
-          slot.replaceChildren(canvas);
+          // 换台：只卸旧艺术元素（第一版贴图/旧画布），状态胶囊与气泡原地保留
+          slot.querySelectorAll("img, canvas.pet-canvas").forEach((el) => {
+            if (el !== canvas) el.remove();
+          });
+          canvas.style.visibility = "";
           smallPetViews.set(id, view);
-          appendPlatformChrome(slot, prevText, prevShown);
+          measureSlotArtRise(slot);
           const idle = ["Idle", "Live2D_haru_idle"].find((name) => {
             const groups = ((model.model3 && model.model3.FileReferences && model.model3.FileReferences.Motions) || {});
             return Boolean(groups[name]);
@@ -2964,6 +2968,16 @@ body[data-theme="crimson"] {
             slot.classList.toggle("active", Boolean(item));
             if (!item) {
               slot.textContent = "";
+              // 清空子节点必须连带清掉挂载标记与视图，否则该平台再次「在动」时
+              // platformBadge 会误判"已挂载"直接早退，槽里只剩胶囊没有形象
+              // （2026-12-13 实测：空闲清空后再激活 = 空圈）。
+              delete slot.dataset.petModel;
+              delete slot.dataset.hasImg;
+              const dead = smallPetViews.get(id);
+              if (dead && typeof dead.destroy === "function") {
+                try { dead.destroy(); } catch { /* 销毁失败不影响重挂 */ }
+              }
+              smallPetViews.delete(id);
               slot.onclick = null;
               slot.onmouseenter = null;
               slot.onmouseleave = null;

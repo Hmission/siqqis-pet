@@ -187,7 +187,9 @@ body[data-theme="crimson"] {
         place-items: center;
         font: 13px/1 var(--font-body);
         color: var(--dim);
-        opacity: 0;
+        /* 常显淡痕：纯悬停才浮现时没有任何可瞄准的提示（2026-12-13 大王反馈"不知道缩放怎么触发"）。
+           只改可见性，尺寸/位置/拖拽方向/阈值都不动。 */
+        opacity: 0.22;
         transition: opacity 0.15s;
       }
       #panel-scale-handle:hover {
@@ -2587,6 +2589,7 @@ body[data-theme="crimson"] {
         // 小宠也可以指向一个绑定形象（petpack 内的 model3.json）；有它就渲染 moc3，没有就还是贴图
         const platformPetModels = new Map();
         const smallPetViews = new Map();   // id -> MochiView（避免每次状态变化重建 WebGL 上下文）
+        const platformMounting = new Set(); // 正在挂载中的平台 id：单飞，防止并发挂载互相 replaceChildren
         const MAX_SMALL_PET_MODELS = 4;    // 4 个平台小宠都走绑定形象（1 大 + 4 小，远低于浏览器 WebGL 上下文上限）
         async function loadPlatformPets() {
           try {
@@ -2680,7 +2683,6 @@ body[data-theme="crimson"] {
             try { prev.destroy(); } catch { /* 旧视图销毁失败不影响新视图 */ }
           }
           smallPetViews.delete(id);
-          slot.replaceChildren();
           const canvas = document.createElement("canvas");
           canvas.className = "pet-canvas";
           const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -2690,12 +2692,17 @@ body[data-theme="crimson"] {
           const SMALL_PET_PX = 234;
           canvas.width = Math.round(SMALL_PET_PX * dpr);
           canvas.height = Math.round(SMALL_PET_PX * dpr);
-          slot.appendChild(canvas);
           slot.dataset.hasImg = "1";
           slot.dataset.petModel = modelRel;
           const view = new MochiView(canvas, { background: "transparent", look: "none", fit: 0.95 });
           const model = await view.load(new URL(modelRel, `${location.origin}/petpacks/`).toString());
+          // 加载成功才换上台：期间保留旧形象，槽里不会先"抹空再等异步"。
+          const oldBubble = slot.querySelector(".pet-bubble");
+          const prevText = oldBubble ? oldBubble.textContent : "";
+          const prevShown = oldBubble ? oldBubble.classList.contains("show") : false;
+          slot.replaceChildren(canvas);
           smallPetViews.set(id, view);
+          appendPlatformChrome(slot, prevText, prevShown);
           const idle = ["Idle", "Live2D_haru_idle"].find((name) => {
             const groups = ((model.model3 && model.model3.FileReferences && model.model3.FileReferences.Motions) || {});
             return Boolean(groups[name]);
@@ -2712,10 +2719,8 @@ body[data-theme="crimson"] {
           const prevShown = prevBubble ? prevBubble.classList.contains("show") : false;
           const modelRel = platformPetModels.get(id) || "";
           const wantModels = [...platformPetModels.keys()].slice(0, MAX_SMALL_PET_MODELS);
-          // 形象来源以贴图优先：设计口径 docs/superpowers/specs/2026-12-09-platform-pets.md §5
-          // 「.pet-slot 有图就放图，没图回退字母」。moc3 对 234px 小位是异步加载且会与
-          // 贴图互相 replaceChildren（多轮渲染下并发挂载会互相销毁画布）；有真图时不再挂模型。
-          const canModel = Boolean(modelRel) && wantModels.includes(id) && !platformPetFiles.get(id);
+          // 形象来源：绑定模型优先（那是"换新"后的角色形象），贴图只作加载中/失败时的兜底。
+          const canModel = Boolean(modelRel) && wantModels.includes(id);
 
           // 已经挂载 → 只更新状态/气泡，别重建 canvas（会丢上下文、也会闪）
           if (slot.dataset.petModel && slot.dataset.petModel === modelRel) {
@@ -2724,14 +2729,20 @@ body[data-theme="crimson"] {
           }
 
           if (canModel) {
-            mountPlatformModel(slot, id, modelRel).catch((err) => {
-              console.warn(`small pet ${id} 绑定形象加载失败，回退贴图`, err);
-              slot.replaceChildren();
-              delete slot.dataset.petModel;
-              const node = platformBadgeImage(slot, id, label);
-              if (node) slot.appendChild(node);
-              appendPlatformChrome(slot, prevText, prevShown);
-            });
+            // 单飞：同一平台同时只允许一个挂载在跑，否则多轮渲染会并发 replaceChildren 互相销毁画布
+            if (!platformMounting.has(id)) {
+              platformMounting.add(id);
+              mountPlatformModel(slot, id, modelRel)
+                .catch((err) => {
+                  console.warn(`small pet ${id} 绑定形象加载失败，回退贴图`, err);
+                  delete slot.dataset.petModel;
+                  const node = platformBadgeImage(slot, id, label);
+                  slot.replaceChildren();
+                  if (node) slot.appendChild(node);
+                  appendPlatformChrome(slot, prevText, prevShown);
+                })
+                .finally(() => platformMounting.delete(id));
+            }
             appendPlatformChrome(slot, prevText, prevShown);
             return;
           }

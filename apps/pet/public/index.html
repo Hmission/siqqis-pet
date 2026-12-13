@@ -185,21 +185,22 @@ body[data-theme="crimson"] {
         inset: 0;
         display: grid;
         place-items: center;
-        font: 13px/1 var(--font-body);
-        color: var(--dim);
-        /* 常显淡痕：纯悬停才浮现时没有任何可瞄准的提示（2026-12-13 大王反馈"不知道缩放怎么触发"）。
-           只改可见性，尺寸/位置/拖拽方向/阈值都不动。 */
-        opacity: 0.22;
-        transition: opacity 0.15s;
+        font: 15px/1 var(--font-body);
+        color: var(--plate-ink);
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+        /* 平时不出现，悬停才浮现（大王 2026-12-13 判词）；浮现时用近白 + 中性底保证看得见。 */
+        opacity: 0;
+        transition: opacity 0.12s;
       }
       #panel-scale-handle:hover {
-        background: var(--veil, rgba(10, 22, 40, 0.35));
+        background: rgba(127, 127, 127, 0.22);
       }
       #panel-scale-handle:hover::after {
-        opacity: 0.9;
+        opacity: 1;
       }
-      /* 面板缩放把手：四边 + 四角。左边缘保留 ⋮ 主提示；其余边/角用 2px 淡痕，
-         悬停加深——纯隐形时用户找不到（2026-12-13 大王反馈）。锁定态整组隐藏。 */
+      /* 面板缩放把手：四边 + 四角。**平时完全隐形，悬停到该边/角才浮现**，
+         且浮现要清楚（近白 + 中性底）——淡到看不见等于没有（2026-12-13 大王两次反馈）。
+         锁定态整组隐藏。 */
       .panel-scale-edge,
       .panel-scale-corner {
         position: fixed;
@@ -211,13 +212,13 @@ body[data-theme="crimson"] {
       .panel-scale-corner::after {
         content: "";
         position: absolute;
-        background: var(--dim);
-        opacity: 0.18;
-        transition: opacity 0.15s;
+        background: var(--plate-ink);
+        opacity: 0;
+        transition: opacity 0.12s;
       }
       .panel-scale-edge:hover::after,
       .panel-scale-corner:hover::after {
-        opacity: 0.75;
+        opacity: 0.95;
       }
       .panel-scale-edge[data-edge="right"] {
         right: 0; top: 50%; transform: translateY(-50%);

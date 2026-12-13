@@ -383,10 +383,6 @@ async function main() {
           const bubble = slot.querySelector('.pet-bubble');
           const art = slot.querySelector('canvas.pet-canvas') || slot.querySelector('img');
           if (!bubble || !art) return null;
-          // --art-rise 是气泡位置的依据；模型挂载后要等三轮实测（rAF/+120/+400）才落定，
-          // 未落定就读会得到 -1px 这种假重叠。
-          const rise = getComputedStyle(slot).getPropertyValue('--art-rise').trim();
-          if (!rise || rise === '0px') return null;
           const b = bubble.getBoundingClientRect();
           const a = art.getBoundingClientRect();
           return { id: slot.dataset.platform, bubbleBottom: Math.round(b.bottom), artTop: Math.round(a.top), gap: Math.round(a.top - b.bottom) };

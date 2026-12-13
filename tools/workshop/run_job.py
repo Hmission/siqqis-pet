@@ -13,16 +13,16 @@ from datetime import datetime
 from pathlib import Path
 
 from petpack_index import upsert_pack
+from providers import load_provider
+from toolchain import load_config, require, resolve
 
-ROOT = Path(__file__).resolve().parent.parent
-DEPLOY = ROOT.parent
-JOBS = ROOT / "workshop" / "jobs"
-PUBLIC = ROOT / "public"
-PACKS = PUBLIC / "petpacks"
-SEE = DEPLOY / "see_through"
-PSD2LIVE = DEPLOY / "psd2live" / "app" / "PSD2Live.exe"
-PY = SEE / ".venv3" / "Scripts" / "python.exe"
-MONITOR = os.environ.get("LLM_MONITOR", "http://127.0.0.1:3400")
+HERE = Path(__file__).resolve().parent
+_PATHS = resolve()
+ROOT = _PATHS["repo"]
+JOBS = _PATHS["jobs_dir"]
+PUBLIC = _PATHS["public_dir"]
+PACKS = _PATHS["packs_dir"]
+MODEL_CACHE = _PATHS["model_cache_dir"]
 CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
 SAFE_ID = re.compile(r"^[a-z0-9][a-z0-9-]{2,60}$")
 CJK = re.compile(r"[\u4e00-\u9fff]")
@@ -38,57 +38,6 @@ def tail_file(path, limit=4000):
         return data.decode("utf-8", errors="replace").strip()
     except Exception:
         return ""
-
-
-def http_json(url, payload=None, method=None, timeout=30):
-    data = None
-    headers = {"User-Agent": "siqqis-pet-runner"}
-    if payload is not None:
-        data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        headers["Content-Type"] = "application/json"
-    req = urllib.request.Request(url, data=data, headers=headers, method=method)
-    with urllib.request.urlopen(req, timeout=timeout) as response:
-        raw = response.read()
-    return json.loads(raw.decode("utf-8")) if raw else {}
-
-
-def queue_request(method, path, payload=None, timeout=30):
-    return http_json(MONITOR + path, payload, method=method, timeout=timeout)
-
-
-def queue_wait(job, job_id, timeout_s=3600):
-    deadline = time.time() + timeout_s
-    last = None
-    while time.time() < deadline:
-        data = queue_request("GET", "/api/jobs/" + job_id, timeout=10)
-        status = str(data.get("status") or "")
-        if status != last:
-            job.log(f"队列 {job_id} 状态：{status}")
-            last = status
-        if status == "done":
-            return data
-        if status in ("failed", "cancelled", "canceled"):
-            raise RuntimeError(f"队列任务 {status}：{data.get('error') or 'unknown'}")
-        time.sleep(2)
-    raise RuntimeError(f"队列任务等待超时：{job_id}")
-
-
-def submit_queue_job(job, task_type, prompt, params, timeout_s=3600):
-    data = queue_request("POST", "/api/jobs", {
-        "repo_id": "pet",
-        "task_type": task_type,
-        "priority": "interactive",
-        "prompt": prompt,
-        "params": params,
-    })
-    job_id = str(data.get("id") or "")
-    if not job_id:
-        raise RuntimeError(f"队列没有返回 job id：{data}")
-    # 落盘队列 id：runner 被宿主杀掉（关窗口会 kill 子进程）后，需要靠它回查真实结局
-    job.state.update(queue_job_id=job_id, queue_task_type=task_type)
-    job.log(f"已提交队列 {task_type} job：{job_id}")
-    job.write()
-    return queue_wait(job, job_id, timeout_s)
 
 
 class Job:
@@ -222,17 +171,33 @@ def translate_prompt(job, text):
     return text
 
 
+def _generate_image(job, prompt, params, min_bytes=10000):
+    cfg = load_config()
+    provider = load_provider(cfg, job.dir)
+    if provider is None:
+        raise RuntimeError(
+            "未配置生图服务。请在 config/workshop.json 选 image_provider 并填其连接信息"
+            "（部署方法见 docs/ai/TOOLCHAIN_CONTRACT.md#051-生图）；"
+            "或改用「上传立绘」入口；已有成品形象走 docs/ai/ASSET_IMPORT_CONTRACT.md"
+        )
+
+    def on_submit(queue_id, task_type):
+        job.state.update(queue_job_id=queue_id, queue_task_type=task_type)
+        job.write()
+
+    asset = Path(provider.generate(prompt, params, log=job.log, on_submit=on_submit))
+    if not asset.is_file() or asset.stat().st_size < min_bytes:
+        raise RuntimeError(f"出图任务没有可用产物：{asset}")
+    job.log(f"原图已生成：{asset.stat().st_size} bytes（{provider.label}）")
+    return asset
+
+
 def generate_source(job):
     prompt = build_prompt(translate_prompt(job, job.request.get("prompt")))
     if not prompt:
         raise RuntimeError("提示词为空")
-    job.stage("generate", "排队等待出图窗口（约 30–60 秒）", 5)
-    done = submit_queue_job(job, "image", prompt, {"size": "3:4", "n": 1})
-    asset = Path(str(done.get("asset_path") or ""))
-    if not asset.is_file() or asset.stat().st_size < 10000:
-        raise RuntimeError(f"出图任务没有可用产物：{asset}")
-    shutil.copy2(asset, job.dir / "source.png")
-    job.log(f"原图已生成：{asset.stat().st_size} bytes（队列 {done.get('id')}）")
+    job.stage("generate", "正在生成原图", 5)
+    _generate_image(job, prompt, {"size": "3:4", "n": 1})
 
 
 def prepare_upload(job):
@@ -264,6 +229,9 @@ def validate_source(job):
 
 
 def decompose(job):
+    see = require(_PATHS, "see_dir", "See-through", "052-拆层see-through")
+    see_py = require(_PATHS, "see_python", "See-through venv 解释器", "052-拆层see-through")
+    cache = require(_PATHS, "model_cache_dir", "See-through 模型缓存", "052-拆层see-through")
     see_dir = job.dir / "see_through"
     see_dir.mkdir(parents=True, exist_ok=True)
     src = job.dir / "source.png"
@@ -271,8 +239,8 @@ def decompose(job):
     log = run_cmd(
         job,
         [
-            PY,
-            SEE / "inference" / "scripts" / "inference_psd.py",
+            see_py,
+            see / "inference" / "scripts" / "inference_psd.py",
             "--srcp",
             src,
             "--save_dir",
@@ -283,11 +251,11 @@ def decompose(job):
             "--seed",
             "42",
         ],
-        SEE,
+        see,
         "decompose.log",
         env_extra={
-            "PYTHONPATH": str(SEE / "common"),
-            "HF_HOME": str(DEPLOY.parent / "model_cache" / "hf_see_through"),
+            "PYTHONPATH": str(see / "common"),
+            "HF_HOME": str(cache),
             "HF_HUB_OFFLINE": "1",
             "TRANSFORMERS_OFFLINE": "1",
             "HF_HUB_DISABLE_TELEMETRY": "1",
@@ -307,11 +275,13 @@ def decompose(job):
 
 
 def normalize(job, src):
+    see = require(_PATHS, "see_dir", "See-through", "052-拆层see-through")
+    see_py = require(_PATHS, "see_python", "See-through venv 解释器", "052-拆层see-through")
     target = job.dir / "normalized.psd"
     run_cmd(
         job,
-        [PY, SEE / "normalize_psd_sides.py", src, target],
-        SEE,
+        [see_py, see / "normalize_psd_sides.py", src, target],
+        see,
         "normalize.log",
         timeout=300,
     )
@@ -325,10 +295,11 @@ def fix_eyes(job, src):
     target = job.dir / "model.psd"
     preview = job.dir / "preview.png"
     try:
+        see_py = require(_PATHS, "see_python", "See-through venv 解释器", "052-拆层see-through")
         run_cmd(
             job,
-            [PY, ROOT / "workshop" / "fix_eye_order.py", src, target, preview],
-            ROOT,
+            [see_py, HERE / "fix_eye_order.py", src, target, preview],
+            HERE,
             "eye_fix.log",
             timeout=300,
         )
@@ -342,12 +313,13 @@ def fix_eyes(job, src):
 
 
 def rig(job, src):
+    psd2live = require(_PATHS, "psd2live_exe", "PSD2Live", "053-绑骨psd2live")
     rig_dir = job.dir / "rig"
     rig_dir.mkdir(parents=True, exist_ok=True)
     log = run_cmd(
         job,
         [
-            PSD2LIVE,
+            psd2live,
             "--input",
             src,
             "--output",
@@ -359,7 +331,7 @@ def rig(job, src):
             "--atlas",
             "4096",
         ],
-        PSD2LIVE.parent,
+        psd2live.parent,
         "rig.log",
         timeout=900,
     )
@@ -510,12 +482,8 @@ def run_skin_job(job):
     user_text = translate_prompt(job, job.request.get("prompt") or "")
     prompt = spec["prompt"] + (", " + user_text if user_text else "")
 
-    job.stage("generate", "排队等待出图窗口（皮肤素材，约 30-60 秒）", 10)
-    done = submit_queue_job(job, "image", prompt, {"size": spec["size"], "n": 1})
-    asset = Path(str(done.get("asset_path") or ""))
-    if not asset.is_file() or asset.stat().st_size < 5000:
-        raise RuntimeError(f"出图任务没有可用产物：{asset}")
-    job.log(f"素材已生成：{asset.stat().st_size} bytes（队列 {done.get('id')}）")
+    job.stage("generate", "正在生成皮肤素材", 10)
+    asset = _generate_image(job, prompt, {"size": spec["size"], "n": 1}, min_bytes=5000)
 
     job.stage("postprocess", "正在抠底与裁边", 70)
     from PIL import Image

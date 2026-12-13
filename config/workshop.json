@@ -1,0 +1,22 @@
+{
+  "schema": "siqqis.workshop.v1",
+  "image_provider": null,
+  "providers": {
+    "openai_compatible": {
+      "base_url": null,
+      "model": null,
+      "api_key_env": "PET_IMAGE_API_KEY"
+    },
+    "local_monitor": {
+      "monitor_base": null,
+      "repo_id": "pet"
+    }
+  },
+  "toolchain": {
+    "see_through_dir": null,
+    "see_through_python": null,
+    "psd2live_exe": null,
+    "model_cache_dir": null
+  },
+  "python": null
+}

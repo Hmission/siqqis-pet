@@ -1311,10 +1311,6 @@ body[data-theme="crimson"] {
         align-items: center;
         gap: 6px;
       }
-      .no-workshop #workshop,
-      .no-workshop #gallery .new-skin {
-        display: none !important;
-      }
     /* P6a 身前聊天窗（与底部输入条联动）
          P4：不再贴底（那里是小宠的地盘）。改成上锚定 + 居中收窄，压住大宠是允许的。 */
       #chat-panel {
@@ -2141,7 +2137,7 @@ body[data-theme="crimson"] {
     <link rel="stylesheet" href="/chat.css" />
     <link rel="stylesheet" href="/resonance_panel.css" />
   </head>
-  <body class="life-idle no-workshop" data-theme="star-sea">
+  <body class="life-idle" data-theme="star-sea">
     <canvas id="model"></canvas>
     <div id="sparkles" aria-hidden="true">
       <span class="sparkle">✦</span>
@@ -2663,15 +2659,20 @@ body[data-theme="crimson"] {
         const params = new URLSearchParams(location.search);
         const LAB = params.get("lab") === "1";
         const DEV = params.get("dev") === "1";
-        // V34：工坊入口由能力决定（问主进程：工坊运行时在不在），?lab=1 只给探针强制开
+        // 工坊入口恒可见：能力图只用来在面板内报「缺什么 + 方法指针」，不用来隐藏入口
         let workshopAvailable = LAB;
+        let workshopMissingStages = [];
         try {
-          const caps = await fetch("/api/engine/capabilities", { cache: "no-store" }).then((r) => r.json());
-          if (caps && caps.workshop && typeof caps.workshop.available === "boolean") {
-            workshopAvailable = caps.workshop.available || LAB;
+          const caps = await fetch("/api/pet/capabilities", { cache: "no-store" }).then((r) => r.json());
+          if (caps && caps.workshop && typeof caps.workshop.entry_visible === "boolean") {
+            workshopAvailable = caps.workshop.entry_visible || LAB;
+          }
+          if (caps && caps.workshop && Array.isArray(caps.workshop.stages)) {
+            workshopMissingStages = caps.workshop.stages
+              .filter((s) => s && s.ready === false && s.missing)
+              .map((s) => ({ missing: s.missing, method_ref: s.method_ref }));
           }
         } catch {}
-        document.body.classList.toggle("no-workshop", !workshopAvailable);
         // 皮肤是否挂载由主题决定：applyTheme() 在文件末尾统一调用 applySkinForTheme()，
         // 这里不能提前调用（THEMES 尚未初始化，会踩 TDZ）。
         // L1 皮肤契约：所有装饰尺寸由 skin.json × k 推导（CSS 里不再有魔法像素）
@@ -4838,6 +4839,18 @@ body[data-theme="crimson"] {
         function showWorkshopError(message) {
           workshopError.textContent = String(message || "");
           workshopError.style.display = message ? "block" : "none";
+          if (!message) workshopError.removeAttribute("title");
+        }
+
+        // 缺件提示：入口恒开，缺什么在面板里报，方法指针挂 title
+        function renderWorkshopMissing() {
+          if (!workshopMissingStages.length) {
+            showWorkshopError("");
+            return;
+          }
+          showWorkshopError("缺：" + workshopMissingStages.map((s) => s.missing).join("；"));
+          const refs = [...new Set(workshopMissingStages.map((s) => s.method_ref).filter(Boolean))];
+          if (refs.length) workshopError.title = refs.join("  ");
         }
 
         function resetWorkshopResult() {
@@ -4858,7 +4871,7 @@ body[data-theme="crimson"] {
             opener && opener.closest && opener.closest("#gallery") ? document.getElementById("left-rail") : opener;
           workshopEl.classList.add("open");
           galleryEl.style.display = "none";
-          showWorkshopError("");
+          renderWorkshopMissing();
           if (!workshopRunning) {
             workshopStage.textContent = "准备就绪。生成约 5–15 分钟，当前形象不会中断。";
             workshopBar.style.width = "0%";

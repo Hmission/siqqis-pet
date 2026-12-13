@@ -163,87 +163,65 @@ body[data-theme="crimson"] {
       #drag:hover::after {
         opacity: 0.85;
       }
-      /* 面板缩放把手：左 / 右 / 底 + 右上 / 左下 / 右下。
-         **顶部不放**——顶部中间是移动抓手（#drag）。
-         平时完全隐形，悬停到该边/角才浮现；浮现要醒目（近白 + 底座 + 阴影），
-         且命中区比视觉大一圈（好看的要小、好点的要大）。锁定态整组隐藏。 */
+      /* 面板缩放：左 / 右 / 底 + 右上 / 左下 / 右下（顶部中间是移动抓手，不放缩放）。
+         做法对齐通用交互：**把手本身不画任何图标**；鼠标进入该边/角时，
+         对应边缘整条**柔化亮起**（泛光渐变），用户一眼知道"这条边能拖"。
+         锁定态整组失效。 */
       #panel-scale-handle,
       .panel-scale-edge,
       .panel-scale-corner {
         position: fixed;
-        z-index: 30;
+        z-index: 31;
         background: transparent;
         -webkit-app-region: no-drag;
       }
-      #panel-scale-handle::after,
-      .panel-scale-edge::after,
-      .panel-scale-corner::after {
-        content: "";
-        position: absolute;
-        background: var(--plate-ink);
-        box-shadow: 0 0 6px rgba(0, 0, 0, 0.55);
-        opacity: 0;
-        transition: opacity 0.12s;
-      }
-      #panel-scale-handle:hover::after,
-      .panel-scale-edge:hover::after,
-      .panel-scale-corner:hover::after {
-        opacity: 1;
-      }
-
-      /* 左边缘：命中 12×128，视觉为 52px 高的竖向胶囊（含 ⋮） */
-      #panel-scale-handle {
-        left: 0; top: 50%; transform: translateY(-50%);
-        width: 12px; height: 128px; cursor: ew-resize;
-        border-radius: 0 10px 10px 0;
-        transition: background 0.12s;
-      }
-      #panel-scale-handle::after {
-        content: "⋮";
-        left: 1px; right: 1px; top: 50%; transform: translateY(-50%);
-        height: 52px;
-        display: grid;
-        place-items: center;
-        font: 18px/1 var(--font-body);
-        color: var(--plate-ink);
-        background: rgba(18, 24, 38, 0.82);
-        border: 1px solid rgba(255, 255, 255, 0.35);
-        border-radius: 9px;
-        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
-      }
-      #panel-scale-handle:hover {
-        background: rgba(127, 127, 127, 0.18);
-      }
-      /* 右边缘：命中 16×128（右侧不压任何 UI，可以放宽），视觉 3px 竖线 */
-      .panel-scale-edge[data-edge="right"] {
-        right: 0; top: 50%; transform: translateY(-50%);
-        width: 16px; height: 128px; cursor: ew-resize;
-      }
-      .panel-scale-edge[data-edge="right"]::after {
-        right: 5px; top: 16px; bottom: 16px; width: 3px; border-radius: 2px;
-      }
-      /* 底边：命中 180×16，视觉 3px 横线 */
-      .panel-scale-edge[data-edge="bottom"] {
-        bottom: 0; left: 50%; transform: translateX(-50%);
-        width: 180px; height: 16px; cursor: ns-resize;
-      }
-      .panel-scale-edge[data-edge="bottom"]::after {
-        bottom: 5px; left: 24px; right: 24px; height: 3px; border-radius: 2px;
-      }
-      /* 角：命中 28×28，视觉 8px 圆点（右上 / 左下 / 右下） */
-      .panel-scale-corner {
-        width: 28px; height: 28px;
-      }
-      .panel-scale-corner::after {
-        inset: 9px; width: 8px; height: 8px; border-radius: 50%;
-      }
+      /* 命中区：左 12px 全高（只压住左栏最左 4px，按钮中心不受影响），右 16px 全高，底 16px 全宽，角 28×28 */
+      #panel-scale-handle { left: 0; top: 0; bottom: 0; width: 12px; cursor: ew-resize; }
+      .panel-scale-edge[data-edge="right"] { right: 0; top: 0; bottom: 0; width: 16px; cursor: ew-resize; }
+      .panel-scale-edge[data-edge="bottom"] { left: 0; right: 0; bottom: 0; height: 16px; cursor: ns-resize; }
+      .panel-scale-corner { width: 28px; height: 28px; }
       .panel-scale-corner[data-edge="top-right"] { right: 0; top: 0; cursor: nesw-resize; }
       .panel-scale-corner[data-edge="bottom-left"] { left: 0; bottom: 0; cursor: nesw-resize; }
       .panel-scale-corner[data-edge="bottom-right"] { right: 0; bottom: 0; cursor: nwse-resize; }
+
+      /* 柔化亮起层：只显示、不接事件 */
+      .grip-glow {
+        position: fixed;
+        z-index: 30;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.18s ease;
+      }
+      .grip-glow.on { opacity: 1; }
+      .grip-glow[data-glow="left"] {
+        left: 0; top: 0; bottom: 0; width: 32px;
+        background: linear-gradient(to right, rgba(34, 211, 238, 0.34), rgba(34, 211, 238, 0));
+      }
+      .grip-glow[data-glow="right"] {
+        right: 0; top: 0; bottom: 0; width: 32px;
+        background: linear-gradient(to left, rgba(34, 211, 238, 0.34), rgba(34, 211, 238, 0));
+      }
+      .grip-glow[data-glow="bottom"] {
+        left: 0; right: 0; bottom: 0; height: 32px;
+        background: linear-gradient(to top, rgba(34, 211, 238, 0.34), rgba(34, 211, 238, 0));
+      }
+      .grip-glow[data-glow="top-right"] {
+        right: 0; top: 0; width: 132px; height: 132px;
+        background: radial-gradient(circle at 100% 0%, rgba(34, 211, 238, 0.38), rgba(34, 211, 238, 0) 70%);
+      }
+      .grip-glow[data-glow="bottom-left"] {
+        left: 0; bottom: 0; width: 132px; height: 132px;
+        background: radial-gradient(circle at 0% 100%, rgba(34, 211, 238, 0.38), rgba(34, 211, 238, 0) 70%);
+      }
+      .grip-glow[data-glow="bottom-right"] {
+        right: 0; bottom: 0; width: 132px; height: 132px;
+        background: radial-gradient(circle at 100% 100%, rgba(34, 211, 238, 0.38), rgba(34, 211, 238, 0) 70%);
+      }
       /* 锁定态：把手消失（锁位置/尺寸/穿透；解锁走托盘右键） */
       body.panel-locked #panel-scale-handle,
       body.panel-locked .panel-scale-edge,
       body.panel-locked .panel-scale-corner,
+      body.panel-locked .grip-glow,
       body.panel-locked #drag {
         display: none;
       }
@@ -1690,6 +1668,12 @@ body[data-theme="crimson"] {
     <div class="panel-scale-corner" data-edge="top-right" aria-hidden="true"></div>
     <div class="panel-scale-corner" data-edge="bottom-left" aria-hidden="true"></div>
     <div class="panel-scale-corner" data-edge="bottom-right" aria-hidden="true"></div>
+    <div class="grip-glow" data-glow="left" aria-hidden="true"></div>
+    <div class="grip-glow" data-glow="right" aria-hidden="true"></div>
+    <div class="grip-glow" data-glow="bottom" aria-hidden="true"></div>
+    <div class="grip-glow" data-glow="top-right" aria-hidden="true"></div>
+    <div class="grip-glow" data-glow="bottom-left" aria-hidden="true"></div>
+    <div class="grip-glow" data-glow="bottom-right" aria-hidden="true"></div>
     <aside id="left-rail" aria-label="系统区" tabindex="-1">
       <div class="rail-badge" title="状态">
         <span id="rail-dot" data-tone="unknown"></span>
@@ -4204,14 +4188,27 @@ body[data-theme="crimson"] {
 
         // ── 面板缩放把手：pointerdown/up 交给主进程（它按真实光标 16ms 跟随，右下角锚定） ──
         const panelScaleHandles = [...document.querySelectorAll("#panel-scale-handle, .panel-scale-edge, .panel-scale-corner")];
+        // 边缘柔化亮起：进入命中区点亮对应边的泛光层（把手本身不画东西）
+        const gripGlows = new Map([...document.querySelectorAll(".grip-glow")].map((el) => [el.dataset.glow, el]));
+        const setGripGlow = (edge, on) => {
+          const el = gripGlows.get(String(edge || ""));
+          if (el) el.classList.toggle("on", Boolean(on));
+        };
+        const clearGripGlows = () => gripGlows.forEach((el) => el.classList.remove("on"));
         let panelScalePointer = null;
         const finishPanelScale = () => {
           if (panelScalePointer === null) return;
           panelScalePointer = null;
           window.siqqisDragging = false;
+          clearGripGlows();
           if (window.siqqisShell && window.siqqisShell.panelScaleEnd) window.siqqisShell.panelScaleEnd();
         };
         for (const handle of panelScaleHandles) {
+          handle.addEventListener("pointerenter", () => setGripGlow(handle.dataset.edge, true));
+          handle.addEventListener("pointerleave", () => {
+            if (window.siqqisDragging) return; // 拖动中即使移出也保持亮起
+            setGripGlow(handle.dataset.edge, false);
+          });
           handle.addEventListener("pointerdown", (event) => {
             if (event.button !== 0 || panelScalePointer !== null) return;
             if (document.body.classList.contains("panel-locked")) return;

@@ -624,6 +624,19 @@ async function main() {
       const atY = g.edge.startsWith("top") ? Math.abs(g.box.y) <= 2 : Math.abs(g.box.y + g.box.h - h) <= 2;
       assert(atX && atY, `A10 角位贴合：${g.edge}`, `A10 角位偏移：${JSON.stringify(g)}`);
     }
+    // 柔化亮起层：悬停反馈靠整条边泛光，不是画小图标（大王 2026-12-13 定稿）
+    const glows = await cdp.evaluate(`(() => [...document.querySelectorAll('.grip-glow')].map((el) => ({
+      edge: el.dataset.glow || '',
+      opacity: getComputedStyle(el).opacity,
+      bg: getComputedStyle(el).backgroundImage,
+      pointer: getComputedStyle(el).pointerEvents,
+    })))()`);
+    assert(glows.length === EXPECT_EDGES.length, `A10 亮起层 ${EXPECT_EDGES.length} 个`, `A10 亮起层数量异常：${glows.length}`);
+    for (const g of glows) {
+      assert(g.opacity === "0", `A10 亮起层默认不亮：${g.edge}`, `A10 ${g.edge} 默认已亮：${g.opacity}`);
+      assert(g.bg && g.bg !== "none", `A10 亮起层有泛光渐变：${g.edge}`, `A10 ${g.edge} 无渐变：${g.bg}`);
+      assert(g.pointer === "none", `A10 亮起层不接事件：${g.edge}`, `A10 ${g.edge} 拦截了事件：${g.pointer}`);
+    }
   } catch (err) {
     fail(`探针异常：${err.message}`);
     if (logs.length) console.log("[ui] electron tail:\n" + logs.join("").split(/\r?\n/).slice(-25).join("\n"));

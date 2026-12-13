@@ -73,6 +73,9 @@ const LAB = process.env.PET_LAB === "1";
 if (LAB) fs.mkdirSync(JOBS, { recursive: true });
 
 let mainWindow = null;
+// 窗口关闭后，closed 事件、IPC 监听与未清理的定时器仍可能回调到旧引用。
+// 统一用它判活，避免 "Object has been destroyed"（退出时报错的根因，4b2e953 引入）。
+const winAlive = () => Boolean(mainWindow && !mainWindow.isDestroyed());
 let activeJob = null;
 let refreshTrayMenu = null;
 let quitting = false;
@@ -659,7 +662,9 @@ function createWindow(port) {
   let autoIgnore = true;
   let dragSession = null; // 顶部三点拖窗会话（见下方 siqqis:drag-start）
   const applyMouseMode = () => {
-    if (!mainWindow) return;
+    // 窗口关闭时 closed 事件仍会走到这里，此时引用还在但对象已销毁，
+    // 直接解引用会抛 TypeError: Object has been destroyed（退出时报错的根因）。
+    if (!winAlive()) return;
     // 锁定 = 位置+尺寸+鼠标穿透三合一：面板彻底点不到，唯一解锁入口是托盘右键菜单。
     if (panelState.locked) {
       mainWindow.setIgnoreMouseEvents(true, { forward: true });
@@ -674,7 +679,7 @@ function createWindow(port) {
     }
   };
   ipcMain.on("siqqis:ignore-mouse", (event, ignore) => {
-    if (!mainWindow || event.sender !== mainWindow.webContents) return;
+    if (!winAlive() || event.sender !== mainWindow.webContents) return;
     if (dragSession) return; // 拖窗期间不接受穿透态回调，免得拖到一半窗口变透明
     const nextIgnore = Boolean(ignore);
     if (nextIgnore !== autoIgnore) {
@@ -690,17 +695,18 @@ function createWindow(port) {
   const stopWindowDrag = () => {
     if (dragSession && dragSession.timer) clearInterval(dragSession.timer);
     dragSession = null;
+    if (!winAlive()) return;
     if (mouseMode !== "off") applyMouseMode();
   };
   ipcMain.on("siqqis:drag-start", (event) => {
-    if (!mainWindow || event.sender !== mainWindow.webContents || dragSession) return;
+    if (!winAlive() || event.sender !== mainWindow.webContents || dragSession) return;
     if (panelState.locked) return; // 锁定：拖不动
     const start = screen.getCursorScreenPoint();
     const [winX, winY] = mainWindow.getPosition();
     // 拖窗期间必须可接收鼠标，否则窗口在光标下"漏"过去，指针增量就断了
     mainWindow.setIgnoreMouseEvents(false);
     const timer = setInterval(() => {
-      if (!dragSession || !mainWindow) return;
+      if (!dragSession || !winAlive()) return;
       const now = screen.getCursorScreenPoint();
       const x = dragSession.winX + (now.x - dragSession.startX);
       const y = dragSession.winY + (now.y - dragSession.startY);
@@ -714,7 +720,7 @@ function createWindow(port) {
     console.log(`[drag] start at ${winX},${winY}`);
   });
   ipcMain.on("siqqis:drag-end", (event) => {
-    if (!mainWindow || event.sender !== mainWindow.webContents) return;
+    if (!winAlive() || event.sender !== mainWindow.webContents) return;
     if (!dragSession) return;
     const [x, y] = mainWindow.getPosition();
     console.log(`[drag] end at ${x},${y}`);
@@ -723,7 +729,7 @@ function createWindow(port) {
   win.on("closed", stopWindowDrag);
   if (panelState.locked) applyMouseMode(); // 启动即锁定：直接进穿透态（托盘右键是唯一出口）
   win.webContents.on("did-finish-load", () => {
-    if (mainWindow && !mainWindow.isDestroyed()) {
+    if (winAlive()) {
       // Chromium 的 zoomFactor 按 origin 持久化：页面加载完成时会把上次的 zoom 恢复回来
       // （实测 setZoomFactor 放在 loadURL 前会被覆盖，整个 CSS 坐标系错位）。这里必须再压一次。
       mainWindow.webContents.setZoomFactor(panelState.scale);
@@ -742,7 +748,7 @@ function createWindow(port) {
   const applyPanelScale = (scale, persist = false) => {
     const applied = panelScaleBounds(scale);
     panelState.scale = applied.scale;
-    if (mainWindow && !mainWindow.isDestroyed()) {
+    if (winAlive()) {
       mainWindow.setBounds(applied.bounds, false);
       mainWindow.webContents.setZoomFactor(applied.scale);
       mainWindow.webContents.send("siqqis:panel-scale", applied.scale);
@@ -750,12 +756,12 @@ function createWindow(port) {
     if (persist) savePanelState();
   };
   ipcMain.on("siqqis:panel-scale-start", (event) => {
-    if (!mainWindow || event.sender !== mainWindow.webContents || scaleSession || panelState.locked) return;
+    if (!winAlive() || event.sender !== mainWindow.webContents || scaleSession || panelState.locked) return;
     const start = screen.getCursorScreenPoint();
     const startBounds = mainWindow.getBounds();
     mainWindow.setIgnoreMouseEvents(false); // 拖动期间必须可接鼠标（与拖窗同理）
     const timer = setInterval(() => {
-      if (!scaleSession || !mainWindow) return;
+      if (!scaleSession || !winAlive()) return;
       const now = screen.getCursorScreenPoint();
       scaleSession.lastX = now.x;
       // 左边缘把手：向左拖（dx<0）放大 → 宽度 = 起始宽 - dx
@@ -765,7 +771,7 @@ function createWindow(port) {
     console.log(`[panel] scale start ${panelState.scale} w=${startBounds.width} cursorX=${start.x}`);
   });
   ipcMain.on("siqqis:panel-scale-end", (event) => {
-    if (!mainWindow || event.sender !== mainWindow.webContents || !scaleSession) return;
+    if (!winAlive() || event.sender !== mainWindow.webContents || !scaleSession) return;
     const { startX, lastX, startW } = scaleSession;
     stopPanelScale();
     savePanelState();
@@ -773,16 +779,16 @@ function createWindow(port) {
     console.log(`[panel] scale end ${panelState.scale} startX=${startX} lastX=${lastX} startW=${startW}`);
   });
   ipcMain.on("siqqis:panel-lock", (event, locked) => {
-    if (!mainWindow || event.sender !== mainWindow.webContents) return;
+    if (!winAlive() || event.sender !== mainWindow.webContents) return;
     setPanelLocked(Boolean(locked));
   });
   ipcMain.on("siqqis:panel-scale-set", (event, scale) => {
-    if (!mainWindow || event.sender !== mainWindow.webContents || panelState.locked) return;
+    if (!winAlive() || event.sender !== mainWindow.webContents || panelState.locked) return;
     applyPanelScale(Number(scale), true);
     rebuildMenu();
   });
   ipcMain.handle("siqqis:panel-state-get", (event) => {
-    if (!mainWindow || event.sender !== mainWindow.webContents) return null;
+    if (!winAlive() || event.sender !== mainWindow.webContents) return null;
     return { scale: panelState.scale, locked: panelState.locked };
   });
   function setPanelLocked(locked) {
@@ -791,7 +797,7 @@ function createWindow(port) {
     stopWindowDrag();
     if (scaleSession) stopPanelScale();
     savePanelState();
-    if (mainWindow && !mainWindow.isDestroyed()) {
+    if (winAlive()) {
       mainWindow.webContents.send("siqqis:panel-locked", locked);
     }
     applyMouseMode();

@@ -6,10 +6,8 @@ import re
 import shutil
 import subprocess
 import sys
-import threading
 import time
 import traceback
-import urllib.error
 import urllib.request
 from datetime import datetime
 from pathlib import Path
@@ -25,7 +23,6 @@ SEE = DEPLOY / "see_through"
 PSD2LIVE = DEPLOY / "psd2live" / "app" / "PSD2Live.exe"
 PY = SEE / ".venv3" / "Scripts" / "python.exe"
 MONITOR = os.environ.get("LLM_MONITOR", "http://127.0.0.1:3400")
-LEASE_TTL_MS = 180000
 CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
 SAFE_ID = re.compile(r"^[a-z0-9][a-z0-9-]{2,60}$")
 CJK = re.compile(r"[\u4e00-\u9fff]")
@@ -92,56 +89,6 @@ def submit_queue_job(job, task_type, prompt, params, timeout_s=3600):
     job.log(f"已提交队列 {task_type} job：{job_id}")
     job.write()
     return queue_wait(job, job_id, timeout_s)
-
-
-def lease_request(method, path, payload=None, timeout=10):
-    return http_json(MONITOR + path, payload, method=method, timeout=timeout)
-
-
-def acquire_gpu_lease(job, owner, ttl_ms=LEASE_TTL_MS, wait_s=1800):
-    deadline = time.time() + wait_s
-    while time.time() < deadline:
-        try:
-            data = lease_request("POST", "/api/gpu-lease", {"owner": owner, "ttl_ms": ttl_ms})
-            token = data["lease"]["token"]
-            record_lease(job, owner, token)
-            job.log("已取得 GPU 独占租约（H3/Qwen4 已让位）")
-            return token
-        except urllib.error.HTTPError as exc:
-            body = exc.read().decode("utf-8", errors="replace")
-            if exc.code != 409:
-                raise RuntimeError(f"GPU 租约失败：HTTP {exc.code} {body[:300]}")
-            job.log(f"GPU 正忙，排队等待窗口：{body[:200]}")
-            time.sleep(10)
-    raise RuntimeError("等待 GPU 窗口超时")
-
-
-def record_lease(job, owner, token):
-    """把租约 token 落盘：宿主退出时 main.js 才能凭它 DELETE 释放，而不是等 TTL 干等。"""
-    job.state["gpu_lease"] = {"owner": owner, "token": token} if token else None
-    job.write()
-
-
-def _lease_heartbeat(holder, stop, job):
-    while not stop.wait(15):
-        try:
-            lease_request("POST", f"/api/gpu-lease/{holder['token']}/renew",
-                          {"ttl_ms": LEASE_TTL_MS})
-            record_lease(job, holder["owner"], holder["token"])
-        except urllib.error.HTTPError as exc:
-            if exc.code != 404:
-                job.log(f"GPU 租约续期失败：HTTP {exc.code}")
-                continue
-            try:
-                data = lease_request("POST", "/api/gpu-lease",
-                                     {"owner": holder["owner"], "ttl_ms": LEASE_TTL_MS})
-                holder["token"] = data["lease"]["token"]
-                record_lease(job, holder["owner"], holder["token"])
-                job.log("监控重启，GPU 租约已重新取得")
-            except Exception as again:
-                job.log(f"GPU 租约重新取得失败：{again}")
-        except Exception as exc:
-            job.log(f"GPU 租约续期失败：{exc}")
 
 
 class Job:
@@ -320,58 +267,43 @@ def decompose(job):
     see_dir = job.dir / "see_through"
     see_dir.mkdir(parents=True, exist_ok=True)
     src = job.dir / "source.png"
-    job.stage("decompose_wait", "排队等待 GPU 窗口（拆层）", 20)
-    holder = {"owner": f"pet:{job.job_id}", "token": ""}
-    holder["token"] = acquire_gpu_lease(job, holder["owner"])
-    stop = threading.Event()
-    heartbeat = threading.Thread(target=_lease_heartbeat, args=(holder, stop, job), daemon=True)
-    heartbeat.start()
-    try:
-        job.stage("decompose", "正在拆层", 22)
-        log = run_cmd(
-            job,
-            [
-                PY,
-                SEE / "inference" / "scripts" / "inference_psd.py",
-                "--srcp",
-                src,
-                "--save_dir",
-                see_dir,
-                "--save_to_psd",
-                "--tblr_split",
-                "--disable_progressbar",
-                "--seed",
-                "42",
-            ],
-            SEE,
-            "decompose.log",
-            env_extra={
-                "PYTHONPATH": str(SEE / "common"),
-                "HF_HOME": str(DEPLOY.parent / "model_cache" / "hf_see_through"),
-                "HF_HUB_OFFLINE": "1",
-                "TRANSFORMERS_OFFLINE": "1",
-                "HF_HUB_DISABLE_TELEMETRY": "1",
-            },
-            timeout=2400,
-        )
-        psd = see_dir / f"{src.stem}.psd"
-        if not psd.is_file():
-            candidates = sorted(see_dir.glob("*.psd"), key=lambda path: path.stat().st_mtime, reverse=True)
-            if not candidates:
-                raise RuntimeError(f"拆层没有产出 PSD：{tail_file(log)[-500:]}")
-            psd = candidates[0]
-        target = job.dir / "decomposed.psd"
-        shutil.move(str(psd), str(target))
-        job.log(f"拆层完成：{target.name}")
-        return target
-    finally:
-        stop.set()
-        try:
-            lease_request("DELETE", f"/api/gpu-lease/{holder['token']}")
-            record_lease(job, holder["owner"], None)
-            job.log("GPU 独占租约已释放")
-        except Exception as exc:
-            job.log(f"GPU 租约释放失败：{exc}")
+    job.stage("decompose", "正在拆层", 22)
+    log = run_cmd(
+        job,
+        [
+            PY,
+            SEE / "inference" / "scripts" / "inference_psd.py",
+            "--srcp",
+            src,
+            "--save_dir",
+            see_dir,
+            "--save_to_psd",
+            "--tblr_split",
+            "--disable_progressbar",
+            "--seed",
+            "42",
+        ],
+        SEE,
+        "decompose.log",
+        env_extra={
+            "PYTHONPATH": str(SEE / "common"),
+            "HF_HOME": str(DEPLOY.parent / "model_cache" / "hf_see_through"),
+            "HF_HUB_OFFLINE": "1",
+            "TRANSFORMERS_OFFLINE": "1",
+            "HF_HUB_DISABLE_TELEMETRY": "1",
+        },
+        timeout=2400,
+    )
+    psd = see_dir / f"{src.stem}.psd"
+    if not psd.is_file():
+        candidates = sorted(see_dir.glob("*.psd"), key=lambda path: path.stat().st_mtime, reverse=True)
+        if not candidates:
+            raise RuntimeError(f"拆层没有产出 PSD：{tail_file(log)[-500:]}")
+        psd = candidates[0]
+    target = job.dir / "decomposed.psd"
+    shutil.move(str(psd), str(target))
+    job.log(f"拆层完成：{target.name}")
+    return target
 
 
 def normalize(job, src):

@@ -276,19 +276,8 @@ body[data-theme="crimson"] {
       #rail-dot[data-tone="alert"] { background: var(--danger); }
       #rail-dot[data-tone="offline"] { background: var(--offline); }
       #rail-dot[data-tone="unknown"] { background: var(--unknown); }
-      /* 引擎（大脑）状态芯片：与系统状态点并列，各说各的 */
-      #engine-chip {
-        /* P1：与状态胶囊同族（高度/圆角/描边比例一致），只小一号 */
-        flex: 0 0 auto;
-        margin-left: 2px; padding: 0 5px; min-width: 18px; height: 18px; line-height: 16px;
-        font-size: 10px; border-radius: var(--rounded-pill); border: 1px solid currentColor;
-        background: color-mix(in srgb, currentColor 12%, transparent); color: var(--unknown); cursor: pointer;
-      }
-      #engine-chip[data-tone="live"] { color: var(--live); }
-      #engine-chip[data-tone="weak"] { color: var(--warning); }
-      #engine-chip[data-tone="alert"] { color: var(--danger); }
-      #engine-chip[data-tone="offline"] { color: var(--offline); }
-      #engine-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+      /* 引擎（大脑）已下线（2026-12-13 1.0 瘦身：壳不再托管引擎进程，状态面自持）。
+         「脑」芯片随之退场——大脑在不在线不再是用户要读的东西。 */
       /* 记忆面板已下线（2026-12-12 大王判词：记忆是内部能力，不给用户看）。
          前端不再有「记忆」入口、面板与样式；引擎有没有记忆，只说在状态里，不摊在脸上。 */
       #status-text {
@@ -1959,7 +1948,6 @@ body[data-theme="crimson"] {
       <div class="rail-badge" title="状态">
         <span id="rail-dot" data-tone="unknown"></span>
         <span id="status-text">静息</span>
-        <button id="engine-chip" type="button" data-tone="unknown" title="引擎（大脑）状态">脑</button>
       </div>
       <div class="rail-sep"></div>
       <!-- V26：9 → 1。「衣橱+配饰+AI生成+主题」合并为皮肤；成长卡 2026-12-13 下线（1.0 无成长数据源）。
@@ -2176,7 +2164,6 @@ body[data-theme="crimson"] {
     <script src="/vendor/highlight.min.js" defer></script>
     <script src="/chat_client.js" defer></script>
     <script src="/resonance_panel.js" defer></script>
-    <script src="/engine_status.js" defer></script>
     <script src="/pet_sfx.js" defer></script>
     <script type="module">
       import { MochiView } from "/mochi2d.js";

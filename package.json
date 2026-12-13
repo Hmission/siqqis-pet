@@ -26,9 +26,6 @@
     "selftest:payload": "python scripts/payload_scope.py selftest",
     "smoke:daemon": "python scripts/smoke_daemon.py --stage build/stage",
     "launch:engine": "python scripts/launch_engine.py --engine-dir build/stage",
-    "test:supervisor": "node test/engine_supervisor.check.mjs",
-    "test:memory": "node test/memory_api.check.mjs",
-    "test:memory:live": "node test/memory_live.check.mjs",
     "e2e:focus": "node test/e2e_focus.mjs",
     "test:ui": "node test/ui_layout.check.mjs",
     "test:shot": "node test/ui_shot.mjs"

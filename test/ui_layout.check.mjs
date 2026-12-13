@@ -2,7 +2,7 @@
  * 桌宠 UI 布局断言（P1–P5 回归探针）
  *
  * 用 Electron + CDP 起真实页面，逐条量：
- *   A1 左上状态胶囊按内容伸缩（「等待确认 + 脑」不被切）
+ *   A1 左上状态胶囊按内容伸缩（「等待确认」不被切）
  *   A2 皮肤卡宽度 ≤ 204，右侧不再空 1/3
  *   A3 二级卡片外点收起
  *   A4 小宠两档可见（T2 灰显「未活动」），状态胶囊是 .ui-chip
@@ -204,7 +204,6 @@ async function main() {
     const rail = await cdp.evaluate(`(() => {
       const rail = document.getElementById('left-rail');
       const text = document.getElementById('status-text');
-      const chip = document.getElementById('engine-chip');
       const badge = rail.querySelector('.rail-badge');
       const cases = ['静息', '执行中', '巡检中', '等待确认', '异常'];
       const before = text.textContent;
@@ -213,9 +212,8 @@ async function main() {
         text.textContent = label;
         void rail.offsetWidth;
         const r = rail.getBoundingClientRect();
-        const c = chip.getBoundingClientRect();
         const b = badge.getBoundingClientRect();
-        out.push({ label, railW: Math.round(r.width), chipRight: Math.round(c.right), railRight: Math.round(r.right), badgeW: Math.round(b.width), clipped: c.right > r.right - 1 });
+        out.push({ label, railW: Math.round(r.width), badgeRight: Math.round(b.right), railRight: Math.round(r.right), badgeW: Math.round(b.width), clipped: b.right > r.right - 1 });
       }
       text.textContent = before;
       rail.classList.add('expanded');
@@ -223,16 +221,19 @@ async function main() {
       const er = rail.getBoundingClientRect();
       text.textContent = '等待确认';
       void rail.offsetWidth;
-      const ec = chip.getBoundingClientRect();
-      const expandedClipped = ec.right > er.right - 1;
+      const eb = badge.getBoundingClientRect();
+      const expandedClipped = eb.right > er.right - 1;
       text.textContent = before;
       rail.classList.remove('expanded');
       return { cases: out, expandedClipped };
     })()`);
     const badRail = rail.cases.filter((one) => one.clipped);
-    assert(badRail.length === 0, "A1 五种状态文案下「脑」都不被切", `A1 有 ${badRail.length} 种状态被切：${JSON.stringify(badRail)}`);
-    assert(rail.cases.every((one) => one.railW >= 74 && one.railW <= 210), "A1 胶囊宽度随内容变化且在上限内", `A1 胶囊宽度异常：${JSON.stringify(rail.cases)}`);
-    assert(!rail.expandedClipped, "A1 展开态也不切「脑」", "A1 展开态仍被切");
+    assert(badRail.length === 0, "A1 五种状态文案下胶囊都不被切", `A1 有 ${badRail.length} 种状态被切：${JSON.stringify(badRail)}`);
+    assert(rail.cases.every((one) => one.railW <= 210), "A1 胶囊宽度不超上限", `A1 胶囊宽度超上限：${JSON.stringify(rail.cases)}`);
+    // 下限不再写死：旧值 74 是按「状态点+文案+脑芯片」三件量出来的，芯片下线后胶囊只裹两件。
+    // 改量「胶囊紧贴内容」——差值恒定即说明宽度真随文案伸缩，没有余白也没有塌陷。
+    assert(new Set(rail.cases.map((one) => one.railW - one.badgeW)).size === 1, "A1 胶囊紧贴内容、宽度随文案伸缩", `A1 胶囊与内容不贴合：${JSON.stringify(rail.cases)}`);
+    assert(!rail.expandedClipped, "A1 展开态也不切文案", "A1 展开态仍被切");
 
     // ---- A2 皮肤卡宽度 ----
     await cdp.evaluate("document.getElementById('rail-skin').click(); true");

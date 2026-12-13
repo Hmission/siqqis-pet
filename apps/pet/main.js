@@ -8,7 +8,7 @@ const crypto = require("crypto");
 // 工坊代码住在 tools/workshop/（与壳分离：它是 BUSL/专有，壳是 MIT）。
 // 不能再用 ./workshop——那是旧扁平布局的路径，迁移后不存在。
 const WORKSHOP_DIR = path.join(__dirname, "..", "..", "tools", "workshop");
-const { abortJob, releaseLeaseForJob, sweepJobs } = require(path.join(WORKSHOP_DIR, "job_manager"));
+const { abortJob, sweepJobs } = require(path.join(WORKSHOP_DIR, "job_manager"));
 
 const { SocialService } = require("./social/service");
 const { createSafeStorageBox } = require("./social/safe_storage");
@@ -22,14 +22,8 @@ const { encodeManual, decodeManual } = require("./social/v1/transport/manual");
 const { defaultStateV2, validateStateV2, migrateState, normalizeStateV2 } = require("./social/contracts/state_v2");
 const catalogView = require("./social/v1/catalog_view");
 const { CATALOG_VERSION } = require("./social/contracts/catalog");
-const { EngineSupervisor } = require("./engine_supervisor");
-const { MemoryApi } = require("./memory_api");
 
 app.commandLine.appendSwitch("enable-transparent-visuals");
-
-// 引擎（大脑）监管器：启动时创建，整个进程生命周期内唯一
-let engineSupervisor = null;
-let memoryApi = null;
 
 const SPIKE = __dirname;
 const PUBLIC = path.join(SPIKE, "public");
@@ -366,13 +360,6 @@ function stopActiveJob(reason = "宿主退出") {
     } catch (err) {
       console.error("abort job failed", err);
     }
-    // 租约 token 由 runner 落盘在 job.json；退出前尽力 DELETE，别让 3400 干等 TTL。
-    try {
-      const result = await releaseLeaseForJob(dir, process.env.LLM_MONITOR || "http://127.0.0.1:3400");
-      if (!result.released) console.log("[gpu-lease] not released:", result.reason || "");
-    } catch (err) {
-      console.error("release gpu lease failed", err);
-    }
     try {
       if (process.platform === "win32" && child.pid) {
         spawn("taskkill", ["/PID", String(child.pid), "/T", "/F"], {
@@ -386,58 +373,6 @@ function stopActiveJob(reason = "宿主退出") {
       console.error("stop active job failed", err);
     }
   })();
-}
-
-/**
- * 把请求转给引擎（大脑）。
- *
- * 与旧版的区别：旧版把端口写死 8888、失败只回 502 "unreachable"。
- * 现在端口由 EngineSupervisor 决定（可能是自己起的、也可能是复用的外部实例），
- * 引擎没装/没起时返回**结构化的降级响应**，让前端能明确显示"我现在没有大脑"，
- * 而不是白屏或静默失败。
- */
-function proxyToEngine(req, res, rawUrl, supervisor) {
-  if (!supervisor) {
-    sendJson(res, 503, {
-      ok: false,
-      code: "engine_unavailable",
-      error: "引擎未接入",
-      hint: "确认 <产品根>/engine 已安装（python scripts/install.py）",
-    });
-    return;
-  }
-  const st = supervisor.status();
-  if (st.state !== "running" && st.state !== "external") {
-    sendJson(res, 503, {
-      ok: false,
-      code: "engine_unavailable",
-      state: st.state,
-      error: st.error || "引擎未运行（降级模式）",
-      engine: st,
-      hint: "启动：npm run launch:engine；或检查 <产品根>/engine 是否已安装",
-    });
-    return;
-  }
-  const upstream = http.request(
-    {
-      hostname: supervisor.host,
-      port: supervisor.port,
-      path: rawUrl,
-      method: req.method,
-      headers: { ...req.headers, host: `${supervisor.host}:${supervisor.port}` },
-    },
-    (up) => {
-      res.writeHead(up.statusCode || 502, up.headers);
-      up.pipe(res);
-    },
-  );
-  upstream.on("error", (err) => {
-    if (!res.headersSent) {
-      res.writeHead(502, { "Content-Type": "application/json; charset=utf-8" });
-    }
-    res.end(JSON.stringify({ ok: false, code: "engine_upstream_error", error: err.message }));
-  });
-  req.pipe(upstream);
 }
 
 async function handlePetSocial(req, res, urlPath, url, runtime) {
@@ -1182,88 +1117,6 @@ function startServer() {
         });
         return;
       }
-      // 唯一写入口：把"发生了什么"落进本地链日志（干净设备上这是唯一的记忆来源）
-      if (urlPath === "/api/engine/memory/event" && req.method === "POST") {
-        const origin = req.headers.origin;
-        if (origin && origin !== `http://${req.headers.host}`) {
-          sendJson(res, 403, { ok: false, code: "origin_forbidden", error: "拒绝非本机页面来源" });
-          return;
-        }
-        const contentType = String(req.headers["content-type"] || "");
-        if (!contentType.startsWith("application/json")) {
-          sendJson(res, 415, { ok: false, code: "content_type_required", error: "只接受 application/json" });
-          return;
-        }
-        try {
-          const body = await readJsonBody(req, 32 * 1024);
-          const out = memoryApi ? memoryApi.writeEvent(body) : { ok: false, code: "engine_unavailable" };
-          sendJson(res, out.ok ? 200 : 400, out);
-        } catch (err) {
-          sendJson(res, 400, { ok: false, code: "invalid_event", error: err.message });
-        }
-        return;
-      }      // ── siqqis.memory.v1：四能力 + 能力发现（转发层自算，不逼引擎改）──
-      if (urlPath === "/api/engine/capabilities" && req.method === "GET") {
-        // V34：工坊是正式功能，能不能用由「运行时在不在」决定，不由 PET_LAB 开关决定
-        const workshop = {
-          available: Boolean(workshopPyResolved && fs.existsSync(RUNNER)),
-          python: workshopPyResolved ? WORKSHOP_PY : null,
-        };
-        if (!memoryApi) {
-          sendJson(res, 200, {
-            ok: false,
-            code: "engine_unavailable",
-            schema: "siqqis.capabilities.v1",
-            engine: { state: "absent", port: null },
-            memory: { session: false, gain: false, recall: false, relations: true },
-            workshop,
-          });
-          return;
-        }
-        const caps = await memoryApi.capabilities();
-        sendJson(res, 200, { ...caps, workshop });
-        return;
-      }
-      if (urlPath === "/api/engine/memory/session" && req.method === "GET") {
-        sendJson(res, 200, memoryApi ? await memoryApi.session() : { ok: false, code: "engine_unavailable" });
-        return;
-      }
-      if (urlPath === "/api/engine/memory/gain" && req.method === "GET") {
-        sendJson(res, 200, memoryApi ? await memoryApi.gain() : { ok: false, code: "engine_unavailable" });
-        return;
-      }
-      if (urlPath === "/api/engine/memory/recall" && req.method === "GET") {
-        const q = url.searchParams.get("q") || "";
-        sendJson(res, 200, memoryApi ? await memoryApi.recall(q) : { ok: false, code: "engine_unavailable" });
-        return;
-      }
-      if (urlPath === "/api/engine/relations" && req.method === "GET") {
-        sendJson(res, 200, memoryApi ? memoryApi.relations() : { ok: false, code: "engine_unavailable" });
-        return;
-      }      if (urlPath === "/api/engine/status" && req.method === "GET") {
-        sendJson(res, 200, {
-          ok: !!(engineSupervisor && ["running", "external"].includes(engineSupervisor.state)),
-          engine: engineSupervisor ? engineSupervisor.status() : null,
-          heartbeat: engineSupervisor ? engineSupervisor.heartbeat : null,
-        });
-        return;
-      }
-      if (urlPath === "/api/engine/restart" && req.method === "POST") {
-        const origin = req.headers.origin;
-        if (origin && origin !== `http://${req.headers.host}`) {
-          sendJson(res, 403, { ok: false, code: "origin_forbidden", error: "拒绝非本机页面来源" });
-          return;
-        }
-        if (!engineSupervisor) {
-          sendJson(res, 503, { ok: false, code: "engine_unavailable", error: "引擎未接入" });
-          return;
-        }
-        await engineSupervisor.stop();
-        memoryApi = new MemoryApi({ supervisor: engineSupervisor, socialRuntime, engineRoot: engineSupervisor.root });
-    const status = await engineSupervisor.start();
-        sendJson(res, 200, { ok: true, engine: status });
-        return;
-      }
       // 1.0 自持状态面：壳内本地投影，不经引擎代理。必须排在 /api/ catch-all 之前。
       if (urlPath === "/api/pet/status" && req.method === "GET") {
         const repoRoot = path.join(__dirname, "..", "..");
@@ -1292,7 +1145,7 @@ function startServer() {
         return;
       }
       if (urlPath.startsWith("/api/")) {
-        proxyToEngine(req, res, rawUrl, engineSupervisor);
+        sendJson(res, 404, { ok: false, code: "endpoint_not_found", error: `未知接口：${urlPath}` });
         return;
       }
       const rel = (urlPath === "/" ? "/index.html" : urlPath).replace(/^\/+/, "");
@@ -1885,24 +1738,6 @@ app.whenReady().then(async () => {
     console.error("[resonance] init failed", err);
   }
 
-  // 引擎：找得到就起，起不来就降级（不阻塞身体启动）
-  try {
-    engineSupervisor = new EngineSupervisor({
-      root: process.env.PET_ENGINE_DIR || path.join(__dirname, "..", "..", "engine"),
-      port: Number(process.env.PET_ENGINE_PORT) || undefined,
-      python: process.env.PET_PYTHON || undefined,
-      autoStart: process.env.PET_ENGINE_AUTOSTART !== "0",
-    });
-    memoryApi = new MemoryApi({ supervisor: engineSupervisor, socialRuntime, engineRoot: engineSupervisor.root });
-    const status = await engineSupervisor.start();
-    console.log(`[engine] state=${status.state} port=${status.port} pid=${status.pid || "-"}`);
-    if (status.state === "absent") console.log(`[engine] 降级运行：${status.error}`);
-    if (status.state === "degraded") console.log(`[engine] 端口通了但健康检查未过：${status.error}`);
-  } catch (err) {
-    console.error("[engine] supervisor failed", err);
-    engineSupervisor = null;
-  }
-
   const server = await startServer();
   const port = server.address().port;
   console.log(`server http://127.0.0.1:${port}/`);
@@ -1925,10 +1760,6 @@ app.whenReady().then(async () => {
     if (summary.aborted.length || summary.queuedForReconcile.length) {
       console.log("[jobs] startup sweep", JSON.stringify(summary));
     }
-    // 上次是硬崩溃（没走 before-quit）：清扫出的遗留租约现在尽力释放。
-    for (const dir of summary.staleLeases || []) {
-      releaseLeaseForJob(dir, process.env.LLM_MONITOR || "http://127.0.0.1:3400").catch(() => {});
-    }
   } catch (err) {
     console.error("[jobs] startup sweep failed", err);
   }
@@ -1937,19 +1768,9 @@ app.whenReady().then(async () => {
 app.on("before-quit", (event) => {
   if (quitting) return;
   quitting = true;
-  // 等作业收口 + 租约释放 + 引擎收尾再真正退出。
+  // 等作业收口再真正退出。
   event.preventDefault();
-  const finish = () => app.quit();
-  stopActiveJob("窗口退出").finally(() => {
-    if (engineSupervisor) {
-      engineSupervisor
-        .stop()
-        .catch((err) => console.error("[engine] stop failed", err))
-        .finally(finish);
-    } else {
-      finish();
-    }
-  });
+  stopActiveJob("窗口退出").finally(() => app.quit());
 });
 
 app.on("window-all-closed", () => app.quit());

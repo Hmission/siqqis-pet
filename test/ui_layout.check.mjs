@@ -5,7 +5,7 @@
  *   A1 左上状态胶囊按内容伸缩（「等待确认」不被切）
  *   A2 皮肤卡宽度 ≤ 204，右侧不再空 1/3
  *   A3 二级卡片外点收起
- *   A4 小宠两档可见（T2 灰显「未活动」），状态胶囊是 .ui-chip
+ *   A4 只显示「在动」的平台（空闲不占位），状态胶囊是 .ui-chip
  *   A5 小宠气泡按 --art-rise 上移，不压画布
  *   A6 通知栈最多 3 条 + 「还有 N 条」
  *   A9 音效总线 8 槽可用
@@ -283,7 +283,10 @@ async function main() {
     const galleryClosed = await cdp.evaluate("(() => { const g = document.getElementById('gallery'); return !g || getComputedStyle(g).display === 'none'; })()");
     assert(galleryClosed, "A3 点空白处皮肤卡自动收起", `A3 点空白处皮肤卡仍开着（落点=${blank ? blank.id + "@" + blank.x + "," + blank.y : "none"}）`);
 
-    // ---- A4 小宠两档可见 ----
+    // ---- A4 只显示「在动」的平台（空闲/离線不占位）----
+    // 设计口径：docs/superpowers/specs/2026-12-09-platform-pets.md §6「非活动平台不占位」；
+    // 2026-12-13 大王重申「有几个在运行就显示几个」。此前把「只有进程」的平台灰显占位
+    // （断言写死 4 只），属实现漂移，已随实现同步纠正。
     const pets = await cdp.evaluate(`(() => {
       const hook = window.__siqqisPetUI;
       if (!hook || !hook.renderPlatforms) return null;
@@ -294,59 +297,117 @@ async function main() {
         { id: 'doubao', label: '豆包', state: 'idle', evidence: { tier: 'T2_process' } }
       ] });
       const slots = [...document.querySelectorAll('#platform-pets .pet-slot.active')];
+      const all = [...document.querySelectorAll('#platform-pets .pet-slot')];
       return {
         count: slots.length,
+        ids: slots.map((s) => s.dataset.platform),
         petCount: document.getElementById('platform-pets').dataset.petCount,
-        process: slots.filter((s) => s.dataset.evidence === 'process').map((s) => (s.querySelector('.pet-state') || {}).textContent),
+        idleActive: all.filter((s) => ['deepseek', 'doubao'].includes(s.dataset.platform) && s.classList.contains('active')).length,
         chips: slots.filter((s) => s.querySelector('.pet-state.ui-chip')).length,
         tones: slots.map((s) => s.dataset.tone)
       };
     })()`);
     if (!pets) fail("A4 注入钩子不可用（renderPlatforms 缺失）");
     else {
-      assert(pets.count === 4, `A4 四只小宠都可见（${pets.count}）`, `A4 只显示 ${pets.count} 只`);
-      assert(pets.chips === 4, "A4 状态胶囊全部走 .ui-chip", `A4 只有 ${pets.chips}/4 用了 .ui-chip`);
+      assert(pets.count === 2, `A4 只有两只在动的小宠占位（${pets.count}）`, `A4 占位数异常：${JSON.stringify(pets)}`);
+      assert(pets.chips === 2, "A4 状态胶囊全部走 .ui-chip", `A4 只有 ${pets.chips}/2 用了 .ui-chip`);
+      assert(pets.idleActive === 0, "A4 空闲平台不占位", `A4 空闲平台仍占位：${pets.idleActive}`);
       assert(
-        pets.process.length === 2 && pets.process.every((text) => text === "未活动"),
-        "A4 只有进程的两只灰显并写「未活动」",
-        `A4 T2 小宠状态文案异常：${JSON.stringify(pets.process)}`,
+        pets.tones.includes('live') && pets.tones.includes('weak'),
+        "A4 working→live / waiting→weak 色调",
+        `A4 色调异常：${JSON.stringify(pets.tones)}`,
       );
     }
+    // A4b 全部空闲/离线 → 小宠行清空（设计：底部要保持干净）
+    const petsCleared = await cdp.evaluate(`(() => {
+      const hook = window.__siqqisPetUI;
+      hook.renderPlatforms({ platforms: [
+        { id: 'qoder', label: 'Qoder', state: 'idle', evidence: { tier: 'T2_process' } },
+        { id: 'deepseek', label: 'DeepSeek', state: 'offline', evidence: { tier: 'T2_process' } }
+      ] });
+      const el = document.getElementById('platform-pets');
+      return { active: el.querySelectorAll('.pet-slot.active').length, hasPets: el.classList.contains('has-pets') };
+    })()`);
+    assert(
+      petsCleared.active === 0 && !petsCleared.hasPets,
+      "A4b 全部空闲时小宠行清空",
+      `A4b 未清空：${JSON.stringify(petsCleared)}`,
+    );
 
     // ---- A5 气泡上移（--art-rise） ----
-    const rise = await cdp.evaluate(`(() => {
-      const slots = [...document.querySelectorAll('#platform-pets .pet-slot.active')];
-      const rises = slots.map((s) => getComputedStyle(s).getPropertyValue('--art-rise').trim());
-      const bubbles = document.querySelectorAll('#platform-pets .pet-bubble').length;
-      return { rises, bubbles };
+    // 自带夹具且每轮重贴：页面每 5s 会用真实状态重渲染，夹具不重贴会被冲掉；
+    // 形象是异步挂载的，要等 --art-rise 真正量出来（0px/空 都算没量到）。
+    const rise = await cdp.evaluate(`(async () => {
+      const hook = window.__siqqisPetUI;
+      const fixture = { platforms: [
+        { id: 'qoder', label: 'Qoder', state: 'working', evidence: { tier: 'T1_log' }, last_event: 'UserPromptSubmit' },
+        { id: 'deepseek', label: 'DeepSeek', state: 'waiting', evidence: { tier: 'T0_hook' } }
+      ] };
+      const deadline = Date.now() + 10000;
+      let slots = [], rises = [], bubbles = 0;
+      while (Date.now() < deadline) {
+        hook.renderPlatforms(fixture);
+        await new Promise((r) => setTimeout(r, 250));
+        slots = [...document.querySelectorAll('#platform-pets .pet-slot.active')];
+        rises = slots.map((s) => getComputedStyle(s).getPropertyValue('--art-rise').trim());
+        bubbles = document.querySelectorAll('#platform-pets .pet-bubble').length;
+        if (slots.length && rises.every((v) => v !== '')) break;
+      }
+      return { count: slots.length, rises, bubbles };
     })()`);
-    assert(rise.rises.every((v) => v !== ""), `A5 每只小宠都算出画布溢出量（${JSON.stringify(rise.rises)}）`, `A5 --art-rise 缺失：${JSON.stringify(rise.rises)}`);
+    assert(
+      rise.count > 0 && rise.rises.every((v) => v !== ""),
+      `A5 每只小宠都算出画布溢出量（${JSON.stringify(rise.rises)}）`,
+      `A5 --art-rise 缺失或没有活跃小宠：${JSON.stringify(rise)}`,
+    );
     assert(rise.bubbles === 0, "A5 小宠头顶气泡默认下线（不与大宠重复提示）", `A5 仍有 ${rise.bubbles} 个头顶气泡`);
 
     // A5b：开了开关之后，气泡必须落在画布顶上，而不是压在画布脸上
     const bubbleGeom = await cdp.evaluate(`(async () => {
       localStorage.setItem('siqqis_pet_slot_bubble', '1');
       const hook = window.__siqqisPetUI;
-      hook.renderPlatforms({ platforms: [
+      const fixture = { platforms: [
         { id: 'qoder', label: 'Qoder', state: 'working', evidence: { tier: 'T1_log' }, last_event: 'UserPromptSubmit' },
-        { id: 'webbuddy', label: 'WorkBuddy', state: 'waiting', evidence: { tier: 'T0_hook' }, last_event: 'PermissionRequest' }
-      ] });
-      // 只数从 4 变 2 → --pet-scale 变 → 画布实际高度变 → --art-rise 要等重测（rAF/延时）后才准
-      await new Promise((r) => setTimeout(r, 520));
-      const slots = [...document.querySelectorAll('#platform-pets .pet-slot.active')];
-      return slots.map((slot) => {
-        const bubble = slot.querySelector('.pet-bubble');
-        const art = slot.querySelector('canvas.pet-canvas') || slot.querySelector('img');
-        if (!bubble || !art) return null;
-        const b = bubble.getBoundingClientRect();
-        const a = art.getBoundingClientRect();
-        return { bubbleBottom: Math.round(b.bottom), artTop: Math.round(a.top), gap: Math.round(a.top - b.bottom) };
-      }).filter(Boolean);
+        { id: 'workbuddy', label: 'WorkBuddy', state: 'waiting', evidence: { tier: 'T0_hook' }, last_event: 'PermissionRequest' }
+      ] };
+      // 形象挂载是异步的（moc3 加载），预热点火后要给它时间；每轮重贴夹具防 5s 真实轮询冲掉。
+      // 但「气泡必须在画布上方」这条判据不放松。
+      const deadline = Date.now() + 10000;
+      let slots = [];
+      let geom = [];
+      while (Date.now() < deadline) {
+        hook.renderPlatforms(fixture);
+        await new Promise((r) => setTimeout(r, 250));
+        slots = [...document.querySelectorAll('#platform-pets .pet-slot.active')];
+        geom = slots.map((slot) => {
+          const bubble = slot.querySelector('.pet-bubble');
+          const art = slot.querySelector('canvas.pet-canvas') || slot.querySelector('img');
+          if (!bubble || !art) return null;
+          const b = bubble.getBoundingClientRect();
+          const a = art.getBoundingClientRect();
+          return { id: slot.dataset.platform, bubbleBottom: Math.round(b.bottom), artTop: Math.round(a.top), gap: Math.round(a.top - b.bottom) };
+        }).filter(Boolean);
+        if (geom.length) break;
+      }
+      const diag = slots.map((slot) => ({
+        id: slot.dataset.platform,
+        tone: slot.dataset.tone,
+        bubble: Boolean(slot.querySelector('.pet-bubble')),
+        art: slot.querySelector('canvas.pet-canvas') ? 'canvas' : slot.querySelector('img') ? 'img' : slot.querySelector('.pet-mark') ? 'mark' : '-',
+        kids: [...slot.children].map((c) => c.tagName + '.' + String(c.className || '').slice(0, 24)),
+        hasModel: Boolean(slot.dataset.petModel),
+        hasImg: Boolean(slot.dataset.hasImg),
+      }));
+      return { geom, diag, flag: localStorage.getItem('siqqis_pet_slot_bubble') };
     })()`);
-    if (!bubbleGeom.length) fail("A5b 开关打开后没有生成头顶气泡");
+    if (!bubbleGeom.geom.length) fail(`A5b 开关打开后没有生成头顶气泡：${JSON.stringify(bubbleGeom)}`);
     else {
-      const bad = bubbleGeom.filter((one) => one.gap < 0);
-      assert(bad.length === 0, `A5b 头顶气泡在画布上方（间隙 ${bubbleGeom.map((o) => o.gap).join("/")}px）`, `A5b 气泡压住画布：${JSON.stringify(bad)}`);
+      const bad = bubbleGeom.geom.filter((one) => one.gap < 0);
+      assert(
+        bad.length === 0,
+        `A5b 头顶气泡在画布上方（间隙 ${bubbleGeom.geom.map((o) => o.gap).join("/")}px）`,
+        `A5b 气泡压住画布：${JSON.stringify(bad)}`,
+      );
     }
     // 复原默认（下线）
     await cdp.evaluate("(() => { localStorage.removeItem('siqqis_pet_slot_bubble'); window.__siqqisPetUI.renderPlatforms({ platforms: [] }); return true; })()");

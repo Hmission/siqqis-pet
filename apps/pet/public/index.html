@@ -2712,7 +2712,10 @@ body[data-theme="crimson"] {
           const prevShown = prevBubble ? prevBubble.classList.contains("show") : false;
           const modelRel = platformPetModels.get(id) || "";
           const wantModels = [...platformPetModels.keys()].slice(0, MAX_SMALL_PET_MODELS);
-          const canModel = Boolean(modelRel) && wantModels.includes(id);
+          // 形象来源以贴图优先：设计口径 docs/superpowers/specs/2026-12-09-platform-pets.md §5
+          // 「.pet-slot 有图就放图，没图回退字母」。moc3 对 234px 小位是异步加载且会与
+          // 贴图互相 replaceChildren（多轮渲染下并发挂载会互相销毁画布）；有真图时不再挂模型。
+          const canModel = Boolean(modelRel) && wantModels.includes(id) && !platformPetFiles.get(id);
 
           // 已经挂载 → 只更新状态/气泡，别重建 canvas（会丢上下文、也会闪）
           if (slot.dataset.petModel && slot.dataset.petModel === modelRel) {
@@ -2788,9 +2791,7 @@ body[data-theme="crimson"] {
           const reopen = petCardId !== item.id || petCardEl.hidden;
           petCardId = item.id;
           petCardTitleEl.textContent = item.label || item.id;
-          petCardStateEl.textContent = isStrongPlatform(item)
-            ? PLATFORM_STATE_TEXT[item.state] || item.state || ""
-            : "未活动";
+          petCardStateEl.textContent = PLATFORM_STATE_TEXT[item.state] || item.state || "";
           petCardStateEl.dataset.tone =
             item.state === "working" || item.state === "thinking"
               ? "live"
@@ -2871,7 +2872,7 @@ body[data-theme="crimson"] {
         // P2：改成本地小提示（#pet-tip）—— 右上那层是全局通知的地盘，小宠不许借用。
         const petTipEl = $("pet-tip");
         function platformPetText(item) {
-          const state = isStrongPlatform(item) ? (PLATFORM_STATE_TEXT[item.state] || item.state || "未知") : "未活动";
+          const state = PLATFORM_STATE_TEXT[item.state] || item.state || "未知";
           const tier = item.evidence && item.evidence.tier ? ` · ${item.evidence.tier}` : "";
           return `${item.label || item.id} · ${state}${tier}`;
         }
@@ -2895,17 +2896,15 @@ body[data-theme="crimson"] {
           petTipEl.classList.remove("show");
           petTipEl.setAttribute("aria-hidden", "true");
         }
-        // P2 两档可见性 + 粘滞：
-        //  · T0/T1（有活动证据）→ 正常亮
-        //  · T2_process（只有进程）→ 灰显占位、胶囊写「未活动」（默认开，可关）
-        //  · 断线/单次缺块不再立刻撤位：15s 拿不到才收，避免整排一闪一闪
-        const PLATFORM_IDLE_KEY = "siqqis_pet_show_idle";
+        // 小宠占位口径：只在「有动静」时占位，空闲/离线/未知不占位。
+        //   设计依据：docs/superpowers/specs/2026-12-09-platform-pets.md §6「非活动平台不占位」；
+        //   2026-12-13 大王重申「有几个在运行就显示几个」。
+        //   此前默认把「只有进程」的平台灰显成「未活动」占位，属实现漂移（未回写规格），已纠正。
+        // 粘滞只处理「整块缺数据」：15s 内沿用上一份读数，避免整排一闪一闪。
         let platformsSticky = { at: 0, items: [] };
-        function platformIdleVisible() {
-          try { return localStorage.getItem(PLATFORM_IDLE_KEY) !== "0"; } catch { return true; }
-        }
-        function isStrongPlatform(item) {
-          return Boolean(item && item.evidence && item.evidence.tier && item.evidence.tier !== "T2_process");
+        const ACTIVE_PLATFORM_STATES = new Set(["working", "waiting", "error", "done"]);
+        function isActivePlatform(item) {
+          return Boolean(item && item.state && ACTIVE_PLATFORM_STATES.has(String(item.state)));
         }
         function ensurePlatformSlot(id, label) {
           if (!platformPetsEl || !id) return null;
@@ -2931,18 +2930,16 @@ body[data-theme="crimson"] {
           lastPlatformsBlock = block;
           if (!platformPetsEl) return;
           const items = block && Array.isArray(block.platforms) ? block.platforms : [];
-          // P2 两档可见性：T0/T1 亮着；T2_process 灰显占位（胶囊写「未活动」）。
-          // 断线或单次缺块不再立刻撤位 —— 15s 内沿用上一份读数，避免整排一闪一闪。
+          // 只有「在动」的平台占位；空闲/离线/未知直接不占——空槽由 CSS display:none 让出。
+          // 断线或整块缺数据时仍沿用上一份读数（15s），避免整排一闪一闪。
           const source = items.length || Date.now() - platformsSticky.at > 15000 ? items : platformsSticky.items;
           if (items.length) platformsSticky = { at: Date.now(), items };
-          const visible = source.filter(
-            (item) => item && item.id && (isStrongPlatform(item) || (platformIdleVisible() && Boolean(item.evidence))),
-          );
+          const visible = source.filter((item) => item && item.id && isActivePlatform(item));
           for (const item of visible) ensurePlatformSlot(item.id, item.label);
           const key = visible
             .map(
               (item) =>
-                `${item.id}:${item.state}:${item.last_event || ""}:${(item.events || []).length}:${isStrongPlatform(item) ? "s" : "p"}`,
+                `${item.id}:${item.state}:${item.last_event || ""}:${(item.events || []).length}`,
             )
             .sort()
             .join("|");
@@ -2969,12 +2966,9 @@ body[data-theme="crimson"] {
               slot.tabIndex = -1;
               continue;
             }
-            const strong = isStrongPlatform(item);
-            slot.dataset.evidence = strong ? "active" : "process";
-            // 只有进程：灰显（calm），不许跳/闪，避免又被误读成「它在线在干活」
-            slot.dataset.tone = !strong
-              ? "calm"
-              : item.state === "working" || item.state === "thinking"
+            slot.dataset.evidence = "active";
+            slot.dataset.tone =
+              item.state === "working" || item.state === "thinking"
                 ? "live"
                 : item.state === "waiting"
                   ? "weak"
@@ -2986,9 +2980,7 @@ body[data-theme="crimson"] {
             platformBadge(slot, id, item.label);
             const stateEl = slot.querySelector(".pet-state");
             if (stateEl) {
-              stateEl.textContent = strong
-                ? PLATFORM_STATE_TEXT[item.state] || item.state || ""
-                : "未活动";
+              stateEl.textContent = PLATFORM_STATE_TEXT[item.state] || item.state || "";
             }
             announcePlatformEvent(slot, id, item);
             const text = platformPetText(item);

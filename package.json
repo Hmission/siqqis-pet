@@ -17,12 +17,6 @@
     "build:verify": "python scripts/pet_build.py verify --pack deepfash2q",
     "package": "node scripts/package.mjs",
     "e2e:dom": "node test/e2e_dom.mjs",
-    "init": "python scripts/init_pet.py",
-    "install": "python scripts/install.py",
-    "check:payload": "python scripts/payload_scope.py check build/stage --strict",
-    "selftest:payload": "python scripts/payload_scope.py selftest",
-    "smoke:daemon": "python scripts/smoke_daemon.py --stage build/stage",
-    "launch:engine": "python scripts/launch_engine.py --engine-dir build/stage",
     "test:ui": "node test/ui_layout.check.mjs",
     "test:shot": "node test/ui_shot.mjs"
   },

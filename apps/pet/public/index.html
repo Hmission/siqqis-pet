@@ -512,67 +512,6 @@ body[data-theme="crimson"] {
       @media (prefers-reduced-motion: reduce) {
         .toast, .toast.out { animation: none; }
       }
-      #chatbar {
-        position: fixed;
-        left: 6%;
-        right: 6%;
-        bottom: 10px;
-        z-index: 16;
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        height: 32px;
-        padding: 3px 4px 3px 12px;
-        border: 1px solid var(--edge);
-        border-radius: 10px;
-        background: var(--plate);
-        box-shadow: var(--shadow-2);
-        pointer-events: auto;
-        -webkit-app-region: no-drag;
-      }
-      #chatbar:focus-within {
-        outline: 2px solid var(--focus);
-        outline-offset: 2px;
-      }
-      #chat-input {
-        flex: 1;
-        min-width: 0;
-        border: none;
-        outline: none;
-        background: transparent;
-        color: var(--plate-ink);
-        font: 13px/1.45 var(--font-body);
-        resize: none;
-        overflow-y: auto;
-        max-height: 168px;
-      }
-      #chat-input::placeholder {
-        color: var(--dim);
-      }
-      #chat-input:disabled {
-        opacity: 0.5;
-      }
-      #chat-send {
-        height: 24px;
-        padding: 0 9px;
-        border: none;
-        border-radius: var(--rounded-sm);
-        font: 13px var(--font-body);
-        cursor: pointer;
-        background: var(--primary);
-        color: var(--on-primary);
-      }
-      #chat-send:hover {
-        background: var(--primary-hover);
-      }
-      #chat-send:focus-visible {
-        outline: 2px solid var(--focus);
-        outline-offset: 2px;
-      }
-      #chat-send:disabled {
-        opacity: 0.5;
-        cursor: default;
-      }
       /* ===== 浮窗：贴着左栏右侧弹出的卡片（V19 · 三条硬约束） =====
        * V18 的「贴左沿抽屉」把 left 钉在 0：左栏展开态是 8..88（高 391），被整块盖住——
        * 点完「动作」就再也点不到「系统 / AI 生成 / 主题」。三条约束重排：
@@ -610,32 +549,6 @@ body[data-theme="crimson"] {
         to { transform: translate(0, -50%); opacity: 1; }
       }
 
-      /* V20：对话记录窗挪到「角色正前方」——居中、压住角色。
-        P4：底部是小宠的地盘，贴底会被小宠和输入条夹住 —— 改成**上锚定**（窗口上部起、往下长），
-            宽度收窄到 340 并居中；压住大宠是大王批过的。 */
-      body #chat-panel {
-        position: fixed;
-        left: 50%;
-        right: auto;
-        top: var(--panel-top);
-        bottom: auto;
-        width: var(--panel-w);
-        max-width: none;
-        max-height: min(46vh, 372px);
-        margin: 0;
-        transform: translateX(-50%);
-        z-index: 21;
-        overflow: hidden;
-        box-sizing: border-box;
-        border-radius: 14px;
-        animation: chatRise 0.18s ease-out;
-        -webkit-app-region: no-drag;
-      }
-
-      @keyframes chatRise {
-        from { transform: translate(-50%, 10px); opacity: 0.3; }
-        to { transform: translate(-50%, 0); opacity: 1; }
-      }
       #workshop {
         position: fixed;
         inset: 0;
@@ -1089,179 +1002,6 @@ body[data-theme="crimson"] {
         display: none;
         z-index: 30;
         pointer-events: none;
-      }
-    /* P6f 聊天输入条：待机隐藏。V20 改二段式 —— 悬停只出「小聊天按钮」，
-       点它才展开输入条（以前是悬停直接怼出整条输入框，容易被误触、也抢角色位置）。 */
-      #chatbar {
-        display: none;
-      }
-      /* 皮肤（女仆）会给 #chatbar 自己一套 display:grid —— 显示时机不该由皮肤决定，
-         所以"没展开就不显示"这条要压过皮肤，只有 chat-compose 才放行。 */
-      body:not(.chat-compose) #chatbar {
-        display: none !important;
-      }
-      body.chat-compose #chatbar {
-        display: flex;
-      }
-      /* 女仆皮肤的卡片是九宫格布局（grid）：展开时不能拿 flex 覆盖它，否则框口露缝、
-         缎带/蝴蝶结锚点全挪位（p21 frameEdgeOpaque 会红）。 */
-      body.skin-maid.chat-compose #chatbar {
-        display: grid;
-      }
-      /* 一段：悬停时露头的小聊天按钮（只露一个小钮，不展开输入区） */
-      #chat-fab {
-        position: fixed;
-        left: 50%;
-        right: auto;
-        bottom: 14px;
-        transform: translateX(-50%);
-        z-index: 17;
-        display: none;
-        align-items: center;
-        gap: 6px;
-        height: 34px;
-        padding: 0 14px;
-        border: 1px solid var(--edge);
-        border-radius: var(--rounded-pill);
-        background: var(--plate);
-        color: var(--plate-ink);
-        box-shadow: var(--shadow-2);
-        font: 12px var(--font-body);
-        cursor: pointer;
-        pointer-events: auto;
-        -webkit-app-region: no-drag;
-      }
-      #chat-fab::before {
-        content: "✎";
-        color: var(--primary);
-        font-size: 13px;
-        line-height: 1;
-      }
-      #chat-fab:hover {
-        border-color: var(--primary);
-        color: var(--fg);
-      }
-      #chat-fab:focus-visible {
-        outline: 2px solid var(--focus);
-        outline-offset: 2px;
-      }
-      body.life-hover #chat-fab,
-      body.chat-open #chat-fab {
-        display: flex;
-      }
-      body.chat-compose #chat-fab {
-        display: none;
-      }
-    /* P6a 身前聊天窗（与底部输入条联动）
-         P4：不再贴底（那里是小宠的地盘）。改成上锚定 + 居中收窄，压住大宠是允许的。 */
-      #chat-panel {
-        position: fixed;
-        left: 50%;
-        right: auto;
-        transform: translateX(-50%);
-        top: var(--panel-top);
-        bottom: auto;
-        z-index: 21;
-        display: none;
-        flex-direction: column;
-        width: var(--panel-w);
-        max-height: min(46vh, 380px);
-        overflow: hidden;
-        box-sizing: border-box;
-        border: 1px solid var(--edge);
-        border-radius: var(--rounded-lg);
-        background: var(--surface-card);
-        box-shadow: var(--shadow-3);
-        color: var(--fg);
-        pointer-events: auto;
-        -webkit-app-region: no-drag;
-      }
-      body.chat-open #chat-panel {
-        display: flex;
-      }
-      .chat-head {
-        position: relative;
-        z-index: 1;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        padding: 8px 10px 4px;
-        pointer-events: none;
-      }
-      .chat-head .chat-title {
-        flex: 1;
-        min-width: 0;
-        color: var(--dim);
-        font: 12px var(--font-body);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .chat-head button {
-        pointer-events: auto;
-        height: 24px;
-        padding: 0 8px;
-        border: none;
-        border-radius: var(--rounded-sm);
-        background: var(--veil);
-        color: var(--primary);
-        font: 12px var(--font-body);
-        cursor: pointer;
-      }
-      .chat-head button:hover {
-        background: var(--edge);
-      }
-      .chat-head button:focus-visible {
-        outline: 2px solid var(--focus);
-        outline-offset: 2px;
-      }
-      #chat-panel-close {
-        width: 24px;
-        padding: 0;
-        color: var(--fg);
-        font-size: 16px;
-        line-height: 1;
-      }
-      .session-item {
-        pointer-events: auto;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding: 6px 8px;
-        border: none;
-        border-radius: var(--rounded-sm);
-        background: transparent;
-        color: var(--fg);
-        font: 12px var(--font-body);
-        text-align: left;
-        cursor: pointer;
-      }
-      .session-item:hover {
-        background: var(--veil);
-      }
-      .session-item:focus-visible {
-        outline: 2px solid var(--focus);
-        outline-offset: 2px;
-      }
-      .session-item.active {
-        background: var(--veil);
-      }
-      .session-item .session-title {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .session-item .session-time {
-        flex: 0 0 auto;
-        color: var(--dim);
-        font-size: 11px;
-      }
-      .session-empty {
-        padding: 10px;
-        color: var(--dim);
-        font-size: 12px;
-        text-align: center;
       }
     /* P6d 脚下平台小宠占位区（本波只留 DOM 与样式） */
       #platform-pets {
@@ -1843,22 +1583,6 @@ body[data-theme="crimson"] {
         opacity: 0.8;
       }
       /* 气泡尾巴已并入 .toast[data-kind="speech"]::after（P3） */
-      /* 聊天窗：标题两侧装饰线 + 细花边内环 */
-      .chat-head .chat-title {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-      .chat-head .chat-title::before,
-      .chat-head .chat-title::after {
-        content: "";
-        flex: 1;
-        height: 1px;
-        background: var(--veil);
-      }
-      #chat-panel {
-        box-shadow: var(--shadow-3), inset 0 0 0 1px var(--veil);
-      }
       #gallery,
       .workshop-card {
         scrollbar-width: thin;
@@ -1881,39 +1605,12 @@ body[data-theme="crimson"] {
       /* 2026-12-12：左上工具栏下面的蕾丝/蝴蝶结叠加删掉（大王判词：位置跑了，去掉）。
          装饰只属于「深海女仆工坊」主题，下面每一条都带 body.skin-maid 前缀。 */
       #left-rail.expanded { overflow: visible; }
-      body.skin-maid .sb-title::before {
-        content: ""; display: inline-block; width: 20px; height: 12px; margin-right: 6px;
-        vertical-align: -1px; background: var(--primary); opacity: 0.9;
-        -webkit-mask: var(--bow-mask) center / contain no-repeat;
-        mask: var(--bow-mask) center / contain no-repeat;
-      }
-      body.skin-maid .sb-head { position: relative; }
-      body.skin-maid .sb-head::after {
-        content: ""; position: absolute; left: 10px; right: 10px; bottom: -6px; height: 8px;
-        background: var(--primary); opacity: 0.35; pointer-events: none;
-        -webkit-mask-image: var(--lace-mask); mask-image: var(--lace-mask);
-        -webkit-mask-size: 20px 8px; mask-size: 20px 8px;
-        -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x;
-        transform: scaleY(-1);
-      }
+      /* .sb-title/.sb-head 装饰规则已随宿主面板删除（DOM 与 JS 均无消费者），2026-12-13 清 */
       /* 通知栈不再挂蝴蝶结：#bubble 现在是容器，尖角/尾巴在 .toast[data-kind="speech"] 上 */
-      body.skin-maid #chat-panel::before {
-        content: ""; position: absolute; left: 12px; right: 12px; top: 2px; height: 9px;
-        background: var(--primary); opacity: 0.35; pointer-events: none;
-        -webkit-mask-image: var(--lace-mask); mask-image: var(--lace-mask);
-        -webkit-mask-size: 22px 9px; mask-size: 22px 9px;
-        -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x;
-        transform: scaleY(-1);
-      }
-      body.skin-maid .chat-head .chat-title::before {
-        flex: 0 0 auto; width: 24px; height: 14px; background: var(--primary);
-        -webkit-mask: var(--bow-mask) center / contain no-repeat;
-        mask: var(--bow-mask) center / contain no-repeat;
-      }
       /* ===== 2026-12-12 大王判词 =====
          ① 所有弹窗/卡片一律不要投影（皮肤自带的也用 !important 压掉）；
          ② 像素图/SVG 叠加装饰只属于「深海女仆工坊」主题，其他主题保持干净。 */
-      #left-rail, #chatbar, #chat-panel, #gallery,
+      #left-rail, #gallery,
       #pet-card, #workshop, #workshop .workshop-card,
       #skin-gallery .skin-card, #bubble, #bubble .toast, #pet-tip {
         box-shadow: none !important;
@@ -1927,7 +1624,6 @@ body[data-theme="crimson"] {
     </style>
     <!-- 深海女仆工坊皮肤：图片资产直接复用 DSH 皮肤包 -->
     <link rel="stylesheet" href="/skins/maid-atelier/skin.css" />
-    <link rel="stylesheet" href="/chat.css" />
   </head>
   <body class="life-idle" data-theme="star-sea">
     <canvas id="model"></canvas>
@@ -1963,30 +1659,6 @@ body[data-theme="crimson"] {
 
     <div id="gallery"></div>
 
-
-    <div id="chat-panel">
-      <div class="chat-head">
-        <span class="chat-title">对话</span>
-          <button id="chat-panel-close" type="button" title="收起">×</button>
-      </div>
-      <!-- V20 结构化对话：同具身页的 #dws-chat-* 结构（渲染由 /chat_client.js 负责，样式 /chat.css）。
-           输入区仍由底部输入条驱动；自带 composer 只是 DOM 占位，CSS 里永久隐藏。 -->
-      <div id="dws-chat-panel" class="dws-chat-panel">
-        <div id="dws-chat-empty" class="dws-chat-empty">
-          <strong>和硅炁聊聊</strong>
-          <span>问点什么，或者让她看看你现在在做什么。</span>
-        </div>
-        <div id="dws-chat-messages" class="dws-chat-messages"></div>
-        <div class="dws-chat-composer">
-          <textarea id="dws-chat-input" class="dws-chat-input" rows="1" placeholder="说句话…"></textarea>
-          <button id="dws-chat-send" class="dws-chat-send" type="button">发送</button>
-        </div>
-        <!-- 宿主客户端初始化的必填挂点（不可见，靠它们触发 open/close） -->
-        <button id="dws-chat-btn" type="button" hidden>对话</button>
-        <button id="dws-chat-close" type="button" hidden>关闭</button>
-        <button id="dws-chat-expand" type="button" hidden>展开</button>
-      </div>
-    </div>
     <div id="skin-lace" aria-hidden="true"></div>
     <div id="platform-pets" role="group" aria-label="平台小宠">
       <div class="pet-slot" data-platform="qoder" role="button" tabindex="-1"></div>
@@ -2005,11 +1677,6 @@ body[data-theme="crimson"] {
       <div id="pet-card-events" class="pet-card-events"></div>
     </div>
 
-    <button id="chat-fab" type="button" title="和硅炁说句话">说句话</button>
-    <div id="chatbar">
-      <textarea id="chat-input" rows="1" placeholder="和硅炁说句话…" autocomplete="off"></textarea>
-      <button id="chat-send">发送</button>
-    </div>
     <div id="workshop" role="dialog" aria-modal="true" aria-label="AI 新形象工坊">
       <div class="workshop-card">
         <div class="workshop-head">
@@ -2059,12 +1726,10 @@ body[data-theme="crimson"] {
       </div>
     </div>
     <pre id="err"></pre>
-    <!-- V21：对话结构化渲染三件套（与具身页同一套库，vendor 到本地，离线可用、不依赖 CDN）。
-         缺任何一个都自动回退到 chat_client.js 内置的自研渲染器，不会白屏。 -->
+    <!-- V21：对话结构化渲染三件套（与具身页同一套库，vendor 到本地，离线可用、不依赖 CDN）。 -->
     <script src="/vendor/marked.min.js" defer></script>
     <script src="/vendor/purify.min.js" defer></script>
     <script src="/vendor/highlight.min.js" defer></script>
-    <script src="/chat_client.js" defer></script>
     <script src="/pet_sfx.js" defer></script>
     <script type="module">
       import { MochiView } from "/mochi2d.js";
@@ -2079,16 +1744,9 @@ body[data-theme="crimson"] {
       const errEl = $("err");
       const bubbleEl = $("bubble");
       const toastStackEl = bubbleEl;
-      const inputEl = $("chat-input");
-      const sendEl = $("chat-send");
-      const chatbarEl = $("chatbar");
-      const chatPanelEl = $("chat-panel");
-      const chatFabEl = $("chat-fab");
-      const chatPanelCloseEl = $("chat-panel-close");
       const railDotEl = $("rail-dot");
       const statusTextEl = $("status-text");
       const railSkinEl = $("rail-skin");
-      let chatVisible = false;
       let hoverHideTimer = null;
 
       const showError = (err) => {
@@ -2510,7 +2168,7 @@ body[data-theme="crimson"] {
         }
         function paramLayerFrame(now) {
           requestAnimationFrame(paramLayerFrame);
-          if (!paramLayerReady || actionBusy || chatting) return;
+          if (!paramLayerReady || actionBusy) return;
           const t = now / 1000;
           const speed = lastLifeState === "working" ? 1.25 : lastLifeState === "patrol" ? 1.1 : 1.0;
           const scale = lastLifeState === "alert" ? 0.3 : 1.0;
@@ -2577,7 +2235,6 @@ body[data-theme="crimson"] {
         }
         const findMotion = (pattern) =>
           model.motionGroups.find((group) => pattern.test(group.name));
-        const talkGroup = findMotion(/^talk$/i);
         let actionBusy = false;
         let lastLifeState = "";
         let lifeData = null;
@@ -2638,7 +2295,6 @@ body[data-theme="crimson"] {
 
         let lifeMotionPriority = 0;
         let lifeTransition = false;
-        let chatting = false;
         let screenPulseToken = 0;
         const missingCapabilities = new Set();
 
@@ -2872,7 +2528,7 @@ body[data-theme="crimson"] {
           const state = (data.activity && data.activity.state) || "unknown";
           if (state !== lastLifeState) {
             lastLifeState = state;
-            if (!chatting) await playLifeMotion(state);
+            await playLifeMotion(state);
           }
           // 合成表情在 LIFE_RULES 表情之后落，idle 时按自身情绪覆盖
           applyCompositeExpression(data.activity, data.vitality);
@@ -3555,7 +3211,6 @@ body[data-theme="crimson"] {
           /* 观察不到就靠显式调用兜底 */
         }
         function closeOtherPanels(except) {
-          if (except !== "chat") hideChatPanel();
           if (except !== "gallery" && galleryEl.style.display === "flex") galleryEl.style.display = "none";
           if (except !== "workshop" && workshopEl.classList.contains("open") && !workshopRunning) closeWorkshop();
         }
@@ -3606,9 +3261,9 @@ body[data-theme="crimson"] {
           if (lifeTransition) return;
           actionBusy = false;
           lifeMotionPriority = 0;
-          if (idleGroup && !chatting && (!event || event.queueEmpty !== false)) {
+          if (idleGroup && (!event || event.queueEmpty !== false)) {
             setTimeout(async () => {
-              if (chatting || actionBusy) return;
+              if (actionBusy) return;
               if (lastLifeState && lastLifeState !== "idle") {
                 const played = await playLifeMotion(lastLifeState);
                 if (played) return;
@@ -3673,7 +3328,7 @@ body[data-theme="crimson"] {
           if (event.button !== 0) return;
           if (
             event.target.closest &&
-            event.target.closest("#chatbar,#left-rail,#chat-panel,#bubble,#gallery,#workshop,#drag")
+            event.target.closest("#left-rail,#bubble,#gallery,#workshop,#drag")
           ) {
             return;
           }
@@ -3705,7 +3360,7 @@ body[data-theme="crimson"] {
         function scheduleIdleVariety() {
           if (idleVarietyTimer) clearTimeout(idleVarietyTimer);
           idleVarietyTimer = setTimeout(async () => {
-            if (online && !chatting && !actionBusy && (lastLifeState === "idle" || lastLifeState === "patrol")) {
+            if (online && !actionBusy && (lastLifeState === "idle" || lastLifeState === "patrol")) {
               const groups = IDLE_POOL.map((name) => findMotion(new RegExp(`^${name}$`, "i"))).filter(Boolean);
               if (groups.length) {
                 let group = groups[Math.floor(Math.random() * groups.length)];
@@ -3748,122 +3403,6 @@ body[data-theme="crimson"] {
         setTimeout(() => {
           if (!online) notify({ kind: "alert", tag: "断流", title: "状态服务暂时不可用，奴家先待机陪你。", key: "life-offline", ttl: 0 });
         }, 2500);
-
-        
-
-        function setChatting(value) {
-          chatting = value;
-          inputEl.disabled = value;
-          sendEl.disabled = value;
-        }
-
-        function showChatPanel() {
-          if (workshopEl.classList.contains("open") && workshopRunning) return;
-          uiSound();
-          closeOtherPanels("chat");
-          if (!chatVisible) {
-            chatVisible = true;
-            document.body.classList.add("chat-open");
-            updateViewShift();
-          }
-        }
-        function hideChatPanel() {
-          if (!chatVisible && !document.body.classList.contains("chat-compose")) return;
-          uiSound();
-          chatVisible = false;
-          document.body.classList.remove("chat-open", "chat-compose");
-          if (document.activeElement === inputEl) inputEl.blur();
-          updateViewShift();
-        }
-        // V20 二段式输入：第一段只是一枚小按钮（悬停露头），点它才展开输入条 + 记录窗。
-        function openComposer() {
-          document.body.classList.add("chat-compose");
-          showChatPanel();
-          ensureChatClientOpen(); // 趁大王还在打字就把历史拉起来，别等发送时再抢
-          try {
-            inputEl.focus({ preventScroll: true });
-          } catch {
-            inputEl.focus();
-          }
-        }
-        // ---- V20 结构化对话：渲染与协议全部交给 /chat_client.js（搬自具身页），桌宠只做三件事 ----
-        // 把字送进去 → 把记录窗摊到角色正前方 → 说话时播"说话"动作。
-        // 为什么不再自己吃 SSE：自己那套只认 token/set/done，把工具卡、思考、门禁状态全丢了。
-        let chatIdleTimer = 0;
-        let talkPulseAt = 0;
-        function ensureChatClientOpen() {
-          const inner = document.getElementById("dws-chat-panel");
-          if (!inner || inner.classList.contains("open")) return false;
-          const trigger = document.getElementById("dws-chat-btn");
-          if (trigger) trigger.click(); // 触发宿主的 open：载历史、切空态
-          return true;
-        }
-        function agentSendText(message) {
-          const remoteInput = document.getElementById("dws-chat-input");
-          const remoteSend = document.getElementById("dws-chat-send");
-          if (!remoteInput || !remoteSend) return false;
-          remoteInput.value = message;
-          remoteInput.dispatchEvent(new Event("input", { bubbles: true }));
-          remoteSend.click();
-          return true;
-        }
-        async function sendChat(text) {
-          const message = String(text ?? inputEl.value).trim();
-          if (!message) return;
-          inputEl.value = "";
-          inputEl.dispatchEvent(new Event("input"));
-          openComposer();
-          const justOpened = ensureChatClientOpen();
-          // 宿主刚 open 会异步拉一次历史并重绘消息区 —— 立刻发会被那次重绘盖掉（实测 0 条可见）
-          if (justOpened) await new Promise((done) => setTimeout(done, 700));
-          if (!agentSendText(message)) {
-            notify({ kind: "alert", tag: "断流", title: "对话客户端没加载起来", key: "chat-client", ttl: 0 });
-            return;
-          }
-          setChatting(true);
-          if (chatIdleTimer) clearTimeout(chatIdleTimer);
-          chatIdleTimer = setTimeout(() => setChatting(false), 1200);
-        }
-        // 说"说话"动作：只看消息区有没有在长，不掺和宿主的渲染
-        (() => {
-          const box = document.getElementById("dws-chat-messages");
-          if (!box || typeof MutationObserver !== "function") return;
-          new MutationObserver(() => {
-            const now = Date.now();
-            if (now - talkPulseAt < 1600) return;
-            talkPulseAt = now;
-            if (talkGroup) model.startMotion(talkGroup.name, undefined, { priority: 5 }).catch(() => {});
-            if (chatIdleTimer) clearTimeout(chatIdleTimer);
-            chatIdleTimer = setTimeout(() => setChatting(false), 1500);
-          }).observe(box, { childList: true, subtree: true, characterData: true });
-        })();
-
-        sendEl.addEventListener("click", () => sendChat());
-        inputEl.addEventListener("focus", () => showChatPanel());
-        // 一段：小按钮 → 二段：输入条。悬停到小按钮上也保住 life-hover（否则 1.2s 后它就自己收起）
-        chatFabEl.addEventListener("click", openComposer);
-        chatFabEl.addEventListener("mouseenter", () => document.body.classList.add("life-hover"));
-        chatbarEl.addEventListener("click", (event) => {
-          if (event.target === chatbarEl) inputEl.focus();
-        });
-        chatPanelCloseEl.addEventListener("click", hideChatPanel);
-        // 多行输入（textarea）：Enter 发送、Shift+Enter 换行；高度随内容长高（1~6 行后滚动）
-        const CHAT_INPUT_MAX_ROWS = 6;
-        const autoGrowChatInput = () => {
-          const line = 13 * 1.45;
-          const cap = Math.round(line * CHAT_INPUT_MAX_ROWS);
-          inputEl.style.height = "auto";
-          const next = Math.min(inputEl.scrollHeight, cap);
-          inputEl.style.height = `${Math.max(next, Math.round(line))}px`;
-        };
-        inputEl.addEventListener("input", autoGrowChatInput);
-        inputEl.addEventListener("keydown", (event) => {
-          if (event.key === "Enter" && !event.shiftKey) {
-            event.preventDefault();
-            sendChat();
-            autoGrowChatInput();
-          }
-        });
 
         // ---- V26 皮肤卡：形象 / 配饰 / AI 生成 / 主题（衣橱+配饰+AI+主题 合一） ----
         const modelParts = Array.isArray(model.parts) ? model.parts : Object.values(model.parts || {});
@@ -4452,7 +3991,7 @@ body[data-theme="crimson"] {
             event &&
             event.target &&
             event.target.closest &&
-            event.target.closest("#chatbar,#left-rail,#chat-panel,#bubble,#gallery");
+            event.target.closest("#left-rail,#bubble,#gallery");
           let overBody = false;
           if (event && typeof view.hitTest === "function") {
             try {
@@ -4477,7 +4016,7 @@ body[data-theme="crimson"] {
         // 现在一条规则：点在卡片外面（角色身上、空白处、别的控件上）→ 全收；点卡片里面 → 不动。
         const TRANSIENT_PANELS = ["#gallery", "#pet-card"];
         const TRANSIENT_KEEP =
-          "#left-rail,#chat-panel,#chatbar,#chat-fab,#bubble,#workshop,#drag,.pet-slot,#pet-tip";
+          "#left-rail,#bubble,#workshop,#drag,.pet-slot,#pet-tip";
         function transientOpen(sel) {
           const el = document.querySelector(sel);
           if (!el || el.hidden) return false;
@@ -4520,10 +4059,6 @@ body[data-theme="crimson"] {
           if (event.key !== "Escape") return;
           if (petCardEl && !petCardEl.hidden) {
             hidePlatformCard();
-            return;
-          }
-          if (chatVisible) {
-            hideChatPanel();
             return;
           }
           if (galleryEl.style.display === "flex") {
@@ -4729,7 +4264,6 @@ body[data-theme="crimson"] {
           window.__siqqis = {
             view,
             model,
-            sendChat,
             showBubble,
             packId,
             openWorkshop,

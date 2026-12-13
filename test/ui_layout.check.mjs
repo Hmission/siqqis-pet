@@ -8,7 +8,6 @@
  *   A4 小宠两档可见（T2 灰显「未活动」），状态胶囊是 .ui-chip
  *   A5 小宠气泡按 --art-rise 上移，不压画布
  *   A6 通知栈最多 3 条 + 「还有 N 条」
- *   A8 对话窗上移收窄，不压小宠
  *   A9 音效总线 8 槽可用
  *
  * 用法： node test/ui_layout.check.mjs
@@ -264,7 +263,7 @@ async function main() {
     // ---- A3 外点收起（用真实鼠标事件；落点动态找一块"真空地"，别固定坐标——
     //      小宠会在左下角出现，固定点会点到 .pet-slot 上（那是 KEEP 名单，本来就不该收卡片）----
     const blank = await cdp.evaluate(`(() => {
-      const KEEP = '#left-rail,#chat-panel,#chatbar,#chat-fab,#bubble,#workshop,#drag,.pet-slot,#pet-tip,#gallery,#life-panel,#pet-card';
+      const KEEP = '#left-rail,#bubble,#workshop,#drag,.pet-slot,#pet-tip,#gallery,#life-panel,#pet-card';
       for (let y = 40; y < window.innerHeight - 20; y += 24) {
         for (let x = 12; x < window.innerWidth - 12; x += 24) {
           const el = document.elementFromPoint(x, y);
@@ -409,45 +408,12 @@ async function main() {
     assert(merged.same === 1 && merged.badge === "×2", `A6b 同 key 合并成「${merged.badge}」（1 条）`, `A6b 合并失败：${JSON.stringify(merged)}`);
     await shot(cdp, "ui-02-toasts.png");
 
-    // ---- A8 对话窗位置 ----
-    await cdp.evaluate("document.body.classList.add('chat-open', 'chat-compose'); true");
-    await sleep(320); // 等 chatRise 动画收尾，量的是最终位置
-    const chat = await cdp.evaluate(`(() => {
-      document.body.classList.add('chat-open', 'chat-compose');
-      const panel = document.getElementById('chat-panel');
-      const box = panel.getBoundingClientRect();
-      const pets = document.getElementById('platform-pets');
-      const petsBox = pets && pets.classList.contains('has-pets') ? pets.getBoundingClientRect() : null;
-      const cs = getComputedStyle(panel);
-      const rules = [];
-      for (const sheet of document.styleSheets) {
-        let list = null;
-        try { list = sheet.cssRules; } catch { continue; }
-        if (!list) continue;
-        for (const rule of list) {
-          const text = rule && rule.cssText ? rule.cssText : "";
-          if (text.includes("#chat-panel")) rules.push(text.slice(0, 220));
-        }
-      }
-      return {
-        top: Math.round(box.top), bottom: Math.round(box.bottom), width: Math.round(box.width),
-        petsTop: petsBox ? Math.round(petsBox.top) : null,
-        vh: window.innerHeight, vw: window.innerWidth,
-        cssWidth: cs.width, cssLeft: cs.left, cssRight: cs.right, cssTransform: cs.transform,
-        panelVar: cs.getPropertyValue('--panel-w').trim(), theme: document.body.dataset.theme,
-        inline: panel.getAttribute("style") || "", rules: rules.slice(0, 12)
-      };
-    })()`);
-    assert(chat.top < chat.vh * 0.45 && chat.top > 60, `A8 对话窗上移到 ${chat.top}px（窗口高 ${chat.vh}）`, `A8 对话窗位置异常 top=${chat.top}`);
-    assert(chat.petsTop === null || chat.bottom < chat.petsTop, "A8 对话窗不压小宠", `A8 对话窗底 ${chat.bottom} 压到小宠顶 ${chat.petsTop}`);
-    assert(chat.width <= Math.min(chat.vw * 0.72, 344), `A8 对话窗收窄到 ${chat.width}px`, `A8 对话窗仍宽 ${chat.width}px ${JSON.stringify(chat)}`);
-
     // ---- B1 卡片一律无投影 ----
     const shadows = await cdp.evaluate(`(() => {
       const ui = window.__siqqisPetUI;
       ui.hideBubble();
       ui.notify({ kind: 'info', tag: '通知', title: '影子检查' });
-      const sels = ['#left-rail', '#chatbar', '#chat-panel', '#gallery', '#life-panel', '#pet-card', '#bubble .toast'];
+      const sels = ['#left-rail', '#gallery', '#life-panel', '#pet-card', '#bubble .toast'];
       const out = {};
       for (const sel of sels) {
         const el = document.querySelector(sel);
@@ -468,7 +434,7 @@ async function main() {
         const cs = getComputedStyle(el, '::before');
         return { content: cs.content, mask: cs.maskImage || cs.webkitMaskImage || 'none' };
       };
-      return { chat: grab('#chat-panel'), life: grab('#life-panel'), rail: grab('#left-rail') };
+      return { life: grab('#life-panel'), rail: grab('#left-rail') };
     })()`);
     // 判据用 mask：蝴蝶结/蕾丝都是 mask 画的；空 content 的 1px 分隔线不算装饰。
     // 元素不存在时 grab 返回 {content:'missing', mask:'missing'} —— 没有元素就没有装饰可判，须跳过。
@@ -485,14 +451,24 @@ async function main() {
     })()`);
     assert(lace, "B2 非深海女仆主题下工坊蕾丝不显示", "B2 非 maid 主题仍显示工坊蕾丝");
 
-    // ---- B3 maid 主题：装饰保留 ----
-    const decorMaid = await cdp.evaluate(`(() => {
+    // ---- B3 maid 皮肤仍挂载 ----
+    // 原 B3 探的是聊天面板标题的伪元素装饰；该面板已随聊天面移除，且 #skin-lace 在
+    // maid 主题下被 skins/maid-atelier/skin.css:385 有意隐藏（皮肤自带的更高优先级规则）。
+    // 故不再找"装饰载体"，改守皮肤挂载管线本身：skin-ready 已置 + --sk-* 尺寸变量已注入。
+    const skinMount = await cdp.evaluate(`(() => {
       document.body.classList.add('skin-maid');
       document.body.dataset.theme = 'maid';
-      const el = document.querySelector('.chat-head .chat-title');
-      return el ? getComputedStyle(el, '::before').content : 'missing';
+      const cs = getComputedStyle(document.documentElement);
+      return {
+        ready: document.body.classList.contains('skin-ready'),
+        surfaceTop: cs.getPropertyValue('--sk-surface-top').trim(),
+      };
     })()`);
-    assert(decorMaid !== "none" && decorMaid !== "missing", "B3 深海女仆工坊主题仍保留装饰", `B3 maid 装饰丢了：${decorMaid}`);
+    assert(
+      skinMount.ready && skinMount.surfaceTop !== "",
+      "B3 深海女仆工坊皮肤仍挂载（skin-ready + 尺寸变量已注入）",
+      `B3 皮肤未挂载：${JSON.stringify(skinMount)}`,
+    );
 
     // ---- B4 皮肤卡也要让位 ----
     await cdp.evaluate("(() => { const g = document.getElementById('gallery'); if (g) g.style.display = 'none'; document.body.classList.remove('life-active'); return true; })()");

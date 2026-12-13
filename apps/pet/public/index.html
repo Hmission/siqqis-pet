@@ -1913,7 +1913,7 @@ body[data-theme="crimson"] {
       /* ===== 2026-12-12 大王判词 =====
          ① 所有弹窗/卡片一律不要投影（皮肤自带的也用 !important 压掉）；
          ② 像素图/SVG 叠加装饰只属于「深海女仆工坊」主题，其他主题保持干净。 */
-      #left-rail, #chatbar, #chat-panel, #gallery, #resonance-panel,
+      #left-rail, #chatbar, #chat-panel, #gallery,
       #pet-card, #workshop, #workshop .workshop-card,
       #skin-gallery .skin-card, #bubble, #bubble .toast, #pet-tip {
         box-shadow: none !important;
@@ -1928,7 +1928,6 @@ body[data-theme="crimson"] {
     <!-- 深海女仆工坊皮肤：图片资产直接复用 DSH 皮肤包 -->
     <link rel="stylesheet" href="/skins/maid-atelier/skin.css" />
     <link rel="stylesheet" href="/chat.css" />
-    <link rel="stylesheet" href="/resonance_panel.css" />
   </head>
   <body class="life-idle" data-theme="star-sea">
     <canvas id="model"></canvas>
@@ -1952,112 +1951,15 @@ body[data-theme="crimson"] {
       <div class="rail-sep"></div>
       <!-- V26：9 → 1。「衣橱+配饰+AI生成+主题」合并为皮肤；成长卡 2026-12-13 下线（1.0 无成长数据源）。
            动作/跳舞/好友 按大王判词下线（3D 动作转换效果不好；好友面板留作 WIP 文件不加载）。
+           共振 2026-12-13 下线（迁往 siqqis/social，壳内不再承载）。
            记忆 2026-12-12 下线：内部能力，不给用户看。 -->
       <button id="rail-skin" class="rail-btn" type="button" title="皮肤（形象·配饰·AI生成·主题）">皮肤</button>
-      <button id="rail-resonance" class="rail-btn" type="button" title="共振（状态·手势·邀请）">共振</button>
       <button id="rail-lock" class="rail-btn" type="button" title="锁定面板（位置/尺寸/鼠标穿透；解锁走托盘右键）">锁定</button>
     </aside>
     <div id="skin-maid-bow" aria-hidden="true"></div>
     <!-- P3：这里从「单条气泡」改成「通知栈」容器；条目由 notify() 动态生成 -->
     <div id="bubble" role="status" aria-live="polite" aria-atomic="false"></div>
     <div id="pet-tip" role="tooltip" aria-hidden="true"></div>
-
-    <div id="resonance-panel" role="dialog" aria-label="共振">
-      <div class="resonance-head">
-        <span class="resonance-title">共振</span>
-        <button id="resonance-panel-close" type="button" title="收起">×</button>
-      </div>
-      <div id="resonance-status" class="resonance-status">正在连接…</div>
-      <div id="resonance-focus" class="resonance-focus" hidden>
-        <span class="resonance-focus-title">一起专注</span>
-        <span id="resonance-focus-clock" class="resonance-focus-clock">25:00</span>
-        <button id="resonance-focus-cancel" type="button" title="提前结束专注">提前结束</button>
-      </div>
-      <div class="resonance-compose">
-        <label>状态
-          <select id="resonance-status-code">
-            <option value="working">开工</option>
-            <option value="focus">专注</option>
-            <option value="break">休息</option>
-            <option value="stuck">卡住</option>
-            <option value="off">收工</option>
-            <option value="goodnight">晚安</option>
-            <option value="away">离开</option>
-            <option value="thinking">在想</option>
-          </select>
-        </label>
-        <label>手势
-          <select id="resonance-gesture-code">
-            <option value="">无</option>
-            <option value="nod">点头</option>
-            <option value="wave">挥手</option>
-            <option value="tea">递茶</option>
-            <option value="cheer">加油</option>
-            <option value="ladder">梯子</option>
-            <option value="thanks">谢谢</option>
-            <option value="received">收到</option>
-            <option value="wait">稍等</option>
-          </select>
-        </label>
-        <label>邀请
-          <select id="resonance-invite-code">
-            <option value="">无</option>
-            <option value="focus_25">一起专注 25</option>
-            <option value="visit">来串门</option>
-            <option value="tea">喝杯茶</option>
-          </select>
-        </label>
-        <label>帮助
-          <select id="resonance-help-type">
-            <option value="companion_25">25 分钟陪伴</option>
-            <option value="checklist">固定检查清单</option>
-            <option value="review_walk">评审陪跑</option>
-            <option value="postcard">明信片</option>
-          </select>
-        </label>
-        <label>清单
-          <select id="resonance-checklist-id" aria-label="固定检查清单"></select>
-        </label>
-        <label>明信片
-          <select id="resonance-postcard-id" aria-label="明信片资产"></select>
-        </label>
-        <button id="resonance-publish" type="button">摇一摇</button>
-      </div>
-      <details class="resonance-manual">
-        <summary>手动码兜底</summary>
-        <div class="resonance-manual-body">
-          <button id="resonance-manual-export" type="button">生成手动码</button>
-          <textarea id="resonance-manual-code" readonly placeholder="点“生成手动码”后出现 SIQQIS3. 码"></textarea>
-          <button id="resonance-manual-copy" type="button">复制</button>
-          <input id="resonance-manual-import" type="text" placeholder="粘贴对方的 SIQQIS3. 码" />
-          <button id="resonance-manual-accept" type="button">收下</button>
-        </div>
-      </details>
-      <details class="resonance-manual" id="resonance-settings-wrap">
-        <summary>设置</summary>
-        <div class="resonance-manual-body resonance-settings">
-          <label class="resonance-settings-block">Relay（每行一个，ws:// 或 wss://）
-            <textarea id="resonance-relays" aria-label="Relay 列表" placeholder="wss://relay.example"></textarea>
-          </label>
-          <label><input type="checkbox" id="resonance-local-enabled" /> 本地组播（同网段，默认关；需防火墙放行 UDP 41234）</label>
-          <label><input type="checkbox" id="resonance-enabled" /> 启用共振（关闭后不广播、不接收）</label>
-          <button id="resonance-settings-save" type="button" title="保存共振设置">保存设置</button>
-          <div class="resonance-meta" id="resonance-settings-status"></div>
-        </div>
-      </details>
-      <div id="resonance-list" class="resonance-list"></div>
-      <div id="resonance-empty" class="resonance-empty">这一带暂时没有共振</div>
-      <div class="resonance-traces">
-        <div class="resonance-traces-head">痕迹 <button id="resonance-traces-clear" type="button" title="清空全部痕迹">清空</button></div>
-        <div id="resonance-traces"></div>
-        <div id="resonance-traces-empty" class="resonance-empty">还没有痕迹</div>
-      </div>
-      <div class="resonance-help-pending">
-        <div class="resonance-traces-head">待收帮助</div>
-        <div id="resonance-help-pending"></div>
-        <div id="resonance-help-empty" class="resonance-empty">没有待收帮助</div>
-      </div>
-    </div>
 
     <div id="gallery"></div>
 
@@ -2163,13 +2065,17 @@ body[data-theme="crimson"] {
     <script src="/vendor/purify.min.js" defer></script>
     <script src="/vendor/highlight.min.js" defer></script>
     <script src="/chat_client.js" defer></script>
-    <script src="/resonance_panel.js" defer></script>
     <script src="/pet_sfx.js" defer></script>
     <script type="module">
       import { MochiView } from "/mochi2d.js";
       import { initSkin } from "/pet_skin.js";
 
       const $ = (id) => document.getElementById(id);
+      // 本机 API 写令牌：main.js 每进程随机生成并注入这里的 meta，POST /api/* 必须回带。
+      const petToken = () => {
+        const meta = document.querySelector('meta[name="pet-local-token"]');
+        return (meta && meta.getAttribute("content")) || "";
+      };
       const errEl = $("err");
       const bubbleEl = $("bubble");
       const toastStackEl = bubbleEl;
@@ -3553,7 +3459,7 @@ body[data-theme="crimson"] {
         // 和「面板缩窄躲开脸」是两码事：大王要的是游戏里那种——卡片出来了，角色自己让开。
         // 落点是 view.setView（模型单位），hitTest 内部换算同一套视图矩阵，所以
         // 让位后点击/注视/命中都不受影响（不必像 CSS transform 那样补坐标）。
-        const SHIFT_PANELS = ["#gallery", "#resonance-panel"];
+        const SHIFT_PANELS = ["#gallery"];
         function openSidePanelRect() {
           for (const sel of SHIFT_PANELS) {
             const el = document.querySelector(sel);
@@ -3573,8 +3479,8 @@ body[data-theme="crimson"] {
           let capped = false;
           if (panel && ppu > 0) {
             // 让卡片右沿之外再留出半个身位（头在中心 ±44）。
-            // 2026-12-12：右沿留白从 84 加到 150 —— 共振卡宽 320，按 84 算会把角色推到
-            // 窗口外被裁掉；宁可多留一点、必要时再缩 0.86，也不许角色半个身子出画。
+            // 右沿留白 150 沿用 2026-12-12 标定（当时侧卡宽 320，共振卡已 2026-12-13 下线）；
+            // 现最宽侧卡为皮肤卡 240。留白不动：宁可多留一点、必要时再缩 0.86，也不许角色半个身子出画。
             const canvasW = view.canvas ? view.canvas.getBoundingClientRect().width : 560;
             const wanted = panel.right + 104;               // 角色新中心
             const maxCenter = canvasW - 150;
@@ -3634,9 +3540,9 @@ body[data-theme="crimson"] {
             const el = document.querySelector(sel);
             if (el) panelObserver.observe(el, { attributes: true, attributeFilter: ["style", "class"] });
           }
-          // 共振面板是 body.resonance-active 开关的（面板自身 style/class 不变），
-          // 以前观察器收不到 → 「成长/皮肤会让位、共振不让位」。这里把 body 的 class 也盯上，
-          // 但只在「需要让位的面板真的开/关」时触发，避免 life-hover 这类高频类名刷屏。
+          // 侧卡若改由 body class 开关（面板自身 style/class 不变），观察器收不到；
+          // 这里把 body 的 class 也盯上，只在「需要让位的面板真的开/关」时触发，
+          // 避免 life-hover 这类高频类名刷屏。
           let shiftOpenKey = "";
           const bodyPanelObserver = new MutationObserver(() => {
             const key = SHIFT_PANELS.map((sel) => (transientOpen(sel) ? "1" : "0")).join("");
@@ -3652,10 +3558,6 @@ body[data-theme="crimson"] {
           if (except !== "chat") hideChatPanel();
           if (except !== "gallery" && galleryEl.style.display === "flex") galleryEl.style.display = "none";
           if (except !== "workshop" && workshopEl.classList.contains("open") && !workshopRunning) closeWorkshop();
-          if (except !== "resonance" && document.body.classList.contains("resonance-active")) {
-            const resonanceClose = document.getElementById("resonance-panel-close");
-            if (resonanceClose) resonanceClose.click();
-          }
         }
         // P6c 完成反馈编排：events.recent[0] 按 ts 去重 + 主动冒泡预算（10 分钟最多 1 次）
         const BUBBLE_BUDGET_MS = 10 * 60 * 1000;
@@ -3771,7 +3673,7 @@ body[data-theme="crimson"] {
           if (event.button !== 0) return;
           if (
             event.target.closest &&
-            event.target.closest("#chatbar,#left-rail,#chat-panel,#resonance-panel,#bubble,#gallery,#workshop,#drag")
+            event.target.closest("#chatbar,#left-rail,#chat-panel,#bubble,#gallery,#workshop,#drag")
           ) {
             return;
           }
@@ -4495,7 +4397,7 @@ body[data-theme="crimson"] {
           try {
             const res = await fetch("/api/workshop/start", {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
+              headers: { "Content-Type": "application/json", "x-pet-token": petToken() },
               body: JSON.stringify({
                 kind: workshopMode === "skin" ? "skin" : "pack",
                 skinType: workshopMode === "skin" ? ($("skin-type") && $("skin-type").value) || "lace" : "",
@@ -4529,7 +4431,10 @@ body[data-theme="crimson"] {
         workshopClose.addEventListener("click", closeWorkshop);
         workshopUpload.addEventListener("click", async () => {
           try {
-            const res = await fetch("/api/workshop/pick-image", { method: "POST" });
+            const res = await fetch("/api/workshop/pick-image", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "x-pet-token": petToken() },
+            });
             const data = await res.json();
             if (!res.ok || !data.ok) {
               if (data.canceled) return;
@@ -4547,7 +4452,7 @@ body[data-theme="crimson"] {
             event &&
             event.target &&
             event.target.closest &&
-            event.target.closest("#chatbar,#left-rail,#chat-panel,#resonance-panel,#bubble,#gallery");
+            event.target.closest("#chatbar,#left-rail,#chat-panel,#bubble,#gallery");
           let overBody = false;
           if (event && typeof view.hitTest === "function") {
             try {
@@ -4568,9 +4473,9 @@ body[data-theme="crimson"] {
           hoverHideTimer = setTimeout(() => document.body.classList.remove("life-hover"), 1200);
         }
         // ===== P1 二级卡片统一收口 =====
-        // 以前只有小宠事件卡做了「外点收起」，皮肤/共振全靠 Esc 或再点一次。
+        // 以前只有小宠事件卡做了「外点收起」，皮肤全靠 Esc 或再点一次。
         // 现在一条规则：点在卡片外面（角色身上、空白处、别的控件上）→ 全收；点卡片里面 → 不动。
-        const TRANSIENT_PANELS = ["#gallery", "#resonance-panel", "#pet-card"];
+        const TRANSIENT_PANELS = ["#gallery", "#pet-card"];
         const TRANSIENT_KEEP =
           "#left-rail,#chat-panel,#chatbar,#chat-fab,#bubble,#workshop,#drag,.pet-slot,#pet-tip";
         function transientOpen(sel) {
@@ -4583,13 +4488,6 @@ body[data-theme="crimson"] {
           if (galleryEl && galleryEl.style.display === "flex") {
             galleryEl.style.display = "none";
             closed = true;
-          }
-          if (document.body.classList.contains("resonance-active")) {
-            const btn = document.getElementById("resonance-panel-close");
-            if (btn) {
-              btn.click();
-              closed = true;
-            }
           }
           if (petCardEl && !petCardEl.hidden) {
             hidePlatformCard();

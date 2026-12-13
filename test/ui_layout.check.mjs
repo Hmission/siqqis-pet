@@ -264,7 +264,7 @@ async function main() {
     // ---- A3 外点收起（用真实鼠标事件；落点动态找一块"真空地"，别固定坐标——
     //      小宠会在左下角出现，固定点会点到 .pet-slot 上（那是 KEEP 名单，本来就不该收卡片）----
     const blank = await cdp.evaluate(`(() => {
-      const KEEP = '#left-rail,#chat-panel,#chatbar,#chat-fab,#bubble,#workshop,#drag,.pet-slot,#pet-tip,#gallery,#life-panel,#resonance-panel,#pet-card';
+      const KEEP = '#left-rail,#chat-panel,#chatbar,#chat-fab,#bubble,#workshop,#drag,.pet-slot,#pet-tip,#gallery,#life-panel,#pet-card';
       for (let y = 40; y < window.innerHeight - 20; y += 24) {
         for (let x = 12; x < window.innerWidth - 12; x += 24) {
           const el = document.elementFromPoint(x, y);
@@ -447,7 +447,7 @@ async function main() {
       const ui = window.__siqqisPetUI;
       ui.hideBubble();
       ui.notify({ kind: 'info', tag: '通知', title: '影子检查' });
-      const sels = ['#left-rail', '#chatbar', '#chat-panel', '#gallery', '#life-panel', '#resonance-panel', '#pet-card', '#bubble .toast'];
+      const sels = ['#left-rail', '#chatbar', '#chat-panel', '#gallery', '#life-panel', '#pet-card', '#bubble .toast'];
       const out = {};
       for (const sel of sels) {
         const el = document.querySelector(sel);
@@ -494,20 +494,33 @@ async function main() {
     })()`);
     assert(decorMaid !== "none" && decorMaid !== "missing", "B3 深海女仆工坊主题仍保留装饰", `B3 maid 装饰丢了：${decorMaid}`);
 
-    // ---- B4 共振面板也要让位 ----
+    // ---- B4 皮肤卡也要让位 ----
     await cdp.evaluate("(() => { const g = document.getElementById('gallery'); if (g) g.style.display = 'none'; document.body.classList.remove('life-active'); return true; })()");
     await sleep(700);
     const shift = await cdp.evaluate(`(async () => {
       const view = window.siqqisPet && window.siqqisPet.view;
       const read = () => (view && view.viewTransform ? Number(view.viewTransform.x) : NaN);
       const ppu = view && view.viewTransform ? Number(view.viewTransform.pixelsPerUnit) || 0 : 0;
-      document.body.classList.remove('resonance-active');
+      const gallery = document.getElementById('gallery');
+      const railSkin = document.getElementById('rail-skin');
+      const isOpen = () => Boolean(gallery) && getComputedStyle(gallery).display !== 'none';
+      const waitState = async (open) => {
+        for (let i = 0; i < 40; i++) {
+          if (isOpen() === open) return true;
+          await new Promise((r) => setTimeout(r, 50));
+        }
+        return isOpen() === open;
+      };
+      // 走真实入口（rail-skin 点击）而不是直接改 style：让位链路挂在面板观察器上。
+      await waitState(false);
       await new Promise((r) => setTimeout(r, 600));
       const before = read();
-      document.body.classList.add('resonance-active');
+      railSkin.click();
+      await waitState(true);
       await new Promise((r) => setTimeout(r, 700));
       const opened = read();
-      document.body.classList.remove('resonance-active');
+      railSkin.click();
+      await waitState(false);
       await new Promise((r) => setTimeout(r, 700));
       const closed = read();
       // view.x 是模型单位，换算成屏幕像素才好判大小
@@ -515,8 +528,8 @@ async function main() {
     })()`);
     if (!shift.hasView || !Number.isFinite(shift.before)) fail("B4 拿不到 view.viewTransform，无法判定让位");
     else {
-      assert(shift.px > 60, `B4 共振打开后角色让位 ${Math.round(shift.px)}px`, `B4 共振打开让位不足：${JSON.stringify(shift)}`);
-      assert(Math.abs(shift.closed - shift.before) <= 2, "B4 共振关闭后角色归位", `B4 关闭未归位：${JSON.stringify(shift)}`);
+      assert(shift.px > 60, `B4 皮肤卡打开后角色让位 ${Math.round(shift.px)}px`, `B4 皮肤卡打开让位不足：${JSON.stringify(shift)}`);
+      assert(Math.abs(shift.closed - shift.before) <= 2, "B4 皮肤卡关闭后角色归位", `B4 关闭未归位：${JSON.stringify(shift)}`);
     }
 
     // ---- B5 记忆已下线 ----

@@ -110,7 +110,13 @@ if (fs.existsSync(htmlPath)) {
   } else {
     pass('index.html does not load friend_panel.js / friend_panel.css');
   }
-  // 共振面板已搬 siqqis（2026-12-13），相关接线检查同步移除；防回潮断言在删除完成后加。
+  // 共振面板已搬 siqqis（2026-12-13）：壳内不得回流。
+  const resonanceBackflow = ['resonance_panel', 'rail-resonance'].filter((n) => html.includes(n));
+  if (resonanceBackflow.length > 0) {
+    fail(`index.html 回流共振接线：${resonanceBackflow.join(', ')}（已迁 siqqis/social，不得再随桌宠发布）`);
+  } else {
+    pass('index.html 无共振接线回流');
+  }
   if (html.includes('pet-local-token')) {
     pass('index.html has pet-local-token meta for local API auth');
   } else {
@@ -134,6 +140,12 @@ if (fs.existsSync(mainPath)) {
   ]) {
     if (main.includes(needle)) pass(`main.js has ${label}`);
     else fail(`main.js missing ${label} (${needle})`);
+  }
+  // 共振路由已迁 siqqis/social：壳内不得再挂 /api/pet-social/。
+  if (main.includes('/api/pet-social/')) {
+    fail('main.js 仍挂 /api/pet-social/ 路由（共振已迁 siqqis/social，不得回流）');
+  } else {
+    pass('main.js 无 /api/pet-social/ 路由残留');
   }
   const catchAll = main.indexOf('urlPath.startsWith("/api/")');
   for (const [needle, label] of [

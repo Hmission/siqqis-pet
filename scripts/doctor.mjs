@@ -11,7 +11,6 @@ const REGISTRY_PATH = path.join(ROOT, 'providers', 'registry.json');
 const PETPACKS_INDEX = path.join(ROOT, 'apps', 'pet', 'public', 'petpacks', 'index.json');
 const UDP_PORT = 41234;
 const UDP_HOST = '127.0.0.1';
-const RELAY_TIMEOUT_MS = 4000;
 const MIN_NODE_MAJOR = 20;
 
 let failures = 0;
@@ -167,90 +166,13 @@ async function probeUdpPort() {
   }
 }
 
-function probeRelay(url) {
-  return new Promise((resolve) => {
-    let settled = false;
-    let timer;
-    const finish = (value) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      resolve(value);
-    };
-
-    let WebSocketImpl;
-    try {
-      WebSocketImpl = require('ws').WebSocket;
-    } catch (err) {
-      finish(`ws-unavailable:${err.message}`);
-      return;
-    }
-
-    const proxy = process.env.PET_RESONANCE_PROXY;
-    if (proxy) {
-      try {
-        const { createProxyWebSocket } = require(path.join(ROOT, 'apps', 'pet', 'social', 'v1', 'transport', 'proxy_ws.js'));
-        WebSocketImpl = createProxyWebSocket(WebSocketImpl, proxy);
-      } catch (err) {
-        finish(`proxy-invalid:${err.message}`);
-        return;
-      }
-    }
-
-    const socket = new WebSocketImpl(url, { handshakeTimeout: RELAY_TIMEOUT_MS });
-    timer = setTimeout(() => {
-      try { socket.terminate(); } catch { /* 忽略重复终止 */ }
-      finish('timeout');
-    }, RELAY_TIMEOUT_MS + 500);
-
-    socket.on('open', () => {
-      try { socket.close(); } catch { /* 忽略关闭异常 */ }
-      finish('open');
-    });
-    socket.on('unexpected-response', (_req, res) => {
-      try { socket.terminate(); } catch { /* 忽略重复终止 */ }
-      finish(`http_${res.statusCode}`);
-    });
-    socket.on('error', (err) => {
-      try { socket.terminate(); } catch { /* 忽略重复终止 */ }
-      finish(err.code || err.message || 'error');
-    });
-  });
-}
-
-async function checkRelays(providers) {
-  const relays = providers.filter((p) => p.kind === 'relay');
-  if (relays.length === 0) {
-    skip('relay', 'registry 中无 relay 条目');
-    return;
-  }
-  const targets = relays.map((p) => ({ id: p.id, url: (p.check || {}).name, desc: p.description || '' }));
-  const invalid = targets.filter((t) => !/^wss?:\/\//.test(String(t.url)));
-  for (const bad of invalid) {
-    warn(bad.id, `${bad.desc} — relay URL 非法（需 ws/wss 协议）：${bad.url}`);
-  }
-  const reachable = targets.filter((t) => /^wss?:\/\//.test(String(t.url)));
-  const results = await Promise.all(reachable.map(async (t) => ({ t, state: await probeRelay(t.url) })));
-  for (const { t, state } of results) {
-    if (state === 'open') {
-      pass(t.id, `${t.desc} — 可达（${t.url}）`);
-    } else {
-      warn(t.id, `${t.desc} — 未连通（${t.url}，${state}）；本机可能需代理，不影响本地桌宠`);
-    }
-  }
-}
-
 async function main() {
-  if (process.env.PET_RESONANCE_PROXY) {
-    console.log(`[doctor] INFO relay 探测经代理 ${process.env.PET_RESONANCE_PROXY}`);
-  }
   const providers = loadRegistry();
   checkProviders(providers);
   checkNodeRuntime();
   checkElectronBinary();
   checkDefaultPetpackModel();
   await probeUdpPort();
-  await checkRelays(providers);
 }
 
 try {

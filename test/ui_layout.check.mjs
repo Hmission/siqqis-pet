@@ -469,8 +469,10 @@ async function main() {
       };
       return { chat: grab('#chat-panel'), life: grab('#life-panel'), rail: grab('#left-rail') };
     })()`);
-    // 判据用 mask：蝴蝶结/蕾丝都是 mask 画的；空 content 的 1px 分隔线不算装饰
-    const decorLeak = Object.entries(decorPlain).filter(([, v]) => v !== "missing" && v.mask && v.mask !== "none");
+    // 判据用 mask：蝴蝶结/蕾丝都是 mask 画的；空 content 的 1px 分隔线不算装饰。
+    // 元素不存在时 grab 返回 {content:'missing', mask:'missing'} —— 没有元素就没有装饰可判，须跳过。
+    // 注意：原实现写成 v !== "missing"，但 v 是对象，该条件恒真 → 死条件，元素一被移除就误报（与 B1 口径对齐）。
+    const decorLeak = Object.entries(decorPlain).filter(([, v]) => v.mask && v.mask !== "none" && v.mask !== "missing");
     assert(decorLeak.length === 0, "B2 非深海女仆主题下没有任何叠加装饰（mask 全关）", `B2 装饰仍在：${JSON.stringify(decorPlain)}`);
     // 非 maid 主题：工坊蕾丝也不显示
     const lace = await cdp.evaluate(`(() => {

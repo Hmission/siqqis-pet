@@ -593,7 +593,6 @@ body[data-theme="crimson"] {
        *      顶边用 max-height 卡在 34vh 之下（角色头部带实测 10%..32%），永不相交。 */
       /* 用 body 前缀提高特异性：这些面板各自的原始规则散落在后面，同特异性会被后写的覆盖 */
       /* V26：左栏只剩「成长 / 皮肤」两张卡，这一组规则也收到两件 */
-      body #life-panel,
       body #gallery {
         position: fixed;
         left: 92px;                        /* ① 让开左栏（8 + 80 + 4） */
@@ -1158,158 +1157,11 @@ body[data-theme="crimson"] {
         outline-offset: 2px;
       }
       body.life-hover #chat-fab,
-      body.life-active #chat-fab,
       body.chat-open #chat-fab {
         display: flex;
       }
       body.chat-compose #chat-fab {
         display: none;
-      }
-      #life-panel {
-        position: fixed;
-        left: 92px;
-        right: auto;
-        width: min(46vw, 250px);
-        bottom: 56px;
-        z-index: 21;
-        display: none;
-        flex-direction: column;
-        max-height: 62vh;
-        padding: 10px 12px 12px;
-        border: 1px solid var(--edge);
-        border-radius: var(--rounded-xl);
-        background: var(--surface-card);
-        box-shadow: var(--shadow-3);
-        color: var(--fg);
-        font: 12px/1.45 var(--font-body);
-        pointer-events: auto;
-        -webkit-app-region: no-drag;
-      }
-      body.life-active #life-panel {
-        display: flex;
-      }
-      .life-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        margin-bottom: 6px;
-      }
-      .life-title {
-        font-size: 16px;
-        font-weight: 600;
-      }
-      #life-session {
-        margin-left: 6px;
-        color: var(--dim);
-        font-size: 12px;
-        font-weight: 400;
-      }
-      #life-panel-close {
-        width: 28px;
-        height: 28px;
-        border: none;
-        border-radius: var(--rounded-pill);
-        background: var(--veil);
-        color: var(--fg);
-        font: 18px/1 var(--font-body);
-        cursor: pointer;
-      }
-      #life-panel-close:hover {
-        background: var(--edge);
-      }
-      #life-panel-close:focus-visible {
-        outline: 2px solid var(--focus);
-        outline-offset: 2px;
-      }
-      .life-tabs {
-        display: flex;
-        gap: 6px;
-        margin-bottom: 6px;
-      }
-      .life-tab {
-        height: 28px;
-        padding: 0 10px;
-        border: none;
-        border-radius: var(--rounded-sm);
-        background: var(--veil);
-        color: var(--primary);
-        font: 12px var(--font-body);
-        cursor: pointer;
-      }
-      .life-tab:hover {
-        background: var(--edge);
-      }
-      .life-tab:focus-visible {
-        outline: 2px solid var(--focus);
-        outline-offset: 2px;
-      }
-      .life-tab.active {
-        background: var(--primary);
-        color: var(--on-primary);
-      }
-      #life-content {
-        overflow-y: auto;
-        padding-right: 2px;
-      }
-      .life-section {
-        margin: 8px 0 2px;
-        color: var(--dim);
-        font-size: 12px;
-        font-weight: 600;
-        letter-spacing: 0.04em;
-      }
-      .life-row {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 5px 0;
-        border-bottom: 1px solid var(--veil);
-      }
-      .life-row:last-child {
-        border-bottom: none;
-      }
-      .life-label {
-        display: inline-flex;
-        align-items: center;
-        flex: 0 0 auto;
-        color: var(--dim);
-      }
-      .life-value {
-        min-width: 0;
-        color: var(--fg);
-        text-align: right;
-        overflow-wrap: anywhere;
-      }
-      .life-mark {
-        width: 6px;
-        height: 6px;
-        margin-right: 6px;
-        border-radius: var(--rounded-pill);
-        background: var(--unknown);
-      }
-      .life-mark[data-status="measured"] { background: var(--live); }
-      .life-mark[data-status="warming"] { background: var(--warning); }
-      .life-mark[data-status="missing"],
-      .life-mark[data-status="offline"] { background: var(--unknown); }
-      .life-mark[data-status="alert"] { background: var(--danger); }
-      .life-mark[data-status="weak"] { background: var(--warning); }
-      .life-note {
-        padding: 8px 0;
-        color: var(--dim);
-      }
-    /* P2b theme switch + single star motif */
-      .life-title::before {
-        content: "◇";
-        margin-right: 6px;
-        color: var(--live);
-        font-size: 12px;
-      }
-      .life-head-actions {
-        display: flex;
-        align-items: center;
-        gap: 6px;
       }
     /* P6a 身前聊天窗（与底部输入条联动）
          P4：不再贴底（那里是小宠的地盘）。改成上锚定 + 居中收窄，压住大宠是允许的。 */
@@ -1421,27 +1273,6 @@ body[data-theme="crimson"] {
         color: var(--dim);
         font-size: 12px;
         text-align: center;
-      }
-    /* P6b L2 卡渐进披露：更多折叠 */
-      .life-more-toggle {
-        align-self: flex-start;
-        margin-top: 8px;
-        height: 24px;
-        padding: 0 10px;
-        border: none;
-        border-radius: var(--rounded-sm);
-        background: var(--veil);
-        color: var(--primary);
-        font: 12px var(--font-body);
-        cursor: pointer;
-        pointer-events: auto;
-      }
-      .life-more-toggle:hover {
-        background: var(--edge);
-      }
-      .life-more-toggle:focus-visible {
-        outline: 2px solid var(--focus);
-        outline-offset: 2px;
       }
     /* P6d 脚下平台小宠占位区（本波只留 DOM 与样式） */
       #platform-pets {
@@ -1959,16 +1790,6 @@ body[data-theme="crimson"] {
         font-size: 12px;
         font-weight: 600;
       }
-      .sb-row {
-        padding: 3px 0;
-        border-bottom: 1px solid var(--veil);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .sb-row:last-child {
-        border-bottom: none;
-      }
     /* P6f-2 二次元装饰框架：只用主题变量/currentColor，零外部资源，零交互 */
       #sparkles {
         position: fixed;
@@ -2049,18 +1870,15 @@ body[data-theme="crimson"] {
       #chat-panel {
         box-shadow: var(--shadow-3), inset 0 0 0 1px var(--veil);
       }
-      #life-content,
       #gallery,
       .workshop-card {
         scrollbar-width: thin;
         scrollbar-color: var(--veil) transparent;
       }
-      #life-content::-webkit-scrollbar,
       #gallery::-webkit-scrollbar,
       .workshop-card::-webkit-scrollbar{
         width: 6px;
       }
-      #life-content::-webkit-scrollbar-thumb,
       #gallery::-webkit-scrollbar-thumb,
       .workshop-card::-webkit-scrollbar-thumb{
         background: var(--veil);
@@ -2074,20 +1892,6 @@ body[data-theme="crimson"] {
       /* 2026-12-12：左上工具栏下面的蕾丝/蝴蝶结叠加删掉（大王判词：位置跑了，去掉）。
          装饰只属于「深海女仆工坊」主题，下面每一条都带 body.skin-maid 前缀。 */
       #left-rail.expanded { overflow: visible; }
-      body.skin-maid #life-panel::before {
-        content: ""; position: absolute; left: 12px; right: 12px; top: 2px; height: 10px;
-        background: var(--primary); opacity: 0.4; pointer-events: none;
-        -webkit-mask-image: var(--lace-mask); mask-image: var(--lace-mask);
-        -webkit-mask-size: 24px 10px; mask-size: 24px 10px;
-        -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x;
-        transform: scaleY(-1);
-      }
-      body.skin-maid .life-title::before {
-        content: ""; display: inline-block; width: 28px; height: 16px; margin-right: 7px;
-        vertical-align: -3px; background: var(--primary);
-        -webkit-mask: var(--bow-mask) center / contain no-repeat;
-        mask: var(--bow-mask) center / contain no-repeat;
-      }
       body.skin-maid .sb-title::before {
         content: ""; display: inline-block; width: 20px; height: 12px; margin-right: 6px;
         vertical-align: -1px; background: var(--primary); opacity: 0.9;
@@ -2120,7 +1924,7 @@ body[data-theme="crimson"] {
       /* ===== 2026-12-12 大王判词 =====
          ① 所有弹窗/卡片一律不要投影（皮肤自带的也用 !important 压掉）；
          ② 像素图/SVG 叠加装饰只属于「深海女仆工坊」主题，其他主题保持干净。 */
-      #left-rail, #chatbar, #chat-panel, #gallery, #life-panel, #resonance-panel,
+      #left-rail, #chatbar, #chat-panel, #gallery, #resonance-panel,
       #pet-card, #workshop, #workshop .workshop-card,
       #skin-gallery .skin-card, #bubble, #bubble .toast, #pet-tip {
         box-shadow: none !important;
@@ -2158,10 +1962,9 @@ body[data-theme="crimson"] {
         <button id="engine-chip" type="button" data-tone="unknown" title="引擎（大脑）状态">脑</button>
       </div>
       <div class="rail-sep"></div>
-      <!-- V26：9 → 2。「观测+系统」合并为成长；「衣橱+配饰+AI生成+主题」合并为皮肤。
+      <!-- V26：9 → 1。「衣橱+配饰+AI生成+主题」合并为皮肤；成长卡 2026-12-13 下线（1.0 无成长数据源）。
            动作/跳舞/好友 按大王判词下线（3D 动作转换效果不好；好友面板留作 WIP 文件不加载）。
            记忆 2026-12-12 下线：内部能力，不给用户看。 -->
-      <button id="rail-growth" class="rail-btn" type="button" title="成长（生命·治理·档案）">成长</button>
       <button id="rail-skin" class="rail-btn" type="button" title="皮肤（形象·配饰·AI生成·主题）">皮肤</button>
       <button id="rail-resonance" class="rail-btn" type="button" title="共振（状态·手势·邀请）">共振</button>
       <button id="rail-lock" class="rail-btn" type="button" title="锁定面板（位置/尺寸/鼠标穿透；解锁走托盘右键）">锁定</button>
@@ -2170,20 +1973,6 @@ body[data-theme="crimson"] {
     <!-- P3：这里从「单条气泡」改成「通知栈」容器；条目由 notify() 动态生成 -->
     <div id="bubble" role="status" aria-live="polite" aria-atomic="false"></div>
     <div id="pet-tip" role="tooltip" aria-hidden="true"></div>
-    <div id="life-panel">
-      <div class="life-head">
-        <div class="life-title">成长 <span id="life-session"></span></div>
-        <div class="life-head-actions">
-          <button id="life-panel-close" type="button" title="收起">×</button>
-        </div>
-      </div>
-      <div class="life-tabs">
-        <button class="life-tab active" data-life-tab="life" type="button">生命</button>
-        <button class="life-tab" data-life-tab="govern" type="button">治理</button>
-        <button class="life-tab" data-life-tab="archive" type="button">档案</button>
-      </div>
-      <div id="life-content"></div>
-    </div>
 
     <div id="resonance-panel" role="dialog" aria-label="共振">
       <div class="resonance-head">
@@ -2405,15 +2194,8 @@ body[data-theme="crimson"] {
       const chatPanelCloseEl = $("chat-panel-close");
       const railDotEl = $("rail-dot");
       const statusTextEl = $("status-text");
-      const railGrowthEl = $("rail-growth");
       const railSkinEl = $("rail-skin");
-      const lifeContentEl = $("life-content");
-      const lifeSessionEl = $("life-session");
-      const lifeCloseEl = $("life-panel-close");
-      let panelOpen = false;
       let chatVisible = false;
-      let activeLifeTab = "life";
-      let showLifeMore = false;
       let hoverHideTimer = null;
 
       const showError = (err) => {
@@ -2961,48 +2743,6 @@ body[data-theme="crimson"] {
           };
         }
 
-        // V26：「系统看板」并进「成长」卡的治理段 —— 同一个渲染器，改成往传进来的容器里画。
-        function boardChannelLine(channel) {
-          const label = channel.label || channel.id || "通道";
-          if (!channel || channel.status !== "measured") return `${label} · 缺测`;
-          const value = channel.value || {};
-          switch (channel.id) {
-            case "governance":
-              return `${label} · ${value.score ?? "—"} 分${value.failed != null ? ` · ${value.failed} 异常` : ""}`;
-            case "patrol":
-              return `${label} · ${value.checks_total ?? "—"} 项${value.fail_count ? ` · ${value.fail_count} 异常` : ""}`;
-            case "loop":
-              return `${label} · ${value.active_count ?? "—"}/${value.stages_total ?? "—"}`;
-            default:
-              return `${label} · ${lifeChannelValue(channel)}`;
-          }
-        }
-        function renderSystemRows(container, data) {
-          if (!container) return;
-          container.replaceChildren();
-          const channels = (data && data.observation && data.observation.channels) || [];
-          const inspections = data && data.patrol && data.patrol.inspections;
-          const items = inspections && Array.isArray(inspections.items) ? inspections.items : [];
-          if (!data || (!channels.length && !items.length)) {
-            const row = document.createElement("div");
-            row.className = "sb-row";
-            row.textContent = "观察数据缺测";
-            container.appendChild(row);
-            return;
-          }
-          for (const channel of channels) {
-            const row = document.createElement("div");
-            row.className = "sb-row";
-            row.textContent = boardChannelLine(channel);
-            container.appendChild(row);
-          }
-          for (const item of items.slice(-3)) {
-            const row = document.createElement("div");
-            row.className = "sb-row";
-            row.textContent = `${item.label || item.id || "巡检"} · ${lifeLabel("phase", item.phase)}`;
-            container.appendChild(row);
-          }
-        }
         let lifeMotionPriority = 0;
         let lifeTransition = false;
         let chatting = false;
@@ -3233,7 +2973,6 @@ body[data-theme="crimson"] {
           if (!data || data.schema !== "siqqis.pet.status.v1") return;
           lifeData = data;
           updateStatusChrome(data);
-          updateLifePanel(data);
           updateSystemFeed(data);
           handleLifeEvents(data);
           updateBodyMotionFromLife(data);
@@ -3733,18 +3472,11 @@ body[data-theme="crimson"] {
         // 测试钩子：布局探针可以注入平台块，不必等真实 life 服务
         if (window.__siqqisPetUI) window.__siqqisPetUI.renderPlatforms = renderPlatformPets;
 
-        // 状态胶囊 + 平台小宠：只依赖 activity/freshness/platforms 三块，不碰生命面板与成长卡任何 DOM。
-        // 与面板渲染分开，是为了让后续移除成长/生命面板不会连锁打死小宠（裸删曾在此处抛错中断整条初始化链）。
+        // 状态胶囊 + 平台小宠：只依赖 activity/freshness/platforms 三块，不碰任何已下线面板的 DOM。
         function updateStatusChrome(data) {
           statusTextEl.textContent = lifeStatusText(data);
           setLifeTone(lifeTone(data));
           renderPlatformPets(data.platforms);
-        }
-
-        function updateLifePanel(data) {
-          lifeSessionEl.textContent = data.session && data.session.id ? `会话 ${data.session.id}` : "";
-          railGrowthEl.classList.toggle("active", panelOpen);
-          if (panelOpen) renderLifePanel(data);
         }
 
         // P6g-6 皮肤素材上界面：读 _skins 里最新的蕾丝贴到窗口底边。
@@ -3816,235 +3548,6 @@ body[data-theme="crimson"] {
           }
         }
 
-        function addLifeSection(title) {
-          const section = document.createElement("div");
-          section.className = "life-section";
-          section.textContent = title;
-          return section;
-        }
-
-        function addLifeNote(text) {
-          const note = document.createElement("div");
-          note.className = "life-note";
-          note.textContent = text;
-          return note;
-        }
-
-        const LIFE_TEXT = {
-          state: { idle: "静息", working: "执行中", patrol: "巡检中", waiting: "等待确认", alert: "异常", unknown: "未知", success: "闭环" },
-          status: { available: "可用", partial: "部分", measured: "实测", warming: "预热", missing: "缺测", offline: "断流", stale: "陈旧", fresh: "新鲜", unknown: "未知" },
-          phase: { in_progress: "进行中", incoming: "进入", active: "进行中", outgoing: "渐出", idle: "静息" },
-          recovery: { stable: "稳定", degraded_but_available: "降级可用", blocked: "受阻" },
-          emotion: { stable_committed: "稳定·投入", committed_guarded: "克制·守护", wounded_but_movable: "带伤可行", wounded_recovery_needed: "需要恢复", guarded_blocked: "受阻" },
-          reason: {
-            "active_snapshot.current_focus": "当前会话焦点",
-            "no_active_task_or_patrol": "无执行任务或巡检",
-            "self_state_missing_or_stale": "生命数据缺失或过期",
-            "execution_guard_or_governance_pending": "执行闸门或待确认",
-            "inspection_incoming": "巡检事件到达",
-            "recovery_blocked_or_block_files": "恢复受阻",
-            "life_sources_missing": "生命数据源缺失",
-            "self_state_missing": "生命数据缺失",
-          },
-        };
-
-        function lifeLabel(kind, value) {
-          if (value == null || value === "") return "—";
-          const map = LIFE_TEXT[kind] || {};
-          return map[value] || String(value);
-        }
-
-        function addLifeRow(label, value, status) {
-          const row = document.createElement("div");
-          row.className = "life-row";
-          const name = document.createElement("span");
-          name.className = "life-label";
-          const markStatus = status === "available" ? "measured" : status === "partial" ? "warming" : status;
-          if (markStatus) {
-            const mark = document.createElement("span");
-            mark.className = "life-mark";
-            mark.dataset.status = markStatus;
-            name.appendChild(mark);
-          }
-          name.appendChild(document.createTextNode(label));
-          const content = document.createElement("span");
-          content.className = "life-value";
-          content.textContent = value == null || value === "" ? "—" : String(value);
-          row.append(name, content);
-          return row;
-        }
-
-        function lifeChannel(id, data) {
-          return ((data && data.observation && data.observation.channels) || [])
-            .find((channel) => channel.id === id) || null;
-        }
-
-        function lifeChannelValue(channel) {
-          if (!channel) return "缺测";
-          if (channel.status !== "measured") {
-            return lifeLabel("status", channel.status);
-          }
-          const value = channel.value || {};
-          switch (channel.id) {
-            case "governance":
-              return `${value.score ?? "—"}${value.failed != null ? ` · ${value.failed} 异常` : ""}`;
-            case "patrol":
-              return `${value.checks_total ?? "—"} 项${value.fail_count ? ` · ${value.fail_count} 异常` : ""}`;
-            case "vitals":
-              return `心 ${value.bpm ?? "—"} · 告警 ${value.alerts_count ?? 0}`;
-            case "loop":
-              return `${value.active_count ?? "—"}/${value.stages_total ?? "—"}`;
-            case "self":
-              return lifeLabel("status", value.evidence_quality);
-            case "growth":
-              return `${value.skill_tree && value.skill_tree.total_score != null ? value.skill_tree.total_score : "—"}`;
-            default:
-              return channel.label || channel.id;
-          }
-        }
-
-        // P6b L2 三段式：①在做 ②待你 ③刚完成；其余收进「更多」（默认折叠）
-        function lifePatrolIncoming(data) {
-          const inspections = data && data.patrol && data.patrol.inspections;
-          const items = inspections && Array.isArray(inspections.items) ? inspections.items : [];
-          return items.filter((item) => item && item.phase === "incoming").length;
-        }
-
-        function renderLifeOverview(data) {
-          const activity = data.activity || {};
-          const task = data.task || {};
-          lifeContentEl.appendChild(addLifeSection("在做"));
-          lifeContentEl.appendChild(addLifeRow(
-            "活动",
-            lifeLabel("state", activity.state || "unknown"),
-            activity.state === "alert" ? "alert" : activity.state === "unknown" ? "warming" : "measured",
-          ));
-          const taskText = task.active
-            ? `${String(task.title || "当前任务").slice(0, 20)}${task.phase ? ` · ${lifeLabel("phase", task.phase)}` : ""}`
-            : "暂无任务";
-          lifeContentEl.appendChild(addLifeRow(
-            "任务",
-            taskText,
-            task.active || task.status === "available" ? "measured" : "missing",
-          ));
-
-          lifeContentEl.appendChild(addLifeSection("待你"));
-          const waiting = [];
-          const notifUnread = data.notification && Number.isFinite(Number(data.notification.unread))
-            ? Number(data.notification.unread)
-            : 0;
-          if (notifUnread > 0) waiting.push(`消息 ${notifUnread} 条未读`);
-          const patrolIncoming = lifePatrolIncoming(data);
-          if (patrolIncoming > 0) waiting.push(`巡检 ${patrolIncoming} 项待处理`);
-          if (activity.state === "waiting") waiting.push("等你确认");
-          if (waiting.length) {
-            for (const line of waiting.slice(0, 3)) lifeContentEl.appendChild(addLifeNote(line));
-          } else {
-            lifeContentEl.appendChild(addLifeNote("暂无待你处理"));
-          }
-
-          lifeContentEl.appendChild(addLifeSection("刚完成"));
-          const events = data.events;
-          const latest = events && events.status !== "missing" && Array.isArray(events.recent) ? events.recent[0] : null;
-          if (!latest || typeof latest.kind !== "string" || !latest.kind.startsWith("task_")) {
-            lifeContentEl.appendChild(addLifeNote("暂无完成记录"));
-          } else {
-            const doneLabel = latest.kind === "task_done" ? "完成" : latest.kind === "task_failed" ? "未完成" : "部分完成";
-            const who = String(latest.title || latest.platform || "").slice(0, 18);
-            lifeContentEl.appendChild(addLifeRow(doneLabel, who || "—", latest.kind === "task_done" ? "measured" : "weak"));
-          }
-
-          const moreBtn = document.createElement("button");
-          moreBtn.type = "button";
-          moreBtn.className = "life-more-toggle";
-          moreBtn.textContent = showLifeMore ? "收起更多" : "更多";
-          moreBtn.addEventListener("click", () => {
-            showLifeMore = !showLifeMore;
-            renderLifePanel(lifeData);
-          });
-          lifeContentEl.appendChild(moreBtn);
-          if (!showLifeMore) return;
-
-          const vitality = data.vitality || {};
-          const vitals = vitality.data || {};
-          const social = data.social || {};
-          lifeContentEl.appendChild(addLifeSection("体征"));
-          lifeContentEl.appendChild(addLifeRow("状态", lifeLabel("status", vitality.status), vitality.status));
-          lifeContentEl.appendChild(addLifeRow("心率", vitals.bpm ?? "—"));
-          lifeContentEl.appendChild(addLifeRow("恢复", lifeLabel("recovery", vitals.recovery && vitals.recovery.status)));
-          lifeContentEl.appendChild(addLifeRow("情绪", lifeLabel("emotion", vitals.emotion && vitals.emotion.label)));
-          lifeContentEl.appendChild(addLifeSection("社会 / 专工"));
-          lifeContentEl.appendChild(addLifeRow("待办", social.pending ?? lifeLabel("status", social.status), social.status));
-          lifeContentEl.appendChild(addLifeRow("专工", data.agent && data.agent.current_agent ? data.agent.current_agent : "—"));
-          const freshness = data.freshness || {};
-          lifeContentEl.appendChild(addLifeRow(
-            "新鲜度",
-            `${lifeLabel("status", freshness.tier)}${freshness.age_sec != null ? ` · ${freshness.age_sec}s` : ""}`,
-            freshness.tier === "fresh" ? "measured" : freshness.tier === "partial" ? "warming" : "missing",
-          ));
-          lifeContentEl.appendChild(addLifeSection("巡检明细"));
-          const inspections = data.patrol && data.patrol.inspections;
-          if (!inspections || inspections.status !== "measured") {
-            lifeContentEl.appendChild(addLifeNote(`巡检明细：${lifeLabel("status", inspections && inspections.status)}`));
-          } else if (!inspections.items || !inspections.items.length) {
-            lifeContentEl.appendChild(addLifeNote("暂无巡检事件"));
-          } else {
-            for (const item of inspections.items) {
-              lifeContentEl.appendChild(addLifeRow(item.label || item.id || "巡检", lifeLabel("phase", item.phase), "measured"));
-            }
-          }
-        }
-
-        function renderLifePanel(data) {
-          lifeContentEl.replaceChildren();
-          if (!data) {
-            lifeContentEl.appendChild(addLifeNote("生命数据尚未到达"));
-            return;
-          }
-          if (activeLifeTab === "life") {
-            renderLifeOverview(data);
-            return;
-          }
-          if (activeLifeTab === "govern") {
-            lifeContentEl.appendChild(addLifeSection("治理 / 巡检"));
-            for (const id of ["governance", "patrol"]) {
-              const channel = lifeChannel(id, data);
-              if (channel) lifeContentEl.appendChild(addLifeRow(channel.label, lifeChannelValue(channel), channel.status));
-            }
-            lifeContentEl.appendChild(addLifeSection("巡检明细"));
-            const inspections = data.patrol && data.patrol.inspections;
-            if (!inspections || inspections.status !== "measured") {
-              lifeContentEl.appendChild(addLifeNote(`巡检明细：${lifeLabel("status", inspections && inspections.status)}`));
-            } else if (!inspections.items || !inspections.items.length) {
-              lifeContentEl.appendChild(addLifeNote("暂无巡检事件"));
-            } else {
-              for (const item of inspections.items) {
-                lifeContentEl.appendChild(addLifeRow(item.label || item.id || "巡检", lifeLabel("phase", item.phase), "measured"));
-              }
-            }
-            // V26：原「系统看板」的内容并到治理段（不再单开一张卡）
-            lifeContentEl.appendChild(addLifeSection("系统（通道 / 巡检）"));
-            const sysWrap = document.createElement("div");
-            sysWrap.className = "life-system";
-            lifeContentEl.appendChild(sysWrap);
-            renderSystemRows(sysWrap, data);
-            return;
-          }
-          lifeContentEl.appendChild(addLifeSection("演化 / 自我 / 成长"));
-          for (const id of ["loop", "self", "growth"]) {
-            const channel = lifeChannel(id, data);
-            if (channel) lifeContentEl.appendChild(addLifeRow(channel.label, lifeChannelValue(channel), channel.status));
-          }
-        }
-
-        function setLifeTab(tab) {
-          activeLifeTab = ["life", "govern", "archive"].includes(tab) ? tab : "life";
-          for (const button of document.querySelectorAll("[data-life-tab]")) {
-            button.classList.toggle("active", button.dataset.lifeTab === activeLifeTab);
-          }
-          if (panelOpen) renderLifePanel(lifeData);
-        }
-
         let viewHome = null;
         function captureViewHome() {
           if (viewHome) return;
@@ -4063,7 +3566,7 @@ body[data-theme="crimson"] {
         // 和「面板缩窄躲开脸」是两码事：大王要的是游戏里那种——卡片出来了，角色自己让开。
         // 落点是 view.setView（模型单位），hitTest 内部换算同一套视图矩阵，所以
         // 让位后点击/注视/命中都不受影响（不必像 CSS transform 那样补坐标）。
-        const SHIFT_PANELS = ["#life-panel", "#gallery", "#resonance-panel"];
+        const SHIFT_PANELS = ["#gallery", "#resonance-panel"];
         function openSidePanelRect() {
           for (const sel of SHIFT_PANELS) {
             const el = document.querySelector(sel);
@@ -4160,23 +3663,12 @@ body[data-theme="crimson"] {
         }
         function closeOtherPanels(except) {
           if (except !== "chat") hideChatPanel();
-          if (except !== "life" && panelOpen) setLifePanel(false);
           if (except !== "gallery" && galleryEl.style.display === "flex") galleryEl.style.display = "none";
           if (except !== "workshop" && workshopEl.classList.contains("open") && !workshopRunning) closeWorkshop();
           if (except !== "resonance" && document.body.classList.contains("resonance-active")) {
             const resonanceClose = document.getElementById("resonance-panel-close");
             if (resonanceClose) resonanceClose.click();
           }
-        }
-        function setLifePanel(open) {
-          panelOpen = Boolean(open);
-          uiSound();
-          if (panelOpen) closeOtherPanels("life");
-          document.body.classList.toggle("life-active", panelOpen);
-          if (panelOpen) document.body.classList.remove("life-hover");
-          railGrowthEl.classList.toggle("active", panelOpen);
-          if (panelOpen) renderLifePanel(lifeData);
-          updateViewShift();
         }
         // P6c 完成反馈编排：events.recent[0] 按 ts 去重 + 主动冒泡预算（10 分钟最多 1 次）
         const BUBBLE_BUDGET_MS = 10 * 60 * 1000;
@@ -4292,7 +3784,7 @@ body[data-theme="crimson"] {
           if (event.button !== 0) return;
           if (
             event.target.closest &&
-            event.target.closest("#chatbar,#left-rail,#chat-panel,#life-panel,#resonance-panel,#bubble,#gallery,#workshop,#drag")
+            event.target.closest("#chatbar,#left-rail,#chat-panel,#resonance-panel,#bubble,#gallery,#workshop,#drag")
           ) {
             return;
           }
@@ -5064,12 +4556,11 @@ body[data-theme="crimson"] {
         });
         workshopStart.addEventListener("click", startWorkshop);
         function showLifeHover(event) {
-          if (panelOpen) return;
           const overUi =
             event &&
             event.target &&
             event.target.closest &&
-            event.target.closest("#chatbar,#left-rail,#chat-panel,#life-panel,#resonance-panel,#bubble,#gallery");
+            event.target.closest("#chatbar,#left-rail,#chat-panel,#resonance-panel,#bubble,#gallery");
           let overBody = false;
           if (event && typeof view.hitTest === "function") {
             try {
@@ -5086,16 +4577,13 @@ body[data-theme="crimson"] {
           }
         }
         function scheduleLifeHoverHide() {
-          if (panelOpen) return;
           if (hoverHideTimer) clearTimeout(hoverHideTimer);
           hoverHideTimer = setTimeout(() => document.body.classList.remove("life-hover"), 1200);
         }
-        railGrowthEl.addEventListener("click", () => setLifePanel(!panelOpen));
-        lifeCloseEl.addEventListener("click", () => setLifePanel(false));
         // ===== P1 二级卡片统一收口 =====
-        // 以前只有小宠事件卡做了「外点收起」，成长/皮肤/共振/记忆/动作全靠 Esc 或再点一次。
+        // 以前只有小宠事件卡做了「外点收起」，皮肤/共振全靠 Esc 或再点一次。
         // 现在一条规则：点在卡片外面（角色身上、空白处、别的控件上）→ 全收；点卡片里面 → 不动。
-        const TRANSIENT_PANELS = ["#gallery", "#life-panel", "#resonance-panel", "#pet-card"];
+        const TRANSIENT_PANELS = ["#gallery", "#resonance-panel", "#pet-card"];
         const TRANSIENT_KEEP =
           "#left-rail,#chat-panel,#chatbar,#chat-fab,#bubble,#workshop,#drag,.pet-slot,#pet-tip";
         function transientOpen(sel) {
@@ -5107,10 +4595,6 @@ body[data-theme="crimson"] {
           let closed = false;
           if (galleryEl && galleryEl.style.display === "flex") {
             galleryEl.style.display = "none";
-            closed = true;
-          }
-          if (panelOpen) {
-            setLifePanel(false);
             closed = true;
           }
           if (document.body.classList.contains("resonance-active")) {
@@ -5138,9 +4622,6 @@ body[data-theme="crimson"] {
           },
           true,
         );
-        for (const tab of document.querySelectorAll("[data-life-tab]")) {
-          tab.addEventListener("click", () => setLifeTab(tab.dataset.lifeTab));
-        }
         document.addEventListener("keydown", (event) => {
           // P5：Ctrl/Cmd+Shift+M 一键静音（不用进卡片也能关）
           if ((event.ctrlKey || event.metaKey) && event.shiftKey && String(event.key).toLowerCase() === "m") {
@@ -5158,10 +4639,6 @@ body[data-theme="crimson"] {
           }
           if (chatVisible) {
             hideChatPanel();
-            return;
-          }
-          if (panelOpen) {
-            setLifePanel(false);
             return;
           }
           if (galleryEl.style.display === "flex") {
@@ -5374,8 +4851,6 @@ body[data-theme="crimson"] {
             lifeState: () => lastLifeState,
             life: () => lifeData,
             refreshLife: pollLife,
-            togglePanel: () => setLifePanel(!panelOpen),
-            panelOpen: () => panelOpen,
             theme: () => document.body.dataset.theme,
             setTheme: applyTheme,
           };

@@ -805,7 +805,10 @@ function createWindow(port) {
         `(() => {
           if (window.siqqisAutoThrough) return;
           window.siqqisAutoThrough = true;
-          const interactiveSelector = "button, input, textarea, select, a, #drag, #chat-fab, #chatbar, #bubble, #gallery, #acc-menu, #status, #life-dot, #life-panel, #left-rail, #chat-panel, #pet-card, #panel-scale-handle, #workshop .workshop-card";
+          // 只保留仍存在的交互区；#chat-fab/#chatbar/#chat-panel（聊天面）、
+          // #life-panel/#life-dot（成长卡）、#acc-menu/#status（更早退役）均无 DOM，
+          // 留在名单里是死 token，2026-12-13 一并清。
+          const interactiveSelector = "button, input, textarea, select, a, #drag, #bubble, #gallery, #left-rail, #pet-card, #panel-scale-handle, #workshop .workshop-card";
           let last = null;
           let timer = 0;
           let lastX = 0;

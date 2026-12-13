@@ -29,25 +29,23 @@ function rel(p) {
   return path.relative(ROOT, p).split(path.sep).join('/');
 }
 
-// 1) Required files exist
+// 1) Required files exist（1.0：共振已搬 siqqis，不再随桌宠发布）
 const requiredFiles = [
   'package.json',
   'apps/pet/main.js',
   'apps/pet/preload.js',
   'apps/pet/public/index.html',
-  'apps/pet/public/resonance_panel.js',
-  'apps/pet/public/resonance_panel.css',
-  'apps/pet/social/contracts/index.js',
-  'apps/pet/social/contracts/state_v2.js',
-  'apps/pet/social/crypto/index.js',
-  'apps/pet/social/v1/index.js',
-  'apps/pet/social/v1/pow.js',
-  'apps/pet/social/v1/resonance_runtime.js',
-  'apps/pet/social/v1/transport/index.js',
-  'apps/pet/social/v1/transport/composite.js',
-  'apps/pet/social/v1/transport/proxy_ws.js',
+  'apps/pet/public/pet_skin.js',
+  'config/platforms.json',
+  'config/status_contract.json',
+  'config/workshop.json',
+  'apps/pet/status/status_projection.js',
+  'scripts/hooks/pet_activity_hook.py',
+  'docs/ai/TOOLCHAIN_CONTRACT.md',
+  'docs/ai/HOOK_INSTALL_CONTRACT.md',
   'scripts/doctor.mjs',
   'scripts/pet_build.py',
+  'scripts/moc3_mesh.py',
   'providers/registry.json',
   'apps/pet/dist/deepfash2q/model.model3.json',
   'apps/pet/dist/deepfash2q/build.lock.json',
@@ -86,22 +84,12 @@ if (fs.existsSync(pkgPath)) {
     } else {
       fail('package.json verify script missing');
     }
-    for (const name of ['doctor', 'build', 'build:verify', 'package', 'e2e:manual', 'e2e:public', 'e2e:dom']) {
+    for (const name of ['doctor', 'build', 'build:verify', 'package', 'e2e:dom', 'test:status']) {
       if (typeof scripts[name] === 'string' && scripts[name].length > 0) {
         pass(`package.json script exists: ${name}`);
       } else {
         fail(`package.json script missing: ${name}`);
       }
-    }
-    if (pkg.dependencies && typeof pkg.dependencies.ws === 'string') {
-      pass('dependencies.ws present (proxy transport runtime)');
-    } else {
-      fail('dependencies.ws missing (proxy transport needs ws at runtime)');
-    }
-    if (pkg.dependencies && typeof pkg.dependencies['nostr-tools'] === 'string') {
-      pass(`dependencies.nostr-tools present (${pkg.dependencies['nostr-tools']})`);
-    } else {
-      fail('dependencies.nostr-tools missing');
     }
     if (pkg.devDependencies && typeof pkg.devDependencies.electron === 'string') {
       pass(`devDependencies.electron present (${pkg.devDependencies.electron})`);
@@ -122,163 +110,60 @@ if (fs.existsSync(htmlPath)) {
   } else {
     pass('index.html does not load friend_panel.js / friend_panel.css');
   }
-  if (html.includes('resonance_panel.js') && html.includes('resonance_panel.css')) {
-    pass('index.html loads resonance_panel.js and resonance_panel.css');
-  } else {
-    fail('index.html missing resonance_panel.js or resonance_panel.css reference');
-  }
-  if (html.includes('rail-resonance') && html.includes('resonance-panel')) {
-    pass('index.html has rail-resonance and resonance-panel mount points');
-  } else {
-    fail('index.html missing rail-resonance or resonance-panel mount point');
-  }
+  // 共振面板已搬 siqqis（2026-12-13），相关接线检查同步移除；防回潮断言在删除完成后加。
   if (html.includes('pet-local-token')) {
     pass('index.html has pet-local-token meta for local API auth');
   } else {
     fail('index.html missing pet-local-token meta');
   }
-  for (const id of ['resonance-settings-save', 'resonance-relays', 'resonance-local-enabled', 'resonance-checklist-id', 'resonance-postcard-id']) {
-    if (html.includes(`id="${id}"`)) pass(`index.html has #${id}`);
-    else fail(`index.html missing #${id}`);
-  }
 } else {
   fail('apps/pet/public/index.html missing — cannot check panel wiring');
 }
 
-// 4) main.js: resonance API route + runtime/transport references
+// 4) main.js: 1.0 自持面接线（状态源 + 能力图），必须早于 /api/ catch-all
 const mainPath = path.join(ROOT, 'apps/pet/main.js');
 if (fs.existsSync(mainPath)) {
   const main = fs.readFileSync(mainPath, 'utf8');
-  if (main.includes('/api/pet-social/resonance/')) {
-    pass('main.js contains /api/pet-social/resonance/ route');
-  } else {
-    fail('main.js missing /api/pet-social/resonance/ route');
-  }
-  if (main.includes('ResonanceRuntime') && main.includes('NostrTransport')) {
-    pass('main.js references ResonanceRuntime and NostrTransport');
-  } else {
-    fail('main.js missing ResonanceRuntime or NostrTransport reference');
-  }
-  if (main.includes('legacy_social_disabled') && main.includes('PET_LEGACY_SOCIAL')) {
-    pass('main.js has legacy social API kill switch');
-    if (main.indexOf('urlPath.startsWith("/api/pet-social/resonance/")') < main.indexOf('legacy_social_disabled')) {
-      pass('resonance route is checked before legacy social guard');
-    } else {
-      fail('resonance route appears after legacy social guard');
-    }
-  } else {
-    fail('main.js missing legacy social API kill switch');
-  }
-  if (main.includes('onAccepted') && main.includes('blocked_pulses') && main.includes('migrateState')) {
-    pass('main.js wires receive persistence, blocked state and StateV2 migration');
-  } else {
-    fail('main.js missing receive persistence / blocked state / StateV2 migration');
-  }
   for (const [needle, label] of [
+    ['urlPath === "/api/pet/status"', '状态播报路由'],
+    ['urlPath === "/api/pet/capabilities"', '能力图路由'],
+    ['buildStatus', '状态投影调用'],
+    ['workshop_capabilities', '工坊能力图模块'],
     ['pet-local-token', 'local API token injection'],
     ['x-pet-token', 'local API token enforcement'],
-    ['CompositeTransport', 'composite transport wiring'],
-    ['/resonance/confirm', 'safety-code confirm route'],
-    ['/resonance/settings', 'settings route'],
-    ['/resonance/focus/cancel', 'focus cancel route'],
-    ['/resonance/traces/clear', 'traces clear route'],
   ]) {
     if (main.includes(needle)) pass(`main.js has ${label}`);
     else fail(`main.js missing ${label} (${needle})`);
   }
+  const catchAll = main.indexOf('urlPath.startsWith("/api/")');
+  for (const [needle, label] of [
+    ['urlPath === "/api/pet/status"', '状态播报'],
+    ['urlPath === "/api/pet/capabilities"', '能力图'],
+  ]) {
+    const at = main.indexOf(needle);
+    if (at > 0 && catchAll > 0 && at > catchAll) {
+      fail(`${label}路由排在 /api/ catch-all 之后（会被 404 吞掉）`);
+    } else {
+      pass(`${label}路由排在 catch-all 之前`);
+    }
+  }
 } else {
-  fail('apps/pet/main.js missing — cannot check resonance wiring');
+  fail('apps/pet/main.js missing — cannot check 1.0 wiring');
 }
 
-// 4b) behavior checks for P0-3/P0-5 (not just string presence)
-try {
-  const stateV2 = require(path.join(ROOT, 'apps/pet/social/contracts/state_v2.js'));
-  const pow = require(path.join(ROOT, 'apps/pet/social/v1/pow.js'));
-  const catalog = require(path.join(ROOT, 'apps/pet/social/contracts/catalog.js'));
-  const helpPackage = require(path.join(ROOT, 'apps/pet/social/contracts/help_package.js'));
-  const defaultState = stateV2.defaultStateV2();
-  if (!Array.isArray(defaultState.blocked_pulses) || !Array.isArray(defaultState.blocked_sessions)) {
-    throw new Error('default StateV2 missing blocked arrays');
-  }
-  const migrated = stateV2.migrateState({
-    schema: 'siqqis.pet.social.state.v1',
-    identity: null,
-    relationships: { r1: { relationship_id: 'r1', state: 'active' } },
-    pending_invites: { i1: { invite_id: 'i1' } },
-    settings: { version: 1 },
-  });
-  if (migrated.relationships_legacy.length !== 1 || migrated.pending_invites_legacy.length !== 1) {
-    throw new Error('StateV2 migration did not preserve legacy data');
-  }
-  const normalized = stateV2.normalizeStateV2({ ...defaultState, blocked_pulses: undefined, blocked_sessions: undefined });
-  stateV2.validateStateV2(normalized);
-  const pulse = {
-    v: 1,
-    kind: 'siqqis.resonance.pulse.v1',
-    pulse_id: 'verify-pulse',
-    session_key: 'session',
-    signing_key: 'signing',
-    display_name: 'verify',
-    avatar_pack: 'pack',
-    status_code: 'working',
-    tags: ['aios'],
-    intent: 'companion',
-    geo_band: 'wx4g0',
-    time_bucket: '2026-12-11T10:30',
-  };
-  const mined = pow.minePow(pulse, { bits: 4, noncePrefix: 'verify' });
-  pow.verifyPow(mined, { bits: 4 });
-  let tamperRejected = false;
-  try {
-    pow.verifyPow({ ...mined, status_code: 'break' }, { bits: 4 });
-  } catch {
-    tamperRejected = true;
-  }
-  if (!tamperRejected) throw new Error('tampered PoW was accepted');
-  if (!Array.isArray(catalog.CHECKLIST_IDS) || catalog.CHECKLIST_IDS.length < 3) {
-    throw new Error('formal checklist catalog missing/too small');
-  }
-  if (!Array.isArray(catalog.POSTCARD_ASSET_IDS) || catalog.POSTCARD_ASSET_IDS.length < 3) {
-    throw new Error('formal postcard catalog missing/too small');
-  }
-  let placeholderRejected = false;
-  try {
-    helpPackage.validateHelpPackage({
-      kind: 'siqqis.help_package.v1',
-      package_id: 'verify-help',
-      package_type: 'checklist',
-      catalog_version: 1,
-      payload: { checklist_id: 'default' },
-      from_pet: 'ed25519:verify-a',
-      to_pet: 'ed25519:verify-b',
-      sig: 'x',
-    });
-  } catch (err) {
-    if (err.code !== 'help_package_payload_unknown_id') throw err;
-    placeholderRejected = true;
-  }
-  if (!placeholderRejected) throw new Error("help package accepted 'default' placeholder");
-  pass('behavior: StateV2 migration/normalize + PoW mine/verify/tamper + formal help catalog');
-} catch (err) {
-  fail(`behavior checks failed: ${err.message}`);
-}
+// 4b) 共振行为检查已随能力搬往 siqqis（F:\siqqis\social），不再在桌宠仓重跑。
+//     旧 social 测试套件仍在该仓随包保留到删除单为止，此处不再引用。
 
-// 5) social tests run green (recursive, with timeout)
-function collectTestFiles(dir) {
-  const out = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...collectTestFiles(full));
-    else if (entry.isFile() && entry.name.endsWith('.test.js')) out.push(full);
-  }
-  return out;
-}
-
-const testDir = path.join(ROOT, 'apps/pet/social/test');
+// 5) 1.0 自持面契约测试（node:test）
+const testDir = path.join(ROOT, 'test');
 if (fs.existsSync(testDir)) {
-  const testFiles = collectTestFiles(testDir).sort();
+  const testFiles = fs
+    .readdirSync(testDir)
+    .filter((n) => n.endsWith('.test.js'))
+    .sort()
+    .map((n) => path.join(testDir, n));
   if (testFiles.length === 0) {
-    fail('no *.test.js found in apps/pet/social/test');
+    fail('no *.test.js found in test/');
   } else {
     const result = spawnSync(process.execPath, ['--test', ...testFiles], {
       stdio: 'pipe',
@@ -293,15 +178,15 @@ if (fs.existsSync(testDir)) {
           .split(/\r?\n/)
           .slice(-20)
           .join('\n');
-      fail(`social tests failed (exit ${result.status}, signal ${result.signal || '-'}, error ${result.error ? result.error.message : '-'})`);
+      fail(`status tests failed (exit ${result.status}, signal ${result.signal || '-'}, error ${result.error ? result.error.message : '-'})`);
       if (result.stderr) console.log(`[verify] stderr tail:\n${tail(result.stderr)}`);
       if (result.stdout) console.log(`[verify] stdout tail:\n${tail(result.stdout)}`);
     } else {
-      pass(`social tests pass (${testFiles.length} files)`);
+      pass(`status tests pass (${testFiles.length} files)`);
     }
   }
 } else {
-  fail('apps/pet/social/test directory missing');
+  fail('test/ directory missing');
 }
 
 // 6) release-chain files must be present now (previously I0 warnings)

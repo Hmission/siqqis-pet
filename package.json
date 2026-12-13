@@ -7,7 +7,8 @@
   "main": "apps/pet/main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test apps/pet/social/test/*.test.js",
+    "test": "node --test test/*.test.js",
+    "test:status": "node test/status_source.check.mjs",
     "sync-assets": "node scripts/sync_assets.mjs",
     "verify": "node scripts/verify.mjs",
     "verify:release": "node scripts/verify.mjs && node test/ui_layout.check.mjs",

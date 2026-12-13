@@ -193,29 +193,40 @@ body[data-theme="crimson"] {
         transition: opacity 0.18s ease;
       }
       .grip-glow.on { opacity: 1; }
+      /* 边：向内渐隐（横向） + 沿边两端渐隐（遮罩） → 中间最亮、两端自然收细 */
       .grip-glow[data-glow="left"] {
-        left: 0; top: 0; bottom: 0; width: 32px;
-        background: linear-gradient(to right, rgba(34, 211, 238, 0.34), rgba(34, 211, 238, 0));
+        left: 0; top: 0; bottom: 0; width: 34px;
+        border-radius: 22px 0 0 22px;
+        background: linear-gradient(to right, rgba(34, 211, 238, 0.42), rgba(34, 211, 238, 0));
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 26%, #000 74%, transparent 100%);
+        mask-image: linear-gradient(to bottom, transparent 0%, #000 26%, #000 74%, transparent 100%);
       }
       .grip-glow[data-glow="right"] {
-        right: 0; top: 0; bottom: 0; width: 32px;
-        background: linear-gradient(to left, rgba(34, 211, 238, 0.34), rgba(34, 211, 238, 0));
+        right: 0; top: 0; bottom: 0; width: 34px;
+        border-radius: 0 22px 22px 0;
+        background: linear-gradient(to left, rgba(34, 211, 238, 0.42), rgba(34, 211, 238, 0));
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 26%, #000 74%, transparent 100%);
+        mask-image: linear-gradient(to bottom, transparent 0%, #000 26%, #000 74%, transparent 100%);
       }
       .grip-glow[data-glow="bottom"] {
-        left: 0; right: 0; bottom: 0; height: 32px;
-        background: linear-gradient(to top, rgba(34, 211, 238, 0.34), rgba(34, 211, 238, 0));
+        left: 0; right: 0; bottom: 0; height: 34px;
+        border-radius: 0 0 22px 22px;
+        background: linear-gradient(to top, rgba(34, 211, 238, 0.42), rgba(34, 211, 238, 0));
+        -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 26%, #000 74%, transparent 100%);
+        mask-image: linear-gradient(to right, transparent 0%, #000 26%, #000 74%, transparent 100%);
       }
+      /* 角：定半径圆光，边界完全淡出 → 天然圆角，不是方块 */
       .grip-glow[data-glow="top-right"] {
-        right: 0; top: 0; width: 132px; height: 132px;
-        background: radial-gradient(circle at 100% 0%, rgba(34, 211, 238, 0.38), rgba(34, 211, 238, 0) 70%);
+        right: 0; top: 0; width: 140px; height: 140px;
+        background: radial-gradient(circle 110px at 100% 0%, rgba(34, 211, 238, 0.40) 0%, rgba(34, 211, 238, 0.16) 38%, rgba(34, 211, 238, 0) 78%);
       }
       .grip-glow[data-glow="bottom-left"] {
-        left: 0; bottom: 0; width: 132px; height: 132px;
-        background: radial-gradient(circle at 0% 100%, rgba(34, 211, 238, 0.38), rgba(34, 211, 238, 0) 70%);
+        left: 0; bottom: 0; width: 140px; height: 140px;
+        background: radial-gradient(circle 110px at 0% 100%, rgba(34, 211, 238, 0.40) 0%, rgba(34, 211, 238, 0.16) 38%, rgba(34, 211, 238, 0) 78%);
       }
       .grip-glow[data-glow="bottom-right"] {
-        right: 0; bottom: 0; width: 132px; height: 132px;
-        background: radial-gradient(circle at 100% 100%, rgba(34, 211, 238, 0.38), rgba(34, 211, 238, 0) 70%);
+        right: 0; bottom: 0; width: 140px; height: 140px;
+        background: radial-gradient(circle 110px at 100% 100%, rgba(34, 211, 238, 0.40) 0%, rgba(34, 211, 238, 0.16) 38%, rgba(34, 211, 238, 0) 78%);
       }
       /* 锁定态：把手消失（锁位置/尺寸/穿透；解锁走托盘右键） */
       body.panel-locked #panel-scale-handle,

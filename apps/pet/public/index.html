@@ -3231,7 +3231,8 @@ body[data-theme="crimson"] {
         async function applyLife(data) {
           if (!data || data.schema !== "siqqis.life.v1") return;
           lifeData = data;
-          updateLifeChrome(data);
+          updateStatusChrome(data);
+          updateLifePanel(data);
           updateSystemFeed(data);
           handleLifeEvents(data);
           updateBodyMotionFromLife(data);
@@ -3734,11 +3735,16 @@ body[data-theme="crimson"] {
         // 测试钩子：布局探针可以注入平台块，不必等真实 life 服务
         if (window.__siqqisPetUI) window.__siqqisPetUI.renderPlatforms = renderPlatformPets;
 
-        function updateLifeChrome(data) {
-          lifeSessionEl.textContent = data.session && data.session.id ? `会话 ${data.session.id}` : "";
+        // 状态胶囊 + 平台小宠：只依赖 activity/freshness/platforms 三块，不碰生命面板与成长卡任何 DOM。
+        // 与面板渲染分开，是为了让后续移除成长/生命面板不会连锁打死小宠（裸删曾在此处抛错中断整条初始化链）。
+        function updateStatusChrome(data) {
           statusTextEl.textContent = lifeStatusText(data);
           setLifeTone(lifeTone(data));
           renderPlatformPets(data.platforms);
+        }
+
+        function updateLifePanel(data) {
+          lifeSessionEl.textContent = data.session && data.session.id ? `会话 ${data.session.id}` : "";
           railGrowthEl.classList.toggle("active", panelOpen);
           if (panelOpen) renderLifePanel(data);
         }

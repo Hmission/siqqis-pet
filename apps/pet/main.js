@@ -1264,6 +1264,18 @@ function startServer() {
         sendJson(res, 200, { ok: true, engine: status });
         return;
       }
+      // 1.0 自持状态面：壳内本地投影，不经引擎代理。必须排在 /api/ catch-all 之前。
+      if (urlPath === "/api/pet/status" && req.method === "GET") {
+        const repoRoot = path.join(__dirname, "..", "..");
+        const { buildStatus } = require("./status/status_projection");
+        const { probeProcessNames } = require("./status/process_probe");
+        sendJson(res, 200, buildStatus({
+          root: process.env.PET_ACTIVITY_ROOT || repoRoot,
+          registry: JSON.parse(fs.readFileSync(path.join(repoRoot, "config", "platforms.json"), "utf8")),
+          probe: probeProcessNames,
+        }));
+        return;
+      }
       if (urlPath.startsWith("/api/")) {
         proxyToEngine(req, res, rawUrl, engineSupervisor);
         return;

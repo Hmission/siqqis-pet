@@ -3229,7 +3229,7 @@ body[data-theme="crimson"] {
         }
 
         async function applyLife(data) {
-          if (!data || data.schema !== "siqqis.life.v1") return;
+          if (!data || data.schema !== "siqqis.pet.status.v1") return;
           lifeData = data;
           updateStatusChrome(data);
           updateLifePanel(data);
@@ -3251,27 +3251,24 @@ body[data-theme="crimson"] {
           if (data.activity && data.activity.state === "waiting") return "weak";
           if (data.freshness && data.freshness.tier === "missing") return "unknown";
           if (data.freshness && data.freshness.tier === "stale") return "unknown";
-          if (data.vitality && data.vitality.status === "missing") return "unknown";
           return "live";
         }
 
-        // P6b 人话状态：只输出静息/执行中/巡检中/等待确认/异常；vitality partial 等技术噪声只进折叠区
+        // P6b 人话状态：只输出静息/执行中/等待确认/异常（1.0 状态源只有这五态，无巡检/成功态）
         function lifeStatusText(data) {
           if (!data) return "静息";
           const state = (data.activity && data.activity.state) || "unknown";
           const stateText = {
             idle: "静息",
             working: "执行中",
-            patrol: "巡检中",
             waiting: "等待确认",
             alert: "异常",
-            success: "静息",
             unknown: "静息",
           };
           return stateText[state] || "静息";
         }
 
-        // P6g-3 平台小宠：脚下 4 个平台位由 /api/siqqis/life 的 platforms 块驱动。
+        // P6g-3 平台小宠：脚下平台位由 /api/pet/status 的 platforms 块驱动。
         // working=亮青轻跳；waiting=黄闪；idle/offline 不占位（脚下要保持干净）。
         const PLATFORM_SHORT = { qoder: "Q", workbuddy: "W", deepseek: "D", doubao: "豆" };
         const PLATFORM_STATE_TEXT = {
@@ -3952,7 +3949,7 @@ body[data-theme="crimson"] {
             lifeContentEl.appendChild(addLifeNote("暂无完成记录"));
           } else {
             const doneLabel = latest.kind === "task_done" ? "完成" : latest.kind === "task_failed" ? "未完成" : "部分完成";
-            const who = String(latest.title || latest.agent || "").slice(0, 18);
+            const who = String(latest.title || latest.platform || "").slice(0, 18);
             lifeContentEl.appendChild(addLifeRow(doneLabel, who || "—", latest.kind === "task_done" ? "measured" : "weak"));
           }
 
@@ -4219,7 +4216,7 @@ body[data-theme="crimson"] {
           if (now - lastAutoBubbleAt < BUBBLE_BUDGET_MS) return;
           lastAutoBubbleAt = now;
           try { localStorage.setItem(BUBBLE_TS_KEY, String(now)); } catch {}
-          const who = String((done ? head.title : head.agent) || head.title || head.agent || "任务").slice(0, 12);
+          const who = String((done ? head.title : head.platform) || head.title || head.platform || "任务").slice(0, 12);
           notify({ kind: "done", tag: done ? "完成" : "未完成", title: String(who), key: done ? "task-done" : "task-undone" });
         }
 
@@ -4349,9 +4346,9 @@ body[data-theme="crimson"] {
         scheduleIdleVariety();
         async function pollLife() {
           try {
-            const res = await fetch("/api/siqqis/life", { cache: "no-store" });
+            const res = await fetch("/api/pet/status", { cache: "no-store" });
             const data = await res.json();
-            if (!res.ok || !data || data.schema !== "siqqis.life.v1") {
+            if (!res.ok || !data || data.schema !== "siqqis.pet.status.v1") {
               online = false;
               setOffline(true);
               return;
@@ -4367,7 +4364,7 @@ body[data-theme="crimson"] {
         pollLife();
         setInterval(pollLife, 5000);
         setTimeout(() => {
-          if (!online) notify({ kind: "alert", tag: "断流", title: "生命服务暂时不可用，奴家先待机陪你。", key: "life-offline", ttl: 0 });
+          if (!online) notify({ kind: "alert", tag: "断流", title: "状态服务暂时不可用，奴家先待机陪你。", key: "life-offline", ttl: 0 });
         }, 2500);
 
         

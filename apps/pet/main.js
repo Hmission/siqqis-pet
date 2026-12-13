@@ -1276,6 +1276,21 @@ function startServer() {
         }));
         return;
       }
+      if (urlPath === "/api/pet/capabilities" && req.method === "GET") {
+        const repoRoot = path.join(__dirname, "..", "..");
+        const { buildWorkshopCapabilities } = require("./workshop_capabilities");
+        const registry = JSON.parse(fs.readFileSync(path.join(repoRoot, "config", "platforms.json"), "utf8"));
+        sendJson(res, 200, {
+          schema: "siqqis.pet.capabilities.v1",
+          workshop: buildWorkshopCapabilities(repoRoot),
+          status: {
+            available: true,
+            platforms_enabled: registry.platforms.filter((p) => p.enabled).length,
+            hook_root: process.env.PET_ACTIVITY_ROOT || repoRoot,
+          },
+        });
+        return;
+      }
       if (urlPath.startsWith("/api/")) {
         proxyToEngine(req, res, rawUrl, engineSupervisor);
         return;

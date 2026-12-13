@@ -198,8 +198,62 @@ body[data-theme="crimson"] {
       #panel-scale-handle:hover::after {
         opacity: 0.9;
       }
+      /* 面板缩放把手：四边 + 四角。左边缘保留 ⋮ 主提示；其余边/角用 2px 淡痕，
+         悬停加深——纯隐形时用户找不到（2026-12-13 大王反馈）。锁定态整组隐藏。 */
+      .panel-scale-edge,
+      .panel-scale-corner {
+        position: fixed;
+        z-index: 30;
+        background: transparent;
+        -webkit-app-region: no-drag;
+      }
+      .panel-scale-edge::after,
+      .panel-scale-corner::after {
+        content: "";
+        position: absolute;
+        background: var(--dim);
+        opacity: 0.18;
+        transition: opacity 0.15s;
+      }
+      .panel-scale-edge:hover::after,
+      .panel-scale-corner:hover::after {
+        opacity: 0.75;
+      }
+      .panel-scale-edge[data-edge="right"] {
+        right: 0; top: 50%; transform: translateY(-50%);
+        width: 12px; height: 72px; cursor: ew-resize;
+      }
+      .panel-scale-edge[data-edge="right"]::after {
+        right: 4px; top: 8px; bottom: 8px; width: 2px; border-radius: 1px;
+      }
+      .panel-scale-edge[data-edge="top"] {
+        top: 0; left: 50%; transform: translateX(-50%);
+        width: 72px; height: 12px; cursor: ns-resize;
+      }
+      .panel-scale-edge[data-edge="top"]::after {
+        top: 4px; left: 8px; right: 8px; height: 2px; border-radius: 1px;
+      }
+      .panel-scale-edge[data-edge="bottom"] {
+        bottom: 0; left: 50%; transform: translateX(-50%);
+        width: 72px; height: 12px; cursor: ns-resize;
+      }
+      .panel-scale-edge[data-edge="bottom"]::after {
+        bottom: 4px; left: 8px; right: 8px; height: 2px; border-radius: 1px;
+      }
+      .panel-scale-corner {
+        width: 16px; height: 16px;
+      }
+      .panel-scale-corner::after {
+        inset: 6px; width: 4px; height: 4px; border-radius: 50%;
+      }
+      .panel-scale-corner[data-edge="top-left"] { left: 0; top: 0; cursor: nwse-resize; }
+      .panel-scale-corner[data-edge="top-right"] { right: 0; top: 0; cursor: nesw-resize; }
+      .panel-scale-corner[data-edge="bottom-left"] { left: 0; bottom: 0; cursor: nesw-resize; }
+      .panel-scale-corner[data-edge="bottom-right"] { right: 0; bottom: 0; cursor: nwse-resize; }
       /* 锁定态：把手消失（锁位置/尺寸/穿透；解锁走托盘右键） */
       body.panel-locked #panel-scale-handle,
+      body.panel-locked .panel-scale-edge,
+      body.panel-locked .panel-scale-corner,
       body.panel-locked #drag {
         display: none;
       }
@@ -1640,7 +1694,14 @@ body[data-theme="crimson"] {
       <span class="sparkle">·</span>
     </div>
     <div id="drag" title="拖动"></div>
-    <div id="panel-scale-handle" title="拖动调整面板大小（向左拖放大）" aria-hidden="true"></div>
+    <div id="panel-scale-handle" data-edge="left" title="拖动调整面板大小（向外拖放大）" aria-hidden="true"></div>
+    <div class="panel-scale-edge" data-edge="right" aria-hidden="true"></div>
+    <div class="panel-scale-edge" data-edge="top" aria-hidden="true"></div>
+    <div class="panel-scale-edge" data-edge="bottom" aria-hidden="true"></div>
+    <div class="panel-scale-corner" data-edge="top-left" aria-hidden="true"></div>
+    <div class="panel-scale-corner" data-edge="top-right" aria-hidden="true"></div>
+    <div class="panel-scale-corner" data-edge="bottom-left" aria-hidden="true"></div>
+    <div class="panel-scale-corner" data-edge="bottom-right" aria-hidden="true"></div>
     <aside id="left-rail" aria-label="系统区" tabindex="-1">
       <div class="rail-badge" title="状态">
         <span id="rail-dot" data-tone="unknown"></span>
@@ -2625,7 +2686,9 @@ body[data-theme="crimson"] {
             if (!slot.isConnected || !art.isConnected) return;
             const box = slot.getBoundingClientRect();
             const artBox = art.getBoundingClientRect();
-            const rise = Math.max(0, Math.round(box.top - artBox.top));
+            // 用 ceil 而非 round：画布在 dpr/zoom 下有亚像素边界，round 会向下取整 1px，
+            // 导致气泡压进画布（2026-12-13 实测 gap=-1）。宁高勿低。
+            const rise = Math.max(0, Math.ceil(box.top - artBox.top));
             slot.style.setProperty("--art-rise", `${rise}px`);
           };
           requestAnimationFrame(measure);
@@ -4149,7 +4212,7 @@ body[data-theme="crimson"] {
         }
 
         // ── 面板缩放把手：pointerdown/up 交给主进程（它按真实光标 16ms 跟随，右下角锚定） ──
-        const panelScaleHandleEl = $("panel-scale-handle");
+        const panelScaleHandles = [...document.querySelectorAll("#panel-scale-handle, .panel-scale-edge, .panel-scale-corner")];
         let panelScalePointer = null;
         const finishPanelScale = () => {
           if (panelScalePointer === null) return;
@@ -4157,8 +4220,8 @@ body[data-theme="crimson"] {
           window.siqqisDragging = false;
           if (window.siqqisShell && window.siqqisShell.panelScaleEnd) window.siqqisShell.panelScaleEnd();
         };
-        if (panelScaleHandleEl) {
-          panelScaleHandleEl.addEventListener("pointerdown", (event) => {
+        for (const handle of panelScaleHandles) {
+          handle.addEventListener("pointerdown", (event) => {
             if (event.button !== 0 || panelScalePointer !== null) return;
             if (document.body.classList.contains("panel-locked")) return;
             if (!window.siqqisShell || !window.siqqisShell.panelScaleStart) return;
@@ -4167,17 +4230,18 @@ body[data-theme="crimson"] {
             // 缩放期间按拖动处理：注入的穿透脚本看到 siqqisDragging 不会把窗口拉回穿透态
             window.siqqisDragging = true;
             try {
-              panelScaleHandleEl.setPointerCapture(event.pointerId);
+              handle.setPointerCapture(event.pointerId);
             } catch {
               /* 拿不到 capture 也不挡缩放，只是出了边界收不到 up */
             }
-            window.siqqisShell.panelScaleStart();
+            // 四边 + 四角共用同一缩放会话，edge 决定保哪条对边不动
+            window.siqqisShell.panelScaleStart(handle.dataset.edge || "left");
           });
-          panelScaleHandleEl.addEventListener("pointerup", finishPanelScale);
-          panelScaleHandleEl.addEventListener("pointercancel", finishPanelScale);
-          window.addEventListener("blur", finishPanelScale);
-          window.addEventListener("pointerup", finishPanelScale);
+          handle.addEventListener("pointerup", finishPanelScale);
+          handle.addEventListener("pointercancel", finishPanelScale);
         }
+        window.addEventListener("blur", finishPanelScale);
+        window.addEventListener("pointerup", finishPanelScale);
 
         // ── 锁定按钮 + 面板状态镜像（主进程是唯一写者；页面只跟状态改 UI） ──
         const railLockEl = $("rail-lock");

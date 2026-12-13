@@ -11,9 +11,9 @@ contextBridge.exposeInMainWorld("siqqisShell", {
   dragEnd() {
     ipcRenderer.send("siqqis:drag-end");
   },
-  // 面板缩放（左边缘把手）：主进程按光标增量算新 scale，右下角锚定。
-  panelScaleStart() {
-    ipcRenderer.send("siqqis:panel-scale-start");
+  // 面板缩放（四边 + 四角把手）：edge 指出拖的是哪条边，主进程按起始框保对边不动。
+  panelScaleStart(edge) {
+    ipcRenderer.send("siqqis:panel-scale-start", String(edge || "left"));
   },
   panelScaleEnd() {
     ipcRenderer.send("siqqis:panel-scale-end");

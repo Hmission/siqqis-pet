@@ -581,19 +581,27 @@ function savePanelState() {
   }
 }
 
-function panelScaleBounds(scale) {
+function scaleToSize(scale) {
   const wa = screen.getPrimaryDisplay().workArea;
   let s = Number(scale);
   if (!Number.isFinite(s)) s = 1;
   s = Math.min(PANEL_MAX_SCALE, Math.max(PANEL_MIN_SCALE, s));
   s = Math.min(s, (wa.width - PANEL_MARGIN * 2) / PANEL_BASE_W, (wa.height - PANEL_MARGIN * 2) / PANEL_BASE_H);
-  const width = Math.round(PANEL_BASE_W * s);
-  const height = Math.round(PANEL_BASE_H * s);
+  return { scale: s, width: Math.round(PANEL_BASE_W * s), height: Math.round(PANEL_BASE_H * s), wa };
+}
+
+function panelScaleBounds(scale, anchor = null) {
+  const { scale: s, width, height, wa } = scaleToSize(scale);
+  // anchor 由拖动的那条边决定（保持对边不动）；缺省回落到「贴屏幕右下」的出厂位。
+  let x = anchor && Number.isFinite(anchor.x) ? anchor.x : wa.x + wa.width - width - PANEL_MARGIN;
+  let y = anchor && Number.isFinite(anchor.y) ? anchor.y : wa.y + wa.height - height - PANEL_MARGIN;
+  x = Math.min(Math.max(x, wa.x), wa.x + wa.width - width);
+  y = Math.min(Math.max(y, wa.y), wa.y + wa.height - height);
   return {
     scale: s,
     bounds: {
-      x: Math.round(wa.x + wa.width - width - PANEL_MARGIN),
-      y: Math.round(wa.y + wa.height - height - PANEL_MARGIN),
+      x: Math.round(x),
+      y: Math.round(y),
       width,
       height,
     },
@@ -745,8 +753,8 @@ function createWindow(port) {
     scaleSession = null;
     if (!panelState.locked && mouseMode !== "off") applyMouseMode();
   };
-  const applyPanelScale = (scale, persist = false) => {
-    const applied = panelScaleBounds(scale);
+  const applyPanelScale = (scale, persist = false, anchor = null) => {
+    const applied = panelScaleBounds(scale, anchor);
     panelState.scale = applied.scale;
     if (winAlive()) {
       mainWindow.setBounds(applied.bounds, false);
@@ -755,8 +763,10 @@ function createWindow(port) {
     }
     if (persist) savePanelState();
   };
-  ipcMain.on("siqqis:panel-scale-start", (event) => {
+  // 四边 + 四角共用一个缩放会话：edge 指出拖的是哪条边，按起始框保对边不动。
+  ipcMain.on("siqqis:panel-scale-start", (event, edge) => {
     if (!winAlive() || event.sender !== mainWindow.webContents || scaleSession || panelState.locked) return;
+    const dir = String(edge || "left");
     const start = screen.getCursorScreenPoint();
     const startBounds = mainWindow.getBounds();
     mainWindow.setIgnoreMouseEvents(false); // 拖动期间必须可接鼠标（与拖窗同理）
@@ -764,11 +774,40 @@ function createWindow(port) {
       if (!scaleSession || !winAlive()) return;
       const now = screen.getCursorScreenPoint();
       scaleSession.lastX = now.x;
-      // 左边缘把手：向左拖（dx<0）放大 → 宽度 = 起始宽 - dx
-      applyPanelScale((scaleSession.startW - (now.x - scaleSession.startX)) / PANEL_BASE_W);
+      const dx = now.x - scaleSession.startX;
+      const dy = now.y - scaleSession.startY;
+      const horiz = dir.includes("left") || dir.includes("right");
+      const vert = dir.includes("top") || dir.includes("bottom");
+      // 左/上边向外拖是放大，所以取反；右/下边向外拖本来就是放大。
+      const sizeDX = dir.includes("left") ? -dx : dx;
+      const sizeDY = dir.includes("top") ? -dy : dy;
+      let factor;
+      if (horiz && vert) {
+        const relX = sizeDX / scaleSession.startW;
+        const relY = sizeDY / scaleSession.startH;
+        factor = 1 + (Math.abs(relX) >= Math.abs(relY) ? relX : relY);
+      } else if (horiz) {
+        factor = 1 + sizeDX / scaleSession.startW;
+      } else {
+        factor = 1 + sizeDY / scaleSession.startH;
+      }
+      const size = scaleToSize(scaleSession.startScale * factor);
+      let x = startBounds.x;
+      let y = startBounds.y;
+      if (dir.includes("left")) x = startBounds.x + startBounds.width - size.width;
+      if (dir.includes("top")) y = startBounds.y + startBounds.height - size.height;
+      applyPanelScale(size.scale, false, { x, y });
     }, 16);
-    scaleSession = { startX: start.x, startW: startBounds.width, lastX: start.x, timer };
-    console.log(`[panel] scale start ${panelState.scale} w=${startBounds.width} cursorX=${start.x}`);
+    scaleSession = {
+      startX: start.x,
+      startY: start.y,
+      startW: startBounds.width,
+      startH: startBounds.height,
+      startScale: startBounds.width / PANEL_BASE_W,
+      lastX: start.x,
+      timer,
+    };
+    console.log(`[panel] scale start edge=${dir} ${panelState.scale} bounds=${JSON.stringify(startBounds)}`);
   });
   ipcMain.on("siqqis:panel-scale-end", (event) => {
     if (!winAlive() || event.sender !== mainWindow.webContents || !scaleSession) return;
@@ -814,7 +853,7 @@ function createWindow(port) {
           // 只保留仍存在的交互区；#chat-fab/#chatbar/#chat-panel（聊天面）、
           // #life-panel/#life-dot（成长卡）、#acc-menu/#status（更早退役）均无 DOM，
           // 留在名单里是死 token，2026-12-13 一并清。
-          const interactiveSelector = "button, input, textarea, select, a, #drag, #bubble, #gallery, #left-rail, #pet-card, #panel-scale-handle, #workshop .workshop-card";
+          const interactiveSelector = "button, input, textarea, select, a, #drag, #bubble, #gallery, #left-rail, #pet-card, #panel-scale-handle, .panel-scale-edge, .panel-scale-corner, #workshop .workshop-card";
           let last = null;
           let timer = 0;
           let lastX = 0;

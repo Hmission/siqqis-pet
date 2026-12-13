@@ -383,6 +383,10 @@ async function main() {
           const bubble = slot.querySelector('.pet-bubble');
           const art = slot.querySelector('canvas.pet-canvas') || slot.querySelector('img');
           if (!bubble || !art) return null;
+          // --art-rise 是气泡位置的依据；模型挂载后要等三轮实测（rAF/+120/+400）才落定，
+          // 未落定就读会得到 -1px 这种假重叠。
+          const rise = getComputedStyle(slot).getPropertyValue('--art-rise').trim();
+          if (!rise || rise === '0px') return null;
           const b = bubble.getBoundingClientRect();
           const a = art.getBoundingClientRect();
           return { id: slot.dataset.platform, bubbleBottom: Math.round(b.bottom), artTop: Math.round(a.top), gap: Math.round(a.top - b.bottom) };
@@ -587,6 +591,35 @@ async function main() {
     else {
       assert(sfx.slots.length === 8, `A9 音效 8 槽就位（${sfx.slots.join(",")}）`, `A9 槽位异常：${JSON.stringify(sfx.slots)}`);
       assert(typeof sfx.played === "boolean", "A9 play() 有明确返回值", "A9 play() 返回值异常");
+    }
+
+    // ---- A10 缩放把手：四边 + 四角齐全，方向与光标正确 ----
+    // 设计依据：PANEL_SCALE_LOCK_CONTRACT §1（2026-12-13 扩为四边+四角，大王要求）。
+    const grips = await cdp.evaluate(`(() => {
+      const nodes = [...document.querySelectorAll('#panel-scale-handle, .panel-scale-edge, .panel-scale-corner')];
+      const box = (el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; };
+      return nodes.map((el) => ({
+        edge: el.dataset.edge || '',
+        cursor: getComputedStyle(el).cursor,
+        box: box(el),
+        inner: [innerWidth, innerHeight],
+      }));
+    })()`);
+    const edgeSet = new Set(grips.map((g) => g.edge));
+    for (const want of ["left", "right", "top", "bottom", "top-left", "top-right", "bottom-left", "bottom-right"]) {
+      assert(edgeSet.has(want), `A10 缩放把手存在：${want}`, `A10 缺少把手：${want}（现有 ${[...edgeSet].join(",")}）`);
+    }
+    const cursorOf = (edge) => (grips.find((g) => g.edge === edge) || {}).cursor || "";
+    assert(cursorOf("left") === "ew-resize" && cursorOf("right") === "ew-resize", "A10 左右边 ew-resize", `A10 左右光标：${cursorOf("left")}/${cursorOf("right")}`);
+    assert(cursorOf("top") === "ns-resize" && cursorOf("bottom") === "ns-resize", "A10 上下边 ns-resize", `A10 上下光标：${cursorOf("top")}/${cursorOf("bottom")}`);
+    const corners = ["top-left", "top-right", "bottom-left", "bottom-right"].map(cursorOf);
+    assert(corners.every((c) => c === "nwse-resize" || c === "nesw-resize"), "A10 四角对角光标", `A10 角光标：${corners.join(",")}`);
+    // 四角必须真的贴在窗口四角（±2px）
+    for (const g of grips.filter((x) => x.edge.includes("-"))) {
+      const [w, h] = g.inner;
+      const atX = g.edge.endsWith("left") ? Math.abs(g.box.x) <= 2 : Math.abs(g.box.x + g.box.w - w) <= 2;
+      const atY = g.edge.startsWith("top") ? Math.abs(g.box.y) <= 2 : Math.abs(g.box.y + g.box.h - h) <= 2;
+      assert(atX && atY, `A10 角位贴合：${g.edge}`, `A10 角位偏移：${JSON.stringify(g)}`);
     }
   } catch (err) {
     fail(`探针异常：${err.message}`);

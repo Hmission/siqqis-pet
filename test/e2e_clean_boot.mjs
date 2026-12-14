@@ -241,6 +241,74 @@ async function main() {
   }, 20000, "A3 页面对应槽亮为 live/执行中");
   ok(`A3 页面槽已亮：tone=${domLit.tone} text=${domLit.text}`);
 
+  // ── A3a 槽里必须真有画面（不是"透明的壳"）──
+  // 背景：mountPlatformModel 在模型加载前就设 data-has-img=1 并挂 visibility:hidden 的画布；
+  // 若加载后画布空白，槽位在 DOM 里、tone 也对，但**肉眼看不见**——只断言 tone 会漏掉这种假亮。
+  const art = await waitFor(
+    async () => {
+      const v = await cdp.evaluate(`(() => {
+        const s = [...document.querySelectorAll('#platform-pets .pet-slot')].find(e => e.dataset.platform === 'qoder');
+        if (!s) return { missing: true };
+        const cv = s.querySelector('canvas.pet-canvas');
+        const img = s.querySelector('img');
+        const mark = s.querySelector('.pet-mark');
+        return {
+          hasImgFlag: s.dataset.hasImg || null,
+          model: s.dataset.petModel || null,
+          canvas: cv ? { visibility: getComputedStyle(cv).visibility, w: cv.width, h: cv.height } : null,
+          img: img ? { complete: img.complete, naturalW: img.naturalWidth } : null,
+          mark: mark ? mark.textContent : null,
+        };
+      })()`);
+      const drawn =
+        (v.img && v.img.complete && v.img.naturalW > 0) ||
+        (v.canvas && v.canvas.visibility !== "hidden" && v.canvas.w > 10) ||
+        Boolean(v.mark);
+      return drawn ? v : null;
+    },
+    25000,
+    "A3a 槽内出现可见画面",
+  );
+  ok(`A3a 槽内有画面：model=${art.model} canvas=${JSON.stringify(art.canvas)} img=${JSON.stringify(art.img)} mark=${art.mark}`);
+
+  // ── A3b 错误证据 → 仍要占位（error 也在 ACTIVE 集合里），并亮成 error ──
+  {
+    const r2 = spawnSync(PY, [hook, "PostToolUseFailure", "qoder"], {
+      cwd: ROOT,
+      env: { ...process.env, PET_ACTIVITY_ROOT: DATA_ROOT, PYTHONIOENCODING: "utf-8" },
+      encoding: "utf8",
+    });
+    if (r2.status === 0) ok("A3b hook 写入 error 证据");
+    else bad("A3b hook 执行失败", (r2.stderr || "").slice(0, 160));
+
+    const errDom = await waitFor(
+      async () => {
+        const v = await cdp.evaluate(`(() => {
+          const box = document.querySelector('#platform-pets');
+          const s = [...box.querySelectorAll('.pet-slot')].find(e => e.dataset.platform === 'qoder');
+          if (!s) return null;
+          const t = s.querySelector('.pet-state');
+          const cs = getComputedStyle(s);
+          return {
+            tone: s.dataset.tone || null,
+            text: t ? t.textContent : '',
+            active: s.classList.contains('active'),
+            display: cs.display,
+            boxDisplay: getComputedStyle(box).display,
+            boxCount: box.dataset.petCount || null,
+          };
+        })()`);
+        return v && v.tone === "error" ? v : null;
+      },
+      20000,
+      "A3b 出错态占位",
+    );
+    ok(`A3b 出错态仍占位：tone=${errDom.tone} text=${errDom.text} display=${errDom.display} box=${errDom.boxDisplay}`);
+    if (errDom.display === "none" || errDom.boxDisplay === "none") {
+      bad("A3b 出错态槽位被隐藏（应当可见）", JSON.stringify(errDom));
+    }
+  }
+
   // ── A4 工坊入口可达 + 缺件可解释 ──
   await cdp.evaluate(`(() => {
     const rail = document.querySelector('#left-rail');

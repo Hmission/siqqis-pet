@@ -93,6 +93,7 @@ npm run test:ui       # UI 布局契约
 npm run e2e:dom       # CDP 真 DOM：穿透/皮肤/通知
 npm run e2e:clean-boot# 干净开箱：空数据根真启动，验证不假亮/不假警/缺件可解释
 npm run test:petpack  # 资产接入器：六类负例 + 零残留
+npm run test:pack-persist # 形象选择跨重启保留（真启两次）
 npm run build         # pet_build.py build --all
 npm run build:verify  # 校验 dist 构建产物指纹
 npm run package       # verify 后打 tar.gz（默认只带默认形象包；--all-assets 全量）

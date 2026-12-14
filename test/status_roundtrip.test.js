@@ -65,6 +65,62 @@ test("hook 两次事件 → 最新态只留最后一条 + 流水两行（事件�
   }
 });
 
+test("阶段播报：PermissionRequest → waiting（不得被 t0_state_map 压成 idle）", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "petstatus-"));
+  try {
+    runHook(root, "PermissionRequest", "qoder");
+    const out = buildStatus({ root, registry: REGISTRY, probe: () => [] });
+    const qoder = out.platforms.platforms.find((p) => p.id === "qoder");
+    assert.strictEqual(qoder.state, "waiting", "等你确认阶段丢失（waiting 被映射成 idle）");
+    assert.strictEqual(out.activity.state, "waiting");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("回合内心跳：PostToolUse → working（长任务中途不掉线）", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "petstatus-"));
+  try {
+    runHook(root, "PostToolUse", "qoder");
+    const out = buildStatus({ root, registry: REGISTRY, probe: () => [] });
+    const qoder = out.platforms.platforms.find((p) => p.id === "qoder");
+    assert.strictEqual(qoder.state, "working");
+    assert.strictEqual(qoder.evidence.tier, "T0_hook");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("分状态保鲜：working 200s 仍采信，done 200s 已过期", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "petstatus-"));
+  try {
+    const contract = loadContract();
+    const { activityPath } = runtimePaths(root, contract);
+    fs.mkdirSync(path.dirname(activityPath), { recursive: true });
+    const write = (state) =>
+      fs.writeFileSync(
+        activityPath,
+        JSON.stringify({
+          platform: "qoder",
+          state,
+          label: state === "done" ? "Stop" : "UserPromptSubmit",
+          ts: new Date(Date.now() - 200000).toISOString(),
+        }),
+        "utf8",
+      );
+
+    write("working");
+    const live = buildStatus({ root, registry: REGISTRY, probe: () => [] });
+    assert.strictEqual(live.platforms.platforms.find((p) => p.id === "qoder").state, "working");
+
+    write("done");
+    const stale = buildStatus({ root, registry: REGISTRY, probe: () => [] });
+    assert.notStrictEqual(stale.platforms.platforms.find((p) => p.id === "qoder").state, "done");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("F9：未登记/未启用平台不占槽位，但其事件仍进 events.recent", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "petstatus-"));
   try {

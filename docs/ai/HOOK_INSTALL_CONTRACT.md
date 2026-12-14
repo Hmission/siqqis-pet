@@ -24,10 +24,14 @@
 |---|---|---|
 | SessionStart | working | 上线了 |
 | UserPromptSubmit | working | 收到指令 |
+| PostToolUse | working | 干活中 |
 | Stop | done | 干完了 |
 | PermissionRequest | waiting | 等你确认 |
 | PostToolUseFailure | error | 出错了 |
 | SessionEnd | idle | 下线了 |
+
+> `PostToolUse` 是**回合内心跳**：只在回合开始/结束写盘时，长任务会在 90 秒后证据过期、
+> 小宠中途消失。带上它，长任务全程都有新鲜证据。
 
 **不需要**任何常驻服务、模型、GPU、网络。只需 Python ≥3.10（hook 是纯标准库脚本）。
 
@@ -65,7 +69,7 @@ python scripts/hooks/install_hook.py --host qoder --json
 
 | 态 | 判据 | 怎么看 |
 |---|---|---|
-| **written** | 设置文件里六个事件都有本 hook 命令 | `--json` 输出的 `added` + `skipped`，二者之和 = 6 |
+| **written** | 设置文件里七个事件都有本 hook 命令 | `--json` 输出的 `added` + `skipped`，二者之和 = 7 |
 | **loadable** | 设置文件仍是合法 JSON，且原有其它 hook 未被破坏 | 解析成功 + 既有键仍在 |
 | **verified** | 真跑一条测试事件，落盘文件的 `platform` 与注册的一致 | `--json` 的 `test.ok === true`，`test.platform` 匹配 |
 
@@ -125,4 +129,4 @@ Cursor 的 hook 注册 API 本仓**尚未真机验证**。按契约「未验证�
 
 ## 09 给 AI 的一句话摘要
 
-> 先确认用户明确说了「接上 IDE」→ 核 Python ≥3.10 与 hook 文件存在 → `python scripts/hooks/install_hook.py --host <qoder|dsh> --json` → 报 written（added+skipped=6）/ loadable（JSON 合法且原 hook 未损）/ verified（test.ok 且 platform 匹配），三档分开报 → 建议用户在 IDE 里发一条指令做端到端复验。**cursor 未验证就拒绝，不猜格式。**
+> 先确认用户明确说了「接上 IDE」→ 核 Python ≥3.10 与 hook 文件存在 → `python scripts/hooks/install_hook.py --host <qoder|dsh> --json` → 报 written（added+skipped=7）/ loadable（JSON 合法且原 hook 未损）/ verified（test.ok 且 platform 匹配），三档分开报 → 建议用户在 IDE 里发一条指令做端到端复验。**cursor 未验证就拒绝，不猜格式。**

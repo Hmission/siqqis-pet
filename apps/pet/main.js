@@ -30,6 +30,48 @@ function defaultPackId() {
   const preferred = packs.find((p) => p.default) || packs[0];
   return preferred ? String(preferred.id) : "";
 }
+
+// 上次选中的形象跨重启保留。页面内切换（location.href=/?pack=…）与托盘切换都以导航落地，
+// 所以统一在 did-navigate 里记录，渲染层不用改。启动优先序：
+// PET_PACK（显式指定，压过一切） > 上次选择 > index.json 的 default。
+const PACK_SCHEMA = "siqqis.pet.pack_state.v1";
+function packStatePath() {
+  return path.join(app.getPath("userData"), "pack_state.json");
+}
+function packExists(id) {
+  if (!id) return false;
+  return fs.existsSync(path.join(PUBLIC, "petpacks", String(id), "manifest.json"));
+}
+function loadPackState() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(packStatePath(), "utf8"));
+    if (raw && raw.schema === PACK_SCHEMA) {
+      const id = String(raw.pack || "").trim();
+      // 包被删掉（旧选择失效）时回退默认，不白屏
+      return packExists(id) ? id : "";
+    }
+  } catch {
+    // 缺文件/坏文件 → 当作没选过
+  }
+  return "";
+}
+function savePackState(id) {
+  const value = String(id || "").trim();
+  if (!packExists(value)) return;
+  try {
+    const target = packStatePath();
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    const tmp = `${target}.tmp`;
+    fs.writeFileSync(
+      tmp,
+      JSON.stringify({ schema: PACK_SCHEMA, pack: value, updated_at: new Date().toISOString() }, null, 2),
+      { encoding: "utf8", mode: 0o600 },
+    );
+    fs.renameSync(tmp, target);
+  } catch (err) {
+    console.error("[pack] save state failed", err);
+  }
+}
 const CAPTURE = path.join(SPIKE, "capture.png");
 const STATUS = path.join(SPIKE, "status.json");
 const WORKSHOP = WORKSHOP_DIR;
@@ -638,11 +680,20 @@ function createWindow(port) {
   // V23：默认形象只认 petpacks/index.json 里 default:true 的那一包。
   // 以前这里写死过一个骨包 id，于是任何"没带 PET_PACK"的启动（含大王的重启脚本、
   // 托盘重开、我自己的重启命令）都会把形象切回那一包 —— 大王设的默认形象就是这么丢的。
-  const startPack = process.env.PET_PACK || defaultPackId() || "";
+  const startPack = process.env.PET_PACK || loadPackState() || defaultPackId() || "";
   if (startPack) query.push(`pack=${encodeURIComponent(startPack)}`);
   if (LAB) query.push("lab=1");
   if (DEV_ARTIFACTS) query.push("dev=1");
   win.loadURL(`http://127.0.0.1:${port}/${query.length ? `?${query.join("&")}` : ""}`);
+  // 形象选择跨重启保留：任何带 ?pack= 的导航（衣橱切换 / 托盘切换 / 工坊出图）都记下来。
+  win.webContents.on("did-navigate", (_event, url) => {
+    try {
+      const pack = new URL(String(url)).searchParams.get("pack");
+      if (pack) savePackState(pack);
+    } catch {
+      // 非法 URL：不记录
+    }
+  });
   win.webContents.on("console-message", (_event, level, message) => {
     console.log(`[page:${level}] ${message}`);
   });

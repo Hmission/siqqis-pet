@@ -29,6 +29,7 @@ HOOK = HERE / "pet_activity_hook.py"
 EVENTS = (
     "SessionStart",
     "UserPromptSubmit",
+    "PostToolUse",
     "Stop",
     "SessionEnd",
     "PostToolUseFailure",

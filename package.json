@@ -20,7 +20,8 @@
     "e2e:clean-boot": "node test/e2e_clean_boot.mjs",
     "test:petpack": "node test/petpack_import.check.mjs",
     "test:ui": "node test/ui_layout.check.mjs",
-    "test:shot": "node test/ui_shot.mjs"
+    "test:shot": "node test/ui_shot.mjs",
+    "test:pack-persist": "node test/pack_persist.check.mjs"
   },
   "devDependencies": {
     "electron": "^45.6.1"

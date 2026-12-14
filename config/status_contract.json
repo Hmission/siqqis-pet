@@ -5,20 +5,21 @@
   "activity_file": "pet_activity.json",
   "events_file": "pet_activity_events.jsonl",
   "t0_max_age_sec": 90,
+  "t0_max_age_sec_by_state": { "working": 600 },
   "events_per_platform": 6,
   "events_read_tail_lines": 600,
   "events_rotate_lines": 400,
   "t0_state_map": {
-    "working": "working", "thinking": "working", "waiting": "idle",
+    "working": "working", "thinking": "working", "waiting": "waiting",
     "idle": "idle", "done": "done", "error": "error"
   },
   "hook_event_state": {
-    "SessionStart": "working", "UserPromptSubmit": "working", "Stop": "done",
-    "SessionEnd": "idle", "PostToolUseFailure": "error", "PermissionRequest": "waiting"
+    "SessionStart": "working", "UserPromptSubmit": "working", "PostToolUse": "working",
+    "Stop": "done", "SessionEnd": "idle", "PostToolUseFailure": "error", "PermissionRequest": "waiting"
   },
   "event_text": {
-    "SessionStart": "上线了", "UserPromptSubmit": "收到指令", "Stop": "干完了",
-    "PermissionRequest": "等你确认", "PostToolUseFailure": "出错了", "SessionEnd": "下线了"
+    "SessionStart": "上线了", "UserPromptSubmit": "收到指令", "PostToolUse": "干活中",
+    "Stop": "干完了", "PermissionRequest": "等你确认", "PostToolUseFailure": "出错了", "SessionEnd": "下线了"
   },
   "activity_state_priority": ["error", "waiting", "working"],
   "aggregate_status": { "all_offline_or_unknown": "missing", "any_t0": "measured", "else": "partial" }

@@ -53,9 +53,13 @@ function readT0(activityPath, contract) {
   const rawState = String(data.state || "").trim().toLowerCase();
   const age = ageSec(data.ts);
   const map = contract.t0_state_map;
+  // 分状态保鲜：回合内没有心跳事件，working 用长窗口（覆盖长任务/纯思考段），
+  // done/waiting/error 是短回执，仍用基窗口。缺配置回落基窗口，不静默改语义。
+  const byState = contract.t0_max_age_sec_by_state || {};
+  const ttl = Number.isFinite(byState[rawState]) ? byState[rawState] : contract.t0_max_age_sec;
   if (
     typeof platformId !== "string" || !platformId.trim() ||
-    !(rawState in map) || age === null || age > contract.t0_max_age_sec
+    !(rawState in map) || age === null || age > ttl
   ) {
     return null;
   }

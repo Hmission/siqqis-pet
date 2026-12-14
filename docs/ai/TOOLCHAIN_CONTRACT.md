@@ -77,6 +77,7 @@ python scripts/hooks/install_hook.py --host qoder      # 或 cursor / dsh
 |---|---|---|
 | SessionStart | working | 上线了 |
 | UserPromptSubmit | working | 收到指令 |
+| PostToolUse | working | 干活中 |
 | Stop | done | 干完了 |
 | PermissionRequest | waiting | 等你确认 |
 | PostToolUseFailure | error | 出错了 |

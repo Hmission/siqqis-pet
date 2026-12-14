@@ -38,7 +38,7 @@
 | `scripts/hooks/pet_activity_hook.py` + `install_hook.py` | 🔨 本轮交付 | IDE 状态写方与注册器 |
 | `apps/pet/status/*` + `config/platforms.json` | 🔨 本轮交付 | Node 状态源（零 Python） |
 | `config/workshop.json` + `tools/workshop/providers/*` + `toolchain.py` | 🔨 本轮交付 | 服务依赖显式配置 |
-| `scripts/petpack_import.py` | 🔨 本轮交付 | 外部资产接入，见 `ASSET_IMPORT_CONTRACT.md` |
+| `scripts/petpack_import.py` | ✅ 已有 | 外部资产接入，见 `ASSET_IMPORT_CONTRACT.md` |
 
 **标 🔨 的件在落盘前不存在**，不要调用；需要时先按对应任务实现，或如实告诉用户"该能力尚未就位"。
 

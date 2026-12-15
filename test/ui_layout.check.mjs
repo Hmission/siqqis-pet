@@ -602,19 +602,28 @@ async function main() {
       const deadline = Date.now() + 10000;
       let slots = [];
       let geom = [];
+      const readGeom = () => slots.map((slot) => {
+        const bubble = slot.querySelector('.pet-bubble');
+        const art = slot.querySelector('canvas.pet-canvas') || slot.querySelector('img');
+        if (!bubble || !art) return null;
+        // 判的是「气泡显示时」的位置：隐藏态 CSS 带 translateY(4px) 滑入偏移，不先显示会量出偏低 4px
+        bubble.classList.add('show');
+        const b = bubble.getBoundingClientRect();
+        const a = art.getBoundingClientRect();
+        return { id: slot.dataset.platform, bubbleBottom: Math.round(b.bottom), artTop: Math.round(a.top), gap: Math.round(a.top - b.bottom) };
+      }).filter(Boolean);
       while (Date.now() < deadline) {
         hook.renderPlatforms(fixture);
         await new Promise((r) => setTimeout(r, 250));
         slots = [...document.querySelectorAll('#platform-pets .pet-slot.active')];
-        geom = slots.map((slot) => {
-          const bubble = slot.querySelector('.pet-bubble');
-          const art = slot.querySelector('canvas.pet-canvas') || slot.querySelector('img');
-          if (!bubble || !art) return null;
-          const b = bubble.getBoundingClientRect();
-          const a = art.getBoundingClientRect();
-          return { id: slot.dataset.platform, bubbleBottom: Math.round(b.bottom), artTop: Math.round(a.top), gap: Math.round(a.top - b.bottom) };
-        }).filter(Boolean);
+        geom = readGeom();
         if (geom.length) break;
+      }
+      if (geom.length) {
+        // measureSlotArtRise 在挂载后还会于 +120ms/+400ms 复量；等它 settle 再读，避免读到初值
+        await new Promise((r) => setTimeout(r, 700));
+        slots = [...document.querySelectorAll('#platform-pets .pet-slot.active')];
+        geom = readGeom();
       }
       const diag = slots.map((slot) => ({
         id: slot.dataset.platform,
@@ -747,15 +756,32 @@ async function main() {
       document.body.classList.add('skin-maid');
       document.body.dataset.theme = 'maid';
       const cs = getComputedStyle(document.documentElement);
+      const rail = document.getElementById('left-rail');
+      const railCs = getComputedStyle(rail);
+      const rb = getComputedStyle(rail, '::before');
+      const ra = getComputedStyle(rail, '::after');
       return {
         ready: document.body.classList.contains('skin-ready'),
         surfaceTop: cs.getPropertyValue('--sk-surface-top').trim(),
+        railBg: railCs.backgroundImage,
+        railBeforeContent: rb.content,
+        railBeforeBg: rb.backgroundImage,
+        railAfterContent: ra.content,
+        railAfterBg: ra.backgroundImage,
       };
     })()`);
     assert(
       skinMount.ready && skinMount.surfaceTop !== "",
       "B3 深海女仆工坊皮肤仍挂载（skin-ready + 尺寸变量已注入）",
       `B3 皮肤未挂载：${JSON.stringify(skinMount)}`,
+    );
+    const railDecor = [skinMount.railBg, skinMount.railBeforeContent, skinMount.railBeforeBg, skinMount.railAfterContent, skinMount.railAfterBg];
+    assert(
+      skinMount.railBg === "none"
+        && (skinMount.railBeforeContent === "none" || skinMount.railBeforeBg === "none")
+        && (skinMount.railAfterContent === "none" || skinMount.railAfterBg === "none"),
+      "B3 maid 左侧栏不再叠加图片纹样（伪元素/背景图全空）",
+      `B3 左侧栏仍有图片纹样：${JSON.stringify(skinMount)}`,
     );
 
     // ---- B4 皮肤卡也要让位 ----

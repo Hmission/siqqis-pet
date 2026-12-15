@@ -181,25 +181,6 @@
    "unusedReason": "桌宠是透明悬浮窗：除有效元素外不叠位图，顶部蕾丝条不启用"
   },
   {
-   "key": "sidebar-corner",
-   "file": "707f05bf4abed25405ca45c5c32bcf95ab7cb3a6dae3e53da29f814a8495665c.webp",
-   "srcW": 1254,
-   "srcH": 1254,
-   "role": "corner",
-   "anchor": "top-right",
-   "hostPx": 62,
-   "sourceScale": 130
-  },
-  {
-   "key": "sidebar-swag",
-   "file": "cd728ce5c1794ec4958ef75c4cdd60a3d513b871bea99e3b526656f14089fd74.webp",
-   "srcW": 1200,
-   "srcH": 303,
-   "role": "stretch-w",
-   "anchor": "bottom",
-   "hostPx": 44
-  },
-  {
    "key": "settings-frame",
    "file": "3d2b126caf0549c2e86684dcbc0ff4443b887e5e1684190710d2df7940466d98.webp",
    "srcW": 2172,
@@ -258,14 +239,6 @@
      "size": "54×33 repeat-x"
     }
    }
-  },
-  {
-   "host": "#left-rail",
-   "form": "rail",
-   "assets": [
-    "sidebar-corner",
-    "sidebar-swag"
-   ]
   }
  ]
 }

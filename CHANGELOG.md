@@ -17,6 +17,9 @@
 - 工坊本机配置覆盖 `config/workshop.local.json`（gitignore）：与 `config/workshop.json` / env 合并，出厂态保持可移植；`workshop_capabilities.js` 与 `tools/workshop/toolchain.py` 同口径支持。
 - `docs/ui/AI_WORKSHOP_CONTRACT.md` 产品与交互契约。
 
+### Changed
+- 深海女仆工坊皮肤：去掉左侧栏图片纹样叠加（角饰/垂饰伪元素与背景图），保留细金边 + 深海底色。
+
 ### Fixed
 - 状态源行为门 `test/status_source.check.mjs` 与分状态 TTL 对齐（默认 90s；`working` 600s），并补短回执态过期断言。
 - 清理已迁出社交链路留下的死测试 `test/e2e_dom.mjs` / `test/support/local_nostr_relay.mjs` 与 `nostr-tools` 依赖；`ws` 移入 devDependencies。

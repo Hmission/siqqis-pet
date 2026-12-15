@@ -42,8 +42,6 @@ body.skin-maid {
   --maid-ribbon-right-cap-art: url("/skins/maid-atelier/944d281c6d6bb8e3b92ef682b95e107093bb8c4ba2c63e247dd615750d613ed1.webp");
   --maid-composer-frame-art: url("/skins/maid-atelier/cbc563ce4d9d0c299eda0acce30ba34b811cc4ac6d4abcf0e2ea066e69278ff5.webp");
   --maid-composer-lace-art: url("/skins/maid-atelier/2789906568a926c4cf8c4a5639b1566e0eaf55ab947756839bdfd6a8d6354d92.png");
-  --maid-sidebar-corner-art: url("/skins/maid-atelier/707f05bf4abed25405ca45c5c32bcf95ab7cb3a6dae3e53da29f814a8495665c.webp");
-  --maid-sidebar-swag-art: url("/skins/maid-atelier/cd728ce5c1794ec4958ef75c4cdd60a3d513b871bea99e3b526656f14089fd74.webp");
   --maid-settings-frame-art: url("/skins/maid-atelier/3d2b126caf0549c2e86684dcbc0ff4443b887e5e1684190710d2df7940466d98.webp");
   --maid-workspace-crest-art: url("/skins/maid-atelier/e2b04c3eca1871c5e73417674582a09b13de60119ca9bb9c112317232c5049fa.webp");
 
@@ -255,24 +253,13 @@ body.skin-maid #platform-pets .pet-slot:not([data-has-img="1"]) {
   border-color: rgba(197, 164, 104, 0.45);
   background: rgba(10, 22, 40, 0.5);
 }
-/* ===== 左侧栏（左上工具栏）：62×62 角饰（图按 130×130 放）+ 金线 =====
- * 2026-12-12 大王判词：底部那条垂饰（swag）位置跑位、卡片投影也统一去掉，两项都撤。 */
+/* ===== 左侧栏（左上工具栏）：只留金线细边框 + 纯净深海底色，不叠任何图片纹样 =====
+ * 2026-12-15 大王判词：去掉左侧栏的图片纹样叠加（角饰/垂饰均不保留）。 */
 body.skin-maid #left-rail {
   border: 1px solid rgba(197, 164, 104, 0.5);
   background-color: rgba(9, 20, 38, 0.92);
 }
 
-body.skin-maid #left-rail::before {
-  content: "";
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  width: var(--sk-sidebar-corner-w);
-  height: var(--sk-sidebar-corner-h);
-  background: var(--maid-sidebar-corner-art) top right / 210% 210% no-repeat;
-  pointer-events: none;
-  opacity: 0.9;
-}
 
 /* ===== 按需弹出的面板：九宫格金框（只在打开时可见） ===== */
 /* 面板：**不用**九宫格边框 —— 她的 settings-frame 是「按钮框」（slice 0 220 fill / width 0 2em），

@@ -15,6 +15,8 @@ An open-source desktop companion for your IDE and desktop AI agents — see your
 [![Electron](https://img.shields.io/badge/Electron-45-47848f.svg)](package.json)
 [![Platform](https://img.shields.io/badge/platform-Windows%20(primary)%20%7C%20macOS%20%2F%20Linux%20dev-blue.svg)](#快速开始--quick-start)
 
+📮 联系 / Contact：[qiaomimi1314@gmail.com](mailto:qiaomimi1314@gmail.com)
+
 </div>
 
 ---

@@ -29,6 +29,7 @@
 | [AI_WORKSHOP_CONTRACT](ui/AI_WORKSHOP_CONTRACT.md) | AI 新形象工坊契约（一级 tab / 380px / 能力门控 / 部署提示词） |
 | [PANEL_SCALE_LOCK_CONTRACT](ui/PANEL_SCALE_LOCK_CONTRACT.md) | 面板缩放与锁定 |
 | [PET_SMALL_PET_SIZE_CONTRACT](ui/PET_SMALL_PET_SIZE_CONTRACT.md) | 小宠显示尺寸（234px） |
+| [SMALL_PETS_VISIBILITY_CONTRACT](ui/SMALL_PETS_VISIBILITY_CONTRACT.md) | 左栏锁定/隐宠双按钮条 + 小宠显隐与消息转大宠通知栈 |
 | [2026-12-12-pet-ui-unification-plan](ui/2026-12-12-pet-ui-unification-plan.md) | UI 统一改造历史计划（历史记录） |
 | [sfx-credits](ui/sfx-credits.md) | 自产 UI 音效说明 |
 

@@ -243,6 +243,10 @@ body[data-theme="crimson"] {
       body.panel-small #platform-pets {
         display: none !important;
       }
+      /* 小宠手动隐藏（左栏「隐宠」）：与 panel-small 同效，隐藏期间消息提示转大宠右上角通知栈 */
+      body.small-pets-hidden #platform-pets {
+        display: none !important;
+      }
       /* P6f-1 左侧 rail：默认折叠为胶囊，悬停或点按固定后展开为竖条 */
       #left-rail {
         position: fixed;
@@ -290,6 +294,25 @@ body[data-theme="crimson"] {
       }
       #left-rail.expanded .rail-btn {
         display: block;
+      }
+      #left-rail .rail-pair {
+        display: none;
+        width: 100%;
+      }
+      #left-rail.expanded .rail-pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+        width: 100%;
+      }
+      .rail-pair .rail-btn {
+        width: 100%;
+        min-width: 0;
+        padding: 0 2px;
+      }
+      .rail-btn:disabled {
+        opacity: 0.55;
+        cursor: default;
       }
       .rail-badge {
         display: flex;
@@ -1644,7 +1667,10 @@ body[data-theme="crimson"] {
       <button id="rail-sound" class="rail-btn" type="button" title="声音（提示音 / 界面音）" aria-pressed="false">声音</button>
       <button id="rail-workshop" class="rail-btn" type="button" title="AI 工坊（AI 新形象工坊）" aria-pressed="false">AI 工坊</button>
       <div class="rail-sep"></div>
-      <button id="rail-lock" class="rail-btn" type="button" title="锁定面板（位置/尺寸/鼠标穿透；解锁走托盘右键）">锁定</button>
+      <div class="rail-pair">
+        <button id="rail-lock" class="rail-btn" type="button" title="锁定面板（位置/尺寸/鼠标穿透；解锁走托盘右键）">锁定</button>
+        <button id="rail-pets" class="rail-btn" type="button" title="隐藏小宠（消息提示转大宠右上角）" aria-pressed="false">隐宠</button>
+      </div>
     </aside>
     <div id="skin-maid-bow" aria-hidden="true"></div>
     <!-- P3：这里从「单条气泡」改成「通知栈」容器；条目由 notify() 动态生成 -->
@@ -2644,7 +2670,26 @@ body[data-theme="crimson"] {
         };
         const platformPetsEl = $("platform-pets");
         let platformPetsKey = "";
+        let platformHiddenEventKey = "";
         let lastPlatformsBlock = null;
+        const SMALL_PETS_HIDDEN_KEY = "siqqis_pet_small_hidden";
+        const platformLastItems = new Map();
+        let smallPetsHidden = false;
+        try { smallPetsHidden = localStorage.getItem(SMALL_PETS_HIDDEN_KEY) === "1"; } catch {}
+        document.body.classList.toggle("small-pets-hidden", smallPetsHidden);
+        function smallPetsHiddenNow() {
+          return smallPetsHidden || document.body.classList.contains("panel-small");
+        }
+        function syncSmallPetsButton() {
+          const btn = document.getElementById("rail-pets");
+          if (!btn) return;
+          btn.textContent = smallPetsHidden ? "显宠" : "隐宠";
+          btn.title = smallPetsHidden
+            ? "显示小宠（隐藏期间消息由大宠右上角提示）"
+            : "隐藏小宠（消息提示转大宠右上角）";
+          btn.setAttribute("aria-pressed", smallPetsHidden ? "true" : "false");
+          btn.classList.toggle("active", smallPetsHidden);
+        }
         // P7 平台小宠形象：_platforms/index.json 里的真图；读不到/加载失败就回退字母徽记
         const platformPetFiles = new Map();
         // 小宠也可以指向一个绑定形象（petpack 内的 model3.json）；有它就渲染 moc3，没有就还是贴图
@@ -2823,14 +2868,78 @@ body[data-theme="crimson"] {
         // V20 小宠头顶气泡：状态/事件变了才冒一次，4.2s 自己收
         const platformEventSeen = new Map();
         const platformBubbleTimers = new Map();
+        function notifyPlatformEventToBigPet(id, item, text) {
+          const label = (item && item.label) || id;
+          if (!label || !text) return;
+          const state = String((item && item.state) || "");
+          const kind =
+            state === "waiting" ? "waiting" : state === "error" ? "alert" : state === "done" ? "done" : "info";
+          notify({
+            kind,
+            tag: label,
+            title: `${label} · ${text}`,
+            key: `platform:${id}`,
+            ttl: 4200,
+          });
+        }
+        function flushSmallPetBubblesToBigPet() {
+          if (!platformPetsEl) return;
+          for (const slot of platformPetsEl.querySelectorAll(".pet-slot")) {
+            const id = slot.dataset.platform || "";
+            const bubble = slot.querySelector(".pet-bubble");
+            if (!id || !bubble) continue;
+            const shown = bubble.classList.contains("show");
+            const text = bubble.textContent.trim();
+            if (platformBubbleTimers.get(id)) {
+              clearTimeout(platformBubbleTimers.get(id));
+              platformBubbleTimers.delete(id);
+            }
+            if (shown && text) {
+              const item = platformLastItems.get(id) || { id, label: id };
+              notifyPlatformEventToBigPet(id, item, text);
+            }
+            bubble.classList.remove("show");
+          }
+        }
+        function setSmallPetsHidden(next, { persist = true } = {}) {
+          const nextHidden = Boolean(next);
+          if (nextHidden === smallPetsHidden) {
+            syncSmallPetsButton();
+            return;
+          }
+          if (nextHidden) flushSmallPetBubblesToBigPet();
+          smallPetsHidden = nextHidden;
+          if (persist) {
+            try { localStorage.setItem(SMALL_PETS_HIDDEN_KEY, nextHidden ? "1" : "0"); } catch {}
+          }
+          document.body.classList.toggle("small-pets-hidden", nextHidden);
+          syncSmallPetsButton();
+          if (nextHidden) {
+            hidePlatformCard();
+            hidePlatformHover();
+            return;
+          }
+          platformPetsKey = "";
+          platformHiddenEventKey = "";
+          for (const small of smallPetViews.values()) {
+            try { small.stage.last = 0; } catch {}
+          }
+          renderPlatformPets(lastPlatformsBlock || { platforms: platformsSticky.items });
+          notePerfActivity("small-pets-show");
+        }
         function announcePlatformEvent(slot, id, item) {
-          const bubble = slot.querySelector(".pet-bubble");
-          if (!bubble) return;
           const sig = `${item.state}|${item.last_event || ""}`;
           if (platformEventSeen.get(id) === sig) return;
-          platformEventSeen.set(id, sig);
           const text = PLATFORM_EVENT_TEXT[item.last_event] || PLATFORM_STATE_TEXT[item.state] || "";
           if (!text) return;
+          if (smallPetsHiddenNow()) {
+            platformEventSeen.set(id, sig);
+            notifyPlatformEventToBigPet(id, item, text);
+            return;
+          }
+          const bubble = slot && slot.querySelector(".pet-bubble");
+          if (!bubble) return;
+          platformEventSeen.set(id, sig);
           bubble.textContent = text;
           bubble.classList.add("show");
           if (platformBubbleTimers.get(id)) clearTimeout(platformBubbleTimers.get(id));
@@ -3013,7 +3122,8 @@ body[data-theme="crimson"] {
           const source = items.length || Date.now() - platformsSticky.at > 15000 ? items : platformsSticky.items;
           if (items.length) platformsSticky = { at: Date.now(), items };
           const visible = source.filter((item) => item && item.id && isActivePlatform(item));
-          for (const item of visible) ensurePlatformSlot(item.id, item.label);
+          platformLastItems.clear();
+          for (const item of visible) platformLastItems.set(item.id, item);
           const key = visible
             .map(
               (item) =>
@@ -3022,9 +3132,19 @@ body[data-theme="crimson"] {
             .sort()
             .join("|");
           if (key === platformPetsKey) return; // 只在变化时动 DOM，别每 5 秒重排一次
-          platformPetsKey = key;
           platformPetsEl.dataset.petCount = String(visible.length);
           platformPetsEl.classList.toggle("has-pets", visible.length > 0);
+          if (smallPetsHiddenNow()) {
+            // 隐藏时不碰槽位 DOM，但继续检测事件并把提示投到大宠通知栈
+            if (platformHiddenEventKey !== key) {
+              platformHiddenEventKey = key;
+              for (const item of visible) announcePlatformEvent(null, item.id, item);
+            }
+            return;
+          }
+          platformHiddenEventKey = "";
+          for (const item of visible) ensurePlatformSlot(item.id, item.label);
+          platformPetsKey = key;
           for (const slot of platformPetsEl.querySelectorAll(".pet-slot")) {
             const id = slot.dataset.platform;
             const item = visible.find((one) => one.id === id);
@@ -4266,13 +4386,17 @@ body[data-theme="crimson"] {
 
         // ── 锁定按钮 + 面板状态镜像（主进程是唯一写者；页面只跟状态改 UI） ──
         const railLockEl = $("rail-lock");
+        const railPetsEl = $("rail-pets");
+        syncSmallPetsButton();
         const applyPanelLockedUI = (locked) => {
           document.body.classList.toggle("panel-locked", Boolean(locked));
           if (railLockEl) {
             railLockEl.textContent = locked ? "已锁" : "锁定";
             railLockEl.setAttribute("aria-pressed", locked ? "true" : "false");
             railLockEl.title = locked ? "已锁定（右键托盘图标解锁）" : "锁定面板（位置/尺寸/鼠标穿透）";
+            railLockEl.disabled = Boolean(locked);
           }
+          if (railPetsEl) railPetsEl.disabled = Boolean(locked);
         };
         let currentPanelScale = 1;
         const applyPanelScaleUI = (scale) => {
@@ -4300,6 +4424,12 @@ body[data-theme="crimson"] {
           railLockEl.addEventListener("click", () => {
             if (!window.siqqisShell || !window.siqqisShell.panelLock) return;
             window.siqqisShell.panelLock(true);
+          });
+        }
+        if (railPetsEl) {
+          railPetsEl.addEventListener("click", () => {
+            if (document.body.classList.contains("panel-locked")) return;
+            setSmallPetsHidden(!smallPetsHidden);
           });
         }
         if (window.siqqisShell) {
@@ -4376,8 +4506,10 @@ body[data-theme="crimson"] {
           stepParamLayer(now);
           stepBodyMotion(now, dt);
           try { view.stage.frame(now); } catch {}
-          for (const small of smallPetViews.values()) {
-            try { small.stage.frame(now); } catch {}
+          if (!smallPetsHiddenNow()) {
+            for (const small of smallPetViews.values()) {
+              try { small.stage.frame(now); } catch {}
+            }
           }
         }
 

@@ -20,6 +20,7 @@
 
 - 面板缩放 **< 80%** 时：`body.panel-small` → `#platform-pets` 隐藏（只留大宠），事件卡自动收起。
 - ≥80% 恢复。阈值 80% 是 2026-12-13 大王确认的默认值。
+- 左栏另有「隐宠/显宠」手动开关（2026-12-15 新增），与 `panel-small` 叠加：任一不可见条件成立即隐藏小宠，且隐藏期间平台事件提示统一转投大宠右上角通知栈。详见 [SMALL_PETS_VISIBILITY_CONTRACT](SMALL_PETS_VISIBILITY_CONTRACT.md)。
 - 小宠图像设计值 234px 不变（见 PET_SMALL_PET_SIZE_CONTRACT.md）；缩放是用户主动的整体等比，不改设计契约。
 
 ## 3. 锁定（三合一）
@@ -27,7 +28,7 @@
 | 项 | 契约 |
 |---|---|
 | 语义 | **位置锁 + 尺寸锁 + 鼠标穿透**：拖不动、缩不了、整面板点不到（点击直接落桌面） |
-| 入口 | 工具栏「锁定」按钮（点击即锁）+ 托盘菜单「锁定面板」勾选项 |
+| 入口 | 左栏底部双按钮条左键「锁定」（点击即锁，与「隐宠」并排）+ 托盘菜单「锁定面板」勾选项；锁定期间双按钮置 disabled |
 | **唯一解锁** | **托盘右键菜单**（穿透态面板点不到，这是设计）；锁定后托盘 tooltip 变「已锁定 — 右键托盘解锁」 |
 | 持久化 | `userData/panel_state.json`：`{schema, scale, locked, updated_at}`，tmp+rename 原子写，主进程唯一写者 |
 | 启动恢复 | 读 panel_state.json → 应用窗口尺寸/zoom/锁定（锁定态启动即穿透） |
@@ -37,7 +38,7 @@
 
 - `apps/pet/main.js`：`panelState` 读写、`panelScaleBounds`、缩放会话 IPC（`siqqis:panel-scale-start/end`）、`siqqis:panel-lock`、`siqqis:panel-state-get`、托盘菜单（面板缩放状态行 / 重置 100% / 锁定勾选）、`applyMouseMode` 融合锁定穿透
 - `apps/pet/preload.js`：`panelScaleStart/panelScaleEnd/panelLock/panelStateGet/onPanelScale/onPanelLocked`
-- `apps/pet/public/index.html`：`#panel-scale-handle` 把手、`#rail-lock` 按钮、`body.panel-small` / `body.panel-locked` 样式与状态镜像
+- `apps/pet/public/index.html`：`#panel-scale-handle` 把手、`#rail-lock` / `#rail-pets` 双按钮条、`body.panel-small` / `body.panel-locked` / `body.small-pets-hidden` 样式与状态镜像
 
 ## 5. 实测验收（2026-12-13）
 

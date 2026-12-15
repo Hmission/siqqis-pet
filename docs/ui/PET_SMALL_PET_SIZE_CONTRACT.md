@@ -33,6 +33,7 @@
 ## 3. 相关尺寸（同一套视觉，改动需一起检查）
 
 - 小宠槽位：`width 126px / max-width 126px / height 118px`，`gap: 8px`，`left/right: 12px`，`bottom: var(--platform-bottom) = 84px`（2026-12-15 起与大宠视觉底部对齐；原 48px / maid 主题 132px）
+- 显隐开关与隐藏后消息转投大宠通知栈：见 [SMALL_PETS_VISIBILITY_CONTRACT](SMALL_PETS_VISIBILITY_CONTRACT.md)
 - 贴图回退（模型加载失败时 `<img>`）：`height: 78px`（234 = 78 × 3 倍的历史出处）
 - 主窗口：`560 × 760`（main.js `createWindow`）
 - 层级：小宠 z-index 10 > 大宠 2

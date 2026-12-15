@@ -14,6 +14,7 @@
 - 小宠行底距统一 `var(--platform-bottom)=84px`（原基础 48px / maid 主题 132px），与大宠视觉底部基线对齐（实测脚底 598→647px）。
 
 ### Added
+- 左栏锁定按钮升级为双按钮条（`锁定` + `隐宠/显宠`）：小宠可一键隐藏并跨重启保留；隐藏（含面板缩到 80% 以下）期间小宠平台事件提示转投大宠右上角通知栈（按平台 key 合并、同事件去重、保留最多 3 条与限流）。
 - AI 新形象工坊部署门控：能力未就绪只显示部署引导 + 一键复制指南针提示词（指向 docs/ai/TOOLCHAIN_CONTRACT.md，由 AI 工具评估安装）；就绪后按模式显示生成入口，打开面板期间 3s/聚焦自动重检。
 - 工坊本机配置覆盖 `config/workshop.local.json`（gitignore）：与 `config/workshop.json` / env 合并，出厂态保持可移植；`workshop_capabilities.js` 与 `tools/workshop/toolchain.py` 同口径支持。
 - `docs/ui/AI_WORKSHOP_CONTRACT.md` 产品与交互契约。

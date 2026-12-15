@@ -297,13 +297,19 @@ async function main() {
         sections: [...document.querySelectorAll('#gallery .skin-sec .skin-sec-title')].map((el) => el.textContent.trim()),
         skinSlots: document.querySelectorAll('#gallery .skin-slot').length,
         skinActions: document.querySelectorAll('#gallery .skin-action').length,
+        pair: [...document.querySelectorAll('#left-rail .rail-pair .rail-btn')].map((b) => ({ id: b.id, text: b.textContent.trim() })),
       };
     })()`);
     const btnMap = Object.fromEntries(tabInfo.buttons.map((b) => [b.id, b.text]));
     assert(
-      btnMap["rail-skin"] === "形象" && btnMap["rail-theme"] === "主题" && btnMap["rail-sound"] === "声音" && btnMap["rail-lock"] === "锁定",
-      "A2b 左侧栏拆成 形象/主题/声音 三个一级 tab（锁定独立）",
+      btnMap["rail-skin"] === "形象" && btnMap["rail-theme"] === "主题" && btnMap["rail-sound"] === "声音" && btnMap["rail-lock"] === "锁定" && btnMap["rail-pets"] === "隐宠",
+      "A2b 左侧栏拆成 形象/主题/声音 三个一级 tab，底部锁定/隐宠双按钮条",
       JSON.stringify(tabInfo.buttons),
+    );
+    assert(
+      tabInfo.pair.length === 2 && tabInfo.pair[0].id === "rail-lock" && tabInfo.pair[0].text === "锁定" && tabInfo.pair[1].id === "rail-pets" && tabInfo.pair[1].text === "隐宠",
+      "A2b 底部双按钮条为 锁定 + 隐宠",
+      JSON.stringify(tabInfo.pair),
     );
     assert(
       tabInfo.activeTab === "forms" && tabInfo.count === 19,
@@ -655,6 +661,91 @@ async function main() {
     }
     // 复原默认（下线）
     await cdp.evaluate("(() => { localStorage.removeItem('siqqis_pet_slot_bubble'); window.__siqqisPetUI.renderPlatforms({ platforms: [] }); return true; })()");
+
+    // ---- A5c 隐宠双按钮条 + 隐藏后消息转投大宠通知栈 ----
+    const petsToggle = await cdp.evaluate(`(async () => {
+      const ui = window.__siqqisPetUI;
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      localStorage.removeItem('siqqis_pet_slot_bubble');
+      localStorage.removeItem('siqqis_pet_small_hidden');
+      document.getElementById('left-rail').classList.add('expanded');
+      const pair = document.querySelector('#left-rail .rail-pair');
+      const pairGrid = pair ? getComputedStyle(pair).display : '';
+      const btn = document.getElementById('rail-pets');
+      const visibleFixture = { platforms: [
+        { id: 'qoder', label: 'Qoder', state: 'working', evidence: { tier: 'T1_log' }, last_event: 'UserPromptSubmit' },
+      ] };
+      ui.renderPlatforms(visibleFixture);
+      const beforeDisplay = getComputedStyle(document.getElementById('platform-pets')).display;
+      for (let i = 0; i < 20 && Date.now() - ui.debug().lastAt < 400; i++) await sleep(120);
+      ui.hideBubble();
+      btn.click();
+      await sleep(80);
+      const afterHide = {
+        bodyClass: document.body.classList.contains('small-pets-hidden'),
+        display: getComputedStyle(document.getElementById('platform-pets')).display,
+        btnText: btn.textContent.trim(),
+        pressed: btn.getAttribute('aria-pressed'),
+        stored: localStorage.getItem('siqqis_pet_small_hidden'),
+      };
+      ui.renderPlatforms({ platforms: [
+        { id: 'qoder', label: 'Qoder', state: 'waiting', evidence: { tier: 'T0_hook' }, last_event: 'PermissionRequest' },
+      ] });
+      let hiddenToasts = [];
+      for (let i = 0; i < 15 && !hiddenToasts.length; i++) {
+        await sleep(120);
+        hiddenToasts = [...document.querySelectorAll('#bubble .toast[data-key="platform:qoder"]')].map((el) => ({
+          title: (el.querySelector('.toast-text') || {}).textContent || '',
+          tag: (el.querySelector('.toast-tag') || {}).textContent || '',
+          kind: el.dataset.kind || '',
+          key: el.dataset.key || '',
+        }));
+      }
+      ui.renderPlatforms({ platforms: [
+        { id: 'qoder', label: 'Qoder', state: 'waiting', evidence: { tier: 'T0_hook' }, last_event: 'PermissionRequest' },
+      ] });
+      await sleep(120);
+      const repeatCount = document.querySelectorAll('#bubble .toast[data-key="platform:qoder"]').length;
+      btn.click();
+      await sleep(160);
+      const afterShow = {
+        bodyClass: document.body.classList.contains('small-pets-hidden'),
+        display: getComputedStyle(document.getElementById('platform-pets')).display,
+        btnText: btn.textContent.trim(),
+        pressed: btn.getAttribute('aria-pressed'),
+        stored: localStorage.getItem('siqqis_pet_small_hidden'),
+      };
+      ui.hideBubble();
+      ui.renderPlatforms({ platforms: [] });
+      localStorage.removeItem('siqqis_pet_small_hidden');
+      return { pairGrid, beforeDisplay, afterHide, hiddenToasts, repeatCount, afterShow };
+    })()`);
+    assert(petsToggle.pairGrid === "grid", `A5c 双按钮条展开为 grid 布局（${petsToggle.pairGrid}）`, `A5c 双按钮条未并排：${petsToggle.pairGrid}`);
+    assert(petsToggle.beforeDisplay !== "none", "A5c 默认小宠行可见", `A5c 默认被隐藏：${petsToggle.beforeDisplay}`);
+    assert(
+      petsToggle.afterHide.bodyClass && petsToggle.afterHide.display === "none"
+        && petsToggle.afterHide.btnText === "显宠" && petsToggle.afterHide.pressed === "true"
+        && petsToggle.afterHide.stored === "1",
+      "A5c 点击隐宠立即隐藏小宠并持久化、按钮变显宠",
+      JSON.stringify(petsToggle.afterHide),
+    );
+    assert(
+      petsToggle.hiddenToasts.length >= 1
+        && petsToggle.hiddenToasts[0].title.includes("Qoder")
+        && petsToggle.hiddenToasts[0].title.includes("等你确认")
+        && petsToggle.hiddenToasts[0].tag === "Qoder"
+        && petsToggle.hiddenToasts[0].kind === "waiting",
+      `A5c 隐藏期间小宠事件转投大宠通知栈（${JSON.stringify(petsToggle.hiddenToasts)}）`,
+      `A5c 未转投大宠通知：${JSON.stringify(petsToggle.hiddenToasts)}`,
+    );
+    assert(petsToggle.repeatCount === 1, "A5c 隐藏期间同平台同事件不重复提示", `A5c 重复提示：${petsToggle.repeatCount}`);
+    assert(
+      !petsToggle.afterShow.bodyClass && petsToggle.afterShow.display !== "none"
+        && petsToggle.afterShow.btnText === "隐宠" && petsToggle.afterShow.pressed === "false"
+        && petsToggle.afterShow.stored === "0",
+      "A5c 点击显宠恢复小宠行与按钮状态",
+      JSON.stringify(petsToggle.afterShow),
+    );
 
     // ---- A6 通知栈 ----
     const stack = await cdp.evaluate(`(async () => {

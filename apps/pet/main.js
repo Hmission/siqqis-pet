@@ -473,7 +473,8 @@ function startServer() {
       if (urlPath === "/api/pet/status" && req.method === "GET") {
         const repoRoot = path.join(__dirname, "..", "..");
         const { buildStatus } = require("./status/status_projection");
-        const { probeProcessNames } = require("./status/process_probe");
+        const { probeProcessNames, warmProcessProbe } = require("./status/process_probe");
+        warmProcessProbe();
         sendJson(res, 200, buildStatus({
           root: process.env.PET_ACTIVITY_ROOT || repoRoot,
           registry: JSON.parse(fs.readFileSync(path.join(repoRoot, "config", "platforms.json"), "utf8")),
@@ -1128,6 +1129,8 @@ function createWindow(port) {
 }
 
 app.whenReady().then(async () => {
+  // 进程探针预热：tasklist 单次约 0.7s；后台异步跑，避免状态轮询同步阻塞主进程事件循环
+  try { require("./status/process_probe").warmProcessProbe(); } catch {}
 
   const server = await startServer();
   const port = server.address().port;

@@ -2035,7 +2035,7 @@ body[data-theme="crimson"] {
       // 之前 setLifeTone 写在 try{} 里（块级作用域），setOffline 在块外调它，
       // 平时 life 服务正常永远走不到；服务一 502 就 ReferenceError → 整个页面停摆。
       function setLifeTone(tone) {
-        railDotEl.dataset.tone = tone;
+        if (railDotEl.dataset.tone !== tone) railDotEl.dataset.tone = tone;
       }
       function setOffline(offline) {
         document.body.classList.toggle("life-offline", offline);
@@ -3177,7 +3177,9 @@ body[data-theme="crimson"] {
 
         // 状态胶囊 + 平台小宠：只依赖 activity/freshness/platforms 三块，不碰任何已下线面板的 DOM。
         function updateStatusChrome(data) {
-          statusTextEl.textContent = lifeStatusText(data);
+          const statusText = lifeStatusText(data);
+          // 同值不落 DOM：5s 轮询状态不变时零样式/布局失效（静息态不因轮询被打扰）
+          if (statusTextEl.textContent !== statusText) statusTextEl.textContent = statusText;
           setLifeTone(lifeTone(data));
           renderPlatformPets(data.platforms);
         }

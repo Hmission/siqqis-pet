@@ -28,6 +28,19 @@ const { buildStatus } = require(path.join(ROOT, "apps", "pet", "status", "status
 const { probeProcessNames } = require(path.join(ROOT, "apps", "pet", "status", "process_probe.js"));
 const registry = JSON.parse(fs.readFileSync(path.join(ROOT, "config", "platforms.json"), "utf8"));
 const out = buildStatus({ root: process.env.PET_ACTIVITY_ROOT || ROOT, registry, probe: probeProcessNames });
+const cacheT0 = Date.now();
+probeProcessNames();
+const cacheMs = Date.now() - cacheT0;
+check("probe 缓存命中不阻塞主进程（重读 <150ms）", cacheMs < 150, `dt=${cacheMs}ms`);
+const warmProbe = spawnSync(
+  process.execPath,
+  ["-e", `const p=require(${JSON.stringify(path.join(ROOT, "apps", "pet", "status", "process_probe.js"))}); const t=Date.now(); p.warmProcessProbe(); const r=p.probeProcessNames(); process.stdout.write(JSON.stringify({ms:Date.now()-t, first:r===null?"null":Array.isArray(r)?"array":typeof r}));`],
+  { encoding: "utf8" },
+);
+let warmInfo = null;
+try { warmInfo = JSON.parse(warmProbe.stdout); } catch {}
+check("warm 后首次探测立即返回 null（不阻塞等 tasklist）",
+  Boolean(warmInfo && warmInfo.first === "null" && warmInfo.ms < 150), JSON.stringify(warmInfo));
 
 check("schema 冻结值", out.schema === "siqqis.pet.status.v1", out.schema);
 check("platforms 槽位数 = 注册表 enabled 数",

@@ -112,6 +112,20 @@ ticker 每帧检查一次；到期即 `perfSleep("idle")`，不再画最后一�
    （Stage 从未自启，只受 ticker 驱动）。
 5. 回归不破：`npm run verify`、`node scripts/lint_frontend.mjs`、`node test/pet_idle_perf.check.mjs` 全绿。
 
+## 5.1 状态轮询链（主进程不阻塞）
+
+渲染层 `setInterval(pollLife, 5000)` 轮询 `/api/pet/status`；主进程 `process_probe.probeProcessNames()`
+原实现每次同步 `tasklist /fo csv /nh`（实测 ~0.72s），会把 Electron 主进程事件循环每 5s 阻塞约 0.7s。
+2026-12-15 改为 TTL 缓存 + 后台异步刷新（`TTL_MS=15000`，env `PET_PROBE_TTL_MS` 可调）：
+
+- 主进程 `app.whenReady` 与状态路由入口调 `warmProcessProbe()` 预热；此后 `probeProcessNames()` 立即返回缓存，
+  过期只在后台 `execFile` 刷新（不占用事件循环）；预热中首次请求返回 null → 平台落 `unknown`（不阻塞等子进程）。
+- 未预热的一次性脚本/单测首次调用保持原同步语义与返回值（兼容）。
+- 渲染层 `updateStatusChrome` / `setLifeTone` 同值不写 DOM（轮询状态未变时零样式/布局失效）。
+
+实测读数（2026-12-15，本机 5900X，运行态 30fps）：renderer 12.5% 核 + GPU 13.3% 核 + main ~3% 核 ≈ 0.29 核；
+静息态：renderer 0% / DWM 0% / GPU ~0–0.5%（偶发合成），主进程修复后仅剩 5s 文件读（<5ms/次）。
+
 ## 6. 修改纪律 / 回滚
 
 - 阈值（2500ms / 30fps / 1.5）改任一 → 同步改本文件并在 commit message 写明契约值变化。

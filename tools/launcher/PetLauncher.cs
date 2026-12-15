@@ -116,7 +116,7 @@ class PetLauncher
         root = FindRoot();
         if (root == null)
         {
-            failMsg = "找不到桌宠仓库。\n\n请把 PetLauncher.exe 放回桌宠文件夹再双击。";
+            failMsg = "找不到桌宠仓库。\n\n请把 硅炁桌宠.exe 放回桌宠文件夹再双击。";
             Log("FAIL: " + failMsg.Replace("\n", " "));
             return 1;
         }

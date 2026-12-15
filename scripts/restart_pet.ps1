@@ -22,7 +22,7 @@ $root = Split-Path -Parent $PSScriptRoot
 if (-not $root) { $root = (Get-Location).Path }
 $electron = Join-Path $root 'node_modules\electron\dist\electron.exe'
 
-# 可选开发机接线（launcher.env）：与 PetLauncher.exe / start_pet.cmd 同一份配置。
+# 可选开发机接线（launcher.env）：与 硅炁桌宠.exe / start_pet.cmd 同一份配置。
 # 让桌宠直连 AIOS 母仓的真实实例（PET_ENGINE_PORT=8099），而不是自带隔离 engine。
 $envFile = Join-Path $root 'launcher.env'
 if (Test-Path $envFile) {
@@ -106,14 +106,14 @@ if ($StartOnly) {
   }
 }
 
-# ── 启动：统一走 PetLauncher.exe（WinExe）。
+# ── 启动：统一走 硅炁桌宠.exe（WinExe）。
 #   为什么不再在 PowerShell 里直接起 electron：PowerShell 的 UseShellExecute 走 shell 拉起，
 #   **不传递本进程改过的环境变量**（实测 launcher.env 里的 PET_ENGINE_PORT 丢在壳里，
-#   桌宠又连回自带 engine → 小宠永远「未活动」）。PetLauncher 自己读 launcher.env、
+#   桌宠又连回自带 engine → 小宠永远「未活动」）。硅炁桌宠.exe 自己读 launcher.env、
 #   判重、CreateProcess(DETACHED_PROCESS) 拉起，三个入口（桌面快捷方式/本脚本/start_pet.cmd）口径一致。
-$launcher = Join-Path $root 'PetLauncher.exe'
+$launcher = Join-Path $root '硅炁桌宠.exe'
 if (-not (Test-Path $launcher)) {
-  Write-Host "[ERROR] 找不到启动器 PetLauncher.exe。" -ForegroundColor Red
+  Write-Host "[ERROR] 找不到启动器 硅炁桌宠.exe。" -ForegroundColor Red
   Write-Host "        重编译一次：tools\launcher\build.cmd" -ForegroundColor Yellow
   exit 1
 }

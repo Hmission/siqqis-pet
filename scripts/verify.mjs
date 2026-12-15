@@ -32,6 +32,7 @@ function rel(p) {
 // 1) Required files exist（1.0：共振已搬 siqqis，不再随桌宠发布）
 const requiredFiles = [
   'package.json',
+  '硅炁桌宠.exe',
   'apps/pet/main.js',
   'apps/pet/preload.js',
   'apps/pet/public/index.html',

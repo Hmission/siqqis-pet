@@ -5,7 +5,7 @@
 产出：
   apps/pet/public/icon.png   256×256  官方 logo / favicon / 文档
   apps/pet/public/tray.png   32×32    Windows 托盘图标（main.js Tray）
-  apps/pet/pet.ico           多尺寸   PetLauncher.exe / 桌面快捷方式 / BrowserWindow 图标
+  apps/pet/pet.ico           多尺寸   硅炁桌宠.exe / 桌面快捷方式 / BrowserWindow 图标
 
 用法：python tools/gen_brand_icons.py
       可选：--source <master.png>（重新导入新主图后再生成）

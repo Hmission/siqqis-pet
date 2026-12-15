@@ -15,7 +15,7 @@
 ```bash
 npm install
 npm run sync-assets     # 把角色模型从模型仓同步到 apps/pet/public/petpacks（模型不进 git）
-npm start               # 或双击 PetLauncher.exe（无黑窗启动器）
+npm start               # 或双击 硅炁桌宠.exe（无黑窗启动器）
 ```
 
 没有模型也能启动，但会显示引导页而不是角色——这是有意的（不白屏、不假装有内容）。

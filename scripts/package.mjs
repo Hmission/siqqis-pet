@@ -83,7 +83,7 @@ const entries = [
   "launcher.env",
   "start_pet.cmd",
   "restart_pet.cmd",
-  "PetLauncher.exe",
+  "硅炁桌宠.exe",
   "package.json",
   "package-lock.json",
   "README.md",
@@ -150,7 +150,7 @@ const mustHave = [
   "docs/ai/TOOLCHAIN_CONTRACT.md",
   "docs/ai/HOOK_INSTALL_CONTRACT.md",
   "vendor/mochi2d",
-  "PetLauncher.exe",
+  "硅炁桌宠.exe",
   "launcher.env",
   "install.md",
 ];

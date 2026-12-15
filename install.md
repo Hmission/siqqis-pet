@@ -27,7 +27,7 @@
 
 | 宿主 | 判定方式 | 后果 |
 |---|---|---|
-| Windows | `process.platform === 'win32'` | 首选：双击 `PetLauncher.exe`（无黑窗）；或 `npm start` |
+| Windows | `process.platform === 'win32'` | 首选：双击 `硅炁桌宠.exe`（无黑窗）；或 `npm start` |
 | macOS / Linux | `uname -s` | 仅 `npm start`（启动器为 Windows 专属，未验证其它平台） |
 | 其他 | — | 停手，报「未验证宿主」，不猜 |
 
@@ -70,7 +70,7 @@ npm run sync-assets        # 形象包：需 PET_MODELS_SRC 指向模型仓；�
 
 启动：
 ```bash
-npm start                  # 或 Windows 双击 PetLauncher.exe（无黑窗）
+npm start                  # 或 Windows 双击 硅炁桌宠.exe（无黑窗）
 ```
 
 三件可选能力，**各自单独授权**：
@@ -91,7 +91,7 @@ npm start                  # 或 Windows 双击 PetLauncher.exe（无黑窗）
 |---|---|---|
 | **installed** | `npm install` 后目录齐全；`npm run doctor` | `doctor` 无 FAIL；缺件明确列出 |
 | **loaded** | `npm run verify` | `RESULT PASS`（必需文件齐 + 启动/渲染/资产/许可四项自检无 FAIL） |
-| **verified** | `npm test` + `npm start`（或 `PetLauncher.exe`） | `node:test` 全绿；窗口出现、可交互、小宠按证据亮灭 |
+| **verified** | `npm test` + `npm start`（或 `硅炁桌宠.exe`） | `node:test` 全绿；窗口出现、可交互、小宠按证据亮灭 |
 
 **已安装 ≠ 已加载 ≠ 已验证。** 只在磁盘上看到文件，只能报 installed。
 任何一档没过——照实报「哪一档没过」，不许把三档合并成一句「装好了」。

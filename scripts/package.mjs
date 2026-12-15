@@ -74,6 +74,8 @@ const entries = [
   "vendor",
   "tools/workshop",
   "tools/launcher",
+  "tools/brand",
+  "tools/gen_brand_icons.py",
   "providers",
   "config",
   "docs/ai",

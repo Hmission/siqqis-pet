@@ -1,5 +1,7 @@
 # Siqqis Pet
 
+<p><img src="apps/pet/public/icon.png" width="96" alt="Siqqis Pet logo"></p>
+
 桌面桌宠：Electron 壳 + 本地 Node 核心 + Mochi2D 渲染（含逐层深度视差）。
 
 **代码 MIT；美术资产单独授权；"siqqis / 硅炁" 商标保留。** 详见 `LICENSE`、`ASSETS_LICENSE`、`TRADEMARK`、`THIRD_PARTY_NOTICES.md`。

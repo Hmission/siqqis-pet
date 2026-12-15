@@ -664,6 +664,7 @@ function createWindow(port) {
     alwaysOnTop: true,
     skipTaskbar: true,
     hasShadow: false,
+    icon: process.platform === "win32" ? path.join(__dirname, "pet.ico") : path.join(PUBLIC, "icon.png"),
     backgroundColor: "#00000000",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
@@ -1024,7 +1025,7 @@ function createWindow(port) {
         name,
       )}).catch(() => {}); })()`,
     );
-  const trayIcon = nativeImage.createFromPath(path.join(PUBLIC, "icon.png"));
+  const trayIcon = nativeImage.createFromPath(path.join(PUBLIC, "tray.png"));
   const tray = new Tray(trayIcon);
   const updateTrayTip = () =>
     tray.setToolTip(panelState.locked ? "硅炁桌宠 spike（已锁定 — 右键托盘解锁）" : "硅炁桌宠 spike");

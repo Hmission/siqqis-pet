@@ -10,7 +10,8 @@
 |---|---|
 | `apps/pet/public/petpacks/**` | 角色形象包：`.moc3`、纹理图集、`.motion3.json`、`.exp3.json`、`.physics3.json`、`.cdi3.json`、manifest、预览图 |
 | `apps/pet/public/skins/**` | UI 皮肤：蕾丝边框、蝴蝶结、九宫格切图、皮肤清单 |
-| `apps/pet/public/icon.png` | 应用图标 |
+| `apps/pet/public/icon.png`、`apps/pet/public/tray.png`、`apps/pet/pet.ico` | 硅炁官方标识与图标（256 PNG / 32 托盘 PNG / 多尺寸 ICO；2026-12-15 起为官方 logo） |
+| `tools/brand/siqqis-logo-master.png` | 官方 logo 1024 主图（`tools/gen_brand_icons.py` 据此重生成上面三件） |
 
 ## 二、默认状态
 

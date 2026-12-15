@@ -55,6 +55,11 @@ const requiredFiles = [
   'apps/pet/dist/deepfash2q/build.lock.json',
   'docs/ui/PET_IDLE_POWER_CONTRACT.md',
   'test/pet_idle_perf.check.mjs',
+  'apps/pet/public/icon.png',
+  'apps/pet/public/tray.png',
+  'apps/pet/pet.ico',
+  'tools/brand/siqqis-logo-master.png',
+  'tools/gen_brand_icons.py',
 ];
 
 for (const f of requiredFiles) {
@@ -155,6 +160,8 @@ if (fs.existsSync(mainPath)) {
     ['workshop_capabilities', '工坊能力图模块'],
     ['pet-local-token', 'local API token injection'],
     ['x-pet-token', 'local API token enforcement'],
+    ['tray.png', '托盘图标接线 tray.png'],
+    ['pet.ico', '窗口/启动器图标接线 pet.ico'],
   ]) {
     if (main.includes(needle)) pass(`main.js has ${label}`);
     else fail(`main.js missing ${label} (${needle})`);

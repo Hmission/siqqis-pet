@@ -7,6 +7,11 @@
 ### Added
 - GitHub 开源文档体系：中英 README、对外文案库（`docs/APP_INTRO_COPY.md`）、插件社区发布手册（`docs/distribution/PLUGIN_COMMUNITIES.md`）、文档索引、贡献/行为准则/安全策略、Issue 与 PR 模板。
 
+### Changed
+- 皮肤 UI：左侧栏拆为「形象 / 主题 / 声音」三个一级 tab（锁定独立）；形象面板高度上限放开到 `calc(100vh - 72px)`（实测 418→688px@760）、形象选项卡行高约 42→78px、缩略图 30→56px。
+- 形象列表排序：DS(deepfash) → 国产(Kimi/Qoder/Qwen/Zcode) → 国外(Claude/Gemini/GPT/Mistral/Xai)，组内字母序。
+- 小宠行底距统一 `var(--platform-bottom)=84px`（原基础 48px / maid 主题 132px），与大宠视觉底部基线对齐（实测脚底 598→647px）。
+
 ### Fixed
 - 状态源行为门 `test/status_source.check.mjs` 与分状态 TTL 对齐（默认 90s；`working` 600s），并补短回执态过期断言。
 - 清理已迁出社交链路留下的死测试 `test/e2e_dom.mjs` / `test/support/local_nostr_relay.mjs` 与 `nostr-tools` 依赖；`ws` 移入 devDependencies。

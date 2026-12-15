@@ -54,6 +54,7 @@ apps/pet/
   dist/                      构建产物（壳强制改发此处，未构建即 409）
 config/                      platforms / status_contract / workshop / petpack_import（阈值真源）
 docs/ai/                     AI 消费侧三份契约
+docs/ui/                     UI 契约（静息功耗 / 面板缩放锁定 / 小宠尺寸）
 providers/registry.json      工坊能力与依赖清单
 scripts/
   hooks/                     pet_activity_hook.py + install_hook.py

@@ -1656,6 +1656,13 @@ body[data-theme="crimson"] {
         display: none !important;
         background-image: none !important;
       }
+      /* 静息功耗契约（docs/ui/PET_IDLE_POWER_CONTRACT.md）：JS ticker 停表时，装饰性无限动画一并停表 */
+      body.perf-idle #sparkles .sparkle,
+      body.perf-idle .rail-btn.dancing,
+      body.perf-idle #platform-pets .pet-slot,
+      body.perf-idle #platform-pets .pet-slot img {
+        animation-play-state: paused !important;
+      }
     </style>
     <!-- 深海女仆工坊皮肤：图片资产直接复用 DSH 皮肤包 -->
     <link rel="stylesheet" href="/skins/maid-atelier/skin.css" />
@@ -1938,7 +1945,16 @@ body[data-theme="crimson"] {
           onHide: typeof o.onHide === "function" ? o.onHide : null,
         };
       }
+      // 性能契约（docs/ui/PET_IDLE_POWER_CONTRACT.md）：单 ticker / 30fps / 2.5s 静息全停 / 主画布像素比上限
+      const PERF_FPS = 30;
+      const PERF_FRAME_MS = 1000 / PERF_FPS;
+      const PERF_IDLE_MS_DEFAULT = 2500;
+      const PERF_MAX_PIXEL_RATIO = 1.5;
+      // 主流程（try 块）里的控制器就绪后接管；之前的外部活动通知是空操作
+      const perfActivity = { note: null };
+      const notePerfActivity = (reason) => { if (perfActivity.note) perfActivity.note(reason); };
       function notify(input) {
+        notePerfActivity("notify");
         const item = normalizeNotify(input);
         if (!item) return null;
         const now = Date.now();
@@ -2034,6 +2050,9 @@ body[data-theme="crimson"] {
           background: "transparent",
           look: "follow",
           fit: 0.99,
+          // 性能契约：渲染由应用层单 ticker 驱动（Stage 不自启 rAF）
+          autoStart: false,
+          maxPixelRatio: PERF_MAX_PIXEL_RATIO,
         });
         const params = new URLSearchParams(location.search);
         const LAB = params.get("lab") === "1";
@@ -2110,6 +2129,12 @@ body[data-theme="crimson"] {
         const packBase = `${location.origin}/petpacks/${encodeURIComponent(packId)}/`;
         const modelRel = currentVariant ? currentVariant.model : pack.model;
         const model = await view.load(new URL(modelRel, packBase).toString());
+        window.__siqqisModel = model;
+        if (packId === "gemini9q") {
+          // 2026-12-14 大王令：飘带物理开回（此前按令关闭做 A0/A1 干净验证）
+          if (model.live?.animator?.enabled) model.live.animator.enabled.physics = true;
+          console.log("gemini9q: physics springs enabled (ribbon simulation)");
+        }
         console.log(`petpack ${packId}: ${pack.name || ""} ${currentVariant ? currentVariant.name : ""}`);
 
         // —— 3D 空间感：逐层深度视差 ——
@@ -2121,6 +2146,10 @@ body[data-theme="crimson"] {
         let DEPTH_PARALLAX = DEFAULT_DEPTH_PARALLAX;
         let DEPTH_ZOOM = DEFAULT_DEPTH_ZOOM;
         let depthReady = false;
+        let depthTracks = {};
+        let depthBase = {};
+        let depthLast = {};
+        let depthTick = 0;
         let camX = 0;
         let camY = 0;
         let camTargetX = 0;
@@ -2132,6 +2161,9 @@ body[data-theme="crimson"] {
           if (depthRes.ok) {
             const depthDoc = await depthRes.json();
             const depths = (depthDoc && depthDoc.depths) || {};
+            depthTracks = (depthDoc && depthDoc.zTracks) || {};
+            depthBase = { ...depths };
+            depthLast = { ...depths };
             // 相机参数以 depth.json 为单一来源（导出脚本与运行时不再各写一份）
             const cam = (depthDoc && depthDoc.camera) || {};
             if (Number.isFinite(cam.parallax) && cam.parallax > 0) DEPTH_PARALLAX = cam.parallax;
@@ -2144,9 +2176,28 @@ body[data-theme="crimson"] {
         } catch (err) {
           console.warn("depth pass 未启用", err);
         }
-        function depthFrame(now) {
-          requestAnimationFrame(depthFrame);
+        function refreshDepthFromPose() {
+          const keys = Object.keys(depthTracks);
+          if (!depthReady || !keys.length || !model || typeof model.getParameter !== "function") return;
+          const next = { ...depthBase };
+          let changed = false;
+          for (const [drawable, tracks] of Object.entries(depthTracks)) {
+            let z = depthBase[drawable] ?? 0.5;
+            for (const [pid, k] of tracks) {
+              try { z += (model.getParameter(pid) || 0) * k; } catch {}
+            }
+            next[drawable] = Math.max(0, Math.min(1, z));
+            if (Math.abs(next[drawable] - (depthLast[drawable] ?? -1)) > 1e-4) changed = true;
+          }
+          if (changed) {
+            depthLast = next;
+            try { view.setDepth(next); } catch {}
+          }
+        }
+        // 深度视差步进：由 perfTick 驱动（原独立 rAF 收编，30fps 单一 ticker）
+        function stepDepth(now, dt) {
           if (!depthReady || depthPaused) return;
+          if (++depthTick % 6 === 0) refreshDepthFromPose();
           const t = now / 1000;
           // 鼠标久不动 → 缓慢巡游，让空间感一直在，而不是"动了才有"。
           // 幅度按极限测试定：24px 仍不撕裂，这里取 ±8 左右，明显但不晃眼。
@@ -2154,13 +2205,14 @@ body[data-theme="crimson"] {
             camTargetX = Math.sin(t * 0.23) * 5.4 + Math.sin(t * 0.11 + 1.7) * 2.6;
             camTargetY = Math.sin(t * 0.17 + 0.9) * 3.0;
           }
-          camX += (camTargetX - camX) * 0.07;
-          camY += (camTargetY - camY) * 0.07;
+          // 原 0.07/帧@60fps ⇒ 4.36/s 指数平滑；改 dt 基准，30fps 下收敛速度不变
+          const k = dt > 0 ? 1 - Math.exp(-4.36 * dt) : 0;
+          camX += (camTargetX - camX) * k;
+          camY += (camTargetY - camY) * k;
           try {
             view.setDepthCamera({ x: camX, y: camY, zoom: DEPTH_ZOOM });
           } catch {}
         }
-        requestAnimationFrame(depthFrame);
 
         // P6f-4 参数级生命感：每帧驱动呼吸/头身/手臂/发丝（模型 61 参数），Idle 动作让位
         // 注视契约（2026-12-10）：ParamAngleX / ParamAngleY 归 look 管，这里**不许**再写它们。
@@ -2178,10 +2230,7 @@ body[data-theme="crimson"] {
           ["ParamLegBendL", 0.28, 12.7, 0.0, 0],
           ["ParamLegBendR", 0.28, 12.7, Math.PI, 0],
           ["ParamBodyLean", 1.2, 11.3, 0.2, 0],
-          ["ParamArmLSwing", 4.0, 5.8, 0, 0],
-          ["ParamArmRSwing", 4.0, 5.8, Math.PI, 0],
-          ["ParamBustX", 0.8, 3.2, 0.5, 0],
-          ["ParamBustY", 0.8, 3.2, 1.2, 0],
+          // 物理独占：ParamArmLSwing/R、ParamBustX/Y 由 physics3 驱动，这里不再写正弦。
           // 2026-12-11：ParamHairBack1Y / ParamHairFront2Y 从生命感轨道里拿掉。
           // 旧 rig 没有这两个参数，留着只是空转（下面 initParamLayer 会剔除）；
           // 现在新形象（deepfash2q v3）**真的有**它们，而且它们是物理输出参数——
@@ -2215,8 +2264,7 @@ body[data-theme="crimson"] {
           window.__siqqisParamTracks = PARAM_TRACKS.map((track) => track[0]);
           paramLayerReady = true;
         }
-        function paramLayerFrame(now) {
-          requestAnimationFrame(paramLayerFrame);
+        function stepParamLayer(now) {
           if (!paramLayerReady || actionBusy) return;
           const t = now / 1000;
           const speed = lastLifeState === "working" ? 1.25 : lastLifeState === "patrol" ? 1.1 : 1.0;
@@ -2227,37 +2275,30 @@ body[data-theme="crimson"] {
           }
         }
         initParamLayer();
-        requestAnimationFrame(paramLayerFrame);
         // 注视接线（2026-12-10）：`#model` 是 pointer-events:none（命中权留给拖拽区与 DOM 控件），
         // 所以 MochiView 自带的 `look:"follow"` canvas hover 永远收不到 pointermove ——
         // 鼠标怎么动，ParamEyeBallX 都是 0，头也不转。这里在 document 上补一层标准准星：
         // 只取页面坐标交给 view.lookAt()（它内部换算成图像像素），完全不动 canvas 的命中行为。
-        let lookQueued = false;
-        let lookPoint = null;
+        // 性能契约：lookAt 不再自起 rAF，挂到 perfTick 里按 30fps 合并消费。
+        let pendingLookPoint = null;
         document.addEventListener(
           "pointermove",
           (e) => {
-            lookPoint = [e.clientX, e.clientY];
+            notePerfActivity("pointer");
+            pendingLookPoint = [e.clientX, e.clientY];
             // 相机跟着指针走：指针偏右 → 相机右移 → 画面前景左移（视差反向）
             const halfW = Math.max(1, window.innerWidth / 2);
             const halfH = Math.max(1, window.innerHeight / 2);
             camTargetX = -((e.clientX - halfW) / halfW) * DEPTH_PARALLAX * 1.6;
             camTargetY = ((e.clientY - halfH) / halfH) * DEPTH_PARALLAX * 0.9;
             lastPointerAt = performance.now();
-            if (lookQueued) return;
-            lookQueued = true;
-            requestAnimationFrame(() => {
-              lookQueued = false;
-              if (!lookPoint) return;
-              try { view.lookAt(lookPoint[0], lookPoint[1]); } catch {}
-            });
           },
           { passive: true },
         );
         document.addEventListener(
           "pointerleave",
           () => {
-            lookPoint = null;
+            pendingLookPoint = null;
             try { view.current?.live?.releaseLook?.(); } catch {}
           },
           { passive: true },
@@ -2345,9 +2386,12 @@ body[data-theme="crimson"] {
         let lifeMotionPriority = 0;
         let lifeTransition = false;
         let screenPulseToken = 0;
+        let perfPulse = null;
         const missingCapabilities = new Set();
 
+        // 屏幕脉冲：由 perfTick 驱动（原独立 rAF 收编）
         function screenPulse(kind) {
+          notePerfActivity("pulse");
           const token = ++screenPulseToken;
           const base = view.viewTransform || {};
           const start = {
@@ -2356,26 +2400,36 @@ body[data-theme="crimson"] {
             y: Number(base.y) || 0,
             rotation: Number(base.rotation) || 0,
           };
-          const duration = kind === "hop" ? 620 : 1500;
-          const started = performance.now();
-          const step = (now) => {
-            if (token !== screenPulseToken) return;
-            const t = Math.min(1, (now - started) / duration);
-            const wave = Math.sin(t * Math.PI);
-            const x =
-              start.x + (kind === "sway" ? 0.018 * Math.sin(t * Math.PI * 2) : 0);
-            const y = start.y - (kind === "hop" ? 0.045 * wave : 0.006 * wave);
-            const zoom = start.zoom + (kind === "hop" ? 0.03 * wave : 0);
-            const rotation =
-              start.rotation + (kind === "sway" ? 1.8 * Math.sin(t * Math.PI * 2) : 0);
-            view.setView({ zoom, x, y, rotation });
-            if (t < 1) {
-              requestAnimationFrame(step);
-            } else if (token === screenPulseToken) {
-              view.setView(start);
-            }
+          perfPulse = {
+            token,
+            kind,
+            start,
+            started: performance.now(),
+            duration: kind === "hop" ? 620 : 1500,
           };
-          requestAnimationFrame(step);
+        }
+        function stepPulse(now) {
+          const pulse = perfPulse;
+          if (!pulse) return;
+          if (pulse.token !== screenPulseToken) {
+            perfPulse = null;
+            return;
+          }
+          const t = Math.min(1, (now - pulse.started) / pulse.duration);
+          const wave = Math.sin(t * Math.PI);
+          const start = pulse.start;
+          const kind = pulse.kind;
+          const x =
+            start.x + (kind === "sway" ? 0.018 * Math.sin(t * Math.PI * 2) : 0);
+          const y = start.y - (kind === "hop" ? 0.045 * wave : 0.006 * wave);
+          const zoom = start.zoom + (kind === "hop" ? 0.03 * wave : 0);
+          const rotation =
+            start.rotation + (kind === "sway" ? 1.8 * Math.sin(t * Math.PI * 2) : 0);
+          view.setView({ zoom, x, y, rotation });
+          if (t >= 1) {
+            view.setView(start);
+            perfPulse = null;
+          }
         }
 
         // 动作组名 → 人话（只覆盖常见的；没有映射就用原名，不编）
@@ -2403,18 +2457,18 @@ body[data-theme="crimson"] {
             breathePeriodSec = Math.min(12, Math.max(1.5, 240 / bpm));
           }
         }
-        function bodyMotionLoop(now) {
+        function stepBodyMotion(now, dt) {
           const t = (now - bodyMotionStart) / 1000;
           const breathe = 1 + 0.004 * Math.sin((t / breathePeriodSec) * Math.PI * 2);
           const working = lastLifeState === "working";
           const targetSway = actionBusy ? 0 : (working ? 0.25 : 0.5);
-          swayCurrent += (targetSway - swayCurrent) * 0.05;
+          // 原 0.05/帧@60fps ⇒ 3.08/s 指数平滑；dt 基准保持 30fps 收敛速度一致
+          const k = dt > 0 ? 1 - Math.exp(-3.08 * dt) : 0;
+          swayCurrent += (targetSway - swayCurrent) * k;
           const swayPeriod = working ? 4 : 8;
           const rotate = swayCurrent * Math.sin((t / swayPeriod) * Math.PI * 2);
           modelEl.style.transform = `rotate(${rotate.toFixed(3)}deg) scaleY(${breathe.toFixed(4)})`;
-          requestAnimationFrame(bodyMotionLoop);
         }
-        requestAnimationFrame(bodyMotionLoop);
 
         const LIFE_RULES = {
           alert: { motion: "Live2D_haru_m10", expression: "惊讶", priority: 6 },
@@ -2567,8 +2621,42 @@ body[data-theme="crimson"] {
           return true;
         }
 
+        let lastLifeActivitySig = "";
+        function lifeActivitySignature(data) {
+          const activity = data.activity || {};
+          const task = data.task || {};
+          const platformList =
+            data.platforms && Array.isArray(data.platforms.platforms) ? data.platforms.platforms : [];
+          const platforms = platformList
+            .map((p) => `${p && p.id}:${p && p.state}:${(p && p.last_event) || ""}:${((p && p.events) || []).length}`)
+            .join("|");
+          const ev = data.events && Array.isArray(data.events.recent) ? data.events.recent[0] : null;
+          const patrolItems =
+            data.patrol && data.patrol.inspections && Array.isArray(data.patrol.inspections.items)
+              ? data.patrol.inspections.items
+              : [];
+          const patrol = patrolItems.filter((item) => item && item.phase === "incoming").length;
+          const notif = data.notification && data.notification.unread != null ? data.notification.unread : "";
+          const fresh = data.freshness ? data.freshness.tier || "" : "";
+          return [
+            activity.state || "",
+            activity.reason || "",
+            task.active ? String(task.title || "").slice(0, 60) : "",
+            platforms,
+            ev ? `${ev.kind}:${ev.ts}` : "",
+            patrol,
+            notif,
+            fresh,
+          ].join("~");
+        }
+
         async function applyLife(data) {
           if (!data || data.schema !== "siqqis.pet.status.v1") return;
+          const activitySig = lifeActivitySignature(data);
+          if (activitySig !== lastLifeActivitySig) {
+            lastLifeActivitySig = activitySig;
+            notePerfActivity("life");
+          }
           lifeData = data;
           updateStatusChrome(data);
           updateSystemFeed(data);
@@ -2747,7 +2835,7 @@ body[data-theme="crimson"] {
           slot.appendChild(canvas);
           slot.dataset.hasImg = "1";
           slot.dataset.petModel = modelRel;
-          const view = new MochiView(canvas, { background: "transparent", look: "none", fit: 0.95 });
+          const view = new MochiView(canvas, { background: "transparent", look: "none", fit: 0.95, autoStart: false });
           const model = await view.load(new URL(modelRel, `${location.origin}/petpacks/`).toString());
           // 换台：只卸旧艺术元素（第一版贴图/旧画布），状态胶囊与气泡原地保留
           slot.querySelectorAll("img, canvas.pet-canvas").forEach((el) => {
@@ -3221,6 +3309,7 @@ body[data-theme="crimson"] {
           view.setView({ zoom: next.zoom, x: next.x, y: next.y, rotation: next.rotation });
         }
         function tweenViewTo(target, ms = 240) {
+          notePerfActivity("tween");
           if (viewTween) cancelAnimationFrame(viewTween);
           const t = view.viewTransform || {};
           const from = {
@@ -4324,6 +4413,129 @@ body[data-theme="crimson"] {
           }
         });
 
+        // ── 性能契约控制器（docs/ui/PET_IDLE_POWER_CONTRACT.md）────────────────
+        // 单一 rAF ticker 驱动全部渲染与动画；30fps 上限；2.5s 无外部活动 → 静息 0 帧。
+        let perfIdleMs = PERF_IDLE_MS_DEFAULT;
+        let perfAsleep = false;
+        let perfRafId = 0;
+        let perfLastFrameAt = 0;
+        let perfLastTickAt = 0;
+        let perfActivityAt = performance.now();
+        const perfStats = {
+          frames: 0,
+          sleeps: 0,
+          wakes: 0,
+          sleepReason: "",
+          wakeReason: "",
+          asleepSince: 0,
+        };
+
+        function perfRunFrame(now) {
+          const dt = perfLastTickAt > 0 ? Math.min(0.1, Math.max(0, (now - perfLastTickAt) / 1000)) : 0;
+          perfLastTickAt = now;
+          stepPulse(now);
+          if (pendingLookPoint) {
+            const point = pendingLookPoint;
+            pendingLookPoint = null;
+            try { view.lookAt(point[0], point[1]); } catch {}
+          }
+          stepDepth(now, dt);
+          stepParamLayer(now);
+          stepBodyMotion(now, dt);
+          try { view.stage.frame(now); } catch {}
+          for (const small of smallPetViews.values()) {
+            try { small.stage.frame(now); } catch {}
+          }
+        }
+
+        function perfTick(now) {
+          perfRafId = 0;
+          if (perfAsleep) return;
+          if (now - perfActivityAt >= perfIdleMs) {
+            perfSleep("idle");
+            return;
+          }
+          if (perfLastFrameAt > 0 && now - perfLastFrameAt < PERF_FRAME_MS - 1.5) {
+            perfRafId = requestAnimationFrame(perfTick);
+            return;
+          }
+          perfLastFrameAt = now;
+          perfRunFrame(now);
+          perfStats.frames += 1;
+          perfRafId = requestAnimationFrame(perfTick);
+        }
+
+        function perfSchedule() {
+          if (perfAsleep || perfRafId) return;
+          perfRafId = requestAnimationFrame(perfTick);
+        }
+
+        function perfSleep(reason) {
+          if (perfAsleep) return;
+          perfAsleep = true;
+          perfStats.sleeps += 1;
+          perfStats.sleepReason = String(reason || "idle");
+          perfStats.asleepSince = performance.now();
+          if (perfRafId) {
+            cancelAnimationFrame(perfRafId);
+            perfRafId = 0;
+          }
+          if (idleVarietyTimer) {
+            clearTimeout(idleVarietyTimer);
+            idleVarietyTimer = null;
+          }
+          document.body.classList.add("perf-idle");
+        }
+
+        function perfWake(reason) {
+          perfActivityAt = performance.now();
+          if (!perfAsleep) return;
+          perfAsleep = false;
+          perfStats.wakes += 1;
+          perfStats.wakeReason = String(reason || "wake");
+          document.body.classList.remove("perf-idle");
+          // 休眠时长不能被 frame() 当成 realDt（物理/动作会跳帧）：唤醒后首帧从 0 起算
+          try { view.stage.last = 0; } catch {}
+          for (const small of smallPetViews.values()) {
+            try { small.stage.last = 0; } catch {}
+          }
+          lastPointerAt = performance.now();
+          perfLastTickAt = 0;
+          perfLastFrameAt = 0;
+          scheduleIdleVariety();
+          perfSchedule();
+        }
+
+        const perfDiag = {
+          stats: () => ({
+            ...perfStats,
+            asleep: perfAsleep,
+            idleMs: perfIdleMs,
+            frameMs: PERF_FRAME_MS,
+            fpsCap: PERF_FPS,
+            maxPixelRatio: PERF_MAX_PIXEL_RATIO,
+            rafPending: Boolean(perfRafId),
+            stageRunning: Boolean(view.running),
+          }),
+          wake: (reason) => perfWake(reason || "diag"),
+          sleep: (reason) => perfSleep(reason || "diag"),
+          setIdleMs: (ms) => {
+            const next = Number(ms);
+            if (Number.isFinite(next) && next >= 100) perfIdleMs = next;
+            return perfIdleMs;
+          },
+          pixelRatio: () => view.stage.maxPixelRatio,
+        };
+
+        perfActivity.note = (reason) => perfWake(reason);
+        document.addEventListener("pointerdown", () => notePerfActivity("pointerdown"), { passive: true });
+        document.addEventListener("wheel", () => notePerfActivity("wheel"), { passive: true });
+        document.addEventListener("keydown", () => notePerfActivity("keydown"), { passive: true });
+        document.addEventListener("visibilitychange", () => {
+          if (!document.hidden) notePerfActivity("visible");
+        });
+        perfSchedule();
+
         window.siqqisPet = {
           view,
           model,
@@ -4334,6 +4546,8 @@ body[data-theme="crimson"] {
           idleVariants: () => idleGroups.map((group) => group.name),
           // 诊断用：当前按任务类型选动作的归类结果（coding/writing/research/review/空）
           taskKind: () => petTaskKind,
+          // 性能契约探针（docs/ui/PET_IDLE_POWER_CONTRACT.md）
+          perf: perfDiag,
           // 3D 空间感探针：暂停自动相机后可手动摆位，用于验证视差生效与可回滚
           depthPass: () => ({ ready: depthReady, paused: depthPaused, cam: { x: camX, y: camY } }),
           depthPause: (v) => { depthPaused = !!v; },

@@ -53,6 +53,8 @@ const requiredFiles = [
   'providers/registry.json',
   'apps/pet/dist/deepfash2q/model.model3.json',
   'apps/pet/dist/deepfash2q/build.lock.json',
+  'docs/ui/PET_IDLE_POWER_CONTRACT.md',
+  'test/pet_idle_perf.check.mjs',
 ];
 
 for (const f of requiredFiles) {
@@ -125,6 +127,18 @@ if (fs.existsSync(htmlPath)) {
     pass('index.html has pet-local-token meta for local API auth');
   } else {
     fail('index.html missing pet-local-token meta');
+  }
+  // 3b) 静息功耗契约静态门（docs/ui/PET_IDLE_POWER_CONTRACT.md）
+  for (const [needle, label] of [
+    ['const PERF_FPS = 30;', '静息契约 30fps 上限'],
+    ['const PERF_IDLE_MS_DEFAULT = 2500;', '静息契约 2500ms 阈值'],
+    ['const PERF_MAX_PIXEL_RATIO = 1.5;', '静息契约主画布像素比上限'],
+    ['autoStart: false', 'Stage 不由模型视图自启 rAF'],
+    ['body.perf-idle', '静息态 CSS 动画停表规则'],
+    ['perf: perfDiag', '静息功耗诊断口'],
+  ]) {
+    if (html.includes(needle)) pass(`index.html has ${label}`);
+    else fail(`index.html missing ${label} (${needle})`);
   }
 } else {
   fail('apps/pet/public/index.html missing — cannot check panel wiring');

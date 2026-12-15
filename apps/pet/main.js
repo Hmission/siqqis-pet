@@ -1005,7 +1005,11 @@ function createWindow(port) {
   ];
   const runInPage = (script) => {
     win.show();
-    win.webContents.executeJavaScript(script).catch((err) => console.error("tray action failed", err));
+    win.webContents
+      .executeJavaScript(
+        `(() => { try { window.siqqisPet && window.siqqisPet.perf && window.siqqisPet.perf.wake("tray"); } catch {} })(); ${script}`,
+      )
+      .catch((err) => console.error("tray action failed", err));
   };
   const triggerMotion = (name) =>
     runInPage(
@@ -1108,7 +1112,16 @@ function createWindow(port) {
   };
   refreshTrayMenu = rebuildMenu;
   rebuildMenu();
-  win.on("show", rebuildMenu);
+  win.on("show", () => {
+    rebuildMenu();
+    if (winAlive()) {
+      win.webContents
+        .executeJavaScript(
+          `(() => { try { window.siqqisPet && window.siqqisPet.perf && window.siqqisPet.perf.wake("show"); } catch {} })()`,
+        )
+        .catch(() => {});
+    }
+  });
   win.on("hide", rebuildMenu);
   win.on("closed", () => app.quit());
   return win;

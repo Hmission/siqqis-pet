@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import dgram from 'node:dgram';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -9,8 +8,6 @@ const require = createRequire(import.meta.url);
 
 const REGISTRY_PATH = path.join(ROOT, 'providers', 'registry.json');
 const PETPACKS_INDEX = path.join(ROOT, 'apps', 'pet', 'public', 'petpacks', 'index.json');
-const UDP_PORT = 41234;
-const UDP_HOST = '127.0.0.1';
 const MIN_NODE_MAJOR = 20;
 
 let failures = 0;
@@ -136,33 +133,8 @@ function checkDefaultPetpackModel() {
   if (fs.existsSync(modelPath)) {
     pass('petpack-model', `默认包 ${packId} 模型产物存在：apps/pet/dist/${packId}/model.model3.json`);
   } else {
-    fail('petpack-model', `默认包 ${packId} 模型产物缺失：apps/pet/dist/${packId}/model.model3.json`);
-  }
-}
-
-async function probeUdpPort() {
-  const socket = dgram.createSocket('udp4');
-  try {
-    await new Promise((resolve, reject) => {
-      socket.once('error', reject);
-      socket.bind(UDP_PORT, UDP_HOST, () => {
-        socket.removeAllListeners('error');
-        resolve();
-      });
-    });
-    pass('udp-port', `UDP ${UDP_HOST}:${UDP_PORT} 可绑定，本地共鸣端口空闲`);
-  } catch (err) {
-    if (err.code === 'EADDRINUSE') {
-      warn('udp-port', `UDP ${UDP_HOST}:${UDP_PORT} 已被占用（可能桌宠正在运行）`);
-    } else {
-      warn('udp-port', `UDP ${UDP_HOST}:${UDP_PORT} 绑定失败：${err.code || err.message}`);
-    }
-  } finally {
-    try {
-      socket.close();
-    } catch {
-      // 已关闭或从未绑定成功，无需处理
-    }
+    // 模型资产不入 git（ASSETS_LICENSE）：缺失是合法出厂态——启动显示引导页，不伪造角色
+    warn('petpack-model', `未同步模型资产（将显示引导页）：apps/pet/dist/${packId}/model.model3.json；要角色请跑 npm run sync-assets`);
   }
 }
 
@@ -172,7 +144,6 @@ async function main() {
   checkNodeRuntime();
   checkElectronBinary();
   checkDefaultPetpackModel();
-  await probeUdpPort();
 }
 
 try {

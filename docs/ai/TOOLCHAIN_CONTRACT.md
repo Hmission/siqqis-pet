@@ -35,12 +35,12 @@
 | `npm run sync-assets`（需 `PET_MODELS_SRC`） | ✅ 已有 | 从模型仓同步形象包 |
 | `npm run doctor` / `npm run verify` | ✅ 已有 | 环境与结构自检 |
 | `tools/workshop/run_job.py`（生图→拆层→绑骨→打包） | ✅ 已有 | 本轮改为 provider 可插拔 + 路径显式配置 |
-| `scripts/hooks/pet_activity_hook.py` + `install_hook.py` | 🔨 本轮交付 | IDE 状态写方与注册器 |
-| `apps/pet/status/*` + `config/platforms.json` | 🔨 本轮交付 | Node 状态源（零 Python） |
-| `config/workshop.json` + `tools/workshop/providers/*` + `toolchain.py` | 🔨 本轮交付 | 服务依赖显式配置 |
+| `scripts/hooks/pet_activity_hook.py` + `install_hook.py` | ✅ 已有 | IDE 状态写方与注册器（Qoder / DSH 已验证） |
+| `apps/pet/status/*` + `config/platforms.json` | ✅ 已有 | Node 状态源（零 Python） |
+| `config/workshop.json` + `tools/workshop/providers/*` + `toolchain.py` | ✅ 已有 | 服务依赖显式配置 |
 | `scripts/petpack_import.py` | ✅ 已有 | 外部资产接入，见 `ASSET_IMPORT_CONTRACT.md` |
 
-**标 🔨 的件在落盘前不存在**，不要调用；需要时先按对应任务实现，或如实告诉用户"该能力尚未就位"。
+上表已全部落地；未验证宿主（如 Cursor）的 hook 注册格式见 `HOOK_INSTALL_CONTRACT.md` §05-06，未验证前停手、不猜。
 
 ---
 
@@ -66,7 +66,7 @@
 
 ### 如何部署
 ```bash
-python scripts/hooks/install_hook.py --host qoder      # 或 cursor / dsh
+python scripts/hooks/install_hook.py --host qoder      # 或 --host dsh；cursor 未验证会明确拒绝
 ```
 注册器做三件事：判宿主 → 把 hook 命令写进宿主 settings 的对应事件 → 写一条测试事件验证。
 **hook 命令必须显式传 platform 参数**（`... pet_activity_hook.py UserPromptSubmit qoder`）。历史教训：靠环境变量猜宿主会把 DSH 的活记成 Qoder。
@@ -91,12 +91,12 @@ IDE 事件 → hook 写 <PET_ACTIVITY_ROOT>/data/runtime/pet_activity.json   （
 前端 → 4 只小宠亮/灭 + 状态胶囊 + 通知栈
 ```
 - `PET_ACTIVITY_ROOT` = **数据根**，其下固定拼 `data/runtime/`。缺省 = 桌宠仓根。
-- 开发机上若已装 AIOS 母仓，可把 `PET_ACTIVITY_ROOT` 指向 `F:\AIOS`，直接复用母仓 hook 写出的新鲜数据。
+- 开发机上若已装 AIOS 母仓，可把 `PET_ACTIVITY_ROOT` 指向母仓根，直接复用其 hook 写出的新鲜数据。
 
 ### 证据三档（诚实规则，不许削弱）
 | 档 | 来源 | 判据 | 能报什么 |
 |---|---|---|---|
-| T0 | hook 文件 | `ts` ≤ **90 秒** | working / idle / done / error / waiting |
+| T0 | hook 文件 | 默认 `ts` ≤ **90 秒**；`working` 分状态保鲜 **600 秒**（`config/status_contract.json`） | working / idle / done / error / waiting |
 | T2 | 进程名枚举 | 命中关键词 | **只报 `idle`**（进程在≠在干活）；未命中报 `offline`；枚举失败报 `unknown` |
 
 **T1（读治理日志）1.0 不存在。** 未装 hook 的平台最多报 `idle`，不会报 `working`。这是有意的：缺证据就如实说缺，不假亮。

@@ -43,14 +43,26 @@ check("① T0 新鲜→working+measured", () => withRoot((root) => {
   assert.strictEqual(out.activity.state, "working");
 }));
 
-check("② T0 过期(>t0_max_age_sec)→落 T2", () => withRoot((root) => {
-  writeT0(root, { platform: "qoder", state: "working", age_sec: contract.t0_max_age_sec + 30 });
+const workingTtl = contract.t0_max_age_sec_by_state && Number.isFinite(contract.t0_max_age_sec_by_state.working)
+  ? contract.t0_max_age_sec_by_state.working
+  : contract.t0_max_age_sec;
+
+check("② working 超过分状态 TTL→落 T2", () => withRoot((root) => {
+  writeT0(root, { platform: "qoder", state: "working", age_sec: workingTtl + 30 });
+  const out = buildStatus({ root, registry, probe: () => ["qoder.exe"] });
+  const q = byId(out).qoder;
+  console.log(`   age=${workingTtl + 30}s workingTtl=${workingTtl}s qoder.state=${q.state} tier=${q.evidence.tier}`);
+  assert.strictEqual(q.evidence.tier, "T2_process");
+  assert.strictEqual(q.state, "idle");
+  assert.notStrictEqual(q.state, "working");
+}));
+
+check("②b 短回执态（done）超过基窗口→落 T2", () => withRoot((root) => {
+  writeT0(root, { platform: "qoder", state: "done", label: "Stop", age_sec: contract.t0_max_age_sec + 30 });
   const out = buildStatus({ root, registry, probe: () => ["qoder.exe"] });
   const q = byId(out).qoder;
   console.log(`   age=${contract.t0_max_age_sec + 30}s qoder.state=${q.state} tier=${q.evidence.tier}`);
   assert.strictEqual(q.evidence.tier, "T2_process");
-  assert.strictEqual(q.state, "idle");
-  assert.notStrictEqual(q.state, "working");
 }));
 
 check("③ T2 进程在→idle 而非 working", () => withRoot((root) => {

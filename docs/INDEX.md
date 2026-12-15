@@ -1,0 +1,44 @@
+# Siqqis Pet 文档索引（docs/INDEX）
+
+> 新人 / AI 从这里进：先读仓库根 [README](../README.md) 与 [install.md](../install.md)。
+
+## 对外入口与契约
+
+| 文档 | 用途 |
+|---|---|
+| [README](../README.md) | 软件介绍 / 功能 / 宿主支持 / 快速开始 / 底层设计 |
+| [install.md](../install.md) | 安装与接入唯一事实源（授权闸 / 三态验收） |
+| [APP_INTRO_COPY](APP_INTRO_COPY.md) | 对外文案库（短 / 标准 / 极简 / 各插件社区字段） |
+| [distribution/PLUGIN_COMMUNITIES](distribution/PLUGIN_COMMUNITIES.md) | GitHub 与插件社区发布手册（DSH / Qoder / 千问办公 / WorkBuddy / 豆包） |
+| [CHANGELOG](../CHANGELOG.md) | 更新日志 |
+| [CONTRIBUTING](../CONTRIBUTING.md) / [CODE_OF_CONDUCT](../CODE_OF_CONDUCT.md) / [SECURITY](../SECURITY.md) | 贡献 / 行为准则 / 安全策略 |
+
+## AI 消费侧契约（docs/ai）
+
+| 文档 | 用途 |
+|---|---|
+| [HOOK_INSTALL_CONTRACT](ai/HOOK_INSTALL_CONTRACT.md) | IDE 接入（hook 注册 + 三态验收 + 宿主支持矩阵） |
+| [ASSET_IMPORT_CONTRACT](ai/ASSET_IMPORT_CONTRACT.md) | 成品形象 zip/目录接入（安全校验 + 零残留） |
+| [TOOLCHAIN_CONTRACT](ai/TOOLCHAIN_CONTRACT.md) | 形象生成三段服务依赖与部署调用 |
+
+## UI / 体验契约（docs/ui）
+
+| 文档 | 用途 |
+|---|---|
+| [PET_IDLE_POWER_CONTRACT](ui/PET_IDLE_POWER_CONTRACT.md) | 静息功耗契约（单 ticker / 30fps / 静息全停 / maxPixelRatio） |
+| [PANEL_SCALE_LOCK_CONTRACT](ui/PANEL_SCALE_LOCK_CONTRACT.md) | 面板缩放与锁定 |
+| [PET_SMALL_PET_SIZE_CONTRACT](ui/PET_SMALL_PET_SIZE_CONTRACT.md) | 小宠显示尺寸（234px） |
+| [2026-12-12-pet-ui-unification-plan](ui/2026-12-12-pet-ui-unification-plan.md) | UI 统一改造历史计划（历史记录） |
+| [sfx-credits](ui/sfx-credits.md) | 自产 UI 音效说明 |
+
+## 审计与交接记录（历史）
+
+| 文档 | 说明 |
+|---|---|
+| [audit/2026-12-12-pet-ui-closure-audit](audit/2026-12-12-pet-ui-closure-audit.md) | 2026-12-12 UI 闭环审计（历史快照，部分债已修） |
+| [handoff/2026-12-12-launcher-done](handoff/2026-12-12-launcher-done.md) | 启动器落地记录（已更名为 `硅炁桌宠.exe`） |
+| [handoff/2026-12-12-launcher-handoff](handoff/2026-12-12-launcher-handoff.md) | 启动器交接记录（历史） |
+
+## 许可与商标
+
+- [LICENSE](../LICENSE) · [ASSETS_LICENSE](../ASSETS_LICENSE) · [TRADEMARK](../TRADEMARK) · [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md)

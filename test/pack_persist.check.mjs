@@ -133,10 +133,15 @@ try {
   if (url2.includes("pack=qoder1q")) ok("重启后仍是上次选择的形象");
   else bad("重启回退默认了", url2);
   app.kill();
+  await sleep(600);
 } catch (err) {
   bad("执行异常", err.message);
 } finally {
-  fs.rmSync(WORK, { recursive: true, force: true });
+  try {
+    fs.rmSync(WORK, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  } catch (err) {
+    console.warn("[pack-persist] cleanup warn:", err.message);
+  }
   console.log(fail === 0 ? "\n[pack-persist] 全部通过" : `\n[pack-persist] ${fail} 项失败`);
   process.exit(fail === 0 ? 0 : 1);
 }

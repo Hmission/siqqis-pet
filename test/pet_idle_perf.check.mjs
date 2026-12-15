@@ -225,6 +225,8 @@ async function main() {
     assert(fps >= 5, "P2 运行态确实在产帧（>5fps）", `fps=${fps.toFixed(1)}`);
 
     // P3 静息：短阈值触发，落盘 0 帧 + CSS 动画停表
+    // 屏蔽真实鼠标输入：测试窗口在屏幕上，物理光标划过会合法触发 pointer 唤醒（避免误报 flaky）
+    await cdp.send("Input.setIgnoreInputEvents", { ignore: true });
     await cdp.evaluate("window.siqqisPet.perf.setIdleMs(700); window.siqqisPet.perf.wake('test-idle')");
     await sleep(1600);
     const asleep = await baseStats();
@@ -242,6 +244,7 @@ async function main() {
     assert(s1 - s0 === 0, "P3 静息 1.2s 内 frames 增量 = 0", `delta=${s1 - s0}`);
 
     // P4 指针唤醒（真实输入事件）
+    await cdp.send("Input.setIgnoreInputEvents", { ignore: false });
     await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 220, y: 260 });
     await sleep(350);
     const woke = await baseStats();
@@ -258,6 +261,7 @@ async function main() {
     assert(w1 - w0 > 0, "P4 唤醒后帧调度恢复", `delta=${w1 - w0}`);
 
     // P5 诊断口显式 sleep / wake
+    await cdp.send("Input.setIgnoreInputEvents", { ignore: true });
     await cdp.evaluate("window.siqqisPet.perf.sleep('diag')");
     await sleep(120);
     assert((await baseStats()).asleep === true, "P5 perf.sleep() 立即静息");

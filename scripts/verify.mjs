@@ -37,6 +37,7 @@ const requiredFiles = [
   'apps/pet/preload.js',
   'apps/pet/public/index.html',
   'apps/pet/public/pet_skin.js',
+  'apps/pet/public/petpacks/index.json',
   'config/platforms.json',
   'config/status_contract.json',
   'config/workshop.json',
@@ -52,9 +53,14 @@ const requiredFiles = [
   'scripts/pet_build.py',
   'scripts/moc3_mesh.py',
   'providers/registry.json',
-  'apps/pet/dist/deepfash2q/model.model3.json',
-  'apps/pet/dist/deepfash2q/build.lock.json',
   'docs/ui/PET_IDLE_POWER_CONTRACT.md',
+  'docs/INDEX.md',
+  'docs/APP_INTRO_COPY.md',
+  'docs/distribution/PLUGIN_COMMUNITIES.md',
+  'CHANGELOG.md',
+  'CONTRIBUTING.md',
+  'CODE_OF_CONDUCT.md',
+  'SECURITY.md',
   'test/pet_idle_perf.check.mjs',
   'apps/pet/public/icon.png',
   'apps/pet/public/tray.png',
@@ -96,7 +102,7 @@ if (fs.existsSync(pkgPath)) {
     } else {
       fail('package.json verify script missing');
     }
-    for (const name of ['doctor', 'build', 'build:verify', 'package', 'e2e:dom', 'test:status']) {
+    for (const name of ['doctor', 'build', 'build:verify', 'package', 'e2e:clean-boot', 'test:status']) {
       if (typeof scripts[name] === 'string' && scripts[name].length > 0) {
         pass(`package.json script exists: ${name}`);
       } else {
@@ -189,8 +195,7 @@ if (fs.existsSync(mainPath)) {
   fail('apps/pet/main.js missing — cannot check 1.0 wiring');
 }
 
-// 4b) 共振行为检查已随能力搬往 siqqis（F:\siqqis\social），不再在桌宠仓重跑。
-//     旧 social 测试套件仍在该仓随包保留到删除单为止，此处不再引用。
+// 4b) 社交/共振能力已迁出本仓（1.0 边界）；旧社交 e2e 与 nostr 依赖已清理移除。
 
 // 5) 1.0 自持面契约测试（node:test）
 const testDir = path.join(ROOT, 'test');
@@ -225,6 +230,16 @@ if (fs.existsSync(testDir)) {
   }
 } else {
   fail('test/ directory missing');
+}
+
+// 5b) 行为断言门（不依赖 Electron，快速但必须绿）
+for (const [script, label] of [
+  ['test/status_source.check.mjs', '状态源三档诚实规则'],
+  ['test/pet_status_route.check.mjs', '状态面接线与契约形状'],
+]) {
+  const run = spawnSync(process.execPath, [path.join(ROOT, script)], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
+  if (run.status === 0) pass(`${label}: ${script}`);
+  else fail(`${label} failed: ${script} (exit ${run.status})`);
 }
 
 // 6) release-chain files must be present now (previously I0 warnings)

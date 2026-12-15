@@ -1,0 +1,31 @@
+# Changelog
+
+本项目更新日志，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与语义化版本。
+
+## [Unreleased]
+
+### Added
+- GitHub 开源文档体系：中英 README、对外文案库（`docs/APP_INTRO_COPY.md`）、插件社区发布手册（`docs/distribution/PLUGIN_COMMUNITIES.md`）、文档索引、贡献/行为准则/安全策略、Issue 与 PR 模板。
+
+### Fixed
+- 状态源行为门 `test/status_source.check.mjs` 与分状态 TTL 对齐（默认 90s；`working` 600s），并补短回执态过期断言。
+- 清理已迁出社交链路留下的死测试 `test/e2e_dom.mjs` / `test/support/local_nostr_relay.mjs` 与 `nostr-tools` 依赖；`ws` 移入 devDependencies。
+- `verify` 不再把不入库的模型产物列为必需件（干净克隆可 PASS）；新增状态行为断言门。
+- `doctor` 不再因未同步模型资产报 FAIL（改为 WARN，引导页形态）；移除已迁出社交链路的 UDP/中继探针与注册表条目。
+- 文档口径对齐：T0 分状态 TTL、hook 已验证宿主（Qoder/DSH；Cursor 明确拒绝）、去掉本机绝对路径表述。
+
+## [0.1.0] - 2026-12-15
+
+### Added
+- 静息功耗契约：单 rAF ticker / 30fps 上限 / 2500ms 静息全停（0 帧、0 挂起 rAF、CSS 动画暂停）/ 主画布 `maxPixelRatio=1.5`。
+- 状态轮询探针异步化：`tasklist` TTL 缓存 + 后台刷新，消除每 5s 主进程同步阻塞约 0.7s。
+- 官方 Logo 与全套图标：新蓝发女仆主图、256 PNG、32 托盘 PNG、多尺寸 ICO、可复现生成脚本；启动器重建与桌面快捷方式刷新。
+- 启动器更名为 `硅炁桌宠.exe`（`build.cmd` 薄壳调用 PowerShell 构建脚本，正确处理中文输出名）。
+
+### Changed
+- 状态源分状态保鲜：默认 90s，`working` 600s；T0/T2 证据分级保持「永不假报 working」。
+- 形象选择跨重启保留；阶段状态播报修复。
+
+### Fixed
+- 开箱门补「真有画面」断言（抓 1px 画布假亮）。
+- 发布资产瘦身（487MB → 23.4MiB）+ 干净开箱门。

@@ -30,8 +30,8 @@
 | PostToolUseFailure | error | 出错了 |
 | SessionEnd | idle | 下线了 |
 
-> `PostToolUse` 是**回合内心跳**：只在回合开始/结束写盘时，长任务会在 90 秒后证据过期、
-> 小宠中途消失。带上它，长任务全程都有新鲜证据。
+> `PostToolUse` 是**回合内心跳**：T0 证据默认 90 秒保鲜，`working` 分状态长窗口为 600 秒
+> （`config/status_contract.json`）。带上心跳，长任务全程都有新鲜证据、不留空窗。
 
 **不需要**任何常驻服务、模型、GPU、网络。只需 Python ≥3.10（hook 是纯标准库脚本）。
 

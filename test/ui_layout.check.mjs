@@ -294,6 +294,9 @@ async function main() {
         minH: heights.length ? Math.min(...heights) : 0,
         count: rows.length,
         activeTab: document.getElementById('gallery').dataset.tab || '',
+        sections: [...document.querySelectorAll('#gallery .skin-sec .skin-sec-title')].map((el) => el.textContent.trim()),
+        skinSlots: document.querySelectorAll('#gallery .skin-slot').length,
+        skinActions: document.querySelectorAll('#gallery .skin-action').length,
       };
     })()`);
     const btnMap = Object.fromEntries(tabInfo.buttons.map((b) => [b.id, b.text]));
@@ -308,9 +311,14 @@ async function main() {
       JSON.stringify({ activeTab: tabInfo.activeTab, count: tabInfo.count }),
     );
     assert(
-      tabInfo.minH >= 70,
-      `A2b 形象选项卡高度加倍（最小 ${Math.round(tabInfo.minH)}px）`,
-      `A2b 选项卡高度不足：${tabInfo.minH}`,
+      tabInfo.minH >= 36 && tabInfo.minH <= 46,
+      `A2b 形象选项卡高度减半（最小 ${Math.round(tabInfo.minH)}px，约 40px）`,
+      `A2b 选项卡高度不符（期望约 40px）：${tabInfo.minH}`,
+    );
+    assert(
+      JSON.stringify(tabInfo.sections) === JSON.stringify(["形象"]) && tabInfo.skinSlots === 0 && tabInfo.skinActions === 0,
+      "A2b 形象面板只剩形象列表（无配饰区、无开工坊入口）",
+      JSON.stringify({ sections: tabInfo.sections, skinSlots: tabInfo.skinSlots, skinActions: tabInfo.skinActions }),
     );
     const allNames = tabInfo.names;
     const isDs = (n) => /^deepfash/i.test(n);

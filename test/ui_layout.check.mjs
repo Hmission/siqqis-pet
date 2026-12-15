@@ -256,9 +256,98 @@ async function main() {
     else {
       assert(gallery.width <= 206, `A2 皮肤卡收窄到 ${gallery.width}px（≤204）`, `A2 皮肤卡仍宽 ${gallery.width}px`);
       assert(gallery.widestRight <= gallery.right - 6, "A2 行内容贴边、右侧不再空 1/3", `A2 行内容右沿 ${gallery.widestRight} 越过 ${gallery.right - 6}`);
-      assert(gallery.height <= gallery.vh * 0.58 + 2, `A2 皮肤卡高度 ${gallery.height}px 未越窗（≤${Math.round(gallery.vh * 0.58)}）`, `A2 皮肤卡高度 ${gallery.height}px 越窗（max-height=${gallery.maxH}）`);
+      assert(gallery.height <= gallery.vh * 0.93 + 2, `A2 皮肤卡高度 ${gallery.height}px（已放大，≤${Math.round(gallery.vh * 0.93)}）`, `A2 皮肤卡高度 ${gallery.height}px 越窗（max-height=${gallery.maxH}）`);
     }
     await shot(cdp, "ui-01-skin-card.png");
+
+    // ---- A2b 一级 tab 拆分（形象/主题/声音）+ 形象排序 + 选项卡加倍 ----
+    const tabInfo = await cdp.evaluate(`(() => {
+      const buttons = [...document.querySelectorAll('#left-rail .rail-btn')].map((b) => ({ id: b.id, text: b.textContent.trim(), active: b.classList.contains('active') }));
+      const rows = [...document.querySelectorAll('#gallery .skin-form-row')];
+      const names = rows.map((r) => r.querySelector('.skin-form-name')?.textContent.trim() || '');
+      const heights = rows.map((r) => r.getBoundingClientRect().height);
+      return {
+        buttons,
+        names,
+        minH: heights.length ? Math.min(...heights) : 0,
+        count: rows.length,
+        activeTab: document.getElementById('gallery').dataset.tab || '',
+      };
+    })()`);
+    const btnMap = Object.fromEntries(tabInfo.buttons.map((b) => [b.id, b.text]));
+    assert(
+      btnMap["rail-skin"] === "形象" && btnMap["rail-theme"] === "主题" && btnMap["rail-sound"] === "声音" && btnMap["rail-lock"] === "锁定",
+      "A2b 左侧栏拆成 形象/主题/声音 三个一级 tab（锁定独立）",
+      JSON.stringify(tabInfo.buttons),
+    );
+    assert(
+      tabInfo.activeTab === "forms" && tabInfo.count === 19,
+      `A2b 形象 tab 列出全部 ${tabInfo.count} 个形象`,
+      JSON.stringify({ activeTab: tabInfo.activeTab, count: tabInfo.count }),
+    );
+    assert(
+      tabInfo.minH >= 70,
+      `A2b 形象选项卡高度加倍（最小 ${Math.round(tabInfo.minH)}px）`,
+      `A2b 选项卡高度不足：${tabInfo.minH}`,
+    );
+    const allNames = tabInfo.names;
+    const isDs = (n) => /^deepfash/i.test(n);
+    const isCn = (n) => /^(kimi|qoder|qwen|zcode)/i.test(n);
+    const dsNames = allNames.filter(isDs);
+    const cnNames = allNames.filter((n) => !isDs(n) && isCn(n));
+    const foreignNames = allNames.filter((n) => !isDs(n) && !isCn(n));
+    const expectedOrder = [...dsNames, ...cnNames, ...foreignNames];
+    assert(
+      JSON.stringify(allNames) === JSON.stringify(expectedOrder),
+      "A2b 形象排序：DS → 国产 → 国外 分组连续",
+      JSON.stringify(allNames),
+    );
+    const sortedWithin = (arr) =>
+      JSON.stringify(arr) === JSON.stringify([...arr].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base", numeric: true })));
+    assert(
+      sortedWithin(dsNames) && sortedWithin(cnNames) && sortedWithin(foreignNames),
+      "A2b 各组内按字母顺序排序",
+      JSON.stringify({ dsNames, cnNames, foreignNames }),
+    );
+    await cdp.evaluate("document.getElementById('rail-theme').click(); true");
+    await sleep(300);
+    const themeTab = await cdp.evaluate(`(() => ({
+      tab: document.getElementById('gallery').dataset.tab || '',
+      themes: document.querySelectorAll('#gallery .skin-theme').length,
+      forms: document.querySelectorAll('#gallery .skin-form-row').length,
+      activeTheme: document.getElementById('rail-theme').classList.contains('active'),
+      activeSkin: document.getElementById('rail-skin').classList.contains('active'),
+    }))()`);
+    assert(
+      themeTab.tab === "theme" && themeTab.themes === 4 && themeTab.forms === 0 && themeTab.activeTheme && !themeTab.activeSkin,
+      "A2b 主题一级 tab 只渲染主题面板",
+      JSON.stringify(themeTab),
+    );
+    await cdp.evaluate("document.getElementById('rail-sound').click(); true");
+    await sleep(250);
+    const soundTab = await cdp.evaluate(`(() => ({
+      tab: document.getElementById('gallery').dataset.tab || '',
+      slots: document.querySelectorAll('#gallery .skin-slot').length,
+      themes: document.querySelectorAll('#gallery .skin-theme').length,
+      activeSound: document.getElementById('rail-sound').classList.contains('active'),
+    }))()`);
+    assert(
+      soundTab.tab === "sound" && soundTab.slots === 2 && soundTab.themes === 0 && soundTab.activeSound,
+      "A2b 声音一级 tab 只渲染声音面板",
+      JSON.stringify(soundTab),
+    );
+    await cdp.evaluate("document.getElementById('rail-skin').click(); true");
+    await sleep(450);
+    const backTab = await cdp.evaluate(`(() => ({
+      tab: document.getElementById('gallery').dataset.tab || '',
+      forms: document.querySelectorAll('#gallery .skin-form-row').length,
+      activeSkin: document.getElementById('rail-skin').classList.contains('active'),
+    }))()`);
+    assert(
+      backTab.tab === "forms" && backTab.forms === 19 && backTab.activeSkin,
+      "A2b 切回形象一级 tab 恢复形象列表",
+      JSON.stringify(backTab),
+    );
 
     // ---- A3 外点收起（用真实鼠标事件；落点动态找一块"真空地"，别固定坐标——
     //      小宠会在左下角出现，固定点会点到 .pet-slot 上（那是 KEEP 名单，本来就不该收卡片）----
@@ -353,7 +442,8 @@ async function main() {
         bubbles = document.querySelectorAll('#platform-pets .pet-bubble').length;
         if (slots.length && rises.every((v) => v !== '')) break;
       }
-      return { count: slots.length, rises, bubbles };
+      const pp = document.getElementById('platform-pets');
+      return { count: slots.length, rises, bubbles, platBottom: parseFloat(getComputedStyle(pp).bottom) || 0 };
     })()`);
     assert(
       rise.count > 0 && rise.rises.every((v) => v !== ""),
@@ -361,6 +451,11 @@ async function main() {
       `A5 --art-rise 缺失或没有活跃小宠：${JSON.stringify(rise)}`,
     );
     assert(rise.bubbles === 0, "A5 小宠头顶气泡默认下线（不与大宠重复提示）", `A5 仍有 ${rise.bubbles} 个头顶气泡`);
+    assert(
+      Math.abs(rise.platBottom - 84) <= 1,
+      `A5 小宠行底距 ${rise.platBottom}px（与大宠底部基线对齐，契约值 84px）`,
+      `A5 小宠行底距异常：${rise.platBottom}px（期望 84px）`,
+    );
 
     // A5b：开了开关之后，气泡必须落在画布顶上，而不是压在画布脸上
     const bubbleGeom = await cdp.evaluate(`(async () => {

@@ -32,7 +32,7 @@
 
 ## 3. 相关尺寸（同一套视觉，改动需一起检查）
 
-- 小宠槽位：`width 126px / max-width 126px / height 118px`，`gap: 8px`，`left/right: 12px`，`bottom: 48px`
+- 小宠槽位：`width 126px / max-width 126px / height 118px`，`gap: 8px`，`left/right: 12px`，`bottom: var(--platform-bottom) = 84px`（2026-12-15 起与大宠视觉底部对齐；原 48px / maid 主题 132px）
 - 贴图回退（模型加载失败时 `<img>`）：`height: 78px`（234 = 78 × 3 倍的历史出处）
 - 主窗口：`560 × 760`（main.js `createWindow`）
 - 层级：小宠 z-index 10 > 大宠 2
@@ -42,3 +42,7 @@
 1. 改 234 这个数 = 改用户契约 → 必须大王明确确认。
 2. 任何触及小宠尺寸的提交，必须同步更新本文件（历史一节追加一行：日期 + 提交号 + 改了什么 + 为什么）。
 3. commit message 必须写清"小宠显示高度从 X 变为 Y"，禁止只写"渲染方式优化"这类看不到视觉结果的措辞。
+
+## 5. 变更历史
+
+- 2026-12-15：小宠行底距统一为 `var(--platform-bottom) = 84px`（原基础 48px、maid 主题被皮肤覆盖为 132px）。实测大宠视觉底部 ≈647px，原小宠脚底 ≈598px 偏高约 49px；下移后脚底 ≈647px 对齐。基础/style 与 `html body.skin-maid #platform-pets` 同用该变量。

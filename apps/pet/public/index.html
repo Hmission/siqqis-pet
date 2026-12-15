@@ -51,6 +51,8 @@
   --panel-top: 196px;
   --panel-w: min(70vw, 340px);
   --art-rise: 0px;
+  /* 小宠行底距：与大宠视觉底部基线对齐（见 docs/ui/PET_SMALL_PET_SIZE_CONTRACT.md） */
+  --platform-bottom: 84px;
 }
 
 body[data-theme="star-sea"] {
@@ -348,6 +350,11 @@ body[data-theme="crimson"] {
       .rail-btn:hover {
         background: var(--edge);
       }
+      .rail-btn.active {
+        border: 1px solid var(--primary);
+        background: color-mix(in srgb, var(--primary) 18%, transparent);
+        color: var(--fg);
+      }
       /* 跳舞模式：按钮常亮 + 轻微呼吸，告诉大王「正在跳」 */
       .rail-btn.dancing {
         background: color-mix(in srgb, var(--primary) 38%, transparent);
@@ -567,7 +574,7 @@ body[data-theme="crimson"] {
         width: min(44vw, 240px);           /* V20：角色会自己让开，卡片不必再缩成窄条 */
         min-width: 0;
         max-width: min(44vw, 240px);
-        max-height: min(56vh, calc(100vh - var(--sk-card-h, 0px) - var(--sk-reserve-bottom, 96px) - 48px));
+        max-height: min(calc(100vh - 72px), calc(100vh - var(--sk-card-h, 0px) - var(--sk-reserve-bottom, 96px) - 24px));
         margin: 0;
         z-index: 23;
         overflow-y: auto;
@@ -1046,7 +1053,7 @@ body[data-theme="crimson"] {
            所以不必让开 96px —— 吃满宽度后每只多 20%（原来让位白扔了 84px）。 */
         left: 12px;
         right: 12px;
-        bottom: 48px;
+        bottom: var(--platform-bottom);
         z-index: 10;
         display: none;
         justify-content: center;
@@ -1056,6 +1063,16 @@ body[data-theme="crimson"] {
       }
       #platform-pets.has-pets {
         display: flex;
+      }
+      /* 皮肤主题自带 bottom 规则（skins/maid-atelier/skin.css，加载在 <style> 之后）：
+         用更高特异性压回同一基线，保证小宠在任何主题下都与大宠底部对齐。 */
+      html body.skin-maid #platform-pets {
+        bottom: var(--platform-bottom);
+      }
+      /* 皮肤给 #gallery 写了 bottom 锚（与 top:52% 互顶把高度压扁）：压回 bottom:auto，
+         高度由内容撑、上限走 max-height，形象 tab 才能展开到加倍高度。 */
+      html body.skin-maid #gallery {
+        bottom: auto;
       }
       #platform-pets .pet-slot {
         display: none;
@@ -1239,7 +1256,9 @@ body[data-theme="crimson"] {
       .skin-sec {
         display: flex;
         flex-direction: column;
-        gap: 5px;
+        gap: 6px;
+        width: 100%;
+        min-width: 0;
         margin-bottom: 10px;
       }
       .skin-sec:last-child { margin-bottom: 0; }
@@ -1259,12 +1278,16 @@ body[data-theme="crimson"] {
       }
       .skin-form-row {
         display: flex;
+        width: 100%;
+        box-sizing: border-box;
+        min-width: 0;
         align-items: center;
         justify-content: flex-start;
-        gap: 7px;
-        padding: 5px 7px;
+        gap: 8px;
+        min-height: 78px;
+        padding: 6px 8px;
         border: 1px solid var(--edge);
-        border-radius: 10px;
+        border-radius: 12px;
         background: var(--veil);
         color: var(--fg);
         font: 12px var(--font-body);
@@ -1273,9 +1296,9 @@ body[data-theme="crimson"] {
       }
       .skin-form-row.active { border-color: var(--primary); }
       .skin-form-row img {
-        width: 30px;
-        height: 30px;
-        border-radius: 7px;
+        width: 56px;
+        height: 56px;
+        border-radius: 10px;
         object-fit: cover;
         flex: 0 0 auto;
       }
@@ -1703,7 +1726,10 @@ body[data-theme="crimson"] {
            动作/跳舞/好友 按大王判词下线（3D 动作转换效果不好；好友面板留作 WIP 文件不加载）。
            共振 2026-12-13 下线（迁往 siqqis/social，壳内不再承载）。
            记忆 2026-12-12 下线：内部能力，不给用户看。 -->
-      <button id="rail-skin" class="rail-btn" type="button" title="皮肤（形象·配饰·AI生成·主题）">皮肤</button>
+      <button id="rail-skin" class="rail-btn" type="button" title="形象（形象包 · 配饰 · AI 生成）" aria-pressed="false">形象</button>
+      <button id="rail-theme" class="rail-btn" type="button" title="主题（桌面配色）" aria-pressed="false">主题</button>
+      <button id="rail-sound" class="rail-btn" type="button" title="声音（提示音 / 界面音）" aria-pressed="false">声音</button>
+      <div class="rail-sep"></div>
       <button id="rail-lock" class="rail-btn" type="button" title="锁定面板（位置/尺寸/鼠标穿透；解锁走托盘右键）">锁定</button>
     </aside>
     <div id="skin-maid-bow" aria-hidden="true"></div>
@@ -1801,6 +1827,8 @@ body[data-theme="crimson"] {
       const railDotEl = $("rail-dot");
       const statusTextEl = $("status-text");
       const railSkinEl = $("rail-skin");
+      const railThemeEl = $("rail-theme");
+      const railSoundEl = $("rail-sound");
       let hoverHideTimer = null;
 
       const showError = (err) => {
@@ -3369,7 +3397,7 @@ body[data-theme="crimson"] {
           /* 观察不到就靠显式调用兜底 */
         }
         function closeOtherPanels(except) {
-          if (except !== "gallery" && galleryEl.style.display === "flex") galleryEl.style.display = "none";
+          if (except !== "gallery" && galleryEl.style.display === "flex") hideGallery();
           if (except !== "workshop" && workshopEl.classList.contains("open") && !workshopRunning) closeWorkshop();
         }
         // P6c 完成反馈编排：events.recent[0] 按 ts 去重 + 主动冒泡预算（10 分钟最多 1 次）
@@ -3602,8 +3630,31 @@ body[data-theme="crimson"] {
 
         const galleryEl = $("gallery");
         const THEME_SWATCH = { maid: "#1b2340", "star-sea": "#0b1220", moon: "#101a2e", crimson: "#2a1218" };
+        let galleryTab = null;
 
-        // V26 皮肤卡：四段（形象 / 配饰 / AI 生成 / 主题）。衣橱、配饰、AI 生成、主题不再各占一个按钮。
+        // 形象包排序：DS(DeepSeek / deepfash) 最前 → 国产(qwen/kimi/qoder/zcode 等) → 国外，组内按字母顺序
+        const DS_PACK_RE = /^(deepfash|deepseek|ds)/i;
+        const CN_PACK_RE = /^(qwen|kimi|qoder|zcode|doubao|dashscope|glm|zhipu|baidu|ernie|hunyuan|minimax|moonshot|stepfun)/i;
+        function packGroupRank(item) {
+          const id = String((item && item.id) || "");
+          const name = String((item && item.name) || "");
+          if (DS_PACK_RE.test(id) || /deepseek|deepfash/i.test(name)) return 0;
+          if (CN_PACK_RE.test(id)) return 1;
+          return 2;
+        }
+        function sortPetpacks(packs) {
+          return [...packs].sort((a, b) => {
+            const ga = packGroupRank(a);
+            const gb = packGroupRank(b);
+            if (ga !== gb) return ga - gb;
+            const na = String((a && (a.name || a.id)) || "");
+            const nb = String((b && (b.name || b.id)) || "");
+            const cmp = na.localeCompare(nb, "en", { sensitivity: "base", numeric: true });
+            return cmp !== 0 ? cmp : String((a && a.id) || "").localeCompare(String((b && b.id) || ""));
+          });
+        }
+
+        // V26 皮肤卡：按一级 tab 分段渲染（形象 / 主题 / 声音）。
         function skinSec(title, hint) {
           const box = document.createElement("section");
           box.className = "skin-sec";
@@ -3622,16 +3673,24 @@ body[data-theme="crimson"] {
           box.appendChild(head);
           return box;
         }
-        async function renderSkinCard() {
-          closeOtherPanels("gallery");
-          galleryEl.replaceChildren();
-          galleryEl.style.display = "flex";
-
-          // ① 形象（当前形象包；只剩一个时点它不会跳转）
+        function syncGalleryTabState() {
+          for (const [tab, el] of [["forms", railSkinEl], ["theme", railThemeEl], ["sound", railSoundEl]]) {
+            if (!el) continue;
+            const on = galleryEl.style.display === "flex" && galleryTab === tab;
+            el.classList.toggle("active", on);
+            el.setAttribute("aria-pressed", on ? "true" : "false");
+          }
+        }
+        function hideGallery() {
+          galleryEl.style.display = "none";
+          galleryTab = null;
+          syncGalleryTabState();
+        }
+        async function renderFormsSection() {
           const forms = skinSec("形象", "形象包");
           try {
             const index = await fetch("/petpacks/index.json", { cache: "no-store" }).then((r) => r.json());
-            for (const item of index.packs || []) {
+            for (const item of sortPetpacks(index.packs || [])) {
               const row = document.createElement("button");
               row.type = "button";
               row.className = "skin-form-row" + (item.id === packId ? " active" : "");
@@ -3663,9 +3722,9 @@ body[data-theme="crimson"] {
             note.textContent = "形象包列表不可用";
             forms.appendChild(note);
           }
-          galleryEl.appendChild(forms);
-
-          // ② 配饰（挂在形象上的槽位）
+          return forms;
+        }
+        function renderAccessorySection() {
           const accSec = skinSec("配饰", "挂在形象上");
           const slots = document.createElement("div");
           slots.className = "skin-slots";
@@ -3698,9 +3757,9 @@ body[data-theme="crimson"] {
             slots.appendChild(note);
           }
           accSec.appendChild(slots);
-          galleryEl.appendChild(accSec);
-
-          // ③ AI 生成（进工坊）
+          return accSec;
+        }
+        function renderAiSection() {
           const aiSec = skinSec("AI 生成", "描述 → 新形象 / 皮肤贴花");
           const aiRow = document.createElement("button");
           aiRow.type = "button";
@@ -3712,9 +3771,9 @@ body[data-theme="crimson"] {
             openWorkshop();
           });
           aiSec.appendChild(aiRow);
-          galleryEl.appendChild(aiSec);
-
-          // ④ 主题（配色就是皮肤的一部分）
+          return aiSec;
+        }
+        function renderThemeSection() {
           const themeSec = skinSec("主题", "配色 = 皮肤");
           const themeGrid = document.createElement("div");
           themeGrid.className = "skin-slots";
@@ -3740,9 +3799,9 @@ body[data-theme="crimson"] {
             themeGrid.appendChild(sw);
           }
           themeSec.appendChild(themeGrid);
-          galleryEl.appendChild(themeSec);
-
-          // ⑤ 声音（P5）：提示音开关 + 界面音开关（默认只在事件跳变响，界面音默认关）
+          return themeSec;
+        }
+        function renderSoundSection() {
           const soundSec = skinSec("声音", "提示音 / 界面音");
           const soundRow = document.createElement("div");
           soundRow.className = "skin-slots";
@@ -3772,23 +3831,41 @@ body[data-theme="crimson"] {
           });
           soundRow.appendChild(uiBtn);
           soundSec.appendChild(soundRow);
-          galleryEl.appendChild(soundSec);
+          return soundSec;
         }
-
-        railSkinEl.addEventListener("click", async () => {
-          uiSound();
-          if (galleryEl.style.display === "flex") {
-            galleryEl.style.display = "none";
-            return;
+        async function renderGalleryTab(tab) {
+          closeOtherPanels("gallery");
+          galleryEl.replaceChildren();
+          galleryEl.dataset.tab = tab;
+          if (tab === "theme") {
+            galleryEl.appendChild(renderThemeSection());
+          } else if (tab === "sound") {
+            galleryEl.appendChild(renderSoundSection());
+          } else {
+            galleryEl.appendChild(await renderFormsSection());
+            galleryEl.appendChild(renderAccessorySection());
+            galleryEl.appendChild(renderAiSection());
           }
-          try {
-            await renderSkinCard();
-          } catch (err) {
-            console.warn("skin card failed", err);
-            notify({ kind: "alert", tag: "告警", title: "皮肤卡暂时打不开", key: "skin-card" });
-          }
-        });
-
+          galleryTab = tab;
+          galleryEl.style.display = "flex";
+          syncGalleryTabState();
+        }
+        for (const [tab, el] of [["forms", railSkinEl], ["theme", railThemeEl], ["sound", railSoundEl]]) {
+          if (!el) continue;
+          el.addEventListener("click", async () => {
+            uiSound();
+            if (galleryEl.style.display === "flex" && galleryTab === tab) {
+              hideGallery();
+              return;
+            }
+            try {
+              await renderGalleryTab(tab);
+            } catch (err) {
+              console.warn("skin card failed", err);
+              notify({ kind: "alert", tag: "告警", title: "皮肤卡暂时打不开", key: "skin-card" });
+            }
+          });
+        }
 
         const workshopEl = $("workshop");
         const workshopPrompt = $("workshop-prompt");
@@ -3948,7 +4025,7 @@ body[data-theme="crimson"] {
           workshopReturnFocus =
             opener && opener.closest && opener.closest("#gallery") ? document.getElementById("left-rail") : opener;
           workshopEl.classList.add("open");
-          galleryEl.style.display = "none";
+          hideGallery();
           renderWorkshopMissing();
           if (!workshopRunning) {
             workshopStage.textContent = "准备就绪。生成约 5–15 分钟，当前形象不会中断。";
@@ -4183,7 +4260,7 @@ body[data-theme="crimson"] {
         function closeTransientPanels() {
           let closed = false;
           if (galleryEl && galleryEl.style.display === "flex") {
-            galleryEl.style.display = "none";
+            hideGallery();
             closed = true;
           }
           if (petCardEl && !petCardEl.hidden) {
@@ -4220,7 +4297,7 @@ body[data-theme="crimson"] {
             return;
           }
           if (galleryEl.style.display === "flex") {
-            galleryEl.style.display = "none";
+            hideGallery();
             return;
           }
           if (workshopEl.classList.contains("open") && !workshopRunning) closeWorkshop();

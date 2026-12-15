@@ -431,120 +431,6 @@ def package(job, rig_dir, model):
     job.log(f"形象包已写入：{pack_id}")
 
 
-SKIN_TYPES = {
-    "lace": {
-        "label": "蕾丝花边",
-        "size": "4:1",
-        "prompt": (
-            "decorative lace trim border strip, horizontal seamless repeating pattern, "
-            "white victorian lace, scalloped edge, small floral rosettes, diamond cutouts, "
-            "flat front view, isolated on pure white background, high detail, no text"
-        ),
-    },
-    "bow": {
-        "label": "缎带蝴蝶结",
-        "size": "1:1",
-        "prompt": (
-            "elegant satin ribbon bow, front view, symmetrical, two loops and two curled tails, "
-            "soft sheen, clean edges, isolated on pure white background, high detail, no text"
-        ),
-    },
-    "frame": {
-        "label": "装饰边框",
-        "size": "3:2",
-        "prompt": (
-            "ornate decorative card frame border, filigree corners, delicate swirls, "
-            "isolated on pure white background, front view, high detail, no text"
-        ),
-    },
-    "background": {
-        "label": "装饰背景",
-        "size": "3:4",
-        "prompt": "dreamy decorative anime background, soft light, elegant ornaments, no characters, no text",
-    },
-    "icon": {
-        "label": "表情图标",
-        "size": "1:1",
-        "prompt": (
-            "cute chibi anime girl expression icon, head and shoulders, "
-            "isolated on pure white background, clean lineart, no text"
-        ),
-    },
-}
-
-
-def run_skin_job(job):
-    """皮肤装饰素材作业：提示词 -> 本地图像队列 -> 白底抠透明 -> _skins 素材库。"""
-    skin_type = str(job.request.get("skin_type") or "lace").strip().lower()
-    spec = SKIN_TYPES.get(skin_type)
-    if not spec:
-        raise RuntimeError(f"未知皮肤类型：{skin_type}")
-    user_text = translate_prompt(job, job.request.get("prompt") or "")
-    prompt = spec["prompt"] + (", " + user_text if user_text else "")
-
-    job.stage("generate", "正在生成皮肤素材", 10)
-    asset = _generate_image(job, prompt, {"size": spec["size"], "n": 1}, min_bytes=5000)
-
-    job.stage("postprocess", "正在抠底与裁边", 70)
-    from PIL import Image
-
-    skin_id = job.job_id
-    out_dir = PACKS / "_skins" / skin_id
-    out_dir.mkdir(parents=True, exist_ok=True)
-    with Image.open(asset) as image:
-        img = image.convert("RGBA")
-    width, height = img.size
-    pixels = img.load()
-    for y in range(height):
-        for x in range(width):
-            r, g, b, a = pixels[x, y]
-            if a and r >= 238 and g >= 238 and b >= 238:
-                pixels[x, y] = (r, g, b, 0)
-    bbox = img.getbbox()
-    if bbox:
-        img = img.crop(bbox)
-    out_file = out_dir / "slice.png"
-    img.save(out_file, "PNG")
-    job.log(f"透明素材已写入：{out_file.relative_to(PUBLIC).as_posix()} {img.size[0]}x{img.size[1]}")
-
-    index_path = PACKS / "_skins" / "index.json"
-    try:
-        data = json.loads(index_path.read_text(encoding="utf-8"))
-        if not isinstance(data, dict):
-            data = {}
-    except Exception:
-        data = {}
-    skins = [s for s in (data.get("skins") or []) if isinstance(s, dict) and s.get("id") != skin_id]
-    skins.insert(
-        0,
-        {
-            "id": skin_id,
-            "type": skin_type,
-            "type_label": spec["label"],
-            "name": job.state.get("name") or spec["label"],
-            "file": f"_skins/{skin_id}/slice.png",
-            "created_at": now_iso(),
-            "prompt": prompt[:400],
-        },
-    )
-    index_path.parent.mkdir(parents=True, exist_ok=True)
-    index_path.write_text(
-        json.dumps({"schema": "siqqis.skins.v1", "skins": skins[:50]}, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
-
-    job.state.update(
-        status="done",
-        stage="done",
-        stage_label="完成，已加入皮肤素材库",
-        progress=100,
-        error=None,
-        skin={"id": skin_id, "type": skin_type, "file": f"petpacks/_skins/{skin_id}/slice.png"},
-    )
-    job.write()
-    job.log("skin job done")
-
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--request", required=True)
@@ -552,9 +438,6 @@ def main():
     request = json.loads(Path(args.request).read_text(encoding="utf-8"))
     job = Job(request)
     try:
-        if str(job.request.get("kind") or "pack") == "skin":
-            run_skin_job(job)
-            return 0
         mode = job.state["mode"]
         if mode == "prompt":
             job.stage("generate", "正在生成原图（约 30–60 秒）", 5)

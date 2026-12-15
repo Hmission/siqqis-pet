@@ -324,7 +324,26 @@ body.skin-maid .workshop-tab.active {
   background: linear-gradient(180deg, rgba(197, 164, 104, 0.28), rgba(197, 164, 104, 0.08));
   border-color: var(--maid-gold);
   color: #fff6e2;
-  box-shadow: inset 0 -2px 0 var(--maid-gold);
+}
+
+body.skin-maid #workshop-copy-prompt,
+body.skin-maid #workshop-recheck {
+  border: 1px solid rgba(197, 164, 104, 0.55);
+  border-radius: 4px;
+  background: rgba(12, 26, 47, 0.78);
+  color: var(--plate-ink);
+  font: 12px var(--font-body);
+  cursor: pointer;
+}
+body.skin-maid #workshop-copy-prompt.primary {
+  background: linear-gradient(180deg, #d8b878, #b08a45);
+  border-color: rgba(255, 240, 210, 0.7);
+  color: #1a1206;
+  font-weight: 600;
+}
+body.skin-maid #workshop-copy-prompt:hover,
+body.skin-maid #workshop-recheck:hover {
+  border-color: var(--maid-gold);
 }
 
 body.skin-maid #workshop-start,

@@ -12,6 +12,11 @@
 - 形象列表排序：DS(deepfash) → 国产(Kimi/Qoder/Qwen/Zcode) → 国外(Claude/Gemini/GPT/Mistral/Xai)，组内字母序。
 - 小宠行底距统一 `var(--platform-bottom)=84px`（原基础 48px / maid 主题 132px），与大宠视觉底部基线对齐（实测脚底 598→647px）。
 
+### Added
+- AI 新形象工坊部署门控：能力未就绪只显示部署引导 + 一键复制指南针提示词（指向 docs/ai/TOOLCHAIN_CONTRACT.md，由 AI 工具评估安装）；就绪后按模式显示生成入口，打开面板期间 3s/聚焦自动重检。
+- 工坊本机配置覆盖 `config/workshop.local.json`（gitignore）：与 `config/workshop.json` / env 合并，出厂态保持可移植；`workshop_capabilities.js` 与 `tools/workshop/toolchain.py` 同口径支持。
+- `docs/ui/AI_WORKSHOP_CONTRACT.md` 产品与交互契约。
+
 ### Fixed
 - 状态源行为门 `test/status_source.check.mjs` 与分状态 TTL 对齐（默认 90s；`working` 600s），并补短回执态过期断言。
 - 清理已迁出社交链路留下的死测试 `test/e2e_dom.mjs` / `test/support/local_nostr_relay.mjs` 与 `nostr-tools` 依赖；`ws` 移入 devDependencies。

@@ -223,11 +223,13 @@ async function startJob(req, res) {
     return;
   }
   const mode = body.mode === "image" ? "image" : "prompt";
-  const kind = body.kind === "skin" ? "skin" : "pack";
-  const skinType = String(body.skinType || "").trim().slice(0, 30);
+  if (String(body.kind || "pack") === "skin") {
+    sendJson(res, 410, { ok: false, error: "皮肤装饰生成能力已下线（AI 新形象工坊只保留形象生成）" });
+    return;
+  }
   const prompt = String(body.prompt || "").trim().slice(0, 2000);
   let imagePath = "";
-  if (mode === "prompt" && !prompt && kind !== "skin") {
+  if (mode === "prompt" && !prompt) {
     sendJson(res, 400, { ok: false, error: "请先写一句形象描述" });
     return;
   }
@@ -263,8 +265,7 @@ async function startJob(req, res) {
     job_id: jobId,
     pack_id: packId,
     job_dir: dir,
-    kind,
-    skin_type: kind === "skin" ? skinType : "",
+    kind: "pack",
     mode,
     prompt,
     image_path: mode === "image" ? imagePath : null,

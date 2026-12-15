@@ -24,6 +24,27 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEBUG_PORT = Number(process.env.UI_CHECK_DEBUG_PORT || 9333);
 const KEEP = process.env.UI_CHECK_KEEP === "1";
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), "siqqis-ui-check-"));
+// 工坊能力夹具：独立本机配置（就绪态）→ 测试 ready UI；稍后改空文件测 blocked UI
+const WORKSHOP_LOCAL_CFG = path.join(WORK, "workshop.local.json");
+const WS_SEE_DIR = path.join(WORK, "ws-see");
+fs.mkdirSync(WS_SEE_DIR, { recursive: true });
+const WS_SEE_PY = path.join(WS_SEE_DIR, "python.exe");
+const WS_PSD = path.join(WORK, "PSD2Live.exe");
+fs.writeFileSync(WS_SEE_PY, "");
+fs.writeFileSync(WS_PSD, "");
+const READY_WORKSHOP_CFG = JSON.stringify({
+  schema: "siqqis.workshop.v1",
+  image_provider: "local_monitor",
+  providers: { local_monitor: { monitor_base: "http://127.0.0.1:3400", repo_id: "pet" } },
+  toolchain: {
+    see_through_dir: WS_SEE_DIR,
+    see_through_python: WS_SEE_PY,
+    psd2live_exe: WS_PSD,
+    model_cache_dir: WS_SEE_DIR,
+  },
+}, null, 2);
+const EMPTY_WORKSHOP_CFG = JSON.stringify({ schema: "siqqis.workshop.v1", image_provider: null, providers: {}, toolchain: {} });
+fs.writeFileSync(WORKSHOP_LOCAL_CFG, READY_WORKSHOP_CFG);
 
 let failed = 0;
 const ok = (msg) => console.log(`[ui] PASS ${msg}`);
@@ -168,6 +189,7 @@ async function main() {
         PET_LAB: "0",
         PET_DEV: "0",
         PET_SOCIAL_DIR: path.join(WORK, "social"),
+        PET_WORKSHOP_LOCAL_CONFIG: WORKSHOP_LOCAL_CFG,
         ELECTRON_DISABLE_SECURITY_WARNINGS: "1",
       },
       stdio: ["ignore", "pipe", "pipe"],
@@ -348,6 +370,116 @@ async function main() {
       "A2b 切回形象一级 tab 恢复形象列表",
       JSON.stringify(backTab),
     );
+
+    // ---- A2c AI 工坊：ready 态（380 / 两 tab / 四边描边 / 无皮肤装饰）与 blocked 门控 ----
+    await cdp.evaluate("document.getElementById('rail-workshop').click(); true");
+    let wsReady = null;
+    for (let i = 0; i < 25 && !wsReady; i++) {
+      await sleep(200);
+      wsReady = await cdp.evaluate(`(() => {
+        const el = document.getElementById('workshop');
+        if (!el || !el.classList.contains('open')) return null;
+        if (el.dataset.state !== 'ready') return null;
+        const card = el.querySelector('.workshop-card');
+        const tabs = [...el.querySelectorAll('.workshop-tab')].map((t) => ({
+          mode: t.dataset.mode,
+          text: t.textContent.trim(),
+          active: t.classList.contains('active'),
+          hidden: t.hidden,
+          borderTop: getComputedStyle(t).borderTopWidth,
+          borderBottom: getComputedStyle(t).borderBottomWidth,
+          borderLeft: getComputedStyle(t).borderLeftWidth,
+          borderRight: getComputedStyle(t).borderRightWidth,
+          shadow: getComputedStyle(t).boxShadow,
+        }));
+        const start = document.getElementById('workshop-start').getBoundingClientRect();
+        return {
+          state: el.dataset.state,
+          width: Math.round(card.getBoundingClientRect().width),
+          tabs,
+          bodyDisplay: getComputedStyle(document.getElementById('workshop-body')).display,
+          gateDisplay: getComputedStyle(document.getElementById('workshop-gate')).display,
+          startVisible: start.width > 0 && start.height > 0,
+          railActive: document.getElementById('rail-workshop').classList.contains('active'),
+        };
+      })()`);
+    }
+    if (!wsReady) fail("A2c 工坊 ready 态未就绪（rail-workshop 打开/能力探测失败）");
+    else {
+      assert(wsReady.width <= 382, `A2c 工坊卡片收窄到 ${wsReady.width}px（≤380）`, `A2c 宽度仍 ${wsReady.width}px`);
+      assert(wsReady.railActive, "A2c AI 工坊一级 tab 打开态高亮", "A2c rail-workshop 未高亮");
+      const tabs = wsReady.tabs;
+      assert(
+        tabs.length === 2 && tabs[0].mode === "prompt" && tabs[0].text === "文字生成"
+        && tabs[1].mode === "image" && tabs[1].text === "上传图片",
+        "A2c 工坊只剩 文字生成/上传图片 两个 tab（皮肤装饰已删）",
+        JSON.stringify(tabs),
+      );
+      assert(wsReady.bodyDisplay !== "none" && wsReady.startVisible && wsReady.gateDisplay === "none",
+        "A2c ready 态显示生成区/开始按钮并隐藏 gate", JSON.stringify(wsReady));
+      const activeTab = tabs.find((x) => x.active) || {};
+      assert(
+        parseFloat(activeTab.borderTop) > 0 && parseFloat(activeTab.borderBottom) > 0
+          && parseFloat(activeTab.borderLeft) > 0 && parseFloat(activeTab.borderRight) > 0
+          && !String(activeTab.shadow || "").includes("inset"),
+        "A2c 选中 tab 四边描边、无底部 inset 下划线",
+        JSON.stringify(activeTab),
+      );
+    }
+    // blocked 态：把本机配置换成出厂空配置 → 重新检测
+    fs.writeFileSync(WORKSHOP_LOCAL_CFG, EMPTY_WORKSHOP_CFG);
+    await cdp.evaluate("document.getElementById('workshop-recheck').click(); true");
+    let wsBlocked = null;
+    for (let i = 0; i < 25 && !wsBlocked; i++) {
+      await sleep(200);
+      wsBlocked = await cdp.evaluate(`(() => {
+        const el = document.getElementById('workshop');
+        if (!el || el.dataset.state !== 'blocked') return null;
+        const copy = document.getElementById('workshop-copy-prompt');
+        const start = document.getElementById('workshop-start').getBoundingClientRect();
+        return {
+          title: (document.getElementById('workshop-gate-title').textContent || '').trim(),
+          lead: (document.getElementById('workshop-gate-lead').textContent || '').trim(),
+          items: [...document.querySelectorAll('#workshop-gate-list li')].map((li) => li.textContent.trim()),
+          bodyDisplay: getComputedStyle(document.getElementById('workshop-body')).display,
+          copyVisible: copy.getBoundingClientRect().width > 0,
+          copyText: copy.textContent.trim(),
+          startVisible: start.width > 0 && start.height > 0,
+        };
+      })()`);
+    }
+    if (!wsBlocked) fail("A2c 工坊 blocked 态未出现（空配置重检失败）");
+    else {
+      assert(wsBlocked.title.includes("需要本地部署对应模型"), "A2c blocked 标题说明需部署本地模型", wsBlocked.title);
+      assert(
+        wsBlocked.lead.includes("点击按钮复制提示词") && wsBlocked.lead.includes("粘贴到你的 AI 工具") && wsBlocked.lead.includes("才能使用此功能"),
+        "A2c blocked 说明文案完整（复制提示词→AI 工具→安装后可用）",
+        wsBlocked.lead,
+      );
+      assert(wsBlocked.items.length === 3 && wsBlocked.items.some((x) => x.includes("拆层")) && wsBlocked.items.some((x) => x.includes("绑骨")),
+        `A2c blocked 阶段清单 3 项（${wsBlocked.items.join(" / ")}）`, JSON.stringify(wsBlocked.items));
+      assert(wsBlocked.bodyDisplay === "none" && !wsBlocked.startVisible && wsBlocked.copyVisible && wsBlocked.copyText === "复制部署提示词",
+        "A2c blocked 隐藏生成区、只给复制部署提示词", JSON.stringify(wsBlocked));
+      await cdp.evaluate(`(() => {
+        window.__copiedPrompt = "";
+        try { Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t) => { window.__copiedPrompt = t; } }, configurable: true }); } catch {}
+        document.getElementById("workshop-copy-prompt").click();
+        return true;
+      })()`);
+      await sleep(200);
+      const copied = await cdp.evaluate("window.__copiedPrompt || ''");
+      assert(
+        copied.length > 200 && copied.includes("docs/ai/TOOLCHAIN_CONTRACT.md") && copied.includes("config/workshop.local.json") && copied.includes("config/workshop.json"),
+        `A2c 复制的是指南针提示词（${copied.length} 字，指向仓内文档）`,
+        `A2c 复制内容异常：${String(copied).slice(0, 120)}`,
+      );
+      const copyBtnText = await cdp.evaluate("document.getElementById('workshop-copy-prompt').textContent.trim()");
+      assert(copyBtnText.includes("已复制"), `A2c 复制后按钮反馈「${copyBtnText}」`, `A2c 复制反馈缺失：${copyBtnText}`);
+    }
+    // 恢复 ready 配置并关闭工坊
+    fs.writeFileSync(WORKSHOP_LOCAL_CFG, READY_WORKSHOP_CFG);
+    await cdp.evaluate("document.getElementById('workshop-close').click(); true");
+    await sleep(200);
 
     // ---- A3 外点收起（用真实鼠标事件；落点动态找一块"真空地"，别固定坐标——
     //      小宠会在左下角出现，固定点会点到 .pet-slot 上（那是 KEEP 名单，本来就不该收卡片）----

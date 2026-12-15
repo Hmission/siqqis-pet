@@ -161,6 +161,7 @@ npm run package          # verify 后打 tar.gz（默认只带默认形象包；
 | [docs/ai/ASSET_IMPORT_CONTRACT.md](docs/ai/ASSET_IMPORT_CONTRACT.md) | 成品形象 zip/目录接入契约（安全校验 + 零残留） |
 | [docs/ai/TOOLCHAIN_CONTRACT.md](docs/ai/TOOLCHAIN_CONTRACT.md) | 形象生成三段服务依赖与部署调用契约 |
 | [docs/ui/PET_IDLE_POWER_CONTRACT.md](docs/ui/PET_IDLE_POWER_CONTRACT.md) | 静息功耗契约（单 ticker / 30fps / 静息全停 / 像素比上限） |
+| [docs/ui/AI_WORKSHOP_CONTRACT.md](docs/ui/AI_WORKSHOP_CONTRACT.md) | AI 新形象工坊契约（一级 tab / 能力门控 / 指南针提示词） |
 | [docs/ui/PANEL_SCALE_LOCK_CONTRACT.md](docs/ui/PANEL_SCALE_LOCK_CONTRACT.md) | 面板缩放与锁定契约 |
 | [docs/ui/PET_SMALL_PET_SIZE_CONTRACT.md](docs/ui/PET_SMALL_PET_SIZE_CONTRACT.md) | 小宠显示尺寸契约（234px） |
 | [docs/APP_INTRO_COPY.md](docs/APP_INTRO_COPY.md) | 对外介绍文案库（短 / 标准 / 极简，多平台） |

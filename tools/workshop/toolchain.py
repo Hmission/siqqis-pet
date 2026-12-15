@@ -20,11 +20,40 @@ CONFIG_PATH = REPO / "config" / "workshop.json"
 CONTRACT = "docs/ai/TOOLCHAIN_CONTRACT.md"
 
 
+def _merge_config(base: dict, local: dict) -> dict:
+    out = dict(base or {})
+    if not isinstance(local, dict):
+        return out
+    for key, value in local.items():
+        if key in ("providers", "toolchain") and isinstance(value, dict):
+            merged = dict(out.get(key) or {}) if isinstance(out.get(key), dict) else {}
+            merged.update(value)
+            out[key] = merged
+        elif value is not None:
+            out[key] = value
+    return out
+
+
+def _local_config_path() -> Path | None:
+    env_path = os.environ.get("PET_WORKSHOP_LOCAL_CONFIG")
+    if env_path is not None:
+        return Path(env_path) if env_path else None
+    return CONFIG_PATH.with_name("workshop.local.json")
+
+
 def load_config() -> dict:
     try:
-        return json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        base = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return {}
+        base = {}
+    local_path = _local_config_path()
+    if local_path:
+        try:
+            local = json.loads(local_path.read_text(encoding="utf-8"))
+            return _merge_config(base, local)
+        except (OSError, ValueError):
+            pass
+    return base
 
 
 def _pick(tc: dict, key: str, env_key: str) -> Path | None:
@@ -98,7 +127,7 @@ def readiness(paths: dict, cfg: dict | None = None) -> list[dict]:
 
     return [
         stage("generate", "生成原图", gen_ready, False,
-              "未配置生图 provider（可改用上传立绘，或走资产接入）", "051-生图"),
+              "未配置生图 provider（仅文字生成需要；可改用上传图片）", "051-生图"),
         stage("decompose", "拆层", see_ok, True,
               "See-through 未就位（需 GPU + 权重）", "052-拆层see-through"),
         stage("rig", "绑骨", psd_ok, True,

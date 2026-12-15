@@ -54,6 +54,7 @@ const requiredFiles = [
   'scripts/moc3_mesh.py',
   'providers/registry.json',
   'docs/ui/PET_IDLE_POWER_CONTRACT.md',
+  'docs/ui/AI_WORKSHOP_CONTRACT.md',
   'docs/INDEX.md',
   'docs/APP_INTRO_COPY.md',
   'docs/distribution/PLUGIN_COMMUNITIES.md',
@@ -236,6 +237,9 @@ if (fs.existsSync(testDir)) {
 for (const [script, label] of [
   ['test/status_source.check.mjs', '状态源三档诚实规则'],
   ['test/pet_status_route.check.mjs', '状态面接线与契约形状'],
+  ['test/workshop_capabilities.check.mjs', '工坊能力图跨语言对照'],
+  ['test/workshop_paths.check.mjs', '工坊路径门'],
+  ['test/workshop_graph.check.mjs', '工坊能力图门'],
 ]) {
   const run = spawnSync(process.execPath, [path.join(ROOT, script)], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
   if (run.status === 0) pass(`${label}: ${script}`);

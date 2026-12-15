@@ -9,12 +9,42 @@ const path = require("path");
 
 const CONTRACT_DOC = "docs/ai/TOOLCHAIN_CONTRACT.md";
 
-function readConfig(repoRoot) {
-  try {
-    return JSON.parse(fs.readFileSync(path.join(repoRoot, "config", "workshop.json"), "utf8"));
-  } catch {
-    return {};
+function mergeWorkshopConfig(base, local) {
+  const out = { ...(base && typeof base === "object" ? base : {}) };
+  if (!local || typeof local !== "object") return out;
+  for (const [key, value] of Object.entries(local)) {
+    if (key === "providers" || key === "toolchain") {
+      out[key] = { ...(out[key] && typeof out[key] === "object" ? out[key] : {}), ...(value && typeof value === "object" ? value : {}) };
+    } else if (value !== undefined) {
+      out[key] = value;
+    }
   }
+  return out;
+}
+
+function localConfigPath(repoRoot) {
+  const envPath = process.env.PET_WORKSHOP_LOCAL_CONFIG;
+  if (envPath !== undefined) return envPath; // 显式设空 = 禁用本机覆盖（测试/CI 用）
+  return path.join(repoRoot, "config", "workshop.local.json");
+}
+
+function readConfig(repoRoot) {
+  let base = {};
+  try {
+    base = JSON.parse(fs.readFileSync(path.join(repoRoot, "config", "workshop.json"), "utf8"));
+  } catch {
+    base = {};
+  }
+  const lp = localConfigPath(repoRoot);
+  if (lp) {
+    try {
+      const local = JSON.parse(fs.readFileSync(lp, "utf8"));
+      return mergeWorkshopConfig(base, local);
+    } catch {
+      /* 本机覆盖缺失/坏 JSON：回退出厂配置，不假绿 */
+    }
+  }
+  return base;
 }
 
 function exists(p) {
@@ -55,13 +85,22 @@ function buildWorkshopCapabilities(repoRoot, options = {}) {
 
   const stages = [
     stage("generate", "生成原图", generateReady, false,
-      "未配置生图 provider（可改用上传立绘，或走资产接入）", "051-生图"),
+      "未配置生图 provider（仅文字生成需要；可改用上传图片）", "051-生图"),
     stage("decompose", "拆层", seeReady, true,
       "See-through 未就位（需 GPU + 权重）", "052-拆层see-through"),
     stage("rig", "绑骨", psdReady, true,
       "PSD2Live.exe 未就位", "053-绑骨psd2live"),
     stage("package", "打包入衣橱", true, true, null, "04-皮肤管理--衣橱"),
   ];
+
+  // 模式就绪：上传图片仍需拆层+绑骨；文字生成再加生图 provider。未就绪不冒充可跑。
+  const modes = {
+    prompt: { ready: generateReady && seeReady && psdReady },
+    image: { ready: seeReady && psdReady },
+  };
+  const runnable_entries = [];
+  if (modes.prompt.ready) runnable_entries.push("prompt");
+  if (modes.image.ready) runnable_entries.push("image");
 
   return {
     entry_visible: true,
@@ -70,8 +109,9 @@ function buildWorkshopCapabilities(repoRoot, options = {}) {
       ? { id: providerId, ready: generateReady }
       : { id: null, ready: false },
     stages,
-    // 上传立绘入口零模型零工具，恒可跑；从零生成需三段齐备
-    runnable_entries: seeReady && psdReady ? ["prompt", "image"] : ["image"],
+    modes,
+    ready: seeReady && psdReady,
+    runnable_entries,
     ai_contracts: {
       asset_import: "docs/ai/ASSET_IMPORT_CONTRACT.md",
       hook_install: "docs/ai/HOOK_INSTALL_CONTRACT.md",
@@ -80,4 +120,4 @@ function buildWorkshopCapabilities(repoRoot, options = {}) {
   };
 }
 
-module.exports = { buildWorkshopCapabilities, readConfig };
+module.exports = { buildWorkshopCapabilities, readConfig, mergeWorkshopConfig };

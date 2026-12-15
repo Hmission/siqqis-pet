@@ -4,7 +4,7 @@
 //   A1 无假告警：干净根下 activity.state 不得为 alert，页面不得出现"生命服务暂时不可用"这类常驻假警
 //   A2 不假亮：小宠槽位数 = 注册表 enabled 数；无 hook 证据时没有任何槽亮成 live/weak/done/error
 //   A3 证据到位就亮：真跑一次 hook 写新鲜证据 → 对应槽变 live 且文案为「执行中」（端到端，不 mock）
-//   A4 缺件可解释：工坊入口可达（rail→皮肤→开工坊），工具链缺失时面板给出「缺：…」+方法指针，而非永久隐藏
+//   A4 工坊门控：一级 tab「AI 工坊」打开即部署引导（说明+状态+复制指南针提示词），未就绪隐藏生成区
 //
 // 为什么必须真启：单测能盖住投影函数，盖不住"空根冷启动时 UI 会不会自己造一条告警"。
 import fs from "node:fs";
@@ -145,7 +145,12 @@ function stopAll() {
 async function main() {
   const PORT = await freePort();
   const DBG = await freePort();
-  const env = { ...process.env, PET_PORT: String(PORT), PET_ACTIVITY_ROOT: DATA_ROOT };
+  const env = {
+    ...process.env,
+    PET_PORT: String(PORT),
+    PET_ACTIVITY_ROOT: DATA_ROOT,
+    PET_WORKSHOP_LOCAL_CONFIG: path.join(WORK, "missing-workshop.local.json"),
+  };
   delete env.ELECTRON_RUN_AS_NODE;
 
   app = spawn(
@@ -309,63 +314,73 @@ async function main() {
     }
   }
 
-  // ── A4 工坊入口可达 + 缺件可解释 ──
+  // ── A4 工坊门控：一级 tab 打开即部署引导（空配置夹具 → blocked 态） ──
   await cdp.evaluate(`(() => {
     const rail = document.querySelector('#left-rail');
     rail.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false }));
     return true;
   })()`);
   const railBtn = await cdp.evaluate(`(() => {
-    const b = document.querySelector('#rail-skin');
-    return b ? { exists: true, rect: b.getBoundingClientRect().width > 0 } : { exists: false };
+    const b = document.querySelector('#rail-workshop');
+    return b ? { exists: true, visible: b.getBoundingClientRect().width > 0, text: b.textContent.trim() } : { exists: false };
   })()`);
-  if (railBtn.exists && railBtn.rect) ok("A4 皮肤入口（#rail-skin）可见");
-  else bad("A4 皮肤入口不可见", JSON.stringify(railBtn));
+  if (railBtn.exists && railBtn.visible && railBtn.text === "AI 工坊") ok("A4 一级 tab「AI 工坊」可见");
+  else bad("A4「AI 工坊」一级 tab 不可见", JSON.stringify(railBtn));
 
-  await cdp.evaluate("document.querySelector('#rail-skin').click()");
+  await cdp.evaluate("document.querySelector('#rail-workshop').click()");
   await waitFor(
-    () => cdp.evaluate("getComputedStyle(document.querySelector('#gallery')).display !== 'none'"),
-    15000,
-    "A4 皮肤卡打开",
-  );
-  ok("A4 皮肤卡已打开");
-
-  // 皮肤卡是异步渲染（要先 fetch index.json），等「AI 生成」段落 DOM 再断言
-  const wsBtn = await waitFor(
-    () =>
-      cdp.evaluate(`(() => {
-        const btn = [...document.querySelectorAll('#gallery .skin-action')].find(b => b.textContent.includes('开工坊'));
-        if (!btn) return null;
-        const r = btn.getBoundingClientRect();
-        return { text: btn.textContent.trim(), visible: r.width > 0 && r.height > 0 };
-      })()`),
+    () => cdp.evaluate("document.querySelector('#workshop')?.dataset.state === 'blocked'"),
     20000,
-    "工坊入口渲染",
+    "A4 工坊进入 blocked 态",
   );
-  if (wsBtn && wsBtn.visible) ok(`A4 工坊入口存在且可见（「${wsBtn.text}」）`);
-  else bad("A4 工坊入口缺失或被隐藏", JSON.stringify(wsBtn));
+  ok("A4 工坊打开即部署引导（blocked）");
 
+  const gate = await cdp.evaluate(`(() => {
+    const el = document.querySelector('#workshop');
+    const startBtn = document.querySelector('#workshop-start')?.getBoundingClientRect();
+    const copy = document.querySelector('#workshop-copy-prompt');
+    return {
+      state: el.dataset.state,
+      title: (document.querySelector('#workshop-gate-title')?.textContent || '').trim(),
+      lead: (document.querySelector('#workshop-gate-lead')?.textContent || '').trim(),
+      items: [...document.querySelectorAll('#workshop-gate-list li')].map((li) => li.textContent.trim()),
+      bodyDisplay: getComputedStyle(document.querySelector('#workshop-body')).display,
+      gateDisplay: getComputedStyle(document.querySelector('#workshop-gate')).display,
+      copyText: copy ? copy.textContent.trim() : '',
+      copyVisible: Boolean(copy && copy.getBoundingClientRect().width > 0),
+      startVisible: Boolean(startBtn && startBtn.width > 0 && startBtn.height > 0),
+      errorText: (document.querySelector('#workshop-error')?.textContent || '').trim(),
+    };
+  })()`);
+  if (gate.title.includes("需要本地部署对应模型")) ok(`A4 门控标题：${gate.title}`);
+  else bad("A4 门控标题不清", JSON.stringify(gate));
+  if (gate.lead.includes("点击按钮复制提示词") && gate.lead.includes("粘贴到你的 AI 工具") && gate.lead.includes("才能使用此功能")) {
+    ok("A4 门控说明文案完整");
+  } else {
+    bad("A4 门控说明文案不符", gate.lead);
+  }
+  if (gate.items.length === 3 && gate.items.some((x) => x.includes("拆层")) && gate.items.some((x) => x.includes("绑骨"))) {
+    ok(`A4 阶段清单如实：${gate.items.join(" / ")}`);
+  } else {
+    bad("A4 阶段清单缺失", JSON.stringify(gate.items));
+  }
+  if (gate.gateDisplay !== "none" && gate.bodyDisplay === "none" && gate.copyVisible && !gate.startVisible && gate.errorText === "") {
+    ok("A4 未就绪只显示引导（无输入/开始按钮、无红字拼盘）");
+  } else {
+    bad("A4 blocked 态泄漏生成区或红字拼盘", JSON.stringify(gate));
+  }
   await cdp.evaluate(`(() => {
-    const btn = [...document.querySelectorAll('#gallery .skin-action')].find(b => b.textContent.includes('开工坊'));
-    btn.click();
+    window.__copiedPrompt = "";
+    try { Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t) => { window.__copiedPrompt = t; } }, configurable: true }); } catch {}
+    document.getElementById("workshop-copy-prompt").click();
     return true;
   })()`);
-  await waitFor(
-    () => cdp.evaluate("document.querySelector('#workshop').classList.contains('open')"),
-    15000,
-    "A4 工坊面板打开",
-  );
-  ok("A4 工坊面板已打开");
-
-  const wsErr = await cdp.evaluate(`(() => {
-    const el = document.querySelector('#workshop-error');
-    if (!el) return null;
-    return { text: (el.textContent || '').trim(), title: el.getAttribute('title') || '', shown: getComputedStyle(el).display !== 'none' };
-  })()`);
-  if (wsErr && wsErr.shown && wsErr.text.startsWith("缺：") && wsErr.title) {
-    ok(`A4 缺件如实报：${wsErr.text.slice(0, 60)}`);
+  await sleep(250);
+  const copied = await cdp.evaluate("window.__copiedPrompt || ''");
+  if (copied.length > 200 && copied.includes("docs/ai/TOOLCHAIN_CONTRACT.md") && copied.includes("config/workshop.local.json")) {
+    ok(`A4 复制指南针提示词成功（${copied.length} 字）`);
   } else {
-    bad("A4 缺件未给出明确原因（或入口被静默隐藏）", JSON.stringify(wsErr));
+    bad("A4 复制提示词内容异常", String(copied).slice(0, 120));
   }
 }
 

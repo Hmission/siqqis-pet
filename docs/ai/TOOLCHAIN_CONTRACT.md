@@ -137,7 +137,7 @@ python scripts/pet_build.py verify --pack <id>     # 期望 ok=true, problems=[]
 
 ## 05 形象生成（从零）· 三段服务依赖
 
-三段**各自独立**，缺任一段都有替代路径。配置一律写 `config/workshop.json`，**不靠目录几何推导**。
+三段**各自独立**，缺任一段都有替代路径。配置一律写 `config/workshop.json`（出厂全空，入库）或 `config/workshop.local.json`（**本机覆盖，gitignore 不入库**）；读取优先级：local > base > env（`PET_SEE_THROUGH_DIR` / `PET_SEE_THROUGH_PY` / `PET_PSD2LIVE_EXE` / `PET_MODEL_CACHE`），`providers`/`toolchain` 对象按键合并。**不靠目录几何推导**。
 
 ### 05.1 生图
 
@@ -150,7 +150,7 @@ python scripts/pet_build.py verify --pack <id>     # 期望 ok=true, problems=[]
 | **如何配置** | `config/workshop.json` → `providers.openai_compatible.{base_url, model, api_key_env}`；**key 只放环境变量**，配置里只存变量名（默认 `PET_IMAGE_API_KEY`） |
 | **怎么调用** | provider 发 HTTP → 取图落盘为 `source.png` → 交 `validate_source` |
 | **验收** | 图 ≥ 512×512 且 ≥ 10 KB；`validate_source` 通过 |
-| **缺件替代** | 改用「上传立绘」入口（零模型）；或用户已有成品 → 资产接入 |
+| **缺件替代** | 改用「上传图片」（仍需要拆层+绑骨）；或用户已有成品 → 资产接入 |
 
 > 我们开发机上那套 `llm-monitor:3400` 若要用，它**只是一个普通图像 API 端点**，填进 `providers.local_monitor.monitor_base` 即可。**不再有租约概念**（见 07）。
 

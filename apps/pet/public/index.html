@@ -382,9 +382,7 @@ body[data-theme="crimson"] {
         cursor: default;
       }
       /* D5 a11y：动态生成的按钮/小宠也要有同样的焦点环（原来只有静态按钮有） */
-      .pet-slot:focus-visible,
-      #skin-gallery .skin-apply:focus-visible,
-      #skin-gallery .skin-card a:focus-visible {
+      .pet-slot:focus-visible {
         outline: 2px solid var(--focus);
         outline-offset: 2px;
       }
@@ -607,7 +605,8 @@ body[data-theme="crimson"] {
         display: flex;
       }
       .workshop-card {
-        width: calc(100% - 24px);
+        box-sizing: border-box;
+        width: min(380px, calc(100% - 24px));
         max-height: calc(100% - 24px);
         overflow-y: auto;
         padding: 16px;
@@ -656,7 +655,7 @@ body[data-theme="crimson"] {
       .workshop-tab {
         height: 28px;
         padding: 0 10px;
-        border: none;
+        border: 1px solid var(--edge);
         border-radius: var(--rounded-sm);
         background: var(--veil);
         color: var(--primary);
@@ -671,9 +670,52 @@ body[data-theme="crimson"] {
         outline-offset: 2px;
       }
       .workshop-tab.active {
-        background: var(--primary);
-        color: var(--on-primary);
+        border-color: var(--primary);
+        background: color-mix(in srgb, var(--primary) 16%, transparent);
+        color: var(--fg);
       }
+      /* 部署门控：未就绪只显示引导页；checking/blocked 隐藏生成区 */
+      #workshop-gate { display: none; flex-direction: column; gap: 10px; }
+      #workshop[data-state="checking"] #workshop-gate,
+      #workshop[data-state="blocked"] #workshop-gate { display: flex; }
+      #workshop[data-state="checking"] #workshop-body,
+      #workshop[data-state="blocked"] #workshop-body { display: none; }
+      #workshop[data-state="checking"] #workshop-gate-actions,
+      #workshop[data-state="checking"] .workshop-gate-foot,
+      #workshop[data-state="checking"] #workshop-copy-note { display: none; }
+      .workshop-gate-title { margin: 0; font-size: 14px; font-weight: 600; color: var(--fg); }
+      .workshop-gate-lead { margin: 0; font-size: 12px; line-height: 1.6; color: var(--dim); }
+      .workshop-gate-lead:empty { display: none; }
+      .workshop-gate-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+      .workshop-gate-list li { display: flex; align-items: baseline; gap: 6px; font-size: 12px; color: var(--fg); }
+      .workshop-gate-list li .mark { width: 12px; flex: 0 0 auto; text-align: center; }
+      .workshop-gate-list li.ok .mark { color: var(--live); }
+      .workshop-gate-list li.miss .mark { color: var(--warning); }
+      .workshop-gate-list li.miss { color: var(--dim); }
+      .workshop-gate-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+      .workshop-gate-btn {
+        height: 32px;
+        padding: 0 12px;
+        border-radius: var(--rounded-sm);
+        font: 12px var(--font-body);
+        cursor: pointer;
+      }
+      .workshop-gate-btn.primary {
+        border: 1px solid var(--primary);
+        background: color-mix(in srgb, var(--primary) 18%, transparent);
+        color: var(--fg);
+      }
+      .workshop-gate-btn.primary:hover { background: color-mix(in srgb, var(--primary) 26%, transparent); }
+      .workshop-gate-btn.secondary {
+        border: 1px solid var(--edge);
+        background: var(--veil);
+        color: var(--primary);
+      }
+      .workshop-gate-btn.secondary:hover { background: var(--edge); }
+      .workshop-gate-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+      .workshop-gate-btn:disabled { opacity: 0.55; cursor: default; }
+      .workshop-gate-note { font-size: 11px; color: var(--dim); }
+      .workshop-gate-foot { margin: 0; font-size: 11px; color: var(--dim); line-height: 1.5; }
       #workshop-prompt {
         box-sizing: border-box;
         width: 100%;
@@ -730,122 +772,6 @@ body[data-theme="crimson"] {
         font-size: 12px;
         text-overflow: ellipsis;
         white-space: nowrap;
-      }
-      #workshop-skin-wrap {
-        display: none;
-        align-items: center;
-        gap: 8px;
-        flex-wrap: wrap;
-        padding: 8px 0 2px;
-        font: 13px var(--font-body);
-        color: var(--fg);
-      }
-      #workshop-skin-wrap label {
-        color: var(--dim);
-        font-size: 12px;
-      }
-      #skin-type {
-        height: 30px;
-        padding: 0 8px;
-        border: 1px solid var(--hairline);
-        border-radius: var(--rounded-sm);
-        background: var(--veil);
-        color: var(--fg);
-        font: 13px var(--font-body);
-      }
-      #workshop-skin-wrap .skin-note {
-        width: 100%;
-        color: var(--dim);
-        font-size: 11px;
-      }
-      .workshop-skin-preview {
-        max-width: 100%;
-        max-height: 180px;
-        object-fit: contain;
-        border-radius: var(--rounded-md);
-        background: var(--veil);
-        align-self: center;
-      }
-      /* P6g-4 皮肤素材库：把 _skins/index.json 读出来给人看（之前只有写入方，没有消费方） */
-      #skin-gallery {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
-        gap: 8px;
-        width: 100%;
-        max-height: 186px;
-        overflow-y: auto;
-        margin-top: 8px;
-      }
-      #skin-gallery .skin-card {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        padding: 4px;
-        border: 1px solid var(--edge);
-        border-radius: var(--rounded-md);
-        background: var(--veil);
-        color: var(--dim);
-        font: 10px/1.3 var(--font-body);
-        text-decoration: none;
-      }
-      #skin-gallery .skin-card:hover {
-        border-color: var(--live);
-        color: var(--live);
-      }
-      #skin-gallery .skin-card img {
-        width: 100%;
-        height: 58px;
-        object-fit: contain;
-        border-radius: 4px;
-        background: rgba(255, 255, 255, 0.05);
-      }
-      #skin-gallery .skin-card span {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      #skin-gallery .skin-empty {
-        grid-column: 1 / -1;
-        color: var(--dim);
-        font: 11px/1.6 var(--font-body);
-      }
-      /* P7 皮肤应用/停用：卡片可以是「正在用」的那张 */
-      #skin-lace-bar {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        width: 100%;
-        color: var(--dim);
-        font: 11px/1.4 var(--font-body);
-      }
-      #skin-lace-bar button {
-        padding: 2px 6px;
-        border: 1px solid var(--edge);
-        border-radius: 6px;
-        background: transparent;
-        color: var(--dim);
-        font: 10px/1.3 var(--font-body);
-        cursor: pointer;
-      }
-      #skin-lace-bar button:hover {
-        border-color: var(--live);
-        color: var(--live);
-      }
-      #skin-gallery .skin-card.in-use {
-        border-color: var(--live);
-      }
-      #skin-gallery .skin-card .skin-apply {
-        padding: 2px 4px;
-        border: 1px solid var(--edge);
-        border-radius: 6px;
-        background: transparent;
-        color: var(--dim);
-        font: 10px/1.2 var(--font-body);
-        cursor: pointer;
-      }
-      #skin-gallery .skin-card.in-use .skin-apply {
-        border-color: var(--live);
-        color: var(--live);
       }
       .workshop-row {
         display: flex;
@@ -1671,7 +1597,7 @@ body[data-theme="crimson"] {
          ② 像素图/SVG 叠加装饰只属于「深海女仆工坊」主题，其他主题保持干净。 */
       #left-rail, #gallery,
       #pet-card, #workshop, #workshop .workshop-card,
-      #skin-gallery .skin-card, #bubble, #bubble .toast, #pet-tip {
+      #bubble, #bubble .toast, #pet-tip {
         box-shadow: none !important;
       }
       /* 工坊生成的底边蕾丝是像素图叠加：只有深海女仆工坊主题才允许出现 */
@@ -1729,6 +1655,7 @@ body[data-theme="crimson"] {
       <button id="rail-skin" class="rail-btn" type="button" title="形象（形象包 · 配饰 · AI 生成）" aria-pressed="false">形象</button>
       <button id="rail-theme" class="rail-btn" type="button" title="主题（桌面配色）" aria-pressed="false">主题</button>
       <button id="rail-sound" class="rail-btn" type="button" title="声音（提示音 / 界面音）" aria-pressed="false">声音</button>
+      <button id="rail-workshop" class="rail-btn" type="button" title="AI 工坊（AI 新形象工坊）" aria-pressed="false">AI 工坊</button>
       <div class="rail-sep"></div>
       <button id="rail-lock" class="rail-btn" type="button" title="锁定面板（位置/尺寸/鼠标穿透；解锁走托盘右键）">锁定</button>
     </aside>
@@ -1757,52 +1684,47 @@ body[data-theme="crimson"] {
       <div id="pet-card-events" class="pet-card-events"></div>
     </div>
 
-    <div id="workshop" role="dialog" aria-modal="true" aria-label="AI 新形象工坊">
+    <div id="workshop" role="dialog" aria-modal="true" aria-label="AI 新形象工坊" data-state="checking">
       <div class="workshop-card">
         <div class="workshop-head">
           <h3>AI 新形象工坊</h3>
           <button id="workshop-close" type="button" title="关闭">×</button>
         </div>
-        <div class="workshop-tabs">
-          <button class="workshop-tab active" data-mode="prompt" type="button">文字生成</button>
-          <button class="workshop-tab" data-mode="image" type="button">上传图片</button>
-          <button class="workshop-tab" data-mode="skin" type="button">皮肤装饰</button>
-        </div>
-        <div id="workshop-prompt-wrap">
-          <textarea
-            id="workshop-prompt"
-            placeholder="描述想要的形象（中英文均可，中文会自动转英文），例如：银白色长发、蓝色眼睛、白色连衣裙、戴一顶贝雷帽…"
-          ></textarea>
-        </div>
-        <div id="workshop-skin-wrap">
-          <label for="skin-type">素材类型</label>
-          <select id="skin-type">
-            <option value="lace">蕾丝花边</option>
-            <option value="bow">缎带蝴蝶结</option>
-            <option value="frame">装饰边框</option>
-            <option value="background">装饰背景</option>
-            <option value="icon">表情图标</option>
-          </select>
-          <span class="skin-note">提示词可选；生成后自动抠底入素材库（白天排队等夜间出图窗口）</span>
-          <div id="skin-lace-bar">
-            <span id="skin-lace-state">底边装饰：已关闭</span>
-            <button id="skin-lace-auto" type="button">自动</button>
-            <button id="skin-lace-off" type="button">停用</button>
+        <div id="workshop-gate" class="workshop-gate">
+          <h4 class="workshop-gate-title" id="workshop-gate-title">正在检测本地模型…</h4>
+          <p class="workshop-gate-lead" id="workshop-gate-lead"></p>
+          <ul class="workshop-gate-list" id="workshop-gate-list"></ul>
+          <div class="workshop-gate-actions" id="workshop-gate-actions">
+            <button id="workshop-copy-prompt" class="workshop-gate-btn primary" type="button">复制部署提示词</button>
+            <button id="workshop-recheck" class="workshop-gate-btn secondary" type="button">重新检测</button>
           </div>
-          <div id="skin-gallery" aria-label="已生成的皮肤素材"></div>
+          <div id="workshop-copy-note" class="workshop-gate-note" hidden>已复制，粘贴到你的 AI 工具里执行即可。</div>
+          <p class="workshop-gate-foot">已有成品形象？不用部署模型，把 zip 交给 AI 走「资产接入」即可。</p>
         </div>
-        <div id="workshop-image-wrap">
-          <button id="workshop-upload" type="button">选择图片</button>
-          <span id="workshop-file">未选择</span>
+        <div id="workshop-body">
+          <div class="workshop-tabs">
+            <button class="workshop-tab active" data-mode="prompt" type="button">文字生成</button>
+            <button class="workshop-tab" data-mode="image" type="button">上传图片</button>
+          </div>
+          <div id="workshop-prompt-wrap">
+            <textarea
+              id="workshop-prompt"
+              placeholder="描述想要的形象（中英文均可，中文会自动转英文），例如：银白色长发、蓝色眼睛、白色连衣裙、戴一顶贝雷帽…"
+            ></textarea>
+          </div>
+          <div id="workshop-image-wrap">
+            <button id="workshop-upload" type="button">选择图片</button>
+            <span id="workshop-file">未选择</span>
+          </div>
+          <div class="workshop-row">
+            <input id="workshop-name" type="text" placeholder="形象名字（可选）" maxlength="60" />
+            <button id="workshop-start" type="button">开始生成</button>
+          </div>
+          <div id="workshop-progress"><div id="workshop-bar"></div></div>
+          <div id="workshop-stage">准备就绪。生成约 5–15 分钟，当前形象不会中断。</div>
+          <div id="workshop-error"></div>
+          <div id="workshop-result"></div>
         </div>
-        <div class="workshop-row">
-          <input id="workshop-name" type="text" placeholder="形象名字（可选）" maxlength="60" />
-          <button id="workshop-start" type="button">开始生成</button>
-        </div>
-        <div id="workshop-progress"><div id="workshop-bar"></div></div>
-        <div id="workshop-stage">准备就绪。生成约 5–15 分钟，当前形象不会中断。</div>
-        <div id="workshop-error"></div>
-        <div id="workshop-result"></div>
       </div>
     </div>
     <pre id="err"></pre>
@@ -1829,6 +1751,7 @@ body[data-theme="crimson"] {
       const railSkinEl = $("rail-skin");
       const railThemeEl = $("rail-theme");
       const railSoundEl = $("rail-sound");
+      const railWorkshopEl = $("rail-workshop");
       let hoverHideTimer = null;
 
       const showError = (err) => {
@@ -2086,20 +2009,7 @@ body[data-theme="crimson"] {
         const params = new URLSearchParams(location.search);
         const LAB = params.get("lab") === "1";
         const DEV = params.get("dev") === "1";
-        // 工坊入口恒可见：能力图只用来在面板内报「缺什么 + 方法指针」，不用来隐藏入口
-        let workshopAvailable = LAB;
-        let workshopMissingStages = [];
-        try {
-          const caps = await fetch("/api/pet/capabilities", { cache: "no-store" }).then((r) => r.json());
-          if (caps && caps.workshop && typeof caps.workshop.entry_visible === "boolean") {
-            workshopAvailable = caps.workshop.entry_visible || LAB;
-          }
-          if (caps && caps.workshop && Array.isArray(caps.workshop.stages)) {
-            workshopMissingStages = caps.workshop.stages
-              .filter((s) => s && s.ready === false && s.missing)
-              .map((s) => ({ missing: s.missing, method_ref: s.method_ref }));
-          }
-        } catch {}
+        // 工坊入口恒可见；能力状态改为打开工坊时现查（见 docs/ui/AI_WORKSHOP_CONTRACT.md）
         // 皮肤是否挂载由主题决定：applyTheme() 在文件末尾统一调用 applySkinForTheme()，
         // 这里不能提前调用（THEMES 尚未初始化，会踩 TDZ）。
         // L1 皮肤契约：所有装饰尺寸由 skin.json × k 推导（CSS 里不再有魔法像素）
@@ -3241,16 +3151,6 @@ body[data-theme="crimson"] {
           // 指定了某一张却找不到 → 不装饰，也不回退到「最新那张」（回退就是又自说自话）
           return laces.find((skin) => String(skin.id) === pref) || null;
         }
-        function renderLaceBar(skin) {
-          const state = $("skin-lace-state");
-          if (!state) return;
-          const pref = lacePreference();
-          if (!skin) {
-            state.textContent = pref === "auto" ? "底边装饰：无可用蕾丝" : "底边装饰：已关闭";
-            return;
-          }
-          state.textContent = `底边装饰：${pref === "auto" ? `自动（${skin.name || skin.id}）` : skin.name || skin.id}`;
-        }
         async function applySkinLace() {
           const el = $("skin-lace");
           if (!el) return;
@@ -3887,99 +3787,160 @@ body[data-theme="crimson"] {
         let workshopJobId = "";
         let workshopReturnFocus = null;   // D5：模态关闭后把焦点还给打开它的按钮
 
+        const workshopGateTitleEl = $("workshop-gate-title");
+        const workshopGateLeadEl = $("workshop-gate-lead");
+        const workshopGateListEl = $("workshop-gate-list");
+        const workshopGateActionsEl = $("workshop-gate-actions");
+        const workshopCopyPromptBtn = $("workshop-copy-prompt");
+        const workshopRecheckBtn = $("workshop-recheck");
+        const workshopCopyNoteEl = $("workshop-copy-note");
+        const WORKSHOP_SETUP_LEAD =
+          "此功能需要本地部署对应模型。点击按钮复制提示词，粘贴到你的 AI 工具里面进行评估和安装后，才能使用此功能。";
+        const WORKSHOP_SETUP_PROMPT = `你正在协助部署「硅炁桌宠」AI 新形象工坊所需的本地模型与工具链。
+
+请先定位本机的硅炁桌宠仓库（包含 docs/ai/TOOLCHAIN_CONTRACT.md 与 config/workshop.json 的目录），以此为工作目录，严格按以下步骤做：
+
+1. 先读 docs/ai/TOOLCHAIN_CONTRACT.md（唯一事实源）、config/workshop.json、providers/registry.json 和 apps/pet/workshop_capabilities.js，确认工坊需要的阶段（拆层 See-through、绑骨 PSD2Live；生图 provider 可选）与验收标准，不要猜路径或命令。
+2. 评估本机硬件与现状（GPU/显存、Python、已有服务/权重路径/环境变量），先给出缺口清单与推荐部署方案；明确哪些能直接配、哪些需要下载/安装。
+3. 任何下载模型权重、安装外部工具、调用付费 API 或改系统配置的动作，先列清单向我请求授权；获批后执行，配置只写 config/workshop.local.json（本机，gitignore）或 config/workshop.json 或约定环境变量，不要回显/提交密钥。
+4. 完成部署与配置后，按契约跑验收（npm run doctor、npm run verify、node test/workshop_capabilities.check.mjs 及契约要求的探测），并按 installed / loaded / verified 三态回报实际结果与仍缺项。
+5. 若本机硬件不满足，如实说明缺什么并给出替代路径（例如成品形象走 docs/ai/ASSET_IMPORT_CONTRACT.md），不要假报可用。`;
+        let workshopCaps = null;
+        let workshopCapPoll = null;
+        let workshopCapBusy = false;
+
         function setWorkshopMode(mode) {
-          workshopMode = mode === "image" ? "image" : mode === "skin" ? "skin" : "prompt";
+          workshopMode = mode === "image" ? "image" : "prompt";
           for (const tab of document.querySelectorAll(".workshop-tab")) {
             tab.classList.toggle("active", tab.dataset.mode === workshopMode);
           }
           workshopPromptWrap.style.display = workshopMode === "image" ? "none" : "block";
           workshopImageWrap.style.display = workshopMode === "image" ? "flex" : "none";
-          const skinWrap = $("workshop-skin-wrap");
-          if (skinWrap) skinWrap.style.display = workshopMode === "skin" ? "flex" : "none";
-          if (workshopMode === "skin") loadSkinGallery();
-          workshopPrompt.placeholder = workshopMode === "skin"
-            ? "可选：补充风格描述，例如：深蓝色蕾丝配金色滚边…"
-            : "描述想要的形象（中英文均可，中文会自动转英文），例如：银白色长发、蓝色眼睛、白色连衣裙、戴一顶贝雷帽…";
+          workshopPrompt.placeholder =
+            "描述想要的形象（中英文均可，中文会自动转英文），例如：银白色长发、蓝色眼睛、白色连衣裙、戴一顶贝雷帽…";
         }
 
-        // P6g-4 皮肤素材库：读 /petpacks/_skins/index.json（run_job.py 写的），空库给一句人话
-        async function loadSkinGallery() {
-          const box = $("skin-gallery");
-          if (!box) return;
-          box.replaceChildren();
-          const note = (text) => {
-            const el = document.createElement("div");
-            el.className = "skin-empty";
-            el.textContent = text;
-            box.appendChild(el);
+        function workshopModeAvailability() {
+          const caps = workshopCaps || {};
+          const modes = caps.modes || {};
+          const runnable = Array.isArray(caps.runnable_entries) ? caps.runnable_entries : [];
+          return {
+            promptReady: Boolean(modes.prompt ? modes.prompt.ready : runnable.includes("prompt")),
+            imageReady: Boolean(modes.image ? modes.image.ready : runnable.includes("image")),
           };
+        }
+        function renderWorkshopGate() {
+          const stages = Array.isArray(workshopCaps && workshopCaps.stages) ? workshopCaps.stages : [];
+          const byId = Object.fromEntries(stages.filter(Boolean).map((s) => [s.id, s]));
+          const line = (id, label, okText, missText) => {
+            const s = byId[id];
+            const ok = Boolean(s && s.ready);
+            const li = document.createElement("li");
+            li.className = ok ? "ok" : "miss";
+            const mark = document.createElement("span");
+            mark.className = "mark";
+            mark.textContent = ok ? "✓" : "○";
+            const text = document.createElement("span");
+            text.textContent = `${label}${ok ? okText : missText}`;
+            li.append(mark, text);
+            return li;
+          };
+          workshopGateListEl.replaceChildren(
+            line("decompose", "拆层（See-through）", "已就位", "未就位"),
+            line("rig", "绑骨（PSD2Live）", "已就位", "未就位"),
+            line("generate", "生图（仅文字生成需要）", "已配置", "未配置"),
+          );
+        }
+        function applyWorkshopCapabilities(caps) {
+          workshopCaps = caps || null;
+          const { promptReady, imageReady } = workshopModeAvailability();
+          if (!promptReady && !imageReady) {
+            workshopEl.dataset.state = "blocked";
+            workshopGateTitleEl.textContent = "此功能需要本地部署对应模型";
+            workshopGateLeadEl.textContent = WORKSHOP_SETUP_LEAD;
+            workshopGateActionsEl.hidden = false;
+            workshopCopyNoteEl.hidden = true;
+            workshopCopyPromptBtn.textContent = "复制部署提示词";
+            renderWorkshopGate();
+            return;
+          }
+          const promptTab = workshopEl.querySelector('.workshop-tab[data-mode="prompt"]');
+          if (promptTab) promptTab.hidden = !promptReady;
+          if (!promptReady && workshopMode === "prompt") workshopMode = "image";
+          workshopEl.dataset.state = "ready";
+          setWorkshopMode(workshopMode);
+        }
+        async function refreshWorkshopCapabilities({ quiet = false } = {}) {
+          if (workshopCapBusy) return;
+          workshopCapBusy = true;
+          const wasState = workshopEl.dataset.state;
           try {
-            const res = await fetch("/petpacks/_skins/index.json", { cache: "no-store" });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const data = await res.json();
-            const skins = Array.isArray(data && data.skins) ? data.skins : [];
-            const active = resolveLaceSkin(skins);
-            renderLaceBar(active);
-            if (!skins.length) {
-              note("素材库还是空的：点「开始生成」会进队列，白天排队、夜间出图后再回来看。");
-              return;
+            const data = await fetch("/api/pet/capabilities", { cache: "no-store" }).then((r) => r.json());
+            applyWorkshopCapabilities(data && data.workshop ? data.workshop : null);
+            const state = workshopEl.dataset.state;
+            if (wasState === "blocked" && state === "ready") {
+              notify({ kind: "system", tag: "工坊", title: "已检测到本地模型就绪，可以开始生成", key: "workshop-ready", ttl: 3200 });
+              if (!workshopRunning) workshopStage.textContent = "已检测到本地模型就绪，可以开始生成。";
             }
-            for (const skin of skins.slice(0, 12)) {
-              const file = String(skin.file || "").replace(/^\/+/, "");
-              if (!file) continue;
-              const card = document.createElement("div");
-              card.className = "skin-card";
-              const link = document.createElement("a");
-              link.href = `/petpacks/${file}`;
-              link.target = "_blank";
-              link.rel = "noopener";
-              const img = document.createElement("img");
-              img.src = `/petpacks/${file}`;
-              img.alt = String(skin.name || skin.id || "素材");
-              img.loading = "lazy";
-              link.appendChild(img);
-              const label = document.createElement("span");
-              label.textContent = `${skin.type_label || skin.type || "素材"} · ${skin.name || skin.id || ""}`;
-              card.append(link, label);
-              if (skin.type === "lace") {
-                const inUse = Boolean(active && String(active.id) === String(skin.id));
-                card.classList.toggle("in-use", inUse);
-                const btn = document.createElement("button");
-                btn.type = "button";
-                btn.className = "skin-apply";
-                btn.textContent = inUse ? "正在用" : "用这个";
-                // D5：卡片名只有视觉文字，读屏要能听出「给哪张素材、当前是否在用」
-                btn.setAttribute("aria-label", `${inUse ? "正在使用" : "应用"}皮肤素材：${skin.name || skin.id || "未命名"}（底边装饰）`);
-                btn.setAttribute("aria-pressed", inUse ? "true" : "false");
-                btn.addEventListener("click", async () => {
-                  setLacePreference(String(skin.id));
-                  await applySkinLace();
-                  await loadSkinGallery();
-                });
-                card.appendChild(btn);
-              }
-              box.appendChild(card);
+            if (workshopEl.classList.contains("open") && wasState === "checking") {
+              const target = state === "blocked" ? workshopCopyPromptBtn : workshopMode === "image" ? workshopUpload : workshopPrompt;
+              if (target && typeof target.focus === "function") target.focus({ preventScroll: true });
             }
           } catch (err) {
-            note(`素材库读不到：${err && err.message ? err.message : err}`);
+            if (!quiet) {
+              workshopEl.dataset.state = "blocked";
+              workshopGateTitleEl.textContent = "检测本地能力失败";
+              workshopGateLeadEl.textContent = "暂时读不到本机能力状态，请点击「重新检测」再试。";
+              workshopGateActionsEl.hidden = false;
+              workshopGateListEl.replaceChildren();
+            }
+          } finally {
+            workshopCapBusy = false;
           }
         }
-
-        const skinLaceAutoBtn = $("skin-lace-auto");
-        if (skinLaceAutoBtn) {
-          skinLaceAutoBtn.addEventListener("click", async () => {
-            setLacePreference("auto"); // 显式 opt-in：默认是 off，不再是「删 key 就自动」
-            await applySkinLace();
-            await loadSkinGallery();
-          });
+        function startWorkshopCapPoll() {
+          stopWorkshopCapPoll();
+          workshopCapPoll = setInterval(() => {
+            if (!workshopEl.classList.contains("open") || workshopRunning) return;
+            if (workshopEl.dataset.state === "blocked") refreshWorkshopCapabilities({ quiet: true });
+          }, 3000);
         }
-        const skinLaceOffBtn = $("skin-lace-off");
-        if (skinLaceOffBtn) {
-          skinLaceOffBtn.addEventListener("click", async () => {
-            setLacePreference("off");
-            await applySkinLace();
-            await loadSkinGallery();
-          });
+        function stopWorkshopCapPoll() {
+          if (workshopCapPoll) clearInterval(workshopCapPoll);
+          workshopCapPoll = null;
+        }
+        async function copyWorkshopSetupPrompt() {
+          const text = WORKSHOP_SETUP_PROMPT;
+          let ok = false;
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(text);
+              ok = true;
+            }
+          } catch {}
+          if (!ok) {
+            try {
+              const ta = document.createElement("textarea");
+              ta.value = text;
+              ta.style.position = "fixed";
+              ta.style.opacity = "0";
+              document.body.appendChild(ta);
+              ta.select();
+              ok = document.execCommand("copy");
+              ta.remove();
+            } catch {}
+          }
+          if (ok) {
+            workshopCopyPromptBtn.textContent = "已复制 ✓";
+            workshopCopyNoteEl.textContent = "已复制，粘贴到你的 AI 工具里执行即可。";
+            workshopCopyNoteEl.hidden = false;
+            setTimeout(() => {
+              if (workshopCopyPromptBtn) workshopCopyPromptBtn.textContent = "复制部署提示词";
+            }, 1800);
+          } else {
+            workshopCopyNoteEl.textContent = "复制失败，请检查剪贴板权限后重试。";
+            workshopCopyNoteEl.hidden = false;
+          }
         }
 
         function setWorkshopControls(disabled) {
@@ -3997,58 +3958,50 @@ body[data-theme="crimson"] {
           if (!message) workshopError.removeAttribute("title");
         }
 
-        // 缺件提示：入口恒开，缺什么在面板里报，方法指针挂 title
-        function renderWorkshopMissing() {
-          if (!workshopMissingStages.length) {
-            showWorkshopError("");
-            return;
-          }
-          showWorkshopError("缺：" + workshopMissingStages.map((s) => s.missing).join("；"));
-          const refs = [...new Set(workshopMissingStages.map((s) => s.method_ref).filter(Boolean))];
-          if (refs.length) workshopError.title = refs.join("  ");
-        }
-
         function resetWorkshopResult() {
           workshopResult.replaceChildren();
           workshopResult.style.display = "none";
         }
 
         function openWorkshop() {
-          if (!workshopAvailable) {
-            notify({ kind: "system", tag: "提示", title: "这台机器没有可用的工坊运行时（缺 Python 或工坊脚本）", key: "workshop-unavailable" });
-            return;
-          }
-          // V26：工坊入口现在在皮肤卡里，而"同一时刻只一个浮层"会把卡收掉 ——
-          // 必须在 closeOtherPanels 之前抓 opener（收掉卡后 activeElement 会变 body）。
-          const opener = document.activeElement;
+          const opener = document.activeElement && document.activeElement !== document.body ? document.activeElement : railWorkshopEl;
           closeOtherPanels("workshop");
-          workshopReturnFocus =
-            opener && opener.closest && opener.closest("#gallery") ? document.getElementById("left-rail") : opener;
+          workshopReturnFocus = opener;
           workshopEl.classList.add("open");
           hideGallery();
-          renderWorkshopMissing();
+          if (railWorkshopEl) {
+            railWorkshopEl.classList.add("active");
+            railWorkshopEl.setAttribute("aria-pressed", "true");
+          }
           if (!workshopRunning) {
             workshopStage.textContent = "准备就绪。生成约 5–15 分钟，当前形象不会中断。";
             workshopBar.style.width = "0%";
             resetWorkshopResult();
+            showWorkshopError("");
           }
-          // D5：模态打开先把焦点送进第一个可操作控件，键盘用户不用盲找
-          const target = workshopPromptWrap.style.display !== "none" ? workshopPrompt : workshopUpload;
-          if (target && typeof target.focus === "function") target.focus({ preventScroll: true });
+          workshopCaps = null;
+          workshopEl.dataset.state = "checking";
+          workshopGateTitleEl.textContent = "正在检测本地模型…";
+          workshopGateLeadEl.textContent = "";
+          workshopGateListEl.replaceChildren();
+          workshopGateActionsEl.hidden = true;
+          workshopCopyNoteEl.hidden = true;
+          refreshWorkshopCapabilities();
+          startWorkshopCapPoll();
         }
 
         function closeWorkshop() {
           if (workshopRunning) return;
           workshopEl.classList.remove("open");
+          if (railWorkshopEl) {
+            railWorkshopEl.classList.remove("active");
+            railWorkshopEl.setAttribute("aria-pressed", "false");
+          }
+          stopWorkshopCapPoll();
           if (workshopPoll) clearInterval(workshopPoll);
           workshopPoll = null;
-          // D5：关闭后焦点回到打开它的按钮，别丢到 body 上
           if (workshopReturnFocus && typeof workshopReturnFocus.focus === "function") {
-            // V26：入口在皮肤卡里、卡会被收掉 → 回位目标是左栏「皮肤」按钮；
-            // 左栏收起时 .rail-btn 是 display:none，focus 会静默失败，所以先把左栏展开。
-            if (workshopReturnFocus && workshopReturnFocus.id === "left-rail") {
-              workshopReturnFocus.classList.add("expanded");
-            }
+            if (workshopReturnFocus.id === "left-rail") workshopReturnFocus.classList.add("expanded");
             workshopReturnFocus.focus({ preventScroll: true });
           }
           workshopReturnFocus = null;
@@ -4093,26 +4046,6 @@ body[data-theme="crimson"] {
             setWorkshopControls(false);
             showWorkshopError("");
             workshopResult.replaceChildren();
-            if (job.skin && job.skin.file) {
-              workshopStage.textContent = `完成：${job.name || job.skin.type} 已加入皮肤素材库。`;
-              const img = document.createElement("img");
-              img.className = "workshop-skin-preview";
-              img.src = `/${job.skin.file}`;
-              img.alt = job.name || "皮肤素材";
-              const keep = document.createElement("button");
-              keep.type = "button";
-              keep.className = "workshop-action secondary";
-              keep.textContent = "知道了";
-              keep.addEventListener("click", () => {
-                resetWorkshopResult();
-                closeWorkshop();
-              });
-              workshopResult.append(img, keep);
-              workshopResult.style.display = "flex";
-              if (workshopPoll) clearInterval(workshopPoll);
-              workshopPoll = null;
-              return;
-            }
             workshopStage.textContent = `完成：${job.pack_name || job.name || job.pack_id} 已加入衣橱。`;
             const apply = document.createElement("button");
             apply.type = "button";
@@ -4173,8 +4106,7 @@ body[data-theme="crimson"] {
               method: "POST",
               headers: { "Content-Type": "application/json", "x-pet-token": petToken() },
               body: JSON.stringify({
-                kind: workshopMode === "skin" ? "skin" : "pack",
-                skinType: workshopMode === "skin" ? ($("skin-type") && $("skin-type").value) || "lace" : "",
+                kind: "pack",
                 mode: workshopMode === "image" ? "image" : "prompt",
                 prompt: workshopPrompt.value,
                 imagePath: workshopImagePath,
@@ -4201,7 +4133,29 @@ body[data-theme="crimson"] {
             if (!workshopRunning) setWorkshopMode(tab.dataset.mode);
           });
         }
-        // V26：AI 生成不再是左栏按钮 —— 皮肤卡里那行「✦ 开工坊」调用 openWorkshop()
+        if (railWorkshopEl) {
+          railWorkshopEl.addEventListener("click", () => {
+            uiSound();
+            if (workshopEl.classList.contains("open") && !workshopRunning) {
+              closeWorkshop();
+              return;
+            }
+            if (!workshopRunning) openWorkshop();
+          });
+        }
+        workshopCopyPromptBtn.addEventListener("click", copyWorkshopSetupPrompt);
+        workshopRecheckBtn.addEventListener("click", () => {
+          workshopRecheckBtn.disabled = true;
+          workshopGateLeadEl.textContent = "正在重新检测…";
+          Promise.resolve(refreshWorkshopCapabilities()).finally(() => {
+            workshopRecheckBtn.disabled = false;
+          });
+        });
+        window.addEventListener("focus", () => {
+          if (workshopEl.classList.contains("open") && !workshopRunning && workshopEl.dataset.state === "blocked") {
+            refreshWorkshopCapabilities({ quiet: true });
+          }
+        });
         workshopClose.addEventListener("click", closeWorkshop);
         workshopUpload.addEventListener("click", async () => {
           try {

@@ -12,7 +12,8 @@ apps/pet/public/petpacks/*
 !apps/pet/public/petpacks/index.json
 
 # ── 作业产物（本地运行产生） ──────────────────────────────
-tools/workshop/jobs/
+tools/workshop/jobs/*
+!tools/workshop/jobs/.gitkeep
 tools/workshop/p6g_probe/
 tools/workshop/platform_assets/
 tools/workshop/a2_build/

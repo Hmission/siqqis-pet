@@ -115,7 +115,7 @@ for (const entry of entries) {
   }
 }
 
-const tarArgs = ["-czf", path.relative(ROOT, archive).split(path.sep).join("/")];
+const tarArgs = ["-czf", path.relative(ROOT, archive).split(path.sep).join("/"), "--exclude=*.bak*"];
 if (noAssets) {
   tarArgs.push("--exclude=apps/pet/public/petpacks/*", "--exclude=apps/pet/dist/*");
 } else {
@@ -178,6 +178,11 @@ if (members.includes("petpacks/index.json") && !noAssets) {
 const leaked = dropPacks.filter((id) => members.includes(`petpacks/${id}/`));
 if (leaked.length) {
   console.error(`[package] 被裁的包仍在包里: ${leaked.join(", ")}`);
+  process.exit(1);
+}
+const backups = members.split("\n").filter((m) => m.includes(".bak"));
+if (backups.length) {
+  console.error(`[package] 包内混入开发期备份: ${backups.slice(0, 5).join(", ")}`);
   process.exit(1);
 }
 

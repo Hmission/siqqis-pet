@@ -158,8 +158,9 @@
 - [ ] 本地导入预验 → open.qoder.cn 发布中心提交审核 → 上线后客户端搜索/安装验收（需 Qoder 客户端与发布者登录）
 
 ### Phase 3 — 千问办公（P2）
-- [x] Skill 源码与提交 ZIP 备好：`plugins/qianwen/siqqis-pet/` + `plugins/dist/qianwen/siqqis-pet-1.0.0.zip`
-- [ ] 客户端「我的发布 → 提交新拓展」上传 → 机审（需登录）
+- [x] Skill 源码与提交 ZIP 备好：`plugins/qianwen/siqqis-pet/` + `plugins/dist/qianwen/siqqis-pet-1.0.0.zip`（ZIP 已调整为根目录直含 `SKILL.md`）
+- [x] 已提交千问AI平台技能市场审核（2026-12-16）：`siqqis-pet` v1.0.0 候选版本 / 状态「审核中」；完整标识 `@user_nedkg/siqqis-pet`
+- [ ] 等待审核结果并在上线后客户端安装验收
 - [ ] （可选）升级 Plugin（`.qoder-plugin/plugin.json` + skills/）
 
 ### Phase 4 — WorkBuddy（P2） / 豆包（P3）
@@ -187,6 +188,7 @@
 
 - **DSH**：新建公开仓库 <https://github.com/Hmission/dsh-siqqis-pet>（topic `dsh-plugin`），`node --test` 4/4 通过；安装命令 `dsh plugin --profile web add github:Hmission/dsh-siqqis-pet`。本机无 `dsh` CLI、npm 未登录，客户端装载烟测与 npm 发布待补。
 - **Qoder**：源码 `plugins/qoder/siqqis-pet/`；提交包 `plugins/dist/qoder/siqqis-pet-0.1.0.zip`（0.16 MB）、6 张 16:9 截图、`SELF_TEST_REPORT.md`；离线校验器目录与 ZIP 均 `OK: no issues found`。待客户端预验与 open.qoder.cn 提交。
-- **千问办公**：Skill 源码 `plugins/qianwen/siqqis-pet/`；提交包 `plugins/dist/qianwen/siqqis-pet-1.0.0.zip`；待客户端「我的发布」提交机审。
+- **千问办公**：已通过千问AI平台技能市场（`qianwenai.com/hub/skills`）提交 Skill 审核：`siqqis-pet` v1.0.0，候选版本状态「审核中」，完整标识 `@user_nedkg/siqqis-pet`（2026-12-16）；提交包根目录直含 `SKILL.md`。
+- **Qoder**：暂停提交（2026-12-16 大王令：审核有问题）；已预填发布者资料但未提交。
 - **WorkBuddy**：Skill + Hook 备包 `plugins/workbuddy/siqqis-pet/` 与 `plugins/dist/workbuddy/siqqis-pet-0.1.0.zip`；公开入口与 hook 格式待核实。
 - **汇总清单**：`plugins/dist/PLUGIN_SUBMISSION_PACK.md`（其中 `plugins/dist/` 已 gitignore，仅本地提交素材）。

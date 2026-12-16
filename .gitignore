@@ -40,6 +40,7 @@ status.json
 .env.local
 # ── 发布产物（本地生成，不入库） ──────────────────────────
 package/
+plugins/dist/
 
 # 视觉取证/临时产物（ui_shot.mjs 产出，不入库）
 tmp/

@@ -141,26 +141,31 @@
 ### Phase 0 — GitHub 首发（本窗口可完成文档/门禁，建仓推送需大王）
 - [x] 修 TTL 测试红 / 清死依赖与死测试 / verify 干净克隆可过 / doctor 不再因缺模型 FAIL
 - [x] README（中英）+ 文案库、CONTRIBUTING / CODE_OF_CONDUCT / SECURITY / CHANGELOG / Issue+PR 模板
-- [ ] 建 GitHub 仓库并配 remote、About/Topics、首个 Release（需大王操作）
+- [x] 建 GitHub 仓库并配 remote、About/Topics、首个 Release（`Hmission/siqqis-pet` · `v0.1.0` 已发布）
 - [x] 界面预览截图与演示视频已入 `docs/assets/preview/`（7 张截图 + 4 段视频，README 预览区已挂）
 
 ### Phase 1 — DSH 插件包装（P1）
-- [ ] 新仓库/子包 `dsh-siqqis-pet`：`apply(ctx)` 导出 + 命令「接上桌宠 / 查看桌宠状态」+ 根 package.json
-- [ ] README 收录声明 + 安装命令 + 权限/限制；本地 DSH 装载验收
-- [ ] GitHub topic `dsh-plugin` → npm 发布（可选，争取官方插件中心）→ 提交 dsh-plugin.org Issue
+- [x] 独立仓库 `Hmission/dsh-siqqis-pet`：导出 `apply(ctx)`，注册 `siqqis_pet_connect / siqqis_pet_report / siqqis_pet_status` 工具并监听 DSH 生命周期写活动根；根 `package.json` + `cordis.patch.yml`
+- [x] README 收录声明 + 安装命令 + 权限/限制；`node --test` 4/4 通过（2026-12-16）
+- [x] GitHub 公开仓库 + topic `dsh-plugin`（dsh-plugin.org 自动扫描收录）
+- [ ] 本地 DSH 客户端装载烟测（本机无 `dsh` CLI，待装有 DSH 的环境复验）
+- [ ] npm 发布（可选，进入 DSH 官方插件中心；本机 npm 未登录）
 
 ### Phase 2 — Qoder 插件（P1）
-- [ ] `plugin-qoder/`：`.qoder-plugin/plugin.json` + `skills/siqqis-pet/SKILL.md` + hooks 说明 + README
-- [ ] 打 ZIP（顶层不套目录 ≤20MB）+ 图标 + 16:9 截图 + 自测报告
-- [ ] 本地导入预验 → open.qoder.cn 发布中心提交审核 → 上线后客户端搜索/安装验收
+- [x] `plugins/qoder/siqqis-pet/`：`.qoder-plugin/plugin.json` + `skills/siqqis-pet/SKILL.md` + `references/` 四份契约 + 图标 + README
+- [x] 打 ZIP（顶层不套目录，0.16 MB ≤20MB）+ 图标 + 6 张 16:9 截图 + `SELF_TEST_REPORT.md`（`plugins/dist/qoder/`）
+- [x] 离线校验器对插件目录与 ZIP 均 `OK: no issues found`
+- [ ] 本地导入预验 → open.qoder.cn 发布中心提交审核 → 上线后客户端搜索/安装验收（需 Qoder 客户端与发布者登录）
 
 ### Phase 3 — 千问办公（P2）
-- [ ] 先交 Skill（`siqqis-pet/SKILL.md` + references）→ 机审
+- [x] Skill 源码与提交 ZIP 备好：`plugins/qianwen/siqqis-pet/` + `plugins/dist/qianwen/siqqis-pet-1.0.0.zip`
+- [ ] 客户端「我的发布 → 提交新拓展」上传 → 机审（需登录）
 - [ ] （可选）升级 Plugin（`.qoder-plugin/plugin.json` + skills/）
 
 ### Phase 4 — WorkBuddy（P2） / 豆包（P3）
-- [ ] WorkBuddy：按 Skill+Hook 组包，客户端第三方市场地址验证；官方入口开放后再提审
-- [ ] 豆包：保持进程兜底；只在获得企业 ISV 资质后评估商店插件
+- [x] WorkBuddy 备包：`plugins/workbuddy/siqqis-pet/`（Skill + `hooks/pet_activity_hook.py` + references + icon）+ `plugins/dist/workbuddy/siqqis-pet-0.1.0.zip`
+- [ ] WorkBuddy：客户端第三方市场地址/本地导入验证（Hook 注册格式待真机验证）；官方入口开放后再提审
+- [ ] 豆包：保持进程兜底；只在获得企业 ISV 资质后评估商店插件（个人阶段忽略）
 
 ---
 
@@ -175,3 +180,13 @@
 - 豆包开放平台开发文档（企业插件 vs 商店插件 / ISV）: https://open.doubao.com/document
 - 千问 AI 平台自定义 MCP / Skills: https://platform.qianwenai.com/docs/agent-infra/managed-agents/best-practices/custom-mcp-skills
 - 参照开源呈现: https://github.com/Hmission/pocketpal-ai-fork
+
+---
+
+## 9. 2026-12-16 上架包装执行记录
+
+- **DSH**：新建公开仓库 <https://github.com/Hmission/dsh-siqqis-pet>（topic `dsh-plugin`），`node --test` 4/4 通过；安装命令 `dsh plugin --profile web add github:Hmission/dsh-siqqis-pet`。本机无 `dsh` CLI、npm 未登录，客户端装载烟测与 npm 发布待补。
+- **Qoder**：源码 `plugins/qoder/siqqis-pet/`；提交包 `plugins/dist/qoder/siqqis-pet-0.1.0.zip`（0.16 MB）、6 张 16:9 截图、`SELF_TEST_REPORT.md`；离线校验器目录与 ZIP 均 `OK: no issues found`。待客户端预验与 open.qoder.cn 提交。
+- **千问办公**：Skill 源码 `plugins/qianwen/siqqis-pet/`；提交包 `plugins/dist/qianwen/siqqis-pet-1.0.0.zip`；待客户端「我的发布」提交机审。
+- **WorkBuddy**：Skill + Hook 备包 `plugins/workbuddy/siqqis-pet/` 与 `plugins/dist/workbuddy/siqqis-pet-0.1.0.zip`；公开入口与 hook 格式待核实。
+- **汇总清单**：`plugins/dist/PLUGIN_SUBMISSION_PACK.md`（其中 `plugins/dist/` 已 gitignore，仅本地提交素材）。

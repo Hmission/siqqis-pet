@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- 插件市场上架包：DSH 独立插件仓 `Hmission/dsh-siqqis-pet`（`apply(ctx)` + connect/report/status 工具与生命周期状态同步）；Qoder 插件源码、ZIP、16:9 展示图与自测报告；千问办公 Skill 与 WorkBuddy Skill+Hook 备包。
 - GitHub 开源首发准备：README 增加界面预览区（7 张截图 + 4 段演示视频，位于 `docs/assets/preview/`）；补齐仓库链接与克隆地址。
 - 角色动作/表情对齐：19 个形象包统一具备 22 组动作（新增 `LookAround/Sway/Stretch/Shy/Curious`）与 12 个表情（共享 `_expressions` 模板补齐 `得意/疑惑/嫌弃/兴奋/委屈`），构建/真机全量回归通过。
 - GitHub 开源文档体系：中英 README、对外文案库（`docs/APP_INTRO_COPY.md`）、插件社区发布手册（`docs/distribution/PLUGIN_COMMUNITIES.md`）、文档索引、贡献/行为准则/安全策略、Issue 与 PR 模板。

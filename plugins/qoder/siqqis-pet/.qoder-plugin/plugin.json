@@ -1,0 +1,28 @@
+{
+  "name": "siqqis-pet",
+  "displayName": "硅炁桌宠 · Siqqis Pet",
+  "version": "0.1.0",
+  "description": "Connect Qoder to the Siqqis desktop pet: install and launch the app, register the Qoder status hook, and sync working / done / waiting states to your desktop.",
+  "descriptionZh": "把硅炁桌宠接入 Qoder：安装启动桌宠、注册状态 hook，干活时桌面小宠实时亮起执行中 / 干完了 / 等你确认；本地离线、静息 0 帧。",
+  "author": {
+    "name": "Hmission"
+  },
+  "homepage": "https://github.com/Hmission/siqqis-pet",
+  "repository": "https://github.com/Hmission/siqqis-pet",
+  "logo": "./assets/logo.png",
+  "keywords": [
+    "qoder-plugin",
+    "siqqis",
+    "desktop-pet",
+    "live2d",
+    "status",
+    "hook"
+  ],
+  "category": "developer-tools",
+  "tags": [
+    "skill",
+    "desktop-pet",
+    "status"
+  ],
+  "skills": "./skills/"
+}

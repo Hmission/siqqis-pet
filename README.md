@@ -97,6 +97,11 @@ python scripts/hooks/install_hook.py --host qoder --json
 
 模型资产不随 git 分发（见 [ASSETS_LICENSE](ASSETS_LICENSE)）。拿到成品形象包走 [资产接入契约](docs/ai/ASSET_IMPORT_CONTRACT.md)；想从零生成形象见 [工具链契约](docs/ai/TOOLCHAIN_CONTRACT.md)。
 
+### 插件市场 / Plugins
+
+- **DeepSeek Harness（DSH）**：独立插件仓 [Hmission/dsh-siqqis-pet](https://github.com/Hmission/dsh-siqqis-pet)，安装 `dsh plugin --profile web add github:Hmission/dsh-siqqis-pet`；连接后自动同步 DSH 任务状态到桌宠。
+- **Qoder / 千问办公 / WorkBuddy**：插件包源码在 `plugins/`（Qoder 插件为 Skill + 接入契约 ZIP；其余为千问 Skill、WorkBuddy Skill+Hook 备包，待平台提审）。上架路线与进度见 [社区发布手册](docs/distribution/PLUGIN_COMMUNITIES.md)。
+
 ### 验证与发布门
 
 ```bash

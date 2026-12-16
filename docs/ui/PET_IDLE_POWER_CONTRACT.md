@@ -78,7 +78,7 @@ ticker 每帧检查一次；到期即 `perfSleep("idle")`，不再画最后一�
 4. `stepParamLayer(now)`：生命感 15 轨正弦（`actionBusy` 时让位，与原行为一致）
 5. `stepBodyMotion(now, dt)`：`#model` CSS transform（sway 平滑改 dt 指数，原 0.05/帧@60）
 6. `view.stage.frame(now)`：主模型 update + GL 重绘
-7. `for (v of smallPetViews.values()) v.stage.frame(now)`：小宠同 ticker 驱动（小宠视图构造 `autoStart:false`）
+7. 小宠渲染：`smallPetViews` 同 ticker 驱动（小宠视图构造 `autoStart:false`）；小宠不可见（`body.small-pets-hidden` 或 `body.panel-small`）时跳过小宠 `stage.frame(now)`（见 [SMALL_PETS_VISIBILITY_CONTRACT](SMALL_PETS_VISIBILITY_CONTRACT.md)）
 
 唤醒时重置 `stage.last = 0`（以及小宠各 stage），避免休眠期被 `frame()` 计入 `realDt`；
 `PlaybackClock.maxRealStep=0.1` 仍兜底。

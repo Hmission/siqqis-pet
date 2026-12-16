@@ -7,7 +7,7 @@
 
 ## 1. 入口与一级 tab
 
-左侧栏展开态一级 tab 顺序：**形象 / 主题 / 声音 / AI 工坊** ─（分隔线）─ **锁定**。
+左侧栏展开态一级 tab 顺序：**形象 / 主题 / 声音 / AI 工坊** ─（分隔线）─ **锁定 / 隐宠** 双按钮条（详见 [SMALL_PETS_VISIBILITY_CONTRACT](SMALL_PETS_VISIBILITY_CONTRACT.md)）。
 - 「AI 工坊」独立一级 tab，点击直接打开 AI 新形象工坊（不再藏在「形象」面板里）。
 - 「形象」面板只保留：形象包列表（选择卡片高度约 40px；无配饰区——配饰归皮肤；无工坊入口——工坊已独立一级 tab）。
 - 工坊打开时「AI 工坊」高亮（`aria-pressed=true` + `.active`），关闭/空白/Esc 清除。

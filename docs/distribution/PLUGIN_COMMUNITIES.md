@@ -142,7 +142,7 @@
 - [x] 修 TTL 测试红 / 清死依赖与死测试 / verify 干净克隆可过 / doctor 不再因缺模型 FAIL
 - [x] README（中英）+ 文案库、CONTRIBUTING / CODE_OF_CONDUCT / SECURITY / CHANGELOG / Issue+PR 模板
 - [ ] 建 GitHub 仓库并配 remote、About/Topics、首个 Release（需大王操作）
-- [ ] 拍 16:9 截图入 `docs/assets/screenshots/`（等角色资产窗口定稿）
+- [x] 界面预览截图与演示视频已入 `docs/assets/preview/`（7 张截图 + 4 段视频，README 预览区已挂）
 
 ### Phase 1 — DSH 插件包装（P1）
 - [ ] 新仓库/子包 `dsh-siqqis-pet`：`apply(ctx)` 导出 + 命令「接上桌宠 / 查看桌宠状态」+ 根 package.json

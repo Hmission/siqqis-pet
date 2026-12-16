@@ -21,6 +21,7 @@ An open-source desktop companion for your IDE and desktop AI agents — see your
 
 ## 📦 仓库 / Repository
 
+- 仓库：[Hmission/siqqis-pet](https://github.com/Hmission/siqqis-pet)
 - 维护者：[Hmission](https://github.com/Hmission)
 - 开源协议：代码 **MIT**（[LICENSE](LICENSE)）；角色模型、皮肤、立绘、图标等美术资产单独授权（[ASSETS_LICENSE](ASSETS_LICENSE)）；「siqqis / 硅炁」商标保留（[TRADEMARK](TRADEMARK)）。
 - 欢迎 Star、Issue 与 Pull Request——让桌面上的数字伙伴更好用。
@@ -33,6 +34,15 @@ An open-source desktop companion for your IDE and desktop AI agents — see your
 
 > **1.0 边界（只说三件事）**：IDE 状态播报 · 形象与衣橱管理 · 形象生成 / 资产接入。
 > 旧的社交 / 共振能力已迁出本仓，不再随桌宠发布。桌宠三条能力完全自足，不依赖任何常驻服务。
+
+## 🖼 界面预览 / Preview
+
+| 预览 1 | 预览 2 |
+|---|---|
+| <img src="docs/assets/preview/preview-01.png" width="420" alt="界面预览 1"> | <img src="docs/assets/preview/preview-02.png" width="420" alt="界面预览 2"> |
+| <img src="docs/assets/preview/preview-03.png" width="420" alt="界面预览 3"> | <img src="docs/assets/preview/preview-04.png" width="420" alt="界面预览 4"> |
+| <img src="docs/assets/preview/preview-05.png" width="420" alt="界面预览 5"> | <img src="docs/assets/preview/preview-06.png" width="420" alt="界面预览 6"> |
+| <img src="docs/assets/preview/preview-07.png" width="420" alt="界面预览 7"> | 🎬 **演示视频**（点击进入 GitHub 文件页播放）：<br>[Claude 演示](docs/assets/preview/demo-claude.mp4)<br>[DeepSeek 演示](docs/assets/preview/demo-deepseek.mp4)<br>[Gemini 演示](docs/assets/preview/demo-gemini.mp4)<br>[Qoder 演示](docs/assets/preview/demo-qoder.mp4) |
 
 ## 💡 项目理念 / Why This Project
 
@@ -47,6 +57,7 @@ An open-source desktop companion for your IDE and desktop AI agents — see your
 |---|---|
 | 🔴 **IDE 状态播报**：Qoder / DeepSeek Harness（DSH）hook 真机验证；其它宿主自动退回「进程存在」档（只报 idle/offline，绝不假亮） | IDE activity broadcast: verified hooks for Qoder & DeepSeek Harness (DSH); other hosts fall back to process-presence evidence (never fakes *working*) |
 | 👥 **一舞台多小宠**：主宠 + 最多 4 只平台小宠（Qoder / Cursor / DeepSeek / 豆包 / WorkBuddy），谁在动谁亮 | Main pet + up to 4 per-platform mini pets; only active platforms take slots |
+| 🎭 **动作与表情**：19 个角色统一 22 组动作（含 5 个旧 model.* 动作）+ 12 个表情（原 7 + 得意/疑惑/嫌弃/兴奋/委屈全角色补齐） | Actions & expressions: all characters share 22 motion groups and 12 expressions (7 base + 5 new) |
 | 🎨 **形象衣橱**：多形象包切换、变体、配饰显隐、主题皮肤、音效开关，跨重启保留选择 | Wardrobe: switch packs, variants, accessories, themes, sound bus; selection persists across restarts |
 | 🪄 **形象生成（可选）**：上传立绘 → 拆层 → 绑骨 → 出可动 `.moc3` 形象；provider 可插拔 | Optional character workshop: image → layer split → rig → animated `.moc3`; pluggable providers |
 | 📦 **资产接入**：把一个 zip / 目录交给 AI 即可安装；路径穿越、可执行代码、zip 炸弹全部拒绝且零残留 | Asset import: hand a zip/dir to an AI; path traversal, executables, zip bombs rejected with zero residue |
@@ -71,7 +82,7 @@ An open-source desktop companion for your IDE and desktop AI agents — see your
 前置：Node.js **≥ 20**；Python **≥ 3.10**（仅 hook 与构建脚本需要）。
 
 ```bash
-git clone <本仓库地址> && cd siqqis-pet
+git clone https://github.com/Hmission/siqqis-pet.git && cd siqqis-pet
 npm install                # 安装 Electron 等依赖
 npm run sync-assets        # 可选：把角色模型同步进来（需 PET_MODELS_SRC；不跑也能启动，显示引导页）
 npm start                  # 或 Windows 双击 硅炁桌宠.exe（无黑窗启动器）

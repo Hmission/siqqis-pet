@@ -101,6 +101,9 @@ function checkElectronBinary() {
     : path.join(ROOT, 'node_modules', '.bin', 'electron');
   if (fs.existsSync(exe)) {
     pass('electron-binary', `Electron 可执行文件存在：${path.relative(ROOT, exe)}`);
+  } else if (resolveModule('electron').ok) {
+    // electron 45 起二进制改为首次使用（npm start）时懒下载，npm ci 后不带 dist 属正常安装态
+    warn('electron-binary', `Electron 二进制尚未下载（electron 45 懒安装）：${path.relative(ROOT, exe)}；首次 npm start 时自动下载`);
   } else {
     fail('electron-binary', `Electron 可执行文件缺失：${path.relative(ROOT, exe)}`);
   }

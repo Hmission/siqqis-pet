@@ -133,3 +133,36 @@ test("F9：未登记/未启用平台不占槽位，但其事件仍进 events.rec
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("详细消息日志：PostToolUseFailure 落盘工具/会话/错误摘要并脱敏", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "petstatus-"));
+  try {
+    const payload = {
+      session_id: "sess-test",
+      cwd: "F:/AIOS",
+      tool_name: "Bash",
+      tool_input: { command: "curl --token=secret1234" },
+      error: "Authorization: Bearer abcdef123456789",
+    };
+    execFileSync("python", [HOOK, "PostToolUseFailure", "qoder"], {
+      env: { ...process.env, PET_ACTIVITY_ROOT: root },
+      input: JSON.stringify(payload),
+      encoding: "utf8",
+    });
+    const messages = path.join(root, "data", "runtime", "pet_activity_messages.jsonl");
+    assert.ok(fs.existsSync(messages), "详细消息日志未落盘");
+    const rec = JSON.parse(fs.readFileSync(messages, "utf8").trim().split(/\r?\n/).pop());
+    assert.strictEqual(rec.schema, "siqqis.pet.activity_message.v1");
+    assert.strictEqual(rec.platform, "qoder");
+    assert.strictEqual(rec.event, "PostToolUseFailure");
+    assert.strictEqual(rec.state, "error");
+    assert.strictEqual(rec.message, "出错了");
+    assert.strictEqual(rec.is_error, true);
+    assert.strictEqual(rec.tool, "Bash");
+    assert.strictEqual(rec.session_id, "sess-test");
+    assert.ok(!JSON.stringify(rec).includes("secret1234"), "命令行凭据未脱敏");
+    assert.ok(!JSON.stringify(rec).includes("abcdef123456789"), "错误摘要凭据未脱敏");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

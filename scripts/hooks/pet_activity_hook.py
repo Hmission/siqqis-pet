@@ -10,12 +10,17 @@
   现在两边注册都带第二个参数（qoder / deepseek），env 只作兜底。
 - **事件流水**（V21）：除最新态外，另把每条事件追加到 pet_activity_events.jsonl，
   桌宠小宠的"事件卡"靠它显示最近发生了什么（带时间）。文件超过 events_rotate_lines 行时截断保留尾部。
+- **消息日志**（2026-12-17）：把宿主 stdin payload 脱敏摘要追加到
+  pet_activity_messages.jsonl（event/message/tool/session/cwd/preview/error），
+  用于定位执行链路失败；不改变状态协议，失败绝不影响主流程。
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -41,9 +46,207 @@ _ACTIVITY_FILE = _CONTRACT.get("activity_file")
 _EVENTS_FILE = _CONTRACT.get("events_file")
 EVENT_STATE = _CONTRACT.get("hook_event_state") or {}
 ROTATE_LINES = _CONTRACT.get("events_rotate_lines")
+EVENT_TEXT = _CONTRACT.get("event_text") or {
+    "SessionStart": "上线了",
+    "UserPromptSubmit": "收到指令",
+    "PostToolUse": "干活中",
+    "Stop": "干完了",
+    "PermissionRequest": "等你确认",
+    "PostToolUseFailure": "出错了",
+    "SessionEnd": "下线了",
+}
+
+MESSAGE_SCHEMA = "siqqis.pet.activity_message.v1"
+MESSAGE_ROTATE_BYTES = 512 * 1024
+MESSAGE_ROTATE_LINES = 600
+_SECRET_PATTERNS = (
+    (re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{8,}"), "Bearer [REDACTED]"),
+    (re.compile(r"\b(?:sk|ghp|gho|ghu|github_pat|xox[baprs])[-_][A-Za-z0-9_-]{8,}\b"), "[REDACTED_KEY]"),
+    (re.compile(r"(?i)(api[_-]?key|token|secret|password|passwd|authorization)\s*[:=]\s*[\"']?([^\s\"',;]{4,})"), r"\1=[REDACTED]"),
+)
 
 OUT = (ROOT / _LAYOUT / _ACTIVITY_FILE) if (_LAYOUT and _ACTIVITY_FILE) else None
 EVENTS = (ROOT / _LAYOUT / _EVENTS_FILE) if (_LAYOUT and _EVENTS_FILE) else None
+
+
+def _clip(value, limit: int) -> str:
+    text = str(value or "").strip()
+    if len(text) <= limit:
+        return text
+    return text[:limit] + "…"
+
+
+def _redact(value) -> str:
+    text = str(value or "")
+    for pattern, repl in _SECRET_PATTERNS:
+        text = pattern.sub(repl, text)
+    return text
+
+
+def _read_stdin_payload() -> dict:
+    try:
+        stream = sys.stdin
+        if stream is None or stream.isatty():
+            return {}
+        raw = stream.read()
+        if not raw or not raw.strip():
+            return {}
+        data = json.loads(raw)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _extract_tool_name(payload: dict) -> str:
+    for key in ("tool_name", "toolName"):
+        value = payload.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    tool = payload.get("tool")
+    if isinstance(tool, str):
+        return tool.strip()
+    if isinstance(tool, dict):
+        for key in ("name", "tool_name"):
+            value = tool.get(key)
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+    return ""
+
+
+def _canonical_tool_input(tool_input) -> str:
+    try:
+        return json.dumps(tool_input if tool_input is not None else {}, ensure_ascii=False, sort_keys=True, separators=(",", ":"), default=str)
+    except Exception:
+        return str(tool_input)
+
+
+def _call_signature(tool_name: str, tool_input) -> str:
+    name = str(tool_name or "").strip().lower()
+    if not name:
+        return ""
+    raw = name + "\n" + _canonical_tool_input(tool_input)
+    return hashlib.sha256(raw.encode("utf-8", errors="replace")).hexdigest()[:24]
+
+
+def _extract_tool_input(payload: dict):
+    for key in ("tool_input", "toolInput", "input", "arguments", "params"):
+        if key in payload and payload.get(key) is not None:
+            return payload.get(key)
+    return {}
+
+
+def _preview_input(tool_input) -> str:
+    if isinstance(tool_input, str):
+        return tool_input
+    if isinstance(tool_input, dict):
+        if not tool_input:
+            return ""
+        for key in ("command", "cmd", "file_path", "path", "query", "pattern", "url", "name"):
+            value = tool_input.get(key)
+            if isinstance(value, str) and value.strip():
+                return value
+        summary = {}
+        for key, value in tool_input.items():
+            if isinstance(value, (str, int, float, bool)) and len(str(value)) <= 160:
+                summary[key] = value
+            elif isinstance(value, list):
+                summary[key] = f"<list:{len(value)}>"
+            elif isinstance(value, dict):
+                summary[key] = "<dict:" + ",".join(list(value.keys())[:6]) + ">"
+        try:
+            return json.dumps(summary, ensure_ascii=False, default=str)
+        except Exception:
+            return str(tool_input)
+    if tool_input is None or tool_input == {} or tool_input == []:
+        return ""
+    try:
+        return json.dumps(tool_input, ensure_ascii=False, default=str)
+    except Exception:
+        return str(tool_input)
+
+
+def _extract_error(payload: dict) -> str:
+    for key in ("error", "error_message", "errorMessage", "tool_error", "failure_reason", "reason", "message"):
+        value = payload.get(key)
+        if isinstance(value, str) and value.strip():
+            return value
+        if isinstance(value, dict) and value:
+            try:
+                return json.dumps(value, ensure_ascii=False, default=str)
+            except Exception:
+                return str(value)
+    for key in ("tool_response", "toolResponse", "response", "output", "result"):
+        value = payload.get(key)
+        if isinstance(value, dict):
+            for subkey in ("error", "error_message", "errorMessage", "message", "stderr", "content", "text"):
+                sub = value.get(subkey)
+                if isinstance(sub, str) and sub.strip():
+                    return sub
+        elif isinstance(value, str) and value.strip():
+            return value
+    return ""
+
+
+def _message_path() -> Path:
+    if EVENTS is None:
+        return _REPO_ROOT / "data" / "runtime" / "pet_activity_messages.jsonl"
+    return EVENTS.with_name("pet_activity_messages.jsonl")
+
+
+def _append_message(record: dict) -> None:
+    path = _message_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.exists() and path.stat().st_size > MESSAGE_ROTATE_BYTES:
+            keep = path.read_text(encoding="utf-8", errors="replace").splitlines()[-MESSAGE_ROTATE_LINES:]
+            path.write_text("\n".join(keep) + ("\n" if keep else ""), encoding="utf-8")
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+
+
+def _build_message_record(event: str, platform: str, state: str, stamp: str, payload: dict) -> dict:
+    tool_name = _extract_tool_name(payload)
+    tool_input = _extract_tool_input(payload)
+    signature = _call_signature(tool_name, tool_input) if tool_name else ""
+    preview = _clip(_redact(_preview_input(tool_input)), 500)
+    error = _clip(_redact(_extract_error(payload)), 800)
+    record = {
+        "schema": MESSAGE_SCHEMA,
+        "ts": stamp,
+        "platform": platform,
+        "event": event,
+        "state": state,
+        "message": EVENT_TEXT.get(event, event),
+        "is_error": bool(event == "PostToolUseFailure" or payload.get("is_error")),
+    }
+    if tool_name:
+        record["tool"] = _clip(tool_name, 80)
+    if signature:
+        record["call_signature"] = signature
+    for src, dest, limit in (
+        ("session_id", "session_id", 80),
+        ("sessionId", "session_id", 80),
+        ("conversation_id", "session_id", 80),
+        ("tool_use_id", "tool_use_id", 80),
+        ("toolUseId", "tool_use_id", 80),
+        ("cwd", "cwd", 260),
+        ("working_dir", "cwd", 260),
+    ):
+        if dest in record:
+            continue
+        value = payload.get(src)
+        if isinstance(value, str) and value.strip():
+            record[dest] = _clip(value, limit)
+    duration = payload.get("duration_ms")
+    if isinstance(duration, (int, float)) and not isinstance(duration, bool):
+        record["duration_ms"] = duration
+    if preview:
+        record["preview"] = preview
+    if error:
+        record["error"] = error
+    return record
 
 
 def detect_platform(hint: str = "") -> str:
@@ -84,6 +287,7 @@ def main() -> None:
         return
     platform = detect_platform(sys.argv[2] if len(sys.argv) > 2 else "")
     stamp = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    hook_payload = _read_stdin_payload()
     payload = {"platform": platform, "state": state, "label": event, "ts": stamp}
     try:
         OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -93,6 +297,7 @@ def main() -> None:
     except OSError:
         pass
     _append_event(payload)
+    _append_message(_build_message_record(event, platform, state, stamp, hook_payload))
 
 
 if __name__ == "__main__":

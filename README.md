@@ -126,7 +126,7 @@ npm run package          # verify 后打 tar.gz（默认只带默认形象包；
 
 ### 1) 诚实状态源：证据分级、原子写、零常驻服务
 
-- **写方**：`scripts/hooks/pet_activity_hook.py`（纯标准库，把 IDE 事件写到 `<PET_ACTIVITY_ROOT>/data/runtime/pet_activity.json` 与 `pet_activity_events.jsonl`）。
+- **写方**：`scripts/hooks/pet_activity_hook.py`（纯标准库，把 IDE 事件写到 `<PET_ACTIVITY_ROOT>/data/runtime/pet_activity.json`、`pet_activity_events.jsonl`，并把 stdin payload 脱敏摘要追加到 `pet_activity_messages.jsonl` 供执行链路排障）。
 - **读方**：`apps/pet/status/*`（零 Python）在壳内本地投影 `siqqis.pet.status.v1`，前端每 5s 拉取本地 `/api/pet/status`。
 - **分状态保鲜**：默认 T0 证据 90s，`working` 用 600s 长窗口覆盖长任务与纯思考段（`config/status_contract.json` 为阈值唯一真源）。
 - **证据三档**：T0(hook) > T2(进程枚举)；T2 命中只报 `idle`，**永不报 working**。枚举失败返回 `null` → `unknown`，不把「查不到」说成「没运行」。

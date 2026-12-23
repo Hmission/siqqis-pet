@@ -55,6 +55,10 @@ const requiredFiles = [
   'providers/registry.json',
   'docs/ui/PET_IDLE_POWER_CONTRACT.md',
   'docs/ui/AI_WORKSHOP_CONTRACT.md',
+  'docs/ui/EMBODIMENT_INBOX_CONTRACT.md',
+  'apps/pet/embodiment/embodiment_bridge.js',
+  'test/embodiment_bridge.test.js',
+  'test/inbox_embodiment.check.mjs',
   'docs/INDEX.md',
   'docs/APP_INTRO_COPY.md',
   'docs/distribution/PLUGIN_COMMUNITIES.md',
@@ -141,6 +145,14 @@ if (fs.existsSync(htmlPath)) {
   } else {
     fail('index.html missing pet-local-token meta');
   }
+  for (const [needle, label] of [
+    ['id="rail-inbox"', '左栏邮件入口'],
+    ['id="inbox-panel"', '收件箱面板 DOM'],
+    ['/api/pet/inbox?view=', '收件箱读取接线'],
+  ]) {
+    if (html.includes(needle)) pass(`index.html has ${label}`);
+    else fail(`index.html missing ${label} (${needle})`);
+  }
   // 3b) 静息功耗契约静态门（docs/ui/PET_IDLE_POWER_CONTRACT.md）
   for (const [needle, label] of [
     ['const PERF_FPS = 30;', '静息契约 30fps 上限'],
@@ -166,6 +178,7 @@ if (fs.existsSync(mainPath)) {
     ['urlPath === "/api/pet/capabilities"', '能力图路由'],
     ['buildStatus', '状态投影调用'],
     ['workshop_capabilities', '工坊能力图模块'],
+    ['embodiment_bridge.js', '具身桥模块接线'],
     ['pet-local-token', 'local API token injection'],
     ['x-pet-token', 'local API token enforcement'],
     ['tray.png', '托盘图标接线 tray.png'],
@@ -184,6 +197,10 @@ if (fs.existsSync(mainPath)) {
   for (const [needle, label] of [
     ['urlPath === "/api/pet/status"', '状态播报'],
     ['urlPath === "/api/pet/capabilities"', '能力图'],
+    ['urlPath === "/api/pet/embodiment"', '具身桥能力面'],
+    ['urlPath === "/api/pet/inbox"', '收件箱读面'],
+    ['urlPath === "/api/pet/inbox/ack-batch"', '收件箱写面'],
+    ['urlPath === "/api/pet/inbox/stream"', '收件箱 SSE 面'],
   ]) {
     const at = main.indexOf(needle);
     if (at > 0 && catchAll > 0 && at > catchAll) {

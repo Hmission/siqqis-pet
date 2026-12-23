@@ -1607,6 +1607,7 @@ body[data-theme="crimson"] {
          ② 像素图/SVG 叠加装饰只属于「深海女仆工坊」主题，其他主题保持干净。 */
       #left-rail, #gallery,
       #pet-card, #workshop, #workshop .workshop-card,
+      #inbox-panel, #inbox-panel .inbox-card,
       #bubble, #bubble .toast, #pet-tip {
         box-shadow: none !important;
       }
@@ -1623,6 +1624,282 @@ body[data-theme="crimson"] {
       body.perf-idle #platform-pets .pet-slot img {
         animation-play-state: paused !important;
       }
+      /* ══ 具身桥 W1 · 收件箱 / 邮件：粉色信纸卡片（口径搬自母仓 human_review/_partial_king_outbox.html） ══ */
+      .rail-inbox-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 16px;
+        height: 16px;
+        margin-left: 4px;
+        padding: 0 4px;
+        border-radius: var(--rounded-pill);
+        background: #d6487c;
+        color: #fff;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 1;
+        vertical-align: 1px;
+      }
+      .rail-inbox-badge[hidden] { display: none !important; }
+      #inbox-panel {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        -webkit-app-region: no-drag;
+      }
+      #inbox-panel.open { display: flex; }
+      .inbox-card {
+        position: relative;
+        box-sizing: border-box;
+        width: min(420px, calc(100% - 20px));
+        max-height: calc(100% - 20px);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border-radius: 20px;
+        border: 1px solid rgba(255, 220, 235, 0.78);
+        background:
+          radial-gradient(circle at top left, rgba(255, 255, 255, 0.42), transparent 34%),
+          linear-gradient(180deg, #b9497f 0%, #d96f97 24%, #f29fc2 62%, #f6c1d7 100%);
+        color: #fff4f8;
+        font: 12px/1.5 var(--font-body);
+        pointer-events: auto;
+        -webkit-app-region: no-drag;
+      }
+      .inbox-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 12px 14px 8px;
+      }
+      .inbox-head h3 {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+      .inbox-state-chip {
+        display: inline-flex;
+        align-items: center;
+        height: 18px;
+        padding: 0 7px;
+        border-radius: var(--rounded-pill);
+        border: 1px solid rgba(255, 226, 236, 0.4);
+        background: rgba(255, 255, 255, 0.14);
+        color: rgba(255, 244, 248, 0.86);
+        font-size: 10px;
+        font-weight: 400;
+        letter-spacing: 0;
+      }
+      .inbox-state-chip[data-state="connected"] {
+        background: rgba(255, 246, 250, 0.9);
+        color: #a83c6d;
+      }
+      .inbox-state-chip[data-state="unavailable"],
+      .inbox-state-chip[data-state="disabled"] {
+        background: rgba(90, 20, 48, 0.28);
+        color: #ffe1ec;
+      }
+      .inbox-head-actions { display: flex; align-items: center; gap: 6px; }
+      #inbox-readall,
+      #inbox-close {
+        border: none;
+        cursor: pointer;
+        color: #fff2f7;
+        background: rgba(255, 255, 255, 0.14);
+        font: 11px/1 var(--font-body);
+      }
+      #inbox-readall { height: 24px; padding: 0 10px; border-radius: var(--rounded-pill); }
+      #inbox-readall:hover { background: rgba(255, 255, 255, 0.24); }
+      #inbox-close { width: 24px; height: 24px; border-radius: var(--rounded-pill); font-size: 15px; }
+      #inbox-close:hover { background: rgba(255, 255, 255, 0.24); }
+      #inbox-readall:focus-visible,
+      #inbox-close:focus-visible,
+      .inbox-tab:focus-visible,
+      .inbox-item:focus-visible,
+      .inbox-back:focus-visible,
+      .inbox-btn-primary:focus-visible,
+      .inbox-btn-ghost:focus-visible {
+        outline: 2px solid #fff6fa;
+        outline-offset: 2px;
+      }
+      .inbox-tabs { display: flex; gap: 6px; padding: 2px 14px 4px; }
+      .inbox-tab {
+        flex: 1;
+        height: 24px;
+        border: 1px solid rgba(255, 226, 236, 0.25);
+        border-radius: var(--rounded-pill);
+        background: rgba(255, 255, 255, 0.10);
+        color: rgba(255, 244, 248, 0.84);
+        font: 11px/1 var(--font-body);
+        cursor: pointer;
+      }
+      .inbox-tab.is-active { background: rgba(255, 244, 248, 0.94); color: #a83c6d; font-weight: 700; }
+      .inbox-counts { padding: 2px 16px 6px; color: rgba(255, 238, 245, 0.8); font-size: 10.5px; }
+      #inbox-list { flex: 1; min-height: 120px; overflow-y: auto; padding: 4px 0 8px; }
+      #inbox-list[hidden], #inbox-detail[hidden] { display: none !important; }
+      #inbox-list::-webkit-scrollbar { width: 4px; }
+      #inbox-list::-webkit-scrollbar-thumb { background: rgba(255, 233, 240, 0.55); border-radius: 2px; }
+      .inbox-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 9px 14px;
+        border: none;
+        border-bottom: 1px solid rgba(255, 228, 236, 0.14);
+        border-left: 3px solid transparent;
+        background: transparent;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+        font: inherit;
+      }
+      .inbox-item:hover { background: rgba(255, 255, 255, 0.10); }
+      .inbox-item.is-important { border-left-color: #ffd166; }
+      .inbox-item-icon { flex: 0 0 auto; font-size: 15px; margin-top: 1px; }
+      .inbox-item-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+      .inbox-item-title {
+        color: #fff6fa;
+        font-size: 12.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .inbox-item-meta {
+        color: rgba(255, 232, 240, 0.68);
+        font-size: 10.5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .inbox-item-flag {
+        flex: 0 0 auto;
+        align-self: center;
+        font-size: 10px;
+        padding: 1px 6px;
+        border-radius: var(--rounded-pill);
+        background: rgba(255, 222, 234, 0.22);
+        color: #fff4f8;
+      }
+      .inbox-item-restore {
+        flex: 0 0 auto;
+        align-self: center;
+        border: none;
+        cursor: pointer;
+        background: rgba(255, 244, 248, 0.92);
+        color: #a83c6d;
+        border-radius: var(--rounded-pill);
+        font-size: 10px;
+        padding: 3px 8px;
+        margin-left: 4px;
+      }
+      .inbox-empty {
+        padding: 34px 18px;
+        text-align: center;
+        color: rgba(255, 235, 242, 0.78);
+        font-size: 12px;
+      }
+      #inbox-detail { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+      .inbox-envelope {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        margin: 0 10px 10px;
+        padding: 10px 12px 12px;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 226, 236, 0.7);
+        background: linear-gradient(180deg, #fff7fa 0%, #fde9f1 100%);
+        color: #6b2b45;
+        overflow: hidden;
+      }
+      .inbox-letter-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-bottom: 6px;
+        border-bottom: 1px dashed rgba(214, 111, 151, 0.4);
+      }
+      .inbox-back {
+        border: none;
+        background: transparent;
+        color: #a83c6d;
+        font: 11px/1 var(--font-body);
+        cursor: pointer;
+        padding: 3px 0;
+      }
+      .inbox-letter-source {
+        font-size: 10.5px;
+        color: #b0688a;
+        max-width: 55%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .inbox-letter-title { margin: 8px 0 2px; font-size: 14px; font-weight: 700; color: #8f3e61; }
+      .inbox-letter-meta { font-size: 10.5px; color: #b0688a; margin-bottom: 6px; }
+      .inbox-letter-body {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        font-size: 12px;
+        line-height: 1.7;
+        word-break: break-word;
+      }
+      .inbox-letter-body::-webkit-scrollbar { width: 4px; }
+      .inbox-letter-body::-webkit-scrollbar-thumb { background: rgba(214, 111, 151, 0.4); border-radius: 2px; }
+      .inbox-letter-body p { margin: 0 0 6px; }
+      .inbox-letter-body table { border-collapse: collapse; width: 100%; margin: 6px 0; font-size: 11px; }
+      .inbox-letter-body th,
+      .inbox-letter-body td {
+        border: 1px solid rgba(214, 111, 151, 0.35);
+        padding: 4px 6px;
+        text-align: left;
+      }
+      .inbox-letter-body th { background: rgba(255, 216, 232, 0.6); }
+      .inbox-letter-body code {
+        background: rgba(214, 111, 151, 0.14);
+        padding: 1px 4px;
+        border-radius: 4px;
+        font: 11px var(--font-code);
+      }
+      .inbox-letter-actions { display: flex; gap: 8px; padding-top: 8px; }
+      .inbox-btn-primary {
+        flex: 1;
+        height: 28px;
+        border: none;
+        border-radius: var(--rounded-pill);
+        background: linear-gradient(135deg, #f06f9f, #d6457c);
+        color: #fff;
+        font: 12px var(--font-body);
+        cursor: pointer;
+      }
+      .inbox-btn-ghost {
+        flex: 1;
+        height: 28px;
+        border: 1px solid rgba(214, 111, 151, 0.45);
+        border-radius: var(--rounded-pill);
+        background: transparent;
+        color: #a83c6d;
+        font: 12px var(--font-body);
+        cursor: pointer;
+      }
+      .inbox-btn-primary[hidden],
+      .inbox-btn-ghost[hidden] { display: none !important; }
+      .inbox-btn-primary:disabled { opacity: 0.55; cursor: default; }
     </style>
     <!-- 深海女仆工坊皮肤：图片资产直接复用 DSH 皮肤包 -->
     <link rel="stylesheet" href="/skins/maid-atelier/skin.css" />
@@ -1662,6 +1939,7 @@ body[data-theme="crimson"] {
            动作/跳舞/好友 按大王判词下线（3D 动作转换效果不好；好友面板留作 WIP 文件不加载）。
            共振 2026-12-13 下线（迁往 siqqis/social，壳内不再承载）。
            记忆 2026-12-12 下线：内部能力，不给用户看。 -->
+      <button id="rail-inbox" class="rail-btn" type="button" title="邮件（收件箱）" aria-pressed="false">邮件<span id="rail-inbox-badge" class="rail-inbox-badge" hidden></span></button>
       <button id="rail-skin" class="rail-btn" type="button" title="形象（形象包）" aria-pressed="false">形象</button>
       <button id="rail-theme" class="rail-btn" type="button" title="主题（桌面配色）" aria-pressed="false">主题</button>
       <button id="rail-sound" class="rail-btn" type="button" title="声音（提示音 / 界面音）" aria-pressed="false">声音</button>
@@ -1737,6 +2015,39 @@ body[data-theme="crimson"] {
           <div id="workshop-stage">准备就绪。生成约 5–15 分钟，当前形象不会中断。</div>
           <div id="workshop-error"></div>
           <div id="workshop-result"></div>
+        </div>
+      </div>
+    </div>
+    <!-- 具身桥 W1：收件箱 / 邮件（母仓 dawangshan 真源，经 /api/pet/inbox* 本机代理） -->
+    <div id="inbox-panel" role="dialog" aria-modal="true" aria-label="邮件（收件箱）" hidden>
+      <div class="inbox-card">
+        <div class="inbox-head">
+          <h3><span aria-hidden="true">📬</span> 收件箱 <span id="inbox-state-chip" class="inbox-state-chip" data-state="unavailable">未连接</span></h3>
+          <div class="inbox-head-actions">
+            <button id="inbox-readall" type="button" title="全部标为已读">全部已读</button>
+            <button id="inbox-close" type="button" title="关闭" aria-label="关闭收件箱">×</button>
+          </div>
+        </div>
+        <div class="inbox-tabs" id="inbox-tabs" role="tablist" aria-label="收件箱视图">
+          <button id="inbox-tab-inbox" class="inbox-tab is-active" type="button" role="tab" data-view="inbox">待查看</button>
+          <button id="inbox-tab-archived" class="inbox-tab" type="button" role="tab" data-view="archived">自动归档</button>
+        </div>
+        <div id="inbox-counts" class="inbox-counts"></div>
+        <div id="inbox-list"></div>
+        <div id="inbox-detail" hidden>
+          <div class="inbox-envelope">
+            <div class="inbox-letter-head">
+              <button id="inbox-back" class="inbox-back" type="button">← 返回</button>
+              <span id="inbox-letter-source" class="inbox-letter-source"></span>
+            </div>
+            <h4 id="inbox-letter-title" class="inbox-letter-title"></h4>
+            <div id="inbox-letter-meta" class="inbox-letter-meta"></div>
+            <div id="inbox-letter-body" class="inbox-letter-body"></div>
+            <div class="inbox-letter-actions">
+              <button id="inbox-letter-ack" class="inbox-btn-primary" type="button">已读回信</button>
+              <button id="inbox-letter-restore" class="inbox-btn-ghost" type="button" hidden>恢复归档</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -3406,6 +3717,8 @@ body[data-theme="crimson"] {
         function closeOtherPanels(except) {
           if (except !== "gallery" && galleryEl.style.display === "flex") hideGallery();
           if (except !== "workshop" && workshopEl.classList.contains("open") && !workshopRunning) closeWorkshop();
+          const inboxEl = document.getElementById("inbox-panel");
+          if (except !== "inbox" && inboxEl && inboxEl.classList.contains("open")) closeInbox();
         }
         // P6c 完成反馈编排：events.recent[0] 按 ts 去重 + 主动冒泡预算（10 分钟最多 1 次）
         const BUBBLE_BUDGET_MS = 10 * 60 * 1000;
@@ -3521,7 +3834,7 @@ body[data-theme="crimson"] {
           if (event.button !== 0) return;
           if (
             event.target.closest &&
-            event.target.closest("#left-rail,#bubble,#gallery,#workshop,#drag")
+            event.target.closest("#left-rail,#bubble,#gallery,#workshop,#inbox-panel,#drag")
           ) {
             return;
           }
@@ -4199,7 +4512,7 @@ body[data-theme="crimson"] {
             event &&
             event.target &&
             event.target.closest &&
-            event.target.closest("#left-rail,#bubble,#gallery");
+            event.target.closest("#left-rail,#bubble,#gallery,#inbox-panel");
           let overBody = false;
           if (event && typeof view.hitTest === "function") {
             try {
@@ -4224,7 +4537,7 @@ body[data-theme="crimson"] {
         // 现在一条规则：点在卡片外面（角色身上、空白处、别的控件上）→ 全收；点卡片里面 → 不动。
         const TRANSIENT_PANELS = ["#gallery", "#pet-card"];
         const TRANSIENT_KEEP =
-          "#left-rail,#bubble,#workshop,#drag,.pet-slot,#pet-tip";
+          "#left-rail,#bubble,#workshop,#inbox-panel,#drag,.pet-slot,#pet-tip";
         function transientOpen(sel) {
           const el = document.querySelector(sel);
           if (!el || el.hidden) return false;
@@ -4271,6 +4584,11 @@ body[data-theme="crimson"] {
           }
           if (galleryEl.style.display === "flex") {
             hideGallery();
+            return;
+          }
+          if (inboxPanelEl && inboxPanelEl.classList.contains("open")) {
+            if (!inboxDetailEl.hidden) closeInboxDetail();
+            else closeInbox();
             return;
           }
           if (workshopEl.classList.contains("open") && !workshopRunning) closeWorkshop();
@@ -4601,10 +4919,360 @@ body[data-theme="crimson"] {
         });
         perfSchedule();
 
+        // ══ 具身桥 W1 · 收件箱 / 邮件：母仓真源 → /api/pet/inbox*（契约 docs/ui/EMBODIMENT_INBOX_CONTRACT.md）
+        // 铁律：计数/正文全部来自母仓响应；连不上显示「未连接」+ 原因，不报 0 不造假。
+        const inboxPanelEl = $("inbox-panel");
+        const inboxListEl = $("inbox-list");
+        const inboxCountsEl = $("inbox-counts");
+        const inboxDetailEl = $("inbox-detail");
+        const inboxStateChipEl = $("inbox-state-chip");
+        const inboxTabsEl = $("inbox-tabs");
+        const inboxLetterTitleEl = $("inbox-letter-title");
+        const inboxLetterSourceEl = $("inbox-letter-source");
+        const inboxLetterMetaEl = $("inbox-letter-meta");
+        const inboxLetterBodyEl = $("inbox-letter-body");
+        const inboxLetterAckEl = $("inbox-letter-ack");
+        const inboxLetterRestoreEl = $("inbox-letter-restore");
+        const railInboxEl = $("rail-inbox");
+        const railInboxBadgeEl = $("rail-inbox-badge");
+        const INBOX_STATE_LABEL = { connected: "已连 dawangshan", unavailable: "未连接 dawangshan", disabled: "具身模式已关闭" };
+        const INBOX_ICONS = { digest_scheduler: "💌", patrol: "🚨", governance_check: "🏛", retrospective_scheduler: "📝", weekly_review: "📅", repo_pulse: "📦", guardian_daemon: "🫀" };
+        const inboxState = {
+          view: "inbox",
+          items: [],
+          selected: null,
+          lastUnread: null,
+          firstLoad: true,
+          es: null,
+          pollTimer: 0,
+          stopped: false,
+        };
+
+        async function inboxApi(url, options) {
+          const res = await fetch(url, { cache: "no-store", ...(options || {}) });
+          let data = null;
+          try {
+            data = await res.json();
+          } catch {
+            data = null;
+          }
+          if (!data) throw new Error(`接口返回异常（${res.status}）`);
+          return data;
+        }
+        function inboxWrite(url, body) {
+          return inboxApi(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-pet-token": petToken() },
+            body: JSON.stringify(body || {}),
+          });
+        }
+        function fmtInboxTime(iso) {
+          const s = String(iso || "").replace("T", " ").replace(/Z$/, "");
+          return s ? s.slice(0, 16) : "时间未知";
+        }
+        function setInboxChip(state) {
+          if (!inboxStateChipEl) return;
+          inboxStateChipEl.dataset.state = state || "unavailable";
+          inboxStateChipEl.textContent = INBOX_STATE_LABEL[state] || "未连接";
+        }
+        function setInboxBadge(n) {
+          if (!railInboxBadgeEl) return;
+          if (n == null || !Number.isFinite(Number(n)) || Number(n) <= 0) {
+            railInboxBadgeEl.hidden = true;
+            railInboxBadgeEl.textContent = "";
+          } else {
+            railInboxBadgeEl.hidden = false;
+            const num = Number(n);
+            railInboxBadgeEl.textContent = num > 99 ? "99+" : String(num);
+          }
+          if (railInboxEl) {
+            railInboxEl.title = n == null ? "邮件（收件箱）· 未连接 dawangshan" : `邮件（收件箱）· ${Number(n)} 封未读`;
+          }
+        }
+        function closeInboxStream() {
+          if (!inboxState.es) return;
+          try {
+            inboxState.es.close();
+          } catch {}
+          inboxState.es = null;
+        }
+        function ensureInboxStream() {
+          if (inboxState.es || typeof EventSource === "undefined") return;
+          try {
+            const es = new EventSource("/api/pet/inbox/stream");
+            es.onmessage = (ev) => {
+              try {
+                const data = JSON.parse(ev.data || "{}");
+                if (!data || data.event === "ping") return;
+                pollEmbodiment();
+                if (inboxPanelEl.classList.contains("open")) refreshInboxList();
+              } catch {}
+            };
+            es.onerror = () => closeInboxStream();
+            inboxState.es = es;
+          } catch {}
+        }
+        async function pollEmbodiment() {
+          let snap = null;
+          try {
+            snap = await inboxApi("/api/pet/embodiment");
+          } catch {
+            snap = { state: "unavailable", reason: "local_api_error", capabilities: { inbox: { available: false, counts: null } } };
+          }
+          const state = (snap && snap.state) || "unavailable";
+          setInboxChip(state);
+          const inboxCap = snap && snap.capabilities && snap.capabilities.inbox;
+          const counts = inboxCap && inboxCap.available ? inboxCap.counts : null;
+          const unread = counts && counts.raw_unread != null && Number.isFinite(Number(counts.raw_unread)) ? Number(counts.raw_unread) : null;
+          const prevUnread = inboxState.lastUnread;
+          const first = inboxState.firstLoad;
+          inboxState.firstLoad = false;
+          inboxState.lastUnread = unread;
+          setInboxBadge(unread);
+          if (state === "connected") ensureInboxStream();
+          else closeInboxStream();
+          if (!first && prevUnread != null && unread != null && unread > prevUnread) {
+            const delta = unread - prevUnread;
+            notify({ kind: "social", title: `收到 ${delta} 封新信`, key: "inbox-new" });
+            try {
+              if (model && typeof model.startMotion === "function") model.startMotion("Curious", undefined, { priority: 4 }).catch(() => {});
+            } catch {}
+          }
+          if (state === "disabled" && !inboxState.stopped) {
+            inboxState.stopped = true;
+            if (inboxState.pollTimer) clearInterval(inboxState.pollTimer);
+            inboxState.pollTimer = 0;
+          }
+          if (inboxPanelEl.classList.contains("open") && !inboxState.selected) refreshInboxList();
+          return snap;
+        }
+        function buildInboxRow(item) {
+          const row = document.createElement("button");
+          row.type = "button";
+          row.className = "inbox-item" + (item.priority === "important" ? " is-important" : "");
+          row.dataset.id = item.id || "";
+          const icon = document.createElement("span");
+          icon.className = "inbox-item-icon";
+          icon.setAttribute("aria-hidden", "true");
+          icon.textContent = INBOX_ICONS[item.source] || "💌";
+          const info = document.createElement("span");
+          info.className = "inbox-item-info";
+          const title = document.createElement("span");
+          title.className = "inbox-item-title";
+          title.textContent = item.title || "无标题";
+          const meta = document.createElement("span");
+          meta.className = "inbox-item-meta";
+          meta.textContent = `${fmtInboxTime(item.created_at)} · ${item.source || "?"}`;
+          info.append(title, meta);
+          row.append(icon, info);
+          if (item.read_at) {
+            const flag = document.createElement("span");
+            flag.className = "inbox-item-flag";
+            flag.textContent = "已读";
+            row.append(flag);
+          }
+          const triage = item.triage || {};
+          if (triage.state === "archived" && triage.action_id) {
+            const restore = document.createElement("span");
+            restore.className = "inbox-item-restore";
+            restore.textContent = "恢复";
+            restore.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              restoreInboxItem(triage.action_id);
+            });
+            row.append(restore);
+          }
+          row.addEventListener("click", () => openInboxDetail(item));
+          return row;
+        }
+        function renderInboxList(result) {
+          const view = inboxState.view;
+          const items = result && result.ok === true && Array.isArray(result.items) ? result.items : [];
+          inboxState.items = items;
+          inboxListEl.replaceChildren();
+          if (!result || result.ok !== true) {
+            const empty = document.createElement("div");
+            empty.className = "inbox-empty";
+            empty.textContent = `未连上 dawangshan${result && result.reason ? `（${result.reason}）` : ""}`;
+            inboxListEl.appendChild(empty);
+          } else if (!items.length) {
+            const empty = document.createElement("div");
+            empty.className = "inbox-empty";
+            empty.textContent = view === "archived" ? "暂无自动归档" : "没有待查看的信";
+            inboxListEl.appendChild(empty);
+          } else {
+            for (const item of items) inboxListEl.appendChild(buildInboxRow(item));
+          }
+          const counts = result && result.counts ? result.counts : null;
+          const show = (v) => (v == null ? "?" : v);
+          inboxCountsEl.textContent = counts
+            ? `待查看 ${show(counts.visible_unread)} · 已归档 ${show(counts.archived_unread)} · 总未读 ${show(counts.raw_unread)}`
+            : "计数未知（未连接）";
+          for (const tab of inboxTabsEl.querySelectorAll(".inbox-tab")) {
+            tab.classList.toggle("is-active", tab.dataset.view === view);
+            tab.setAttribute("aria-selected", tab.dataset.view === view ? "true" : "false");
+          }
+          const state = result && result.state ? result.state : "unavailable";
+          setInboxChip(state);
+          if (result && result.ok === true && result.counts && result.counts.raw_unread != null) {
+            setInboxBadge(result.counts.raw_unread);
+          }
+        }
+        async function refreshInboxList() {
+          let result = null;
+          try {
+            result = await inboxApi(`/api/pet/inbox?view=${encodeURIComponent(inboxState.view)}`);
+          } catch {
+            result = { ok: false, state: "unavailable", reason: "local_api_error", items: [], counts: null };
+          }
+          renderInboxList(result);
+        }
+        function openInboxDetail(item) {
+          inboxState.selected = item || null;
+          const it = item || {};
+          inboxLetterTitleEl.textContent = it.title || "无标题";
+          inboxLetterSourceEl.textContent = it.source || "";
+          inboxLetterMetaEl.textContent = `${fmtInboxTime(it.created_at)} · ${it.priority === "important" ? "重要" : "普通"}`;
+          const raw = String(it.body || "");
+          inboxLetterBodyEl.replaceChildren();
+          const marked = window.marked && typeof window.marked.parse === "function" ? window.marked : null;
+          const purify = window.DOMPurify && typeof window.DOMPurify.sanitize === "function" ? window.DOMPurify : null;
+          if (marked) {
+            try {
+              const html = marked.parse(raw);
+              inboxLetterBodyEl.innerHTML = purify ? purify.sanitize(html) : html;
+            } catch {
+              inboxLetterBodyEl.textContent = raw;
+            }
+          } else {
+            inboxLetterBodyEl.textContent = raw;
+          }
+          const read = Boolean(it.read_at);
+          inboxLetterAckEl.hidden = read;
+          inboxLetterAckEl.disabled = read;
+          const triage = it.triage || {};
+          const canRestore = triage.state === "archived" && Boolean(triage.action_id);
+          inboxLetterRestoreEl.hidden = !canRestore;
+          inboxLetterRestoreEl.dataset.actionId = canRestore ? String(triage.action_id) : "";
+          inboxListEl.hidden = true;
+          inboxDetailEl.hidden = false;
+        }
+        function closeInboxDetail() {
+          inboxState.selected = null;
+          inboxDetailEl.hidden = true;
+          inboxListEl.hidden = false;
+        }
+        function reportInboxWriteError(label, res) {
+          notify({ kind: "alert", title: `${label}失败：${(res && res.reason) || "未知原因"}`, key: "inbox-write-error" });
+        }
+        async function inboxAckItem(item) {
+          if (!item || !item.id) return;
+          let res = null;
+          try {
+            res = await inboxWrite("/api/pet/inbox/ack-batch", { ids: [item.id] });
+          } catch (err) {
+            res = { ok: false, reason: "local_api_error" };
+          }
+          if (!res || res.ok !== true) {
+            reportInboxWriteError("标记已读", res);
+            return;
+          }
+          closeInboxDetail();
+          await refreshInboxList();
+          pollEmbodiment();
+        }
+        async function inboxAckAll() {
+          let res = null;
+          try {
+            res = await inboxWrite("/api/pet/inbox/ack-all", {});
+          } catch {
+            res = { ok: false, reason: "local_api_error" };
+          }
+          if (!res || res.ok !== true) {
+            reportInboxWriteError("全部已读", res);
+            return;
+          }
+          closeInboxDetail();
+          await refreshInboxList();
+          pollEmbodiment();
+        }
+        async function restoreInboxItem(actionId) {
+          if (!actionId) return;
+          let res = null;
+          try {
+            res = await inboxWrite("/api/pet/inbox/restore-batch", { action_ids: [actionId] });
+          } catch {
+            res = { ok: false, reason: "local_api_error" };
+          }
+          if (!res || res.ok !== true) {
+            reportInboxWriteError("恢复归档", res);
+            return;
+          }
+          closeInboxDetail();
+          await refreshInboxList();
+          pollEmbodiment();
+        }
+        function openInbox() {
+          uiSound();
+          closeOtherPanels("inbox");
+          inboxState.view = "inbox";
+          closeInboxDetail();
+          inboxPanelEl.hidden = false;
+          inboxPanelEl.classList.add("open");
+          if (railInboxEl) {
+            railInboxEl.classList.add("active");
+            railInboxEl.setAttribute("aria-pressed", "true");
+          }
+          refreshInboxList();
+        }
+        function closeInbox() {
+          inboxPanelEl.classList.remove("open");
+          inboxPanelEl.hidden = true;
+          if (railInboxEl) {
+            railInboxEl.classList.remove("active");
+            railInboxEl.setAttribute("aria-pressed", "false");
+          }
+          closeInboxDetail();
+        }
+        function toggleInbox() {
+          if (inboxPanelEl.classList.contains("open")) closeInbox();
+          else openInbox();
+        }
+        if (railInboxEl) {
+          railInboxEl.addEventListener("click", () => toggleInbox());
+        }
+        const inboxCloseEl = $("inbox-close");
+        if (inboxCloseEl) inboxCloseEl.addEventListener("click", () => closeInbox());
+        const inboxBackEl = $("inbox-back");
+        if (inboxBackEl) inboxBackEl.addEventListener("click", () => closeInboxDetail());
+        if (inboxLetterAckEl) inboxLetterAckEl.addEventListener("click", () => inboxAckItem(inboxState.selected));
+        if (inboxLetterRestoreEl) {
+          inboxLetterRestoreEl.addEventListener("click", () => restoreInboxItem(inboxLetterRestoreEl.dataset.actionId || ""));
+        }
+        const inboxReadAllEl = $("inbox-readall");
+        if (inboxReadAllEl) inboxReadAllEl.addEventListener("click", () => inboxAckAll());
+        if (inboxTabsEl) {
+          inboxTabsEl.addEventListener("click", (event) => {
+            const tab = event.target && event.target.closest ? event.target.closest(".inbox-tab") : null;
+            if (!tab) return;
+            const next = tab.dataset.view === "archived" ? "archived" : "inbox";
+            if (next === inboxState.view) return;
+            inboxState.view = next;
+            closeInboxDetail();
+            refreshInboxList();
+          });
+        }
+        pollEmbodiment();
+        inboxState.pollTimer = setInterval(() => {
+          if (inboxState.stopped) return;
+          pollEmbodiment();
+        }, 15000);
+
         window.siqqisPet = {
           view,
           model,
           openWorkshop,
+          openInbox,
           showBubble,
           lifeState: () => lastLifeState,
           // 诊断用：idle 变体池（启动瞬间就播过了，外部插桩抓不到那一次，只能从这里读）

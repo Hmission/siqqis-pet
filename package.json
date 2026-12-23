@@ -21,7 +21,8 @@
     "test:ui": "node test/ui_layout.check.mjs",
     "test:idle-perf": "node test/pet_idle_perf.check.mjs",
     "test:shot": "node test/ui_shot.mjs",
-    "test:pack-persist": "node test/pack_persist.check.mjs"
+    "test:pack-persist": "node test/pack_persist.check.mjs",
+    "test:inbox": "node test/inbox_embodiment.check.mjs"
   },
   "devDependencies": {
     "electron": "^45.6.1",

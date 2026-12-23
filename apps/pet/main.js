@@ -9,6 +9,7 @@ const crypto = require("crypto");
 // 不能再用 ./workshop——那是旧扁平布局的路径，迁移后不存在。
 const WORKSHOP_DIR = path.join(__dirname, "..", "..", "tools", "workshop");
 const { abortJob, sweepJobs } = require(path.join(WORKSHOP_DIR, "job_manager"));
+const EMBODIMENT = require(path.join(__dirname, "embodiment", "embodiment_bridge.js"));
 
 app.commandLine.appendSwitch("enable-transparent-visuals");
 
@@ -432,6 +433,97 @@ function resolveBuiltModel3(filePath) {
   return fs.existsSync(built) ? built : null;
 }
 
+// 本机写闸门（工坊 POST 与具身桥写操作共用）：同源 + JSON + 一次性令牌。
+// 令牌来自 index.html 的 pet-local-token meta（每进程随机），挡住外部页面驱动本机接口。
+function passLocalWriteGate(req, res) {
+  const origin = req.headers.origin;
+  if (origin && origin !== `http://${req.headers.host}`) {
+    sendJson(res, 403, { ok: false, code: "origin_forbidden", error: "拒绝非本机页面来源" });
+    return false;
+  }
+  const contentType = String(req.headers["content-type"] || "");
+  if (!contentType.startsWith("application/json")) {
+    sendJson(res, 415, { ok: false, code: "content_type_required", error: "只接受 application/json" });
+    return false;
+  }
+  if (req.headers["x-pet-token"] !== LOCAL_API_TOKEN) {
+    sendJson(res, 403, { ok: false, code: "token_required", error: "缺少本机一次性令牌" });
+    return false;
+  }
+  return true;
+}
+
+// 把母仓 /api/king/outbox/stream（SSE）透传给渲染层；上游不可达时诚实 502，不挂空流。
+function proxyInboxStream(req, res) {
+  const cfg = EMBODIMENT.resolveConfig();
+  if (!cfg.enabled) {
+    sendJson(res, 503, { ok: false, state: "disabled", reason: "embodiment_disabled" });
+    return;
+  }
+  const client = cfg.baseUrl.startsWith("https:") ? require("https") : http;
+  let upstream;
+  let upstreamTimer = null;
+  try {
+    upstream = client.get(
+      `${cfg.baseUrl}/api/king/outbox/stream`,
+      { headers: { Accept: "text/event-stream" } },
+      (up) => {
+        clearTimeout(upstreamTimer);
+        if (up.statusCode !== 200) {
+          up.resume();
+          if (!res.headersSent) sendJson(res, 502, { ok: false, state: "unavailable", reason: `http_${up.statusCode}` });
+          return;
+        }
+        res.writeHead(200, {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache",
+          Connection: "keep-alive",
+        });
+        res.write(`: connected ${cfg.baseUrl}\n\n`);
+        up.on("data", (chunk) => {
+          try {
+            res.write(chunk);
+          } catch {}
+        });
+        up.on("end", () => {
+          try {
+            res.end();
+          } catch {}
+        });
+        up.on("error", () => {
+          try {
+            res.end();
+          } catch {}
+        });
+      },
+    );
+  } catch {
+    sendJson(res, 502, { ok: false, state: "unavailable", reason: "unreachable" });
+    return;
+  }
+  upstreamTimer = setTimeout(() => {
+    try {
+      upstream.destroy();
+    } catch {}
+    if (!res.headersSent) sendJson(res, 504, { ok: false, state: "unavailable", reason: "timeout" });
+  }, 3000);
+  upstream.on("error", () => {
+    clearTimeout(upstreamTimer);
+    if (!res.headersSent) sendJson(res, 502, { ok: false, state: "unavailable", reason: "unreachable" });
+    else {
+      try {
+        res.end();
+      } catch {}
+    }
+  });
+  req.on("close", () => {
+    clearTimeout(upstreamTimer);
+    try {
+      upstream.destroy();
+    } catch {}
+  });
+}
+
 function startServer() {
   return new Promise((resolve) => {
     const server = http.createServer(async (req, res) => {
@@ -447,24 +539,8 @@ function startServer() {
       }
       if (urlPath.startsWith("/api/workshop/")) {
         // 本机 API 写闸门：工坊 POST 一律要来源同源 + JSON + 一次性令牌。
-        // 令牌来自 index.html 的 pet-local-token meta（每进程随机），挡住外部页面驱动本机接口。
         // GET /api/workshop/status 是前端轮询读，不过闸。
-        if (req.method === "POST") {
-          const origin = req.headers.origin;
-          if (origin && origin !== `http://${req.headers.host}`) {
-            sendJson(res, 403, { ok: false, code: "origin_forbidden", error: "拒绝非本机页面来源" });
-            return;
-          }
-          const contentType = String(req.headers["content-type"] || "");
-          if (!contentType.startsWith("application/json")) {
-            sendJson(res, 415, { ok: false, code: "content_type_required", error: "只接受 application/json" });
-            return;
-          }
-          if (req.headers["x-pet-token"] !== LOCAL_API_TOKEN) {
-            sendJson(res, 403, { ok: false, code: "token_required", error: "缺少本机一次性令牌" });
-            return;
-          }
-        }
+        if (req.method === "POST" && !passLocalWriteGate(req, res)) return;
         handleWorkshop(req, res, urlPath, url).catch((err) => {
           if (!res.headersSent) sendJson(res, 500, { ok: false, error: err.message });
         });
@@ -496,6 +572,67 @@ function startServer() {
             hook_root: process.env.PET_ACTIVITY_ROOT || repoRoot,
           },
         });
+        return;
+      }
+      // 具身桥（W0/W1）：收件箱/邮件能力经本机回环代理母仓 dawangshan。
+      // 必须排在 /api/ catch-all 之前；连不上时如实 unavailable，不产合成 0。
+      if (urlPath === "/api/pet/embodiment" && req.method === "GET") {
+        EMBODIMENT.getSnapshot()
+          .then((snap) => sendJson(res, 200, snap))
+          .catch((err) =>
+            sendJson(res, 200, {
+              ok: false,
+              schema: EMBODIMENT.SCHEMA,
+              state: "unavailable",
+              reason: String((err && err.message) || err),
+              capabilities: { inbox: { available: false, reason: "snapshot_error", counts: null } },
+            }),
+          );
+        return;
+      }
+      if (urlPath === "/api/pet/inbox" && req.method === "GET") {
+        const view = url.searchParams.get("view") || "inbox";
+        if (!["inbox", "archived", "all"].includes(view)) {
+          sendJson(res, 400, { ok: false, error: "invalid_view" });
+          return;
+        }
+        EMBODIMENT.getInbox(view)
+          .then((data) => sendJson(res, 200, data))
+          .catch((err) =>
+            sendJson(res, 200, {
+              ok: false,
+              state: "unavailable",
+              reason: String((err && err.message) || err),
+              view,
+              items: [],
+              counts: null,
+            }),
+          );
+        return;
+      }
+      if (urlPath === "/api/pet/inbox/ack-batch" && req.method === "POST") {
+        if (!passLocalWriteGate(req, res)) return;
+        readJsonBody(req)
+          .then(async (body) => sendJson(res, 200, await EMBODIMENT.ackBatch(body && body.ids)))
+          .catch((err) => sendJson(res, 400, { ok: false, error: err.message }));
+        return;
+      }
+      if (urlPath === "/api/pet/inbox/ack-all" && req.method === "POST") {
+        if (!passLocalWriteGate(req, res)) return;
+        readJsonBody(req)
+          .then(async () => sendJson(res, 200, await EMBODIMENT.ackAll()))
+          .catch((err) => sendJson(res, 400, { ok: false, error: err.message }));
+        return;
+      }
+      if (urlPath === "/api/pet/inbox/restore-batch" && req.method === "POST") {
+        if (!passLocalWriteGate(req, res)) return;
+        readJsonBody(req)
+          .then(async (body) => sendJson(res, 200, await EMBODIMENT.restoreBatch(body && body.action_ids)))
+          .catch((err) => sendJson(res, 400, { ok: false, error: err.message }));
+        return;
+      }
+      if (urlPath === "/api/pet/inbox/stream" && req.method === "GET") {
+        proxyInboxStream(req, res);
         return;
       }
       if (urlPath.startsWith("/api/")) {
@@ -907,7 +1044,7 @@ function createWindow(port) {
           // 只保留仍存在的交互区；#chat-fab/#chatbar/#chat-panel（聊天面）、
           // #life-panel/#life-dot（成长卡）、#acc-menu/#status（更早退役）均无 DOM，
           // 留在名单里是死 token，2026-12-13 一并清。
-          const interactiveSelector = "button, input, textarea, select, a, #drag, #bubble, #gallery, #left-rail, #pet-card, #panel-scale-handle, .panel-scale-edge, .panel-scale-corner, #workshop .workshop-card";
+          const interactiveSelector = "button, input, textarea, select, a, #drag, #bubble, #gallery, #left-rail, #pet-card, #inbox-panel, #panel-scale-handle, .panel-scale-edge, .panel-scale-corner, #workshop .workshop-card";
           let last = null;
           let timer = 0;
           let lastX = 0;
@@ -1047,6 +1184,16 @@ function createWindow(port) {
         {
           label: win.isVisible() ? "隐藏" : "显示",
           click: () => (win.isVisible() ? win.hide() : win.show()),
+        },
+        {
+          label: "邮件（收件箱）",
+          click: () => {
+            win.show();
+            if (mouseMode === "auto") win.setIgnoreMouseEvents(false);
+            win.webContents
+              .executeJavaScript("window.siqqisPet && window.siqqisPet.openInbox && window.siqqisPet.openInbox()")
+              .catch((err) => console.error("open inbox failed", err));
+          },
         },
         {
           label: `面板缩放：${Math.round(panelState.scale * 100)}%（拖左边缘把手调整）`,

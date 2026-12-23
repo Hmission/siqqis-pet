@@ -590,6 +590,26 @@ function startServer() {
           );
         return;
       }
+      if (urlPath === "/api/pet/evolution" && req.method === "GET") {
+        EMBODIMENT.getEvolution()
+          .then((data) => sendJson(res, 200, data))
+          .catch((err) =>
+            sendJson(res, 200, {
+              ok: false,
+              schema: EMBODIMENT.EVOLUTION_SCHEMA,
+              state: "unavailable",
+              reason: String((err && err.message) || err),
+              loop: null,
+              loop_reason: null,
+              stats: null,
+              stats_reason: null,
+              events: [],
+              timeline_total: null,
+              timeline_reason: null,
+            }),
+          );
+        return;
+      }
       if (urlPath === "/api/pet/mind" && req.method === "GET") {
         EMBODIMENT.getMind()
           .then((data) => sendJson(res, 200, data))
@@ -1107,7 +1127,7 @@ function createWindow(port) {
           // 只保留仍存在的交互区；#chat-fab/#chatbar/#chat-panel（聊天面）、
           // #life-panel/#life-dot（成长卡）、#acc-menu/#status（更早退役）均无 DOM，
           // 留在名单里是死 token，2026-12-13 一并清。
-          const interactiveSelector = "button, input, textarea, select, a, #drag, #bubble, #gallery, #left-rail, #pet-card, #inbox-panel, #situation-panel, #todos-panel, #mind-panel, #panel-scale-handle, .panel-scale-edge, .panel-scale-corner, #workshop .workshop-card";
+          const interactiveSelector = "button, input, textarea, select, a, #drag, #bubble, #gallery, #left-rail, #pet-card, #inbox-panel, #situation-panel, #todos-panel, #mind-panel, #evolution-panel, #panel-scale-handle, .panel-scale-edge, .panel-scale-corner, #workshop .workshop-card";
           let last = null;
           let timer = 0;
           let lastX = 0;
@@ -1286,6 +1306,16 @@ function createWindow(port) {
             win.webContents
               .executeJavaScript("window.siqqisPet && window.siqqisPet.openMind && window.siqqisPet.openMind()")
               .catch((err) => console.error("open mind failed", err));
+          },
+        },
+        {
+          label: "复盘（演化闭环）",
+          click: () => {
+            win.show();
+            if (mouseMode === "auto") win.setIgnoreMouseEvents(false);
+            win.webContents
+              .executeJavaScript("window.siqqisPet && window.siqqisPet.openEvolution && window.siqqisPet.openEvolution()")
+              .catch((err) => console.error("open evolution failed", err));
           },
         },
         {

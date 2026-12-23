@@ -25,7 +25,8 @@
     "test:inbox": "node test/inbox_embodiment.check.mjs",
     "test:situation": "node test/situation_embodiment.check.mjs",
     "test:todos": "node test/todos_embodiment.check.mjs",
-    "test:mind": "node test/mind_embodiment.check.mjs"
+    "test:mind": "node test/mind_embodiment.check.mjs",
+    "test:evolution": "node test/evolution_embodiment.check.mjs"
   },
   "devDependencies": {
     "electron": "^45.6.1",

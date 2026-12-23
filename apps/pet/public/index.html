@@ -1611,6 +1611,7 @@ body[data-theme="crimson"] {
       #situation-panel, #situation-panel .situation-card,
       #todos-panel, #todos-panel .todos-card,
       #mind-panel, #mind-panel .mind-card,
+      #evolution-panel, #evolution-panel .evolution-card,
       #bubble, #bubble .toast, #pet-tip {
         box-shadow: none !important;
       }
@@ -2295,6 +2296,93 @@ body[data-theme="crimson"] {
         font-size: 11px;
       }
       .mind-kv .k { color: var(--dim); }
+      /* ══ 具身桥 W5 · 治理交互 / 复盘（演化闭环，只读） ══ */
+      #evolution-panel {
+        position: fixed;
+        inset: 0;
+        z-index: 59;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        -webkit-app-region: no-drag;
+      }
+      #evolution-panel.open { display: flex; }
+      .evolution-card {
+        pointer-events: auto;
+        box-sizing: border-box;
+        width: min(420px, calc(100% - 20px));
+        max-height: calc(100% - 20px);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border: 1px solid var(--edge);
+        border-radius: var(--rounded-xl);
+        background: var(--surface-card, var(--plate));
+        color: var(--fg);
+        font: 12px/1.55 var(--font-body);
+        -webkit-app-region: no-drag;
+      }
+      .evolution-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 11px 14px 8px;
+      }
+      .evolution-head h3 {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .evolution-state-chip {
+        display: inline-flex;
+        align-items: center;
+        height: 18px;
+        padding: 0 7px;
+        border-radius: var(--rounded-pill);
+        border: 1px solid var(--edge);
+        background: var(--veil);
+        color: var(--dim);
+        font-size: 10px;
+        font-weight: 400;
+      }
+      .evolution-state-chip[data-state="connected"] {
+        color: var(--success);
+        border-color: color-mix(in srgb, var(--success) 45%, transparent);
+      }
+      .evolution-state-chip[data-state="unavailable"],
+      .evolution-state-chip[data-state="disabled"] {
+        color: var(--offline);
+        border-color: color-mix(in srgb, var(--offline) 45%, transparent);
+      }
+      #evolution-close {
+        width: 24px;
+        height: 24px;
+        border: none;
+        border-radius: var(--rounded-pill);
+        background: var(--veil);
+        color: var(--fg);
+        font: 15px/1 var(--font-body);
+        cursor: pointer;
+      }
+      #evolution-close:hover { background: var(--edge); }
+      #evolution-close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+      #evolution-body {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 2px 14px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      #evolution-body::-webkit-scrollbar { width: 4px; }
+      #evolution-body::-webkit-scrollbar-thumb { background: var(--edge); border-radius: 2px; }
+      .evolution-warn { color: var(--warning); }
     </style>
     <!-- 深海女仆工坊皮肤：图片资产直接复用 DSH 皮肤包 -->
     <link rel="stylesheet" href="/skins/maid-atelier/skin.css" />
@@ -2338,6 +2426,7 @@ body[data-theme="crimson"] {
       <button id="rail-situation" class="rail-btn" type="button" title="态势（大王山体征与治理）" aria-pressed="false">态势<span id="rail-situation-score" class="rail-situation-score" hidden></span></button>
       <button id="rail-inbox" class="rail-btn" type="button" title="邮件（收件箱）" aria-pressed="false">邮件<span id="rail-inbox-badge" class="rail-inbox-badge" hidden></span></button>
       <button id="rail-mind" class="rail-btn" type="button" title="记忆（会话与心智）" aria-pressed="false">记忆</button>
+      <button id="rail-evolution" class="rail-btn" type="button" title="复盘（演化闭环与时间线）" aria-pressed="false">复盘</button>
       <button id="rail-skin" class="rail-btn" type="button" title="形象（形象包）" aria-pressed="false">形象</button>
       <button id="rail-theme" class="rail-btn" type="button" title="主题（桌面配色）" aria-pressed="false">主题</button>
       <button id="rail-sound" class="rail-btn" type="button" title="声音（提示音 / 界面音）" aria-pressed="false">声音</button>
@@ -2414,6 +2503,16 @@ body[data-theme="crimson"] {
           <div id="workshop-error"></div>
           <div id="workshop-result"></div>
         </div>
+      </div>
+    </div>
+    <!-- 具身桥 W5：治理交互 / 复盘（演化闭环，只读） -->
+    <div id="evolution-panel" role="dialog" aria-modal="true" aria-label="复盘（演化闭环）" hidden>
+      <div class="evolution-card">
+        <div class="evolution-head">
+          <h3><span aria-hidden="true">🌱</span> 演化 · 复盘 <span id="evolution-state-chip" class="evolution-state-chip" data-state="unavailable">未连接</span></h3>
+          <button id="evolution-close" type="button" title="关闭" aria-label="关闭复盘">×</button>
+        </div>
+        <div id="evolution-body"></div>
       </div>
     </div>
     <!-- 具身桥 W4：记忆 / 会话（只读：session-memory + mind-full） -->
@@ -4153,6 +4252,8 @@ body[data-theme="crimson"] {
           if (except !== "todos" && todosEl && todosEl.classList.contains("open")) closeTodos();
           const mindEl = document.getElementById("mind-panel");
           if (except !== "mind" && mindEl && mindEl.classList.contains("open")) closeMind();
+          const evoEl = document.getElementById("evolution-panel");
+          if (except !== "evolution" && evoEl && evoEl.classList.contains("open")) closeEvolution();
         }
         // P6c 完成反馈编排：events.recent[0] 按 ts 去重 + 主动冒泡预算（10 分钟最多 1 次）
         const BUBBLE_BUDGET_MS = 10 * 60 * 1000;
@@ -4268,7 +4369,7 @@ body[data-theme="crimson"] {
           if (event.button !== 0) return;
           if (
             event.target.closest &&
-            event.target.closest("#left-rail,#bubble,#gallery,#workshop,#inbox-panel,#situation-panel,#todos-panel,#mind-panel,#drag")
+            event.target.closest("#left-rail,#bubble,#gallery,#workshop,#inbox-panel,#situation-panel,#todos-panel,#mind-panel,#evolution-panel,#drag")
           ) {
             return;
           }
@@ -4946,7 +5047,7 @@ body[data-theme="crimson"] {
             event &&
             event.target &&
             event.target.closest &&
-            event.target.closest("#left-rail,#bubble,#gallery,#inbox-panel,#situation-panel,#todos-panel,#mind-panel");
+            event.target.closest("#left-rail,#bubble,#gallery,#inbox-panel,#situation-panel,#todos-panel,#mind-panel,#evolution-panel");
           let overBody = false;
           if (event && typeof view.hitTest === "function") {
             try {
@@ -4971,7 +5072,7 @@ body[data-theme="crimson"] {
         // 现在一条规则：点在卡片外面（角色身上、空白处、别的控件上）→ 全收；点卡片里面 → 不动。
         const TRANSIENT_PANELS = ["#gallery", "#pet-card"];
         const TRANSIENT_KEEP =
-          "#left-rail,#bubble,#workshop,#inbox-panel,#situation-panel,#todos-panel,#mind-panel,#drag,.pet-slot,#pet-tip";
+          "#left-rail,#bubble,#workshop,#inbox-panel,#situation-panel,#todos-panel,#mind-panel,#evolution-panel,#drag,.pet-slot,#pet-tip";
         function transientOpen(sel) {
           const el = document.querySelector(sel);
           if (!el || el.hidden) return false;
@@ -5023,6 +5124,10 @@ body[data-theme="crimson"] {
           if (inboxPanelEl && inboxPanelEl.classList.contains("open")) {
             if (!inboxDetailEl.hidden) closeInboxDetail();
             else closeInbox();
+            return;
+          }
+          if (evolutionPanelEl && evolutionPanelEl.classList.contains("open")) {
+            closeEvolution();
             return;
           }
           if (mindPanelEl && mindPanelEl.classList.contains("open")) {
@@ -5364,6 +5469,147 @@ body[data-theme="crimson"] {
           if (!document.hidden) notePerfActivity("visible");
         });
         perfSchedule();
+
+        // ══ 具身桥 W5 · 治理交互 / 复盘：只读 GET /api/pet/evolution（契约 docs/ui/EMBODIMENT_EVOLUTION_CONTRACT.md）
+        const evolutionPanelEl = $("evolution-panel");
+        const evolutionBodyEl = $("evolution-body");
+        const evolutionStateChipEl = $("evolution-state-chip");
+        const railEvolutionEl = $("rail-evolution");
+        const EVOLUTION_STATE_LABEL = { connected: "已连 dawangshan", unavailable: "未连接 dawangshan", disabled: "具身模式已关闭" };
+        let evolutionBusy = false;
+
+        function setEvolutionChip(state) {
+          if (!evolutionStateChipEl) return;
+          evolutionStateChipEl.dataset.state = state || "unavailable";
+          evolutionStateChipEl.textContent = EVOLUTION_STATE_LABEL[state] || "未连接";
+        }
+        function applyEvolutionSummary(evoCap) {
+          if (!railEvolutionEl) return;
+          if (evoCap && evoCap.available) {
+            const bits = [];
+            if (evoCap.loop_overall) bits.push(`闭环 ${evoCap.loop_overall}`);
+            if (evoCap.pending != null) bits.push(`待审 ${evoCap.pending}`);
+            railEvolutionEl.title = bits.length ? `复盘（演化闭环与时间线）· ${bits.join(" · ")}` : "复盘（演化闭环与时间线）";
+          } else {
+            railEvolutionEl.title = evoCap && evoCap.reason ? `复盘（演化闭环）· 不可用（${evoCap.reason}）` : "复盘（演化闭环与时间线）";
+          }
+        }
+        function renderEvolution(data) {
+          evolutionBodyEl.replaceChildren();
+          const state = (data && data.state) || "unavailable";
+          setEvolutionChip(state);
+          if (!data || data.ok !== true) {
+            const reason = data && data.reason ? `（${data.reason}）` : "";
+            const box = mindEl("div", "mind-block");
+            const msg = state === "disabled"
+              ? "具身模式已关闭（PET_EMBODIMENT=off）。演化复盘未知。"
+              : `未连上 dawangshan${reason}。演化复盘未知，不做估算。`;
+            box.append(mindEl("div", "mind-empty", msg));
+            evolutionBodyEl.append(box);
+            return;
+          }
+
+          const loopKids = [];
+          const loop = data.loop;
+          if (loop) {
+            const kv = mindEl("div", "mind-kv");
+            const row = (k, v, cls) => kv.append(mindEl("span", "k", k), mindEl("span", cls || "", v));
+            row("整体", mindText(loop.overall), loop.overall !== "healthy" ? "evolution-warn" : "");
+            row("活跃环节", `${mindText(loop.active_count)} / ${mindText(loop.total_stages)}`);
+            row("完整度", loop.completeness_pct == null ? "?" : `${loop.completeness_pct}%`);
+            row("断裂/弱环", `${(loop.broken_stages || []).length} / ${(loop.weak_stages || []).length}`);
+            loopKids.push(kv);
+            const broken = (loop.broken_stages || []).map(String);
+            const weak = (loop.weak_stages || []).map(String);
+            if (broken.length) loopKids.push(mindEl("div", "mind-sub", `断裂：${broken.join("、")}`));
+            if (weak.length) loopKids.push(mindEl("div", "mind-sub", `弱环：${weak.join("、")}`));
+          } else {
+            loopKids.push(mindEl("div", "mind-empty", `未知（${mindText(data.loop_reason, "不可得")}）`));
+          }
+          evolutionBodyEl.append(mindBlock("闭环健康", loopKids));
+
+          const statsKids = [];
+          if (data.stats) {
+            const st = data.stats;
+            const kv = mindEl("div", "mind-kv");
+            const row = (k, v) => kv.append(mindEl("span", "k", k), mindEl("span", "", v));
+            row("总数", mindText(st.total));
+            row("待审", mindText(st.pending));
+            row("已接受", mindText(st.accepted));
+            row("已应用", mindText(st.applied));
+            row("已评估", mindText(st.evaluated));
+            row("已拒绝", mindText(st.rejected));
+            row("接受率", st.acceptance_rate_pct == null ? "?" : `${st.acceptance_rate_pct}%`);
+            row("应用率", st.application_rate_pct == null ? "?" : `${st.application_rate_pct}%`);
+            row("评估率", st.evaluation_rate_pct == null ? "?" : `${st.evaluation_rate_pct}%`);
+            statsKids.push(kv);
+          } else {
+            statsKids.push(mindEl("div", "mind-empty", `未知（${mindText(data.stats_reason, "不可得")}）`));
+          }
+          evolutionBodyEl.append(mindBlock("演化统计", statsKids));
+
+          const tlKids = [];
+          if (data.timeline_reason) {
+            tlKids.push(mindEl("div", "mind-empty", `未知（${data.timeline_reason}）`));
+          } else {
+            const events = Array.isArray(data.events) ? data.events : [];
+            tlKids.push(mindEl("div", "mind-sub", `共 ${mindText(data.timeline_total, events.length)} 条 · 显示最近 ${events.length} 条`));
+            if (!events.length) {
+              tlKids.push(mindEl("div", "mind-empty", "暂无事件"));
+            } else {
+              for (const ev of events) {
+                const item = mindEl("div", "mind-item");
+                item.append(mindEl("div", "mind-item-summary", ev.title || "（无标题）"));
+                const meta = [String(ev.timestamp || "").replace("T", " ").slice(0, 16), ev.type].filter(Boolean).join(" · ");
+                if (meta) item.append(mindEl("div", "mind-item-meta", meta));
+                if (ev.detail) item.append(mindEl("div", "mind-item-meta", ev.detail));
+                tlKids.push(item);
+              }
+            }
+          }
+          evolutionBodyEl.append(mindBlock("近期时间线", tlKids));
+        }
+        async function refreshEvolution() {
+          if (evolutionBusy) return;
+          evolutionBusy = true;
+          try {
+            let data = null;
+            try {
+              data = await inboxApi("/api/pet/evolution");
+            } catch {
+              data = { ok: false, state: "unavailable", reason: "local_api_error" };
+            }
+            renderEvolution(data);
+          } finally {
+            evolutionBusy = false;
+          }
+        }
+        function openEvolution() {
+          uiSound();
+          closeOtherPanels("evolution");
+          evolutionPanelEl.hidden = false;
+          evolutionPanelEl.classList.add("open");
+          if (railEvolutionEl) {
+            railEvolutionEl.classList.add("active");
+            railEvolutionEl.setAttribute("aria-pressed", "true");
+          }
+          refreshEvolution();
+        }
+        function closeEvolution() {
+          evolutionPanelEl.classList.remove("open");
+          evolutionPanelEl.hidden = true;
+          if (railEvolutionEl) {
+            railEvolutionEl.classList.remove("active");
+            railEvolutionEl.setAttribute("aria-pressed", "false");
+          }
+        }
+        function toggleEvolution() {
+          if (evolutionPanelEl.classList.contains("open")) closeEvolution();
+          else openEvolution();
+        }
+        if (railEvolutionEl) railEvolutionEl.addEventListener("click", () => toggleEvolution());
+        const evolutionCloseEl = $("evolution-close");
+        if (evolutionCloseEl) evolutionCloseEl.addEventListener("click", () => closeEvolution());
 
         // ══ 具身桥 W4 · 记忆 / 会话：只读 GET /api/pet/mind（契约 docs/ui/EMBODIMENT_MIND_CONTRACT.md）
         const mindPanelEl = $("mind-panel");
@@ -6025,6 +6271,8 @@ body[data-theme="crimson"] {
           if (todosPanelEl.classList.contains("open")) refreshTodos();
           applyMindSummary(snap && snap.capabilities && snap.capabilities.mind);
           if (mindPanelEl.classList.contains("open")) refreshMind();
+          applyEvolutionSummary(snap && snap.capabilities && snap.capabilities.evolution);
+          if (evolutionPanelEl.classList.contains("open")) refreshEvolution();
           if (state === "connected") ensureInboxStream();
           else closeInboxStream();
           if (!first && prevUnread != null && unread != null && unread > prevUnread) {
@@ -6272,6 +6520,7 @@ body[data-theme="crimson"] {
           openSituation,
           openTodos,
           openMind,
+          openEvolution,
           showBubble,
           lifeState: () => lastLifeState,
           // 诊断用：idle 变体池（启动瞬间就播过了，外部插桩抓不到那一次，只能从这里读）

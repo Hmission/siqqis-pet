@@ -8,6 +8,7 @@ const INBOX_SCHEMA = "siqqis.pet.inbox.v1";
 const SITUATION_SCHEMA = "siqqis.pet.situation.v1";
 const TODOS_SCHEMA = "siqqis.pet.todos.v1";
 const MIND_SCHEMA = "siqqis.pet.mind.v1";
+const EVOLUTION_SCHEMA = "siqqis.pet.evolution.v1";
 const SUGGESTION_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const DEFAULT_BASE_URL = "http://127.0.0.1:8888";
 const DEFAULT_TIMEOUT_MS = 1500;
@@ -444,6 +445,95 @@ async function getMind({ env = process.env, timeoutMs } = {}) {
   return result;
 }
 
+function _evolutionFail(config, state, reason) {
+  return {
+    ok: state === "connected",
+    schema: EVOLUTION_SCHEMA,
+    state,
+    reason: reason || null,
+    generated_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+    base_url: config.baseUrl,
+    loop: null,
+    loop_reason: null,
+    stats: null,
+    stats_reason: null,
+    events: [],
+    timeline_total: null,
+    timeline_reason: null,
+  };
+}
+
+function _pickLoop(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const h = raw.loop_health && typeof raw.loop_health === "object" ? raw.loop_health : raw;
+  return {
+    overall: _strOrNull(h.overall),
+    active_count: _numOrNull(h.active_count),
+    total_stages: _numOrNull(h.total_stages),
+    completeness_pct: _numOrNull(h.completeness_pct),
+    broken_stages: Array.isArray(h.broken_stages) ? h.broken_stages.slice(0, 10) : [],
+    weak_stages: Array.isArray(h.weak_stages) ? h.weak_stages.slice(0, 10) : [],
+  };
+}
+
+function _pickStats(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  return {
+    total: _numOrNull(raw.total),
+    pending: _numOrNull(raw.pending),
+    accepted: _numOrNull(raw.accepted),
+    rejected: _numOrNull(raw.rejected),
+    applied: _numOrNull(raw.applied),
+    evaluated: _numOrNull(raw.evaluated),
+    acceptance_rate_pct: _numOrNull(raw.acceptance_rate_pct),
+    application_rate_pct: _numOrNull(raw.application_rate_pct),
+    evaluation_rate_pct: _numOrNull(raw.evaluation_rate_pct),
+  };
+}
+
+function _pickTimeline(raw) {
+  if (!raw || typeof raw !== "object") return { events: [], total: null };
+  const events = (Array.isArray(raw.events) ? raw.events : [])
+    .filter((e) => e && typeof e === "object")
+    .slice(0, 20)
+    .map((e) => ({
+      type: e.type == null ? "" : String(e.type),
+      timestamp: _strOrNull(e.timestamp),
+      title: e.title == null ? "" : String(e.title),
+      detail: e.detail == null ? "" : String(e.detail),
+    }));
+  return { events, total: _numOrNull(raw.total) };
+}
+
+async function getEvolution({ env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return _evolutionFail(config, "disabled", "embodiment_disabled");
+  const [loopRes, statsRes, tlRes] = await Promise.allSettled([
+    _requestJson(config, "/api/dawangshan/evolution/loop-status", { timeoutMs }),
+    _requestJson(config, "/api/dawangshan/evolution/stats", { timeoutMs }),
+    _requestJson(config, "/api/dawangshan/evolution-timeline", { timeoutMs }),
+  ]);
+  if (loopRes.status !== "fulfilled" || !loopRes.value || typeof loopRes.value !== "object") {
+    return _evolutionFail(config, "unavailable", loopRes.status === "rejected" ? _reasonOf(loopRes.reason) : "bad_payload");
+  }
+  const result = _evolutionFail(config, "connected", null);
+  result.ok = true;
+  result.loop = _pickLoop(loopRes.value);
+  if (statsRes.status === "fulfilled" && statsRes.value && typeof statsRes.value === "object") {
+    result.stats = _pickStats(statsRes.value);
+  } else {
+    result.stats_reason = statsRes.status === "rejected" ? _reasonOf(statsRes.reason) : "bad_payload";
+  }
+  if (tlRes.status === "fulfilled" && tlRes.value && typeof tlRes.value === "object") {
+    const tl = _pickTimeline(tlRes.value);
+    result.events = tl.events;
+    result.timeline_total = tl.total;
+  } else {
+    result.timeline_reason = tlRes.status === "rejected" ? _reasonOf(tlRes.reason) : "bad_payload";
+  }
+  return result;
+}
+
 async function getSnapshot({ env = process.env, timeoutMs } = {}) {
   const config = resolveConfig(env);
   const disabledSituation = {
@@ -467,24 +557,27 @@ async function getSnapshot({ env = process.env, timeoutMs } = {}) {
       situation: disabledSituation,
       todos: { available: false, reason: "embodiment_disabled", pending_count: null },
       mind: { available: false, reason: "embodiment_disabled", promises_count: null, peers_count: null, session_total: null },
+      evolution: { available: false, reason: "embodiment_disabled", loop_overall: null, pending: null, applied: null, timeline_total: null },
     },
   };
   if (!config.enabled) return base;
-  const [inbox, situation, todos, mind] = await Promise.all([
+  const [inbox, situation, todos, mind, evolution] = await Promise.all([
     getInbox("inbox", { env, timeoutMs }),
     getSituation({ env, timeoutMs }),
     getTodos({ env, timeoutMs }),
     getMind({ env, timeoutMs }),
+    getEvolution({ env, timeoutMs }),
   ]);
   const inboxOk = inbox.ok === true;
   const sitOk = situation.ok === true;
   const todosOk = todos.ok === true;
   const mindOk = mind.ok === true;
-  const anyOk = inboxOk || sitOk || todosOk || mindOk;
+  const evoOk = evolution.ok === true;
+  const anyOk = inboxOk || sitOk || todosOk || mindOk || evoOk;
   return {
     ...base,
     state: anyOk ? "connected" : "unavailable",
-    reason: anyOk ? null : inbox.reason || situation.reason || todos.reason || mind.reason || "unavailable",
+    reason: anyOk ? null : inbox.reason || situation.reason || todos.reason || mind.reason || evolution.reason || "unavailable",
     capabilities: {
       inbox: {
         available: inboxOk,
@@ -515,6 +608,14 @@ async function getSnapshot({ env = process.env, timeoutMs } = {}) {
         peers_count: mind.mind && mind.mind.peers ? mind.mind.peers.count : null,
         session_total: mind.session ? mind.session.total : null,
       },
+      evolution: {
+        available: evoOk,
+        reason: evoOk ? null : evolution.reason,
+        loop_overall: evolution.loop ? evolution.loop.overall : null,
+        pending: evolution.stats ? evolution.stats.pending : null,
+        applied: evolution.stats ? evolution.stats.applied : null,
+        timeline_total: evolution.timeline_total,
+      },
     },
   };
 }
@@ -525,6 +626,7 @@ module.exports = {
   SITUATION_SCHEMA,
   TODOS_SCHEMA,
   MIND_SCHEMA,
+  EVOLUTION_SCHEMA,
   DEFAULT_BASE_URL,
   resolveConfig,
   getInbox,
@@ -535,5 +637,6 @@ module.exports = {
   getTodos,
   decideSuggestion,
   getMind,
+  getEvolution,
   getSnapshot,
 };

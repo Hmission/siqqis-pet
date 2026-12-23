@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- 治理分状态胶囊移到顶部居中：`.dw-capsule` 改 `left:50%` 水平居中 + `top:24px`（避开左上 rail 与顶部三点拖窗）；`situation_embodiment` 真机门补位置断言（top=24、水平偏移 0px）。
 - 具身桥 W9 · 品牌统一 + 中文映射 + 复用原聊天客户端：可见品牌统一「硅炁」（胶囊/芯片/空态/提示/托盘/角色）；待办摘要与来源英文词中文映射（Spot-check→代码抽检、skip→跳过、high→高、spot_check_trace→代码抽检等）；修复女仆皮肤旧 `#chat-panel` 整层规则导致聊天卡片后出现「第二层 UI」（改为只作用 `.chat-card`）；恢复桌宠原 `chat_client.js/chat.css` 并改接 `/api/pet/chat/stream` 写闸门 + 新增 `GET /api/pet/chat/history` 只读代理，保留 Markdown/思考折叠/工具状态/确认条/会话续聊；`history` 只带前轮；失败文案中文化。
 - 具身桥 W8 · 暴露面收口 + 家门防壁（攻性防壁摘要）：左栏具身入口收口为 待办/邮件/对话/家门/成长（精简三分块）；态势大面板撤下 → `#dw-capsule` 状态胶囊一句话（治理分/失败数/心跳）；撤下记忆/复盘（rail·面板·`/api/pet/mind`·`/api/pet/evolution`·桥函数四件同删，留 8888 控制台）；`/api/pet/situation` 退役；新增 `getHomeGuard()` + `GET /api/pet/home-guard`（`siqqis.pet.home_guard.v1`，读 `/api/dawangshan/firewall/situation`，缺测 null 不补 0）+ `capabilities.home_guard`；家门面板三块（结论/敲门记录/应急与边界，全中文标签）；契约 `docs/ui/EMBODIMENT_HOME_GUARD_CONTRACT.md`，门 `npm run test:home-guard`；`verify` 加负向回潮守卫。`PET_EMBODIMENT=off` 与 1.0 六入口不变。
 - 桌宠前端全量中文标签 + UI 暴露面审计：具身各面板新增统一 `ZH_TEXT` 映射（九链中文名/状态/新鲜度/心律·脑电/事件类型/来源/专工 ID/原因码），可见英文枚举全部中文化（`已连大王山`、`已实测`、`已失效`、`α 波`、`次/分`、`未知`等）；消息正文/路径等上游原文保留。新增 `docs/ui/UI_EXPOSURE_AUDIT.md`（卡片清单 × 该看/不该看分级 × 母仓能力映射矩阵：攻性防壁/星图等未映射现状与建议）。

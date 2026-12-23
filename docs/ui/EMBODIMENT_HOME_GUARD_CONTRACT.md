@@ -55,7 +55,7 @@
 ## 4. 呈现与交互（`apps/pet/public/index.html`）
 
 - **左栏 rail（具身 5 入口）**：待办 / 邮件 / 对话 / 家门 / 成长 + 1.0 六入口不变。
-- **状态胶囊 `#dw-capsule`**：一句话「大王山 · 治理 {score} · 失败 {failed} · 心跳 {bpm} 次/分」；不可达/关闭隐藏；不可点击（`pointer-events:none`）。
+- **状态胶囊 `#dw-capsule`**：一句话「硅炁 · 治理 {score} · 失败 {failed} · 心跳 {bpm} 次/分」；**顶部居中**（`left:50%` + `top:24px`，避开左上 rail 与顶部拖窗三点）；不可达/关闭隐藏；不可点击（`pointer-events:none`）。
 - **家门面板 `#homeguard-panel`**：三块
   1. **结论**：`verdict` 中文（未知/安静/安全/警戒/拦截/注意）+ `summary_cn` + 设防等级（未设防/标准设防/全员设防）+ 设防层 x / y + 在线层。
   2. **敲门记录**：近 24 小时触发 N 次 + 数据质量。

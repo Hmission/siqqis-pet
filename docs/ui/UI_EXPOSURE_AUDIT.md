@@ -75,3 +75,4 @@
 > - 已收口：rail = 待办 / 邮件 / 对话 / 家门 / 成长（精简三分块）+ 状态胶囊一句话（治理分/失败数/心跳）；态势/记忆/复盘 rail·面板·路由·桥函数·托盘四件同删。
 > - 已补映射：攻性防壁摘要（`/api/pet/home-guard` ← `/api/dawangshan/firewall/situation`）；星图（思考框架 `thinking_framework/status`）一行摘要未做（可选，留后续）。
 > - 1.0 六入口与 `PET_EMBODIMENT=off` 行为不变（各真机门关闭态用例覆盖）。
+> - **W9 补记**：可见品牌统一「硅炁」（无 dawangshan/大王山）；待办摘要/来源英文词前端中文化（代码抽检/跳过/置信度高 等）；聊天窗恢复桌宠原 `chat_client.js/chat.css` 并改接 `/api/pet/chat/stream` + `/api/pet/chat/history`（修女仆皮肤旧 `#chat-panel` 规则双层 UI）；治理分状态胶囊移到顶部居中（`top:24px`）。

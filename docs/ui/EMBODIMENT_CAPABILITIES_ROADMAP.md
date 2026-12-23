@@ -38,6 +38,12 @@
 5. **门**：`node --test` 契约单测 + `npm run verify` + Electron 真机门（mock 母仓）+ `npm run test:ui` 不回归。
 6. **治理收尾**：精确路径提交；母仓若因本波引入写者/新产物，必须登记 `SHARED_ARTIFACT_SINKS` 等治理清单。
 
+### 3.6 收尾验证：全量门禁回归（2026-12-23）
+
+- **1.0 全门实跑**：`npm run verify` PASS；`npm run test:status` 六条行为断言全过；`npm run test:petpack` 全部通过；`npm run test:pack-persist` 全部通过；`npm run test:idle-perf` 全部通过；`npm run e2e:clean-boot` 全部通过；`npm run test:ui` 全部通过；`npm run doctor` PASS（fails=0 warns=0）。
+- **具身桥各波门**：单测 47 passed（bridge/situation/todos/mind/evolution/chat/growth 等）；真机门 `test:inbox` 13 / `test:situation` 9 / `test:todos` 13 / `test:mind` 8 / `test:evolution` 8 / `test:chat` 12 / `test:growth` 8 断言 PASS。
+- **结论**：W0–W7 接入后 1.0 原有行为门零回归；`F:\siqqis\social` 复核为纯客户端库（无服务端/HTTP、无在役数据源）→ 共振仍如实标「未就绪」，待 siqqis 侧提供接口再开子波次。
+
 ### 3.5 第八波：W7 成长 / 共振（2026-12-23）
 
 - [x] 核 siqqis 侧真源：`/api/siqqis/growth` 已退役（零消费）；在役真源 = `/api/siqqis/observation` 的 `growth` 通道；`F:\siqqis\social` 为客户端库无 HTTP 接口 → 共振如实标「未就绪」

@@ -29,11 +29,11 @@
 | [AI_WORKSHOP_CONTRACT](ui/AI_WORKSHOP_CONTRACT.md) | AI 新形象工坊契约（一级 tab / 380px / 能力门控 / 部署提示词） |
 | [EMBODIMENT_INBOX_CONTRACT](ui/EMBODIMENT_INBOX_CONTRACT.md) | 具身桥 · 收件箱/邮件契约（W0 桥 + W1 收件箱 V1：端点 / 三态 / 交互 / 门 / 回滚） |
 | [EMBODIMENT_SITUATION_CONTRACT](ui/EMBODIMENT_SITUATION_CONTRACT.md) | 具身桥 · 体征/治理态势契约（W2：skyeye+vitals 只读快照 / 态势面板 / 三态 / 门） |
-| [EMBODIMENT_CAPABILITIES_ROADMAP](ui/EMBODIMENT_CAPABILITIES_ROADMAP.md) | 硅炁桌宠 = dawangshan 具身 · 能力回归路线图（W0–W8 波次总表 + 交付模板 + 执行清单） |
+| [EMBODIMENT_CAPABILITIES_ROADMAP](ui/EMBODIMENT_CAPABILITIES_ROADMAP.md) | 硅炁桌宠 = dawangshan 具身 · 能力回归路线图（W0–W9 波次总表 + 交付模板 + 执行清单） |
 | [EMBODIMENT_TODOS_CONTRACT](ui/EMBODIMENT_TODOS_CONTRACT.md) | 具身桥 · 待办/审批契约（W3：演化待决策 读取 + 两段式确认接受/拒绝） |
 | [EMBODIMENT_MIND_CONTRACT](ui/EMBODIMENT_MIND_CONTRACT.md) | 具身桥 · 记忆/会话契约（W4：今日会话记忆 + 心智态只读面板） |
 | [EMBODIMENT_EVOLUTION_CONTRACT](ui/EMBODIMENT_EVOLUTION_CONTRACT.md) | 具身桥 · 治理交互/复盘契约（W5：演化闭环九段 + 统计 + 时间线只读面板） |
-| [EMBODIMENT_CHAT_CONTRACT](ui/EMBODIMENT_CHAT_CONTRACT.md) | 具身桥 · 对话/指令契约（W6：受控 SSE 对话：写闸门/显式发送/可中止/限额/成本告知） |
+| [EMBODIMENT_CHAT_CONTRACT](ui/EMBODIMENT_CHAT_CONTRACT.md) | 具身桥 · 对话/指令契约（W6 + W9 修订：复用原 chat_client.js/chat.css，走 /api/pet/chat/* 写闸门 + 历史代理，compact SSE） |
 | [EMBODIMENT_GROWTH_CONTRACT](ui/EMBODIMENT_GROWTH_CONTRACT.md) | 具身桥 · 成长/共振契约（W7：observation growth 通道只读面板；共振如实标未就绪） |
 | [EMBODIMENT_HOME_GUARD_CONTRACT](ui/EMBODIMENT_HOME_GUARD_CONTRACT.md) | 具身桥 · 家门防壁/暴露面收口契约（W8：firewall/situation 摘要 + 5 入口收口 + 状态胶囊 + 撤下记忆/复盘） |
 | [UI_EXPOSURE_AUDIT](ui/UI_EXPOSURE_AUDIT.md) | 前端 UI 暴露面审计（卡片清单 / 该看·不该看分级 / 能力映射矩阵 / 攻性防壁·星图未映射结论） |

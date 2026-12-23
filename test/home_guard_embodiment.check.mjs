@@ -324,12 +324,12 @@ async function main() {
       () =>
         cdp2.evaluate(`(() => {
           const t = (document.getElementById('homeguard-body') || {}).textContent || '';
-          return t.includes('未连上大王山') ? t : null;
+          return t.includes('未连上硅炁') ? t : null;
         })()`),
       8000,
       "不可达态诚实文案",
     );
-    if (empty2.includes("家门态势未知")) ok("D 渲染：面板写「未连上大王山 / 家门态势未知」");
+    if (empty2.includes("家门态势未知")) ok("D 渲染：面板写「未连上硅炁 / 家门态势未知」");
     else bad("D 空态文案不诚实", empty2.slice(0, 160));
     stopApp();
 

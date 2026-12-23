@@ -29,6 +29,7 @@
 | **W6** | **对话 / 指令（受控）** | `POST /api/dawangshan/chat/stream`（compact SSE，经 8099 思考链） | 左栏「对话」+ 面板（流式回复/状态行/停止/成本告知） | ✅ 本轮落地 · [契约](EMBODIMENT_CHAT_CONTRACT.md) |
 | **W7** | **成长（只读）/ 共振（未就绪）** | 成长：`/api/siqqis/observation` 的 `growth` 通道（`/api/siqqis/growth` 已退役）；共振：siqqis 侧无 HTTP 真源 | **W8 精简**：只留成长摘要 / 技能树总分 / 思维节点；上下文增益·演化·共振不再展示 | ✅ 已落地 → W8 精简 · [契约](EMBODIMENT_GROWTH_CONTRACT.md) |
 | **W8** | **暴露面收口 + 家门防壁** | `GET /api/dawangshan/firewall/situation`（`aios.firewall.situation.v1`） | 具身 5 入口（待办/邮件/对话/家门/成长精简）+ 状态胶囊；撤下记忆/复盘/态势大面板 | ✅ 本轮落地 · [契约](EMBODIMENT_HOME_GUARD_CONTRACT.md) |
+| **W9** | **品牌统一 + 中文映射 + 复用原聊天客户端** | 同 W1–W8 + `GET /api/chat/history` | 可见品牌统一「硅炁」；待办摘要等英文词前端中文化；对话恢复原 `chat_client.js/chat.css`（单层卡片，修皮肤旧规则双层） | ✅ 本轮落地 · [契约](EMBODIMENT_CHAT_CONTRACT.md) |
 
 ## 2. 每波交付模板（缺一不算完成）
 
@@ -38,6 +39,16 @@
 4. **渲染层**：显式消费入口（rail / 托盘）+ 面板/气泡 + 交互；未知/不可达必须有诚实文案。
 5. **门**：`node --test` 契约单测 + `npm run verify` + Electron 真机门（mock 母仓）+ `npm run test:ui` 不回归。
 6. **治理收尾**：精确路径提交；母仓若因本波引入写者/新产物，必须登记 `SHARED_ARTIFACT_SINKS` 等治理清单。
+
+### 3.8 第十波：W9 品牌统一 + 中文映射 + 复用原聊天客户端（2026-12-23）
+
+- [x] 品牌统一：桌宠前端可见文本 `大王山 → 硅炁`（状态胶囊/芯片/空态/提示/托盘/角色标签），页面无旧称
+- [x] 全局中文映射：待办摘要/来源英文词映射（`Spot-check→代码抽检`、`skip→跳过`、`high→高`、`spot_check_trace→代码抽检`、`total_drifts→共 N 处漂移` 等）；成长 `no_data_yet` 映射
+- [x] 聊天窗双层根因：`skins/maid-atelier/skin.css` 旧 `#chat-panel` 整层定位/描边规则作用于新全屏对齐层 → 改为只作用 `.chat-card`
+- [x] 复用原聊天：从历史恢复 `apps/pet/public/chat_client.js` + `chat.css`，改接 `/api/pet/chat/stream`（带 `x-pet-token`）+ 新增 `GET /api/pet/chat/history` 只读代理；只走 compact SSE；`history` 只带前轮；失败文案中文
+- [x] 门：`test/chat_embodiment.check.mjs` 改按原客户端 DOM/流程；`todos` 真机门加中文映射断言；各门品牌文案同步；`verify` 增查原客户端接线与无旧上游直连；`chat.css`/`chat_client.js` 入册
+- [x] 真机截图核对：聊天卡单层（无背景伪窗）、待办显示「代码抽检：跳过，置信度高，涉及 1 个文件」
+- [x] 全门回归 + 精确提交 + 9D 记忆 + `agent_router return` 闭环
 
 ### 3.7 第九波：W8 暴露面收口 + 家门防壁（2026-12-23）
 

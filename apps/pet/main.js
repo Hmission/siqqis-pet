@@ -630,6 +630,47 @@ function proxyChatStream(req, res) {
     .catch((err) => sendJson(res, 400, { ok: false, error: err.message }));
 }
 
+
+// W6/W9 对话历史只读代理：GET /api/pet/chat/history?session_id= → 母仓 /api/chat/history
+function proxyChatHistory(req, res, url) {
+  const cfg = EMBODIMENT.resolveConfig();
+  if (!cfg.enabled) {
+    sendJson(res, 503, { ok: false, state: "disabled", reason: "embodiment_disabled" });
+    return;
+  }
+  const sid = String((url && url.searchParams.get("session_id")) || "").trim();
+  if (sid && !/^[A-Za-z0-9_.:-]{1,80}$/.test(sid)) {
+    sendJson(res, 400, { ok: false, reason: "invalid_session_id" });
+    return;
+  }
+  let target;
+  try {
+    target = new URL(`${cfg.baseUrl}/api/chat/history${sid ? `?session_id=${encodeURIComponent(sid)}` : ""}`);
+  } catch {
+    sendJson(res, 502, { ok: false, state: "unavailable", reason: "bad_base_url" });
+    return;
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
+  fetch(target, { signal: controller.signal })
+    .then(async (up) => {
+      clearTimeout(timer);
+      const text = await up.text();
+      if (!up.ok) {
+        if (!res.headersSent) sendJson(res, 502, { ok: false, state: "unavailable", reason: `http_${up.status}` });
+        return;
+      }
+      try {
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(text);
+      } catch {}
+    })
+    .catch(() => {
+      clearTimeout(timer);
+      if (!res.headersSent) sendJson(res, 502, { ok: false, state: "unavailable", reason: "unreachable" });
+    });
+}
+
 function startServer() {
   return new Promise((resolve) => {
     const server = http.createServer(async (req, res) => {
@@ -717,6 +758,10 @@ function startServer() {
       if (urlPath === "/api/pet/chat/stream" && req.method === "POST") {
         if (!passLocalWriteGate(req, res)) return;
         proxyChatStream(req, res);
+        return;
+      }
+      if (urlPath === "/api/pet/chat/history" && req.method === "GET") {
+        proxyChatHistory(req, res, url);
         return;
       }
       if (urlPath === "/api/pet/home-guard" && req.method === "GET") {
@@ -1383,7 +1428,7 @@ function createWindow(port) {
           },
         },
         {
-          label: "对话（大王山）",
+          label: "对话（硅炁）",
           click: () => {
             win.show();
             if (mouseMode === "auto") win.setIgnoreMouseEvents(false);

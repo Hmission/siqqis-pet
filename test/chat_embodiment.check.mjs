@@ -135,10 +135,13 @@ function startMock() {
         emit({ type: "meta", session_id: "sess-mock-1", model: "mock-model" });
         emit({ type: "routing", agent_name: "狐美人", agent_self: "美人", display_text: "接单" });
         emit({ type: "set", kind: "thinking", content: "想一下" });
-        emit({ type: "set", kind: "response", content: `你好，我是大王山（收到：${msg}）` });
-        emit({ type: "done", session_id: "sess-mock-1", model: "mock-model", response: `你好，我是大王山（收到：${msg}）` });
+        emit({ type: "set", kind: "response", content: `你好，我是硅炁（收到：${msg}）` });
+        emit({ type: "done", session_id: "sess-mock-1", model: "mock-model", response: `你好，我是硅炁（收到：${msg}）` });
         res.end();
         return;
+      }
+      if (url === "/api/chat/history" && req.method === "GET") {
+        return send(200, { ok: true, sessions: [] });
       }
       if (url.startsWith("/api/king/outbox?")) {
         return send(200, { ok: true, view: "inbox", items: [], counts: { raw_unread: 0, visible_unread: 0, archived_unread: 0 }, config_enabled: false });
@@ -256,60 +259,73 @@ async function main() {
     // ── B：面板渲染 + 发送 + 流式回复 ──
     await cdp.evaluate("document.getElementById('rail-chat').click(); true");
     await waitFor(() => cdp.evaluate("document.getElementById('chat-panel').classList.contains('open')"), 8000, "对话面板打开");
+    await waitFor(() => cdp.evaluate("(() => { const p = document.getElementById('dws-chat-panel'); return p && p.classList.contains('open'); })()"), 8000, "对话客户端打开");
     const note = await cdp.evaluate("(document.querySelector('#chat-panel .chat-note') || {}).textContent || ''");
-    if (note.includes("模型费用") && note.includes("仅在明确发送时调用")) ok("B 渲染：面板常驻成本/副作用告知");
+    if (note.includes("硅炁") && note.includes("模型费用") && note.includes("仅在明确发送时调用")) ok("B 渲染：原对话客户端挂载 + 成本/副作用告知（硅炁品牌）");
     else bad("B 成本告知缺失", note.slice(0, 120));
+    const brandText = await cdp.evaluate("document.body.innerText || ''");
+    if (!/大王山|dawangshan/i.test(brandText)) ok("B 品牌：页面可见文本无 大王山/dawangshan");
+    else bad("B 品牌残留旧称", brandText.match(/大王山|dawangshan/gi).join(","));
 
-    await cdp.evaluate(`(() => { const el = document.getElementById('chat-input'); el.value = '在吗'; return true; })()`);
-    await cdp.evaluate("document.getElementById('chat-send').click(); true");
+    await cdp.evaluate(`(() => { const el = document.getElementById('dws-chat-input'); el.value = '在吗'; return true; })()`);
+    await cdp.evaluate("document.getElementById('dws-chat-send').click(); true");
     const reply1 = await waitFor(
       () =>
         cdp.evaluate(`(() => {
-          const bodies = [...document.querySelectorAll('#chat-log .chat-msg.is-assistant .chat-msg-body')];
+          const bodies = [...document.querySelectorAll('#dws-chat-messages .dws-reply-body')];
           const t = bodies.length ? bodies[bodies.length - 1].textContent || '' : '';
-          return t.includes('你好，我是大王山') ? t : null;
+          return t.includes('你好，我是硅炁') ? t : null;
         })()`),
       15000,
       "首条流式回复渲染",
     );
-    if (reply1.includes("收到：在吗")) ok("B 发送：面板发出首条消息并渲染流式回复");
+    if (reply1.includes("收到：在吗")) ok("B 发送：原对话客户端发出首条消息并渲染流式回复（Markdown 通道）");
     else bad("B 回复内容不符", reply1.slice(0, 120));
     const call1 = mock.state.chatCalls[0] || {};
     if (call1.message === "在吗" && Array.isArray(call1.history) && call1.history.length === 0 && call1.session_id === "") {
       ok("B 上游入参：首轮 message=在吗 / history=[] / session_id 空");
     } else bad("B 上游入参不符", JSON.stringify(call1).slice(0, 200));
-    const doneStatus = await cdp.evaluate("(document.getElementById('chat-status') || {}).textContent || ''");
-    if (doneStatus.includes("完成")) ok(`B 状态行：${doneStatus}`);
-    else bad("B 状态行未显示完成", doneStatus);
+    const sendReady = await waitFor(
+      () => cdp.evaluate("(() => { const b = document.getElementById('dws-chat-send'); return b && b.disabled === false ? (b.textContent || '') : null; })()"),
+      8000,
+      "首轮完成",
+    );
+    if (sendReady === "发送") ok("B 完成态：发送按钮恢复「发送」");
+    else bad("B 完成态异常", sendReady);
 
     // ── C：第二轮带 history + session_id ──
-    await cdp.evaluate(`(() => { const el = document.getElementById('chat-input'); el.value = '第二句'; return true; })()`);
-    await cdp.evaluate("document.getElementById('chat-send').click(); true");
+    await cdp.evaluate(`(() => { const el = document.getElementById('dws-chat-input'); el.value = '第二句'; return true; })()`);
+    await cdp.evaluate("document.getElementById('dws-chat-send').click(); true");
     await waitFor(() => Promise.resolve(mock.state.chatCalls.length >= 2 && String(mock.state.chatCalls[1].message) === "第二句"), 12000, "第二轮到达 mock");
     const call2 = mock.state.chatCalls[1] || {};
     if (
       call2.session_id === "sess-mock-1" &&
       Array.isArray(call2.history) && call2.history.length === 2 &&
       call2.history[0].role === "user" && call2.history[0].content === "在吗" &&
-      call2.history[1].role === "assistant" && call2.history[1].content.includes("你好，我是大王山")
+      call2.history[1].role === "assistant" && call2.history[1].content.includes("你好，我是硅炁")
     ) {
       ok("C 续聊：第二轮带 history(2 条) + 复用 session_id=sess-mock-1");
     } else bad("C 续聊入参不符", JSON.stringify(call2).slice(0, 260));
+    await waitFor(
+      () => cdp.evaluate("(() => { const b = document.getElementById('dws-chat-send'); return b && b.disabled === false; })()"),
+      10000,
+      "第二轮完成",
+    );
 
     // ── D：SSE error → 失败诚实 + 可再次发送 ──
     mock.state.chatMode = "error";
-    await cdp.evaluate(`(() => { const el = document.getElementById('chat-input'); el.value = '坏消息'; return true; })()`);
-    await cdp.evaluate("document.getElementById('chat-send').click(); true");
+    await cdp.evaluate(`(() => { const el = document.getElementById('dws-chat-input'); el.value = '坏消息'; return true; })()`);
+    await cdp.evaluate("document.getElementById('dws-chat-send').click(); true");
     const errBubble = await waitFor(
       () =>
         cdp.evaluate(`(() => {
-          const el = document.querySelector('#chat-log .chat-msg.is-error .chat-msg-body');
+          const el = document.querySelector('#dws-chat-messages .dws-chat-bubble.is-error');
           return el && (el.textContent || '').includes('发送失败：模型不可用') ? el.textContent : null;
         })()`),
       12000,
       "SSE error 失败气泡",
     );
-    const sendDisabled = await cdp.evaluate("document.getElementById('chat-send').disabled");
+    const sendDisabled = await cdp.evaluate("document.getElementById('dws-chat-send').disabled");
     if (errBubble && sendDisabled === false) ok("D 失败诚实：显示「发送失败：模型不可用」且发送按钮恢复可用");
     else bad("D 失败态不符", `${errBubble} disabled=${sendDisabled}`);
     mock.state.chatMode = "normal";
@@ -321,18 +337,20 @@ async function main() {
     const second = await launch({ dawangshanUrl: `http://127.0.0.1:${deadPort}` });
     const cdp2 = await attachCdp(second.PORT, second.DBG);
     await cdp2.evaluate("document.getElementById('rail-chat').click(); true");
-    await cdp2.evaluate(`(() => { const el = document.getElementById('chat-input'); el.value = '在吗'; return true; })()`);
-    await cdp2.evaluate("document.getElementById('chat-send').click(); true");
+    await waitFor(() => cdp2.evaluate("(() => { const p = document.getElementById('dws-chat-panel'); return p && p.classList.contains('open'); })()"), 8000, "对话客户端打开2");
+    await cdp2.evaluate(`(() => { const el = document.getElementById('dws-chat-input'); el.value = '在吗'; return true; })()`);
+    await cdp2.evaluate("document.getElementById('dws-chat-send').click(); true");
     const err2 = await waitFor(
       () =>
         cdp2.evaluate(`(() => {
-          const el = document.querySelector('#chat-log .chat-msg.is-error .chat-msg-body');
+          const el = document.querySelector('#dws-chat-messages .dws-chat-bubble.is-error');
           return el && (el.textContent || '').startsWith('发送失败：') ? el.textContent : null;
         })()`),
       12000,
       "不可达失败气泡",
     );
-    ok(`E 不可达：诚实失败气泡「${err2}」`);
+    if (err2.includes("无法连接硅炁")) ok(`E 不可达：诚实失败气泡「${err2}」`);
+    else bad("E 不可达文案不符", err2);
     stopApp();
 
     // ── F：关闭态零请求 ──

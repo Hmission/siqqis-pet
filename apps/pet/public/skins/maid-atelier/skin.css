@@ -223,7 +223,6 @@ body.skin-maid #chat-send::after {
 
 /* 底部锚定的面板：产品里写死 bottom:100/56px，卡片一变高就被压住（大王截图里的「对话」面板）。
  * 统一按「卡片高 + 底距 + 帧上外扩」让位，跟小宠用同一套口径。 */
-body.skin-maid #chat-panel,
 body.skin-maid #life-panel,
 body.skin-maid #acc-menu,
 body.skin-maid #gallery,
@@ -231,12 +230,8 @@ body.skin-maid #system-board {
   bottom: calc(var(--sk-card-h, 141px) + var(--sk-reserve-bottom) + 10px);
 }
 
-/* P4：对话窗改成上锚定（底部是小宠的地盘），皮肤这里必须把 bottom 锚顶掉，
- * 否则两套口径打架 —— 大王截图里「对话压住小宠」就是这条 skin 规则干的。 */
-body.skin-maid #chat-panel {
-  top: var(--panel-top, 196px);
-  bottom: auto;
-}
+/* 对话窗现行实现为全屏对齐层 + .chat-card 卡片（W9 恢复原 chat_client 后）：
+ * 皮肤不再给 #chat-panel 整层加边框/底色/上锚定，避免在卡片背后画出一层「伪聊天窗」。 */
 
 /* 平台小宠：卡片高度是动态的（--sk-card-h 由 ResizeObserver 写），按它 + 帧顶让位 */
 body.skin-maid #platform-pets {
@@ -268,7 +263,7 @@ body.skin-maid #left-rail {
 body.skin-maid #life-panel,
 body.skin-maid #motion-panel,
 body.skin-maid #system-board,
-body.skin-maid #chat-panel,
+body.skin-maid #chat-panel .chat-card,
 body.skin-maid #acc-menu,
 body.skin-maid #gallery,
 body.skin-maid .workshop-card {

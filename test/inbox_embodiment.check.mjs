@@ -349,12 +349,12 @@ async function main() {
       () =>
         cdp2.evaluate(`(() => {
           const empty = document.querySelector('#inbox-list .inbox-empty');
-          return empty && empty.textContent.includes('未连上大王山') ? { empty: empty.textContent, counts: document.getElementById('inbox-counts').textContent } : null;
+          return empty && empty.textContent.includes('未连上硅炁') ? { empty: empty.textContent, counts: document.getElementById('inbox-counts').textContent } : null;
         })()`),
       8000,
       "不可达态空列表提示",
     );
-    if (emptyText.counts.includes("计数未知")) ok("D 渲染：面板诚实写「未连上 dawangshan / 计数未知」");
+    if (emptyText.counts.includes("计数未知")) ok("D 渲染：面板诚实写「未连上硅炁 / 计数未知」");
     else bad("D 渲染口径不符", JSON.stringify(emptyText));
 
     stopApp();

@@ -1,18 +1,19 @@
-# 具身桥 · 对话 / 指令契约（W6）
+# 具身桥 · 对话 / 指令契约（W6 · W9 修订）
 
 > 波次：W6（见 [EMBODIMENT_CAPABILITIES_ROADMAP](EMBODIMENT_CAPABILITIES_ROADMAP.md)）。
-> 目标：把 dawangshan 对话（模型 + 门禁/路由/工具链）以**受控**方式接回桌宠。1.0 曾删聊天面（死控件），本轮按安全边界重新设计。
+> **W9 修订（2026-12-23）**：对话面板**复用桌宠原有 `apps/pet/public/chat_client.js` + `chat.css`**（Markdown / 思考折叠 / 工具状态行 / 确认条 / 续跑条 / 历史会话），淘汰 W6 手写简版气泡面板；链路仍走本机写闸门 `/api/pet/chat/stream`，新增只读历史代理 `GET /api/pet/chat/history`；可见品牌统一为「硅炁」。
+> 目标：把硅炁思考链（模型 + 门禁/路由/工具链）以**受控**方式接回桌宠；真源在母仓，桌宠不建第二份聊天存储。
 
 ## 0. 安全边界（先于实现冻结）
 
 - **唯一上游**：`POST {PET_DAWANGSHAN_URL}/api/dawangshan/chat/stream`（compact SSE）；桌宠不直连模型/8099。
-- **写闸门**：`POST /api/pet/chat/stream` 必须同源 `Origin` + `Content-Type: application/json` + `x-pet-token`（同 W1–W3 写闸门）。
+- **写闸门**：`POST /api/pet/chat/stream` 必须同源 `Origin` + `Content-Type: application/json` + `x-pet-token`（同 W1–W3 写闸门）；`chat_client.js` 通过 `<meta name="pet-local-token">` 回带令牌。
 - **仅显式发送**：只有用户点击「发送」或输入框 Enter 才发起请求；面板打开/轮询/启动绝不自动调用。
-- **有界**：`message` 非空且 ≤ 4000 字；`history` 最多 24 条（仅 `role∈{user,assistant}`，每条 content ≤ 4000）；`session_id` 为空或匹配 `^[A-Za-z0-9_.:-]{1,80}$`（防路径注入）。超限/非法 → 400 `{ok:false, reason:"empty_message|message_too_long|invalid_session_id"}`，不发上游。
-- **可中止**：渲染层「停止」/关闭面板 → abort → 主进程销毁上游连接；上游超时 330s。
-- **成本/副作用告知**：面板顶部常驻说明「发送会调用 dawangshan 思考链（模型/专工），可能产生模型费用或触发任务」。
-- **不落第二份聊天历史**：桌宠内存仅保留本次会话最近 12 条（供 `history` 回传）；持久化只走母仓 chat_store（由母仓 `chat/stream` 负责）。`PET_EMBODIMENT=off` → 零请求。
-- **失败诚实**：上游不可达/HTTP 错误/SSE `error` 事件 → 助手气泡显示「发送失败：<reason>」，不造回复、不重试。
+- **有界**：`message` 非空且 ≤ 4000 字（`maxlength=4000`）；`history` 最多 24 条（仅 `role∈{user,assistant}`，每条 content ≤ 4000；客户端只带前轮、不重复当前消息）；`session_id` 为空或匹配 `^[A-Za-z0-9_.:-]{1,80}$`（防路径注入）。超限/非法 → 400 `{ok:false, reason:"empty_message|message_too_long|invalid_session_id"}`，不发上游。
+- **上游超时**：主进程 330s；客户端单轮 45s 无数据 watchdog 中断（原客户端逻辑）。
+- **成本/副作用告知**：面板顶部常驻说明「发送会交给硅炁思考链（模型 / 专工），可能产生模型费用或触发任务；仅在明确发送时调用」。
+- **不落第二份聊天历史**：会话历史以母仓 `chat_store` 为准；桌宠仅 localStorage 记 `session_id` 并在打开时经 `GET /api/pet/chat/history` 只读还原。
+- **失败诚实**：上游不可达/HTTP 错误/SSE `error` 事件 → 助手气泡显示「发送失败：<中文原因>」（如「模型不可用」「无法连接硅炁」「具身模式已关闭」），不造回复、不自动重试。`PET_EMBODIMENT=off` → 零上游请求。
 
 ## 1. 上游 SSE（compact，母仓 `chat_body.py`）
 
@@ -28,24 +29,32 @@
 - 502：`{ok:false, state:"unavailable", reason:"unreachable|http_<code>", detail?}`
 - 503：`{ok:false, state:"disabled", reason:"embodiment_disabled"}`
 
-无独立 GET 列表端点：会话历史以母仓返回为准，桌宠不新增持久化。
+`GET /api/pet/chat/history?session_id=<id>`（只读，不过写闸门）：
 
-## 3. 呈现与交互（`apps/pet/public/index.html`）
+- 校验 `session_id`（空或同白名单）；代理母仓 `GET /api/chat/history`（空 session_id 取最近会话列表，带 session_id 取该会话消息）。
+- 503 `{ok:false, state:"disabled", reason:"embodiment_disabled"}`；502 `{ok:false, state:"unavailable", reason:"unreachable|http_<code>"}`。
 
-- **入口**：左栏 rail「对话」按钮 + 托盘「对话（大王山）」。
-- **面板**：标题「💬 对话」+ 状态胶囊（已连/未连接/已关闭）+ 关闭；顶部常驻成本/副作用说明；消息列表（用户/大王山气泡，助手回复按 marked+DOMPurify 渲染、不可用回退纯文本）；状态行（连接中/在岗 xx/流程 xx/工具 xx/思考中/完成/已停止/失败）；输入框（maxlength 4000，Enter 发送，Shift+Enter 换行）+「发送」+（流中显示）「停止」。
-- **状态机**：发送中禁用发送并显示停止；点击停止 abort → 气泡「（已停止）」；失败气泡带原因；成功后把本轮 user/assistant 追加进 `history`（截 12 条）并记住 `session_id`。
-- **状态胶囊**：随 15s 具身轮询顶层 `state` 更新（connected/unavailable/disabled）。
-- **归属**：`#chat-panel` 纳入点击穿透交互区、Esc、外点保持、`closeOtherPanels` 互斥；关闭面板时中止流。
+## 3. 呈现与交互（`apps/pet/public/index.html` + `chat_client.js` + `chat.css`）
+
+- **入口**：左栏 rail「对话」按钮 + 托盘「对话（硅炁）」。
+- **外壳**：`#chat-panel`（全屏对齐层，仅在 `.open` 时显示）+ `.chat-card` 卡片（标题「💬 对话」+ 状态胶囊「已连硅炁 / 未连接硅炁 / 具身模式已关闭」+ 关闭）；顶部常驻成本/副作用说明；卡片内挂原客户端 DOM `#dws-chat-panel`（空态「和硅炁聊聊」/ `#dws-chat-messages` / `.dws-chat-composer` 输入区）。
+- **原客户端复用**：发送 → `POST /api/pet/chat/stream`（compact SSE）；`set kind=response` 经 marked+DOMPurify（缺失回退自研 Markdown）渲染进 `.dws-reply-body`；`kind=thinking` 折叠块；`tool_call` 动作行；`governance`/`routing` 状态条；`done` 持久化 `session_id`；失败气泡 `.dws-chat-bubble.is-error`。
+- **角色标签**：用户「你」/ 助手「硅炁」/ 系统「系统」。
+- **历史会话**：打开时若存在 `session_id`，经 `GET /api/pet/chat/history` 只读还原；`history` 只回传前轮（不重复当前消息）。
+- **品牌与中文**：界面可见文本统一「硅炁」（不出现 dawangshan / 大王山）；枚举与摘要中的英文词（如 `Spot-check / skip / high`）由前端映射为中文（「代码抽检 / 跳过 / 置信度高」）。
+- **皮肤冲突修复**：`skins/maid-atelier/skin.css` 的旧 `#chat-panel` 整层定位/描边规则改为只作用于 `.chat-card`，不再在聊天卡片背后画出一层「伪聊天窗」。
+- **状态胶囊**：随 15s 具身轮询顶层 `state` 更新；不额外发请求。
+- **归属**：`#chat-panel` 纳入点击穿透交互区、Esc、外点保持、`closeOtherPanels` 互斥；`window.siqqisPet.openChat/closeChat` 驱动外层，内层打开/关闭由 `#dws-chat-btn/#dws-chat-close` 触发。
 
 ## 4. 验收门
 
 | 门 | 命令 | 覆盖 |
 |---|---|---|
 | 桥契约单测 | `node --test test/embodiment_chat.test.js` | `buildChatPayload`：合法/trim/历史净化与截断/空消息/超长/非法 session_id/坏 history |
-| 真机具身门 | `npm run test:chat` | Electron + mock SSE：写闸门 403、参数 400、面板发送/流式渲染/历史回传/session 复用、SSE error 失败诚实、不可达/关闭零请求 |
-| 全量门 | `npm run verify` + `npm run test:ui` + W1–W5 真机回归 | 新文件/路由/DOM 入册 + 既有门不回归 |
+| 真机具身门 | `npm run test:chat` | Electron + mock SSE：写闸门 403、参数 400、原客户端打开/发送/Markdown 流式渲染/历史回传/session 复用、品牌无旧称、SSE error 失败诚实、不可达中文文案、关闭零请求 |
+| 静态门 | `npm run verify` | index 含原客户端 DOM/脚本/样式接线；`chat_client.js` 走 `/api/pet/chat/*` 且无旧上游直连；后端路由含 history 且排在 catch-all 前 |
+| 全量门 | `npm run test:ui` + W1–W5/W7/W8 真机回归 | 既有门不回归 |
 
 ## 5. 回滚
 
-`PET_EMBODIMENT=off` → 503 disabled 零请求；W6 为新增块（`buildChatPayload`、`/api/pet/chat/stream`、对话面板），不影响 W1–W5 与 1.0 三能力。聊天为唯一有模型调用成本的波次：无自动触发、无自动重试、可随时中止。
+`PET_EMBODIMENT=off` → 503 disabled 零请求；对话仍为唯一有模型调用成本的波次：无自动触发、无自动重试、有界入参与 45s 空闲 watchdog。若需回退 W9：git 恢复 W6 简版面板与 index 对应块；`chat_client.js/chat.css` 可随附删除。

@@ -37,6 +37,8 @@ const requiredFiles = [
   'apps/pet/preload.js',
   'apps/pet/public/index.html',
   'apps/pet/public/pet_skin.js',
+  'apps/pet/public/chat_client.js',
+  'apps/pet/public/chat.css',
   'apps/pet/public/petpacks/index.json',
   'config/platforms.json',
   'config/status_contract.json',
@@ -172,7 +174,9 @@ if (fs.existsSync(htmlPath)) {
     ['/api/pet/todos/decide', '待办写入接线'],
     ['id="rail-chat"', '左栏对话入口'],
     ['id="chat-panel"', '对话面板 DOM'],
-    ['/api/pet/chat/stream', '对话流式接线'],
+    ['id="dws-chat-panel"', '对话客户端 DOM'],
+    ['/chat_client.js', '对话客户端脚本加载'],
+    ['/chat.css', '对话样式加载'],
     ['id="rail-growth"', '左栏成长入口'],
     ['id="growth-panel"', '成长面板 DOM'],
     ['/api/pet/growth', '成长读取接线'],
@@ -194,6 +198,26 @@ if (fs.existsSync(htmlPath)) {
   ]) {
     if (html.includes(needle)) fail(`index.html 出现已撤下治理面入口（应收在 8888 控制台）：${label} (${needle})`);
     else pass(`index.html 无已撤下治理面：${label}`);
+  }
+  // 对话客户端接线（W9：原 chat_client.js 复用，经本机写闸门 /api/pet/chat/*）
+  const chatClientPath = path.join(ROOT, 'apps/pet/public/chat_client.js');
+  if (fs.existsSync(chatClientPath)) {
+    const cc = fs.readFileSync(chatClientPath, 'utf8');
+    for (const [needle, label] of [
+      ['/api/pet/chat/stream', '对话流式接线'],
+      ['/api/pet/chat/history', '对话历史接线'],
+      ['x-pet-token', '对话写闸门令牌'],
+    ]) {
+      if (cc.includes(needle)) pass(`chat_client.js has ${label}`);
+      else fail(`chat_client.js missing ${label} (${needle})`);
+    }
+    if (cc.includes('/api/dawangshan/chat') || cc.includes('/api/chat/history')) {
+      fail('chat_client.js 仍直连旧上游（应走 /api/pet/chat/* 本机闸门）');
+    } else {
+      pass('chat_client.js 无旧上游直连');
+    }
+  } else {
+    fail('apps/pet/public/chat_client.js missing');
   }
   // 3b) 静息功耗契约静态门（docs/ui/PET_IDLE_POWER_CONTRACT.md）
   for (const [needle, label] of [
@@ -243,6 +267,7 @@ if (fs.existsSync(mainPath)) {
     ['urlPath === "/api/pet/todos"', '待办读面'],
     ['urlPath === "/api/pet/todos/decide"', '待办写面'],
     ['urlPath === "/api/pet/chat/stream"', '对话写面'],
+    ['urlPath === "/api/pet/chat/history"', '对话历史读面'],
     ['urlPath === "/api/pet/growth"', '成长读面'],
     ['urlPath === "/api/pet/home-guard"', '家门防壁读面'],
     ['urlPath === "/api/pet/inbox"', '收件箱读面'],

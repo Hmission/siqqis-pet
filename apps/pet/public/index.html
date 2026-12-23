@@ -2072,7 +2072,7 @@ body[data-theme="crimson"] {
         font-size: 11px;
       }
       .mind-kv .k { color: var(--dim); }
-      /* ══ 具身桥 W6 · 对话 / 指令（受控：写闸门 + 显式发送 + 可中止） ══ */
+      /* ══ 对话（W9 恢复原 chat_client.js + chat.css）：外层对齐层 + .chat-card；正文/思考/工具卡样式在 /chat.css ══ */
       #chat-panel {
         position: fixed;
         inset: 0;
@@ -2087,7 +2087,8 @@ body[data-theme="crimson"] {
       .chat-card {
         pointer-events: auto;
         box-sizing: border-box;
-        width: min(420px, calc(100% - 20px));
+        width: min(430px, calc(100% - 20px));
+        height: min(520px, calc(100% - 20px));
         max-height: calc(100% - 20px);
         display: flex;
         flex-direction: column;
@@ -2105,6 +2106,7 @@ body[data-theme="crimson"] {
         justify-content: space-between;
         gap: 8px;
         padding: 11px 14px 6px;
+        flex: 0 0 auto;
       }
       .chat-head h3 {
         margin: 0;
@@ -2146,7 +2148,9 @@ body[data-theme="crimson"] {
         cursor: pointer;
       }
       #chat-close:hover { background: var(--edge); }
+      #chat-close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
       .chat-note {
+        flex: 0 0 auto;
         margin: 0 14px 6px;
         padding: 5px 8px;
         border: 1px dashed var(--edge);
@@ -2154,79 +2158,6 @@ body[data-theme="crimson"] {
         font-size: 10.5px;
         color: var(--dim);
       }
-      #chat-log {
-        flex: 1;
-        min-height: 140px;
-        overflow-y: auto;
-        padding: 6px 14px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-      #chat-log::-webkit-scrollbar { width: 4px; }
-      #chat-log::-webkit-scrollbar-thumb { background: var(--edge); border-radius: 2px; }
-      .chat-msg { display: flex; flex-direction: column; gap: 2px; max-width: 92%; }
-      .chat-msg.is-user { align-self: flex-end; align-items: flex-end; }
-      .chat-msg.is-assistant { align-self: flex-start; align-items: flex-start; }
-      .chat-msg-role { font-size: 10px; color: var(--dim); }
-      .chat-msg-body {
-        padding: 6px 9px;
-        border-radius: 10px;
-        background: var(--veil);
-        border: 1px solid var(--edge);
-        white-space: pre-wrap;
-        word-break: break-word;
-        font-size: 12px;
-        text-align: left;
-      }
-      .chat-msg.is-user .chat-msg-body {
-        background: color-mix(in srgb, var(--primary) 16%, transparent);
-      }
-      .chat-msg.is-error .chat-msg-body { border-color: var(--danger); color: var(--danger); }
-      .chat-msg-body p { margin: 0 0 4px; }
-      .chat-msg-body table { border-collapse: collapse; width: 100%; font-size: 11px; }
-      .chat-msg-body th,
-      .chat-msg-body td { border: 1px solid var(--edge); padding: 2px 4px; }
-      #chat-status {
-        min-height: 16px;
-        padding: 0 14px 4px;
-        font-size: 10.5px;
-        color: var(--dim);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .chat-input-row { display: flex; gap: 8px; padding: 0 14px 12px; align-items: flex-end; }
-      #chat-input {
-        flex: 1;
-        box-sizing: border-box;
-        resize: none;
-        min-height: 46px;
-        max-height: 96px;
-        padding: 6px 8px;
-        border: 1px solid var(--edge);
-        border-radius: var(--rounded-md);
-        background: var(--plate);
-        color: var(--fg);
-        font: 12px/1.45 var(--font-body);
-      }
-      #chat-input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-      .chat-btns { display: flex; flex-direction: column; gap: 4px; }
-      #chat-send,
-      #chat-stop {
-        height: 24px;
-        padding: 0 10px;
-        border-radius: var(--rounded-pill);
-        font: 11.5px var(--font-body);
-        cursor: pointer;
-      }
-      #chat-send { border: none; background: var(--primary); color: var(--on-primary); }
-      #chat-send:disabled { opacity: 0.5; cursor: default; }
-      #chat-stop { border: 1px solid var(--danger); background: transparent; color: var(--danger); }
-      #chat-stop[hidden] { display: none !important; }
-      #chat-send:focus-visible,
-      #chat-stop:focus-visible,
-      #chat-close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
       /* ══ 具身桥 W7 · 成长 / 共振（成长只读；共振如实标未就绪） ══ */
       #growth-panel {
         position: fixed;
@@ -2422,6 +2353,7 @@ body[data-theme="crimson"] {
       .homeguard-verdict.is-warn { color: var(--warning); }
     </style>
     <!-- 深海女仆工坊皮肤：图片资产直接复用 DSH 皮肤包 -->
+    <link rel="stylesheet" href="/chat.css" />
     <link rel="stylesheet" href="/skins/maid-atelier/skin.css" />
   </head>
   <body class="life-idle" data-theme="star-sea">
@@ -2461,7 +2393,7 @@ body[data-theme="crimson"] {
            记忆 2026-12-12 下线：内部能力，不给用户看。 -->
       <button id="rail-todos" class="rail-btn" type="button" title="待办（演化待决策）" aria-pressed="false">待办<span id="rail-todos-badge" class="rail-todos-badge" hidden></span></button>
       <button id="rail-inbox" class="rail-btn" type="button" title="邮件（收件箱）" aria-pressed="false">邮件<span id="rail-inbox-badge" class="rail-inbox-badge" hidden></span></button>
-      <button id="rail-chat" class="rail-btn" type="button" title="对话（大王山）" aria-pressed="false">对话</button>
+      <button id="rail-chat" class="rail-btn" type="button" title="对话（硅炁）" aria-pressed="false">对话</button>
       <button id="rail-homeguard" class="rail-btn" type="button" title="家门防壁（攻性防壁 · 家门态势）" aria-pressed="false">家门</button>
       <button id="rail-growth" class="rail-btn" type="button" title="成长（硅炁成长通道）" aria-pressed="false">成长</button>
       <button id="rail-skin" class="rail-btn" type="button" title="形象（形象包）" aria-pressed="false">形象</button>
@@ -2563,22 +2495,27 @@ body[data-theme="crimson"] {
         <div id="growth-body"></div>
       </div>
     </div>
-    <!-- 具身桥 W6：对话 / 指令（受控：写闸门 + 显式发送 + 可中止） -->
-    <div id="chat-panel" role="dialog" aria-modal="true" aria-label="对话（大王山）" hidden>
+    <!-- 对话（W9 复用桌宠原 chat_client.js：Markdown / 思考折叠 / 工具状态 / 确认条 / 续跑条 / 历史会话；经 /api/pet/chat/* 写闸门） -->
+    <div id="chat-panel" role="dialog" aria-modal="true" aria-label="对话（硅炁）" hidden>
       <div class="chat-card">
         <div class="chat-head">
           <h3><span aria-hidden="true">💬</span> 对话 <span id="chat-state-chip" class="chat-state-chip" data-state="unavailable">未连接</span></h3>
           <button id="chat-close" type="button" title="关闭" aria-label="关闭对话">×</button>
         </div>
-        <div class="chat-note">发送会调用 大王山思考链（模型 / 专工），可能产生模型费用或触发任务；仅在明确发送时调用。</div>
-        <div id="chat-log"></div>
-        <div id="chat-status"></div>
-        <div class="chat-input-row">
-          <textarea id="chat-input" rows="2" maxlength="4000" placeholder="对大王山说点什么…（Enter 发送，Shift+Enter 换行）"></textarea>
-          <div class="chat-btns">
-            <button id="chat-send" type="button">发送</button>
-            <button id="chat-stop" type="button" hidden>停止</button>
+        <div class="chat-note">发送会交给硅炁思考链（模型 / 专工），可能产生模型费用或触发任务；仅在明确发送时调用。</div>
+        <div id="dws-chat-panel" class="dws-chat-panel">
+          <div id="dws-chat-empty" class="dws-chat-empty">
+            <strong>和硅炁聊聊</strong>
+            <span>问点什么，或者让她看看你现在在做什么。</span>
           </div>
+          <div id="dws-chat-messages" class="dws-chat-messages"></div>
+          <div class="dws-chat-composer">
+            <textarea id="dws-chat-input" class="dws-chat-input" rows="1" maxlength="4000" placeholder="对硅炁说点什么…（Enter 发送，Shift+Enter 换行）"></textarea>
+            <button id="dws-chat-send" class="dws-chat-send" type="button">发送</button>
+          </div>
+          <button id="dws-chat-btn" type="button" hidden>对话</button>
+          <button id="dws-chat-close" type="button" hidden>关闭</button>
+          <button id="dws-chat-expand" type="button" hidden>展开</button>
         </div>
       </div>
     </div>
@@ -2630,6 +2567,7 @@ body[data-theme="crimson"] {
     <script src="/vendor/marked.min.js" defer></script>
     <script src="/vendor/purify.min.js" defer></script>
     <script src="/vendor/highlight.min.js" defer></script>
+    <script src="/chat_client.js" defer></script>
     <script src="/pet_sfx.js" defer></script>
     <script type="module">
       import { MochiView } from "/mochi2d.js";
@@ -5522,7 +5460,7 @@ body[data-theme="crimson"] {
           chains: { intelligence: "智能", trust: "信任", cognitive: "认知", governance: "治理", evolution: "演化", business: "业务", observable: "可观测", dev: "开发", infra: "基础设施" },
           chain_status: { healthy: "健康", ok: "正常", normal: "正常", degraded: "注意", warn: "注意", warning: "注意", partial: "部分", broken: "异常", error: "异常", failed: "失败", unknown: "未知", missing: "未知" },
           freshness: { fresh: "新鲜", stale: "陈旧", unknown: "未知", partial: "部分", very_dead: "已失效", dead: "已失效", warming: "预热中", missing: "未知", none: "未知" },
-          measure: { measured: "已实测", warming: "预热中", missing: "缺失", unknown: "未知", available: "可用", unavailable: "不可用", active: "活跃", idle: "静息", ok: "正常", partial: "部分" },
+          measure: { measured: "已实测", warming: "预热中", missing: "缺失", unknown: "未知", available: "可用", unavailable: "不可用", active: "活跃", idle: "静息", ok: "正常", partial: "部分", no_data_yet: "暂无数据" },
           rhythm: { normal: "正常", brady: "心动过缓", tachycardia: "心动过速", arrhythmia: "心律不齐", unknown: "未知", missing: "未知" },
           eeg: { alpha: "α 波", beta: "β 波", theta: "θ 波", delta: "δ 波", gamma: "γ 波", unknown: "未知", missing: "未知" },
           verdict: { healthy: "健康", active: "活跃", normal: "正常", ok: "正常", running: "运行中", stopped: "已停止", starting: "启动中", warn: "注意", warning: "注意", quiet: "安静", safe: "安全", alert: "警戒", blocked: "拦截", degraded: "降级", broken: "异常", failed: "失败", unknown: "未知", missing: "未知" },
@@ -5544,7 +5482,7 @@ body[data-theme="crimson"] {
             admin_token_not_configured: "未配置管理员令牌", nginx_frpc_not_observed_by_this_process: "本进程未观测到外沿",
           },
           agent: { "nv-yao": "女妖", "hu-mei-ren": "狐美人", "zhuo-mu-niao": "啄木鸟", "lao-gui": "老龟", "hong-yan": "鸿雁", "hei-xiong-jing": "黑熊精", "qing-she-ya-tou": "青蛇丫头", "liu-yi-fei": "柳亦菲", "song-shi": "宋狮", "xian-he": "仙鹤", "yu-yan": "雨燕", "xie-zhi": "蝎子", "di-ting": "谛听" },
-          source: { digest_scheduler: "每日播报", patrol: "巡检", patrol_git: "巡检·代码提交", patrol_chain_health: "巡检·链路健康", patrol_starmap_alignment: "巡检·星图对齐", patrol_execution_engine_health: "巡检·执行引擎", patrol_repo_registry: "巡检·子仓登记", patrol_model_usage: "巡检·模型用量", patrol_nine_chain_bridge: "巡检·九链桥", patrol_offsite_backup: "巡检·异盘备份", patrol_feedback_health: "巡检·反馈健康", repo_pulse: "子仓脉搏", governance_check: "治理检查", retrospective_scheduler: "复盘提醒", weekly_review: "周度复盘", guardian_daemon: "守护进程", homeostatic: "稳态", aios_feedback_aggregation: "反馈聚合", starmap_drift: "星图漂移", rule_drift: "规则漂移", king_daemon_governance: "守护治理" },
+          source: { digest_scheduler: "每日播报", patrol: "巡检", patrol_git: "巡检·代码提交", patrol_chain_health: "巡检·链路健康", patrol_starmap_alignment: "巡检·星图对齐", patrol_execution_engine_health: "巡检·执行引擎", patrol_repo_registry: "巡检·子仓登记", patrol_model_usage: "巡检·模型用量", patrol_nine_chain_bridge: "巡检·九链桥", patrol_offsite_backup: "巡检·异盘备份", patrol_feedback_health: "巡检·反馈健康", repo_pulse: "子仓脉搏", governance_check: "治理检查", retrospective_scheduler: "复盘提醒", weekly_review: "周度复盘", guardian_daemon: "守护进程", homeostatic: "稳态", aios_feedback_aggregation: "反馈聚合", starmap_drift: "星图漂移", rule_drift: "规则漂移", king_daemon_governance: "守护治理", spot_check_trace: "代码抽检", spot_check_traces: "代码抽检", auto_queue_promote: "队列晋升", starmap_drift: "星图漂移", manual: "手动" },
         };
         function zhText(map, key, fallback = "未知") {
           if (key == null || key === "") return fallback;
@@ -5559,6 +5497,25 @@ body[data-theme="crimson"] {
           if (Object.prototype.hasOwnProperty.call(ZH_TEXT.reason, s)) return ZH_TEXT.reason[s];
           if (/[\u4e00-\u9fff]/.test(s)) return s;
           return "其他异常";
+        }
+        const ZH_SUMMARY_VERDICT = { pass: "通过", skip: "跳过", fail: "未通过", partial: "部分通过", warn: "注意", blocked: "拦截", error: "异常" };
+        const ZH_SUMMARY_KIND = {
+          maturity_improvement: "成熟度改进", reliability_improvement: "可靠性改进",
+          workflow_optimization: "流程优化", starmap_drift: "星图漂移", spot_check_trace: "代码抽检",
+          spot_check_traces: "代码抽检", auto_queue_promote: "队列晋升", manual: "手动",
+        };
+        function zhSummary(text) {
+          let s = String(text == null ? "" : text);
+          if (!s) return "";
+          s = s.replace(/^\[([A-Za-z_]+)\]\s*/i, (_m, k) => `【${ZH_SUMMARY_KIND[String(k).toLowerCase()] || "系统建议"}】`);
+          s = s.replace(/Spot-check/gi, "代码抽检");
+          s = s.replace(/(代码抽检：)\s*(pass|skip|fail|partial|warn|blocked|error)\b/gi, (_m, pre, v) => pre + (ZH_SUMMARY_VERDICT[String(v).toLowerCase()] || v));
+          s = s.replace(/置信度\s*(high|medium|low)\b/gi, (_m, c) => "置信度" + ({ high: "高", medium: "中", low: "低" }[String(c).toLowerCase()] || c));
+          s = s.replace(/置信度\s*[—\-]/g, "置信度未知");
+          s = s.replace(/需\s*Opus\s*复核/gi, "需深度复核");
+          s = s.replace(/\btotal_drifts=(\d+)/g, "共 $1 处漂移");
+          s = s.replace(/\btotal=(\d+)/g, "共 $1 项").replace(/\bcounts=/g, "分布=");
+          return s;
         }
         function mindEl(tag, cls, text) {
           const el = document.createElement(tag);
@@ -5581,7 +5538,7 @@ body[data-theme="crimson"] {
         const growthBodyEl = $("growth-body");
         const growthStateChipEl = $("growth-state-chip");
         const railGrowthEl = $("rail-growth");
-        const GROWTH_STATE_LABEL = { connected: "已连大王山", unavailable: "未连接大王山", disabled: "具身模式已关闭" };
+        const GROWTH_STATE_LABEL = { connected: "已连硅炁", unavailable: "未连接硅炁", disabled: "具身模式已关闭" };
         let growthBusy = false;
 
         function setGrowthChip(state) {
@@ -5609,7 +5566,7 @@ body[data-theme="crimson"] {
             const box = mindEl("div", "mind-block");
             const msg = state === "disabled"
               ? "具身模式已关闭（PET_EMBODIMENT=off）。成长摘要未知。"
-              : `未连上大王山${reason}。成长摘要未知，不做估算。`;
+              : `未连上硅炁${reason}。成长摘要未知，不做估算。`;
             box.append(mindEl("div", "mind-empty", msg));
             growthBodyEl.append(box);
             return;
@@ -5692,193 +5649,19 @@ body[data-theme="crimson"] {
         const growthCloseEl = $("growth-close");
         if (growthCloseEl) growthCloseEl.addEventListener("click", () => closeGrowth());
 
-        // ══ 具身桥 W6 · 对话 / 指令：POST /api/pet/chat/stream（写闸门 + 显式发送 + 可中止）
+        // ══ 对话（W9 复用桌宠原 chat_client.js / chat.css）：宿主只负责开关面板 + 状态芯片，发送/渲染/历史交给客户端 ══
         const chatPanelEl = $("chat-panel");
-        const chatLogEl = $("chat-log");
-        const chatInputEl = $("chat-input");
-        const chatSendEl = $("chat-send");
-        const chatStopEl = $("chat-stop");
-        const chatStatusEl = $("chat-status");
         const chatStateChipEl = $("chat-state-chip");
         const railChatEl = $("rail-chat");
-        const CHAT_STATE_LABEL = { connected: "已连大王山", unavailable: "未连接大王山", disabled: "具身模式已关闭" };
-        const chatState = { busy: false, controller: null, sessionId: "", history: [] };
+        const dwsChatPanelEl = $("dws-chat-panel");
+        const dwsChatBtnEl = $("dws-chat-btn");
+        const dwsChatCloseEl = $("dws-chat-close");
+        const CHAT_STATE_LABEL = { connected: "已连硅炁", unavailable: "未连接硅炁", disabled: "具身模式已关闭" };
 
         function setChatChip(state) {
           if (!chatStateChipEl) return;
           chatStateChipEl.dataset.state = state || "unavailable";
           chatStateChipEl.textContent = CHAT_STATE_LABEL[state] || "未连接";
-        }
-        function setChatBusy(busy) {
-          chatState.busy = Boolean(busy);
-          if (chatSendEl) chatSendEl.disabled = Boolean(busy);
-          if (chatStopEl) chatStopEl.hidden = !busy;
-        }
-        function setChatStatus(text) {
-          if (chatStatusEl) chatStatusEl.textContent = text || "";
-        }
-        function chatNode(tag, cls, text) {
-          const el = document.createElement(tag);
-          if (cls) el.className = cls;
-          if (text != null) el.textContent = text;
-          return el;
-        }
-        function renderChatBody(bodyEl, text) {
-          const raw = String(text || "");
-          const marked = window.marked && typeof window.marked.parse === "function" ? window.marked : null;
-          const purify = window.DOMPurify && typeof window.DOMPurify.sanitize === "function" ? window.DOMPurify : null;
-          if (!marked) {
-            bodyEl.textContent = raw;
-            return;
-          }
-          try {
-            const html = marked.parse(raw);
-            bodyEl.innerHTML = purify ? purify.sanitize(html) : html;
-          } catch {
-            bodyEl.textContent = raw;
-          }
-        }
-        function appendChatBubble(role, text) {
-          const bubble = chatNode("div", "chat-msg " + (role === "user" ? "is-user" : "is-assistant"));
-          bubble.append(chatNode("div", "chat-msg-role", role === "user" ? "你" : "大王山"));
-          const body = chatNode("div", "chat-msg-body", text || "");
-          bubble.append(body);
-          chatLogEl.append(bubble);
-          chatLogEl.scrollTop = chatLogEl.scrollHeight;
-          return { bubbleEl: bubble, bodyEl: body };
-        }
-        function handleChatEventBlock(block, ctx) {
-          if (!block || !block.trim()) return;
-          const lines = block.split("\n").filter((line) => line.startsWith("data:"));
-          for (const rawLine of lines) {
-            const payload = rawLine.slice(5).trim();
-            if (!payload) continue;
-            let ev = null;
-            try {
-              ev = JSON.parse(payload);
-            } catch {
-              continue;
-            }
-            if (!ev || typeof ev !== "object") continue;
-            const type = ev.type;
-            if (type === "meta") {
-              if (ev.session_id) ctx.sessionId = String(ev.session_id);
-              if (ev.model) ctx.model = String(ev.model);
-            } else if (type === "routing") {
-              const who = ev.agent_name ? `在岗：${ev.agent_name}${ev.agent_self ? `（${ev.agent_self}）` : ""}` : "路由中…";
-              setChatStatus(ev.display_text ? `${who} · ${ev.display_text}` : who);
-            } else if (type === "governance") {
-              setChatStatus(`流程：${ev.display_text || ev.event || "处理中"}`);
-            } else if (type === "tool_call") {
-              setChatStatus("正在调用工具…");
-            } else if (type === "set") {
-              const content = String(ev.content == null ? "" : ev.content);
-              if (ev.kind === "response") {
-                ctx.hasResponse = true;
-                ctx.responseEl.textContent = content;
-              } else {
-                setChatStatus("思考中…");
-              }
-              chatLogEl.scrollTop = chatLogEl.scrollHeight;
-            } else if (type === "error") {
-              ctx.error = String(ev.message || "未知错误");
-            } else if (type === "done") {
-              if (ev.session_id) ctx.sessionId = String(ev.session_id);
-              if (ev.model) ctx.model = String(ev.model);
-              if (!ctx.hasResponse && typeof ev.response === "string" && ev.response.trim()) {
-                ctx.hasResponse = true;
-                ctx.responseEl.textContent = ev.response;
-              }
-              ctx.done = true;
-            }
-          }
-        }
-        async function sendChat() {
-          if (chatState.busy) return;
-          const text = String(chatInputEl.value || "").trim();
-          if (!text) return;
-          if (text.length > 4000) {
-            setChatStatus("消息过长（上限 4000 字）");
-            return;
-          }
-          chatInputEl.value = "";
-          appendChatBubble("user", text);
-          const bubble = appendChatBubble("assistant", "");
-          const ctx = { sessionId: chatState.sessionId, model: "", responseEl: bubble.bodyEl, hasResponse: false, error: "", done: false };
-          const controller = new AbortController();
-          chatState.controller = controller;
-          setChatBusy(true);
-          setChatStatus("连接大王山…");
-          try {
-            const res = await fetch("/api/pet/chat/stream", {
-              method: "POST",
-              headers: { "Content-Type": "application/json", "x-pet-token": petToken() },
-              body: JSON.stringify({ message: text, history: chatState.history, session_id: chatState.sessionId }),
-              signal: controller.signal,
-            });
-            const ctype = String(res.headers.get("content-type") || "");
-            if (!res.ok || !ctype.includes("text/event-stream") || !res.body) {
-              let detail = null;
-              try {
-                detail = await res.json();
-              } catch {}
-              throw new Error((detail && (detail.reason || detail.error)) || `接口返回 ${res.status}`);
-            }
-            const reader = res.body.getReader();
-            const decoder = new TextDecoder("utf-8");
-            let buf = "";
-            for (;;) {
-              const chunk = await reader.read();
-              if (chunk.done) break;
-              buf += decoder.decode(chunk.value, { stream: true });
-              let idx = buf.indexOf("\n\n");
-              while (idx >= 0) {
-                const frame = buf.slice(0, idx);
-                buf = buf.slice(idx + 2);
-                handleChatEventBlock(frame, ctx);
-                if (ctx.error) throw new Error(ctx.error);
-                idx = buf.indexOf("\n\n");
-              }
-            }
-            if (buf.trim()) handleChatEventBlock(buf, ctx);
-            if (ctx.error) throw new Error(ctx.error);
-            const answer = String(bubble.bodyEl.textContent || "");
-            if (answer) renderChatBody(bubble.bodyEl, answer);
-            if (ctx.done || answer) {
-              chatState.history.push({ role: "user", content: text });
-              chatState.history.push({ role: "assistant", content: answer });
-              chatState.history = chatState.history.slice(-12);
-              if (ctx.sessionId) chatState.sessionId = ctx.sessionId;
-              setChatStatus("完成");
-              if (!answer) bubble.bodyEl.textContent = "（空回复）";
-            } else {
-              bubble.bodyEl.textContent = "（流结束无回复）";
-              setChatStatus("无回复");
-            }
-          } catch (err) {
-            const aborted = Boolean(err && err.name === "AbortError");
-            try {
-              controller.abort();
-            } catch {}
-            if (!chunkText(bubble.bodyEl)) {
-              bubble.bubbleEl.classList.add("is-error");
-              bubble.bodyEl.textContent = aborted ? "（已停止）" : `发送失败：${zhReason((err && err.message) || "未知")}`;
-            }
-            setChatStatus(aborted ? "已停止" : "失败");
-          } finally {
-            chatState.controller = null;
-            setChatBusy(false);
-          }
-        }
-        function chunkText(el) {
-          return String((el && el.textContent) || "").trim();
-        }
-        function stopChat() {
-          if (chatState.controller) {
-            try {
-              chatState.controller.abort();
-            } catch {}
-          }
         }
         function openChat() {
           uiSound();
@@ -5889,19 +5672,27 @@ body[data-theme="crimson"] {
             railChatEl.classList.add("active");
             railChatEl.setAttribute("aria-pressed", "true");
           }
+          if (dwsChatPanelEl && !dwsChatPanelEl.classList.contains("open") && dwsChatBtnEl) {
+            dwsChatBtnEl.click();
+          }
           setTimeout(() => {
-            try {
-              chatInputEl.focus();
-            } catch {}
+            const inp = document.getElementById("dws-chat-input");
+            if (inp) {
+              try {
+                inp.focus();
+              } catch {}
+            }
           }, 40);
         }
         function closeChat() {
-          stopChat();
           chatPanelEl.classList.remove("open");
           chatPanelEl.hidden = true;
           if (railChatEl) {
             railChatEl.classList.remove("active");
             railChatEl.setAttribute("aria-pressed", "false");
+          }
+          if (dwsChatPanelEl && dwsChatPanelEl.classList.contains("open") && dwsChatCloseEl) {
+            dwsChatCloseEl.click();
           }
         }
         function toggleChat() {
@@ -5911,16 +5702,6 @@ body[data-theme="crimson"] {
         if (railChatEl) railChatEl.addEventListener("click", () => toggleChat());
         const chatCloseEl = $("chat-close");
         if (chatCloseEl) chatCloseEl.addEventListener("click", () => closeChat());
-        if (chatSendEl) chatSendEl.addEventListener("click", () => sendChat());
-        if (chatStopEl) chatStopEl.addEventListener("click", () => stopChat());
-        if (chatInputEl) {
-          chatInputEl.addEventListener("keydown", (event) => {
-            if (event.key === "Enter" && !event.shiftKey) {
-              event.preventDefault();
-              sendChat();
-            }
-          });
-        }
 
         // ══ 具身桥 W3 · 待办 / 审批：GET /api/pet/todos + POST /api/pet/todos/decide（两段式确认）
         const todosPanelEl = $("todos-panel");
@@ -5928,7 +5709,7 @@ body[data-theme="crimson"] {
         const todosStateChipEl = $("todos-state-chip");
         const railTodosEl = $("rail-todos");
         const railTodosBadgeEl = $("rail-todos-badge");
-        const TODOS_STATE_LABEL = { connected: "已连大王山", unavailable: "未连接大王山", disabled: "具身模式已关闭" };
+        const TODOS_STATE_LABEL = { connected: "已连硅炁", unavailable: "未连接硅炁", disabled: "具身模式已关闭" };
         let todosBusy = false;
         let todosLastCount = null;
         let todosFirstLoad = true;
@@ -5949,7 +5730,7 @@ body[data-theme="crimson"] {
             railTodosBadgeEl.textContent = num > 99 ? "99+" : String(num);
           }
           if (railTodosEl) {
-            railTodosEl.title = n == null ? "待办（演化待决策）· 未连接大王山" : `待办（演化待决策）· ${Number(n)} 条待确认`;
+            railTodosEl.title = n == null ? "待办（演化待决策）· 未连接硅炁" : `待办（演化待决策）· ${Number(n)} 条待确认`;
           }
         }
         function applyTodosSummary(todosCap) {
@@ -5979,7 +5760,7 @@ body[data-theme="crimson"] {
             const reason = data && data.reason ? `（${zhReason(data.reason)}）` : "";
             const msg = state === "disabled"
               ? "具身模式已关闭（PET_EMBODIMENT=off）。待决策列表未知。"
-              : `未连上大王山${reason}。待决策列表未知，不做估算。`;
+              : `未连上硅炁${reason}。待决策列表未知，不做估算。`;
             todosListEl.append(todoEl("div", "todo-empty", msg));
             return;
           }
@@ -5991,11 +5772,14 @@ body[data-theme="crimson"] {
           for (const item of items) {
             const card = todoEl("div", "todo-item");
             card.dataset.id = item.id || "";
-            card.append(todoEl("div", "todo-summary", item.summary || "（无摘要）"));
-            const meta = [item.decision_label || "待确认", zhText(ZH_TEXT.source, item.source, "其他来源"), fmtTodoTime(item.created_at)].join(" · ");
+            const sumZh = zhSummary(item.summary || "");
+            const recZh = zhSummary(item.recommendation || "");
+            const decLabel = item.decision_label && /[\u4e00-\u9fff]/.test(item.decision_label) ? item.decision_label : zhText({ king: "需大王决策", system: "系统可自决", info: "仅知会" }, item.decision_level, "待确认");
+            card.append(todoEl("div", "todo-summary", sumZh || "（无摘要）"));
+            const meta = [decLabel, zhText(ZH_TEXT.source, item.source, "其他来源"), fmtTodoTime(item.created_at)].join(" · ");
             card.append(todoEl("div", "todo-meta", meta));
-            if (item.recommendation && item.recommendation !== item.summary) {
-              card.append(todoEl("div", "todo-rec", item.recommendation));
+            if (recZh && recZh !== sumZh) {
+              card.append(todoEl("div", "todo-rec", recZh));
             }
             const holder = todoEl("div", "");
             const renderActions = (box, it) => {
@@ -6090,7 +5874,7 @@ body[data-theme="crimson"] {
         const todosCloseEl = $("todos-close");
         if (todosCloseEl) todosCloseEl.addEventListener("click", () => closeTodos());
 
-        // ══ 状态胶囊（态势收口）：一句话显示大王山健康结论（治理分 / 失败数 / 心跳）；大面板已撤下 ══
+        // ══ 状态胶囊（态势收口）：一句话显示硅炁健康结论（治理分 / 失败数 / 心跳）；大面板已撤下 ══
         const dwCapsuleEl = $("dw-capsule");
         function applyStatusCapsule(snap) {
           if (!dwCapsuleEl) return;
@@ -6100,7 +5884,7 @@ body[data-theme="crimson"] {
             const bits = [`治理 ${sit.governance.score}`];
             if (sit.governance.failed != null) bits.push(`失败 ${sit.governance.failed}`);
             if (sit.vitals_bpm != null) bits.push(`心跳 ${Math.round(Number(sit.vitals_bpm))} 次/分`);
-            dwCapsuleEl.textContent = `大王山 · ${bits.join(" · ")}`;
+            dwCapsuleEl.textContent = `硅炁 · ${bits.join(" · ")}`;
             dwCapsuleEl.hidden = false;
           } else {
             dwCapsuleEl.hidden = true;
@@ -6113,7 +5897,7 @@ body[data-theme="crimson"] {
         const homeguardBodyEl = $("homeguard-body");
         const homeguardStateChipEl = $("homeguard-state-chip");
         const railHomeguardEl = $("rail-homeguard");
-        const HOMEGUARD_STATE_LABEL = { connected: "已连大王山", unavailable: "未连接大王山", disabled: "具身模式已关闭" };
+        const HOMEGUARD_STATE_LABEL = { connected: "已连硅炁", unavailable: "未连接硅炁", disabled: "具身模式已关闭" };
         let homeguardBusy = false;
 
         function setHomeguardChip(state) {
@@ -6141,7 +5925,7 @@ body[data-theme="crimson"] {
             const box = mindEl("div", "mind-block");
             const msg = state === "disabled"
               ? "具身模式已关闭（PET_EMBODIMENT=off）。家门态势未知。"
-              : `未连上大王山${reason}。家门态势未知，不做估算。`;
+              : `未连上硅炁${reason}。家门态势未知，不做估算。`;
             box.append(mindEl("div", "mind-empty", msg));
             homeguardBodyEl.append(box);
             return;
@@ -6237,7 +6021,7 @@ body[data-theme="crimson"] {
         const inboxLetterRestoreEl = $("inbox-letter-restore");
         const railInboxEl = $("rail-inbox");
         const railInboxBadgeEl = $("rail-inbox-badge");
-        const INBOX_STATE_LABEL = { connected: "已连大王山", unavailable: "未连接大王山", disabled: "具身模式已关闭" };
+        const INBOX_STATE_LABEL = { connected: "已连硅炁", unavailable: "未连接硅炁", disabled: "具身模式已关闭" };
         const INBOX_ICONS = { digest_scheduler: "💌", patrol: "🚨", governance_check: "🏛", retrospective_scheduler: "📝", weekly_review: "📅", repo_pulse: "📦", guardian_daemon: "🫀" };
         const inboxState = {
           view: "inbox",
@@ -6288,7 +6072,7 @@ body[data-theme="crimson"] {
             railInboxBadgeEl.textContent = num > 99 ? "99+" : String(num);
           }
           if (railInboxEl) {
-            railInboxEl.title = n == null ? "邮件（收件箱）· 未连接大王山" : `邮件（收件箱）· ${Number(n)} 封未读`;
+            railInboxEl.title = n == null ? "邮件（收件箱）· 未连接硅炁" : `邮件（收件箱）· ${Number(n)} 封未读`;
           }
         }
         function closeInboxStream() {
@@ -6403,7 +6187,7 @@ body[data-theme="crimson"] {
           if (!result || result.ok !== true) {
             const empty = document.createElement("div");
             empty.className = "inbox-empty";
-            empty.textContent = `未连上大王山${result && result.reason ? `（${zhReason(result.reason)}）` : ""}`;
+            empty.textContent = `未连上硅炁${result && result.reason ? `（${zhReason(result.reason)}）` : ""}`;
             inboxListEl.appendChild(empty);
           } else if (!items.length) {
             const empty = document.createElement("div");

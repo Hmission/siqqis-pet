@@ -119,9 +119,9 @@ const PENDING_ITEMS = [
   {
     suggestion_id: "1c9c5390-bbbb",
     created_at: "2026-12-23T01:17:11Z",
-    source: "rule_drift",
+    source: "spot_check_trace",
     metrics_snapshot: {},
-    human_summary: "规则漂移 1 处",
+    human_summary: "Spot-check：skip，置信度 high，涉及 1 个文件",
     decision_level: "king",
     decision_label: "需大王拍板",
   },
@@ -268,6 +268,10 @@ async function main() {
     if (listInfo.first.includes("星图双向对齐") && listInfo.first.includes("系统可自决") && listInfo.first.includes("复查星图对齐报告")) {
       ok("C 渲染：列表含摘要/决策级别/建议说明");
     } else bad("C 列表内容不符", listInfo.first.slice(0, 160));
+    const card2 = await cdp.evaluate("(() => { const c = [...document.querySelectorAll('#todos-list .todo-item')]; return c.length > 1 ? c[1].textContent || '' : ''; })()");
+    if (card2.includes("代码抽检") && card2.includes("跳过") && card2.includes("置信度高") && !/Spot-check|skip|high/.test(card2)) {
+      ok("C 映射：待办摘要英文全中文化（代码抽检 / 跳过 / 置信度高）");
+    } else bad("C 待办中文映射不全", card2.slice(0, 160));
 
     // 点「接受」→ 只出现确认条，不得发写请求
     await cdp.evaluate("document.querySelector('#todos-list .todo-item .todo-btn.is-accept').click(); true");
@@ -353,12 +357,12 @@ async function main() {
         const open = document.getElementById('todos-panel').classList.contains('open');
         const body = document.getElementById('todos-list');
         const text = body ? body.textContent || '' : '';
-        return open && text.includes('未连上大王山') ? text : null;
+        return open && text.includes('未连上硅炁') ? text : null;
       })()`),
       8000,
       "不可达态诚实文案",
     );
-    if (empty2.includes("待决策列表未知")) ok("D 渲染：面板诚实写「未连上 dawangshan / 待决策列表未知」");
+    if (empty2.includes("待决策列表未知")) ok("D 渲染：面板诚实写「未连上硅炁 / 待决策列表未知」");
     else bad("D 空态文案不诚实", empty2.slice(0, 160));
     stopApp();
 

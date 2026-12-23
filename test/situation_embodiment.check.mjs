@@ -242,7 +242,7 @@ async function main() {
           const el = document.getElementById('dw-capsule');
           if (!el || el.hidden) return null;
           const t = el.textContent || '';
-          return t.includes('大王山') && t.includes('治理 93') ? t : null;
+          return t.includes('硅炁') && t.includes('治理 93') ? t : null;
         })()`),
       15000,
       "状态胶囊显示",

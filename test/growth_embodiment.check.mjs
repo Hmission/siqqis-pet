@@ -313,12 +313,12 @@ async function main() {
       () =>
         cdp2.evaluate(`(() => {
           const t = (document.getElementById('growth-body') || {}).textContent || '';
-          return t.includes('未连上大王山') ? t : null;
+          return t.includes('未连上硅炁') ? t : null;
         })()`),
       8000,
       "不可达态诚实文案",
     );
-    if (empty2.includes("成长摘要未知")) ok("D 渲染：面板写「未连上大王山 / 成长摘要未知」");
+    if (empty2.includes("成长摘要未知")) ok("D 渲染：面板写「未连上硅炁 / 成长摘要未知」");
     else bad("D 空态文案不诚实", empty2.slice(0, 160));
     stopApp();
 

@@ -22,12 +22,13 @@
 |---|---|---|---|---|
 | W0 | 具身桥地基 | — | 连接三态 / 能力聚合快照 | ✅ 已落地（84e429e） |
 | W1 | 收件箱 / 邮件（读/已读/归档恢复/SSE） | `/api/king/outbox*`（含 `/stream`） | 左栏「邮件」+未读徽章 + 粉色信纸面板 | ✅ 已落地（84e429e）· [契约](EMBODIMENT_INBOX_CONTRACT.md) |
-| **W2** | **体征 / 治理态势** | `/api/dawangshan/skyeye`、`/api/dawangshan/vitals` | 左栏「态势」+ 治理分小标 + 态势面板（治理分/九链/体征/守护/热点） | ✅ 本轮落地 · [契约](EMBODIMENT_SITUATION_CONTRACT.md) |
+| **W2** | **体征 / 治理态势** | `/api/dawangshan/skyeye`、`/api/dawangshan/vitals` | **W8 收口**：大面板撤下 → 状态胶囊一句话（治理分/失败数/心跳）+ `/api/pet/situation` 退役 | ✅ 已落地 → W8 收口 · [契约](EMBODIMENT_SITUATION_CONTRACT.md) |
 | **W3** | **待办 / 审批（演化待决策）** | `/api/dawangshan/evolution/pending`、`accept/{id}` / `reject/{id}` | 左栏「待办」+计数徽章 + 面板（两段式确认 接受/拒绝） | ✅ 本轮落地 · [契约](EMBODIMENT_TODOS_CONTRACT.md) |
-| **W4** | **记忆 / 会话（只读）** | `/api/dawangshan/session-memory` + `/api/dawangshan/mind-full` | 左栏「记忆」+ 面板（今日会话 / 承诺 / 漂移 / 并行会话 / 上下文利用） | ✅ 本轮落地 · [契约](EMBODIMENT_MIND_CONTRACT.md) |
-| **W5** | **治理交互 · 复盘（演化闭环，只读）** | `/api/dawangshan/evolution/loop-status` + `/evolution/stats` + `/evolution-timeline` | 左栏「复盘」+ 面板（闭环九段 / 演化统计 / 近期时间线） | ✅ 本轮落地 · [契约](EMBODIMENT_EVOLUTION_CONTRACT.md) |
+| **W4** | **记忆 / 会话（只读）** | `/api/dawangshan/session-memory` + `/api/dawangshan/mind-full` | **W8 撤下**（内部自省，留 8888 控制台）：rail/面板/路由/桥函数四件同删 | ⛔ W8 撤回 · [契约](EMBODIMENT_MIND_CONTRACT.md) |
+| **W5** | **治理交互 · 复盘（演化闭环，只读）** | `/api/dawangshan/evolution/loop-status` + `/evolution/stats` + `/evolution-timeline` | **W8 撤下**（治理记账，留 8888 控制台）：rail/面板/路由/桥函数四件同删 | ⛔ W8 撤回 · [契约](EMBODIMENT_EVOLUTION_CONTRACT.md) |
 | **W6** | **对话 / 指令（受控）** | `POST /api/dawangshan/chat/stream`（compact SSE，经 8099 思考链） | 左栏「对话」+ 面板（流式回复/状态行/停止/成本告知） | ✅ 本轮落地 · [契约](EMBODIMENT_CHAT_CONTRACT.md) |
-| **W7** | **成长（只读）/ 共振（未就绪）** | 成长：`/api/siqqis/observation` 的 `growth` 通道（`/api/siqqis/growth` 已退役）；共振：siqqis 侧无 HTTP 真源 | 左栏「成长」+ 面板（技能树/思维框架/上下文增益/演化）｜共振如实标「未就绪」 | ✅ 成长本轮落地 · [契约](EMBODIMENT_GROWTH_CONTRACT.md) · 共振 ⏳ 待 siqqis 侧接口 |
+| **W7** | **成长（只读）/ 共振（未就绪）** | 成长：`/api/siqqis/observation` 的 `growth` 通道（`/api/siqqis/growth` 已退役）；共振：siqqis 侧无 HTTP 真源 | **W8 精简**：只留成长摘要 / 技能树总分 / 思维节点；上下文增益·演化·共振不再展示 | ✅ 已落地 → W8 精简 · [契约](EMBODIMENT_GROWTH_CONTRACT.md) |
+| **W8** | **暴露面收口 + 家门防壁** | `GET /api/dawangshan/firewall/situation`（`aios.firewall.situation.v1`） | 具身 5 入口（待办/邮件/对话/家门/成长精简）+ 状态胶囊；撤下记忆/复盘/态势大面板 | ✅ 本轮落地 · [契约](EMBODIMENT_HOME_GUARD_CONTRACT.md) |
 
 ## 2. 每波交付模板（缺一不算完成）
 
@@ -37,6 +38,16 @@
 4. **渲染层**：显式消费入口（rail / 托盘）+ 面板/气泡 + 交互；未知/不可达必须有诚实文案。
 5. **门**：`node --test` 契约单测 + `npm run verify` + Electron 真机门（mock 母仓）+ `npm run test:ui` 不回归。
 6. **治理收尾**：精确路径提交；母仓若因本波引入写者/新产物，必须登记 `SHARED_ARTIFACT_SINKS` 等治理清单。
+
+### 3.7 第九波：W8 暴露面收口 + 家门防壁（2026-12-23）
+
+- [x] 依据 `UI_EXPOSURE_AUDIT.md` §5 执行：具身入口收口为 **待办 / 邮件 / 对话 / 家门防壁 / 成长（精简）**，态势压成状态胶囊一句话
+- [x] 新写 `EMBODIMENT_HOME_GUARD_CONTRACT.md`（`siqqis.pet.home_guard.v1` + 空/缺测/null 不补 0 + 回滚），路线图 / 审计 / INDEX / CHANGELOG 同步
+- [x] `embodiment_bridge.js`：新增 `getHomeGuard()` + `HOME_GUARD_SCHEMA`；`getSnapshot().capabilities` = inbox/situation/todos/growth/home_guard；删 `getMind/getEvolution` 及 schema
+- [x] `main.js`：新增 `GET /api/pet/home-guard`；删 `GET /api/pet/{situation,mind,evolution}`；托盘删三项加「家门防壁」；`interactiveSelector` 更新
+- [x] `index.html`：rail 重排为 待办/邮件/对话/家门/成长；新增 `#dw-capsule` 状态胶囊 + `#homeguard-panel` 三块；撤下 W2 大面板/W4 记忆/W5 复盘（DOM+CSS+JS+托盘四件同删）；成长精简为 3 块；`ZH_TEXT` 补 `posture/data_quality/verdict/reason`
+- [x] 门：`test/embodiment_home_guard.test.js` + `test/home_guard_embodiment.check.mjs`；重写 `test/situation_embodiment.check.mjs`（胶囊收口）；更新 `test/growth_embodiment.check.mjs`（三分块）；删 4 个旧测试；`scripts/verify.mjs` 加负向回潮守卫（旧 rail/panel 出现即红）
+- [x] 真机/全门回归 + 精确提交 + 9D 记忆 + `agent_router return` 闭环
 
 ### 3.6 收尾验证：全量门禁回归（2026-12-23）
 

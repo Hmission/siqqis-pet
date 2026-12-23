@@ -719,39 +719,26 @@ function startServer() {
         proxyChatStream(req, res);
         return;
       }
-      if (urlPath === "/api/pet/evolution" && req.method === "GET") {
-        EMBODIMENT.getEvolution()
+      if (urlPath === "/api/pet/home-guard" && req.method === "GET") {
+        EMBODIMENT.getHomeGuard()
           .then((data) => sendJson(res, 200, data))
           .catch((err) =>
             sendJson(res, 200, {
               ok: false,
-              schema: EMBODIMENT.EVOLUTION_SCHEMA,
+              schema: EMBODIMENT.HOME_GUARD_SCHEMA,
               state: "unavailable",
               reason: String((err && err.message) || err),
-              loop: null,
-              loop_reason: null,
-              stats: null,
-              stats_reason: null,
-              events: [],
-              timeline_total: null,
-              timeline_reason: null,
-            }),
-          );
-        return;
-      }
-      if (urlPath === "/api/pet/mind" && req.method === "GET") {
-        EMBODIMENT.getMind()
-          .then((data) => sendJson(res, 200, data))
-          .catch((err) =>
-            sendJson(res, 200, {
-              ok: false,
-              schema: EMBODIMENT.MIND_SCHEMA,
-              state: "unavailable",
-              reason: String((err && err.message) || err),
-              session: null,
-              session_reason: null,
-              mind: null,
-              mind_reason: null,
+              verdict: null,
+              summary: null,
+              posture_level: null,
+              layers_on: null,
+              layers_total: null,
+              live_on: null,
+              honey_triggered_24h: null,
+              data_quality: null,
+              emergency: null,
+              control: null,
+              external_edge: null,
             }),
           );
         return;
@@ -778,28 +765,6 @@ function startServer() {
             sendJson(res, 200, await EMBODIMENT.decideSuggestion(body && body.id, body && body.action)),
           )
           .catch((err) => sendJson(res, 400, { ok: false, error: err.message }));
-        return;
-      }
-      if (urlPath === "/api/pet/situation" && req.method === "GET") {
-        EMBODIMENT.getSituation()
-          .then((data) => sendJson(res, 200, data))
-          .catch((err) =>
-            sendJson(res, 200, {
-              ok: false,
-              schema: EMBODIMENT.SITUATION_SCHEMA,
-              state: "unavailable",
-              reason: String((err && err.message) || err),
-              governance: null,
-              nine_chains: null,
-              weakest_chain: null,
-              bridges: null,
-              daemon: null,
-              inbox_pending: null,
-              hotspots: [],
-              vitals: null,
-              vitals_reason: null,
-            }),
-          );
         return;
       }
       if (urlPath === "/api/pet/inbox" && req.method === "GET") {
@@ -1256,7 +1221,7 @@ function createWindow(port) {
           // 只保留仍存在的交互区；#chat-fab/#chatbar/#chat-panel（聊天面）、
           // #life-panel/#life-dot（成长卡）、#acc-menu/#status（更早退役）均无 DOM，
           // 留在名单里是死 token，2026-12-13 一并清。
-          const interactiveSelector = "button, input, textarea, select, a, #drag, #bubble, #gallery, #left-rail, #pet-card, #inbox-panel, #situation-panel, #todos-panel, #mind-panel, #evolution-panel, #chat-panel, #growth-panel, #panel-scale-handle, .panel-scale-edge, .panel-scale-corner, #workshop .workshop-card";
+          const interactiveSelector = "button, input, textarea, select, a, #drag, #bubble, #gallery, #left-rail, #pet-card, #inbox-panel, #todos-panel, #chat-panel, #growth-panel, #homeguard-panel, #panel-scale-handle, .panel-scale-edge, .panel-scale-corner, #workshop .workshop-card";
           let last = null;
           let timer = 0;
           let lastX = 0;
@@ -1408,16 +1373,6 @@ function createWindow(port) {
           },
         },
         {
-          label: "态势（大王山）",
-          click: () => {
-            win.show();
-            if (mouseMode === "auto") win.setIgnoreMouseEvents(false);
-            win.webContents
-              .executeJavaScript("window.siqqisPet && window.siqqisPet.openSituation && window.siqqisPet.openSituation()")
-              .catch((err) => console.error("open situation failed", err));
-          },
-        },
-        {
           label: "待办（演化待决策）",
           click: () => {
             win.show();
@@ -1428,26 +1383,6 @@ function createWindow(port) {
           },
         },
         {
-          label: "记忆（会话与心智）",
-          click: () => {
-            win.show();
-            if (mouseMode === "auto") win.setIgnoreMouseEvents(false);
-            win.webContents
-              .executeJavaScript("window.siqqisPet && window.siqqisPet.openMind && window.siqqisPet.openMind()")
-              .catch((err) => console.error("open mind failed", err));
-          },
-        },
-        {
-          label: "复盘（演化闭环）",
-          click: () => {
-            win.show();
-            if (mouseMode === "auto") win.setIgnoreMouseEvents(false);
-            win.webContents
-              .executeJavaScript("window.siqqisPet && window.siqqisPet.openEvolution && window.siqqisPet.openEvolution()")
-              .catch((err) => console.error("open evolution failed", err));
-          },
-        },
-        {
           label: "对话（大王山）",
           click: () => {
             win.show();
@@ -1455,6 +1390,17 @@ function createWindow(port) {
             win.webContents
               .executeJavaScript("window.siqqisPet && window.siqqisPet.openChat && window.siqqisPet.openChat()")
               .catch((err) => console.error("open chat failed", err));
+          },
+        },
+
+        {
+          label: "家门防壁（攻性防壁）",
+          click: () => {
+            win.show();
+            if (mouseMode === "auto") win.setIgnoreMouseEvents(false);
+            win.webContents
+              .executeJavaScript("window.siqqisPet && window.siqqisPet.openHomeGuard && window.siqqisPet.openHomeGuard()")
+              .catch((err) => console.error("open homeguard failed", err));
           },
         },
         {

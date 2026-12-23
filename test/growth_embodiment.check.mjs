@@ -262,20 +262,21 @@ async function main() {
           if (!body) return null;
           const text = body.textContent || '';
           const blocks = [...body.querySelectorAll('.mind-block-title')].map((e) => e.textContent);
-          return text.includes('41.5') && text.includes('0.857') ? { text, blocks } : null;
+          return text.includes('41.5') && text.includes('18') ? { text, blocks } : null;
         })()`),
       10000,
       "成长面板内容渲染",
     );
-    const need = ["成长通道", "技能树", "思维框架", "上下文增益", "成长侧演化", "共振（社交）"];
+    const need = ["成长摘要", "技能树", "思维框架"];
     if (
       need.every((b) => panel.blocks.includes(b)) &&
       panel.text.includes("18") &&
       panel.text.includes("41.5") &&
-      panel.text.includes("0.857") &&
-      panel.text.includes("未就绪")
+      !panel.text.includes("上下文增益") &&
+      !panel.text.includes("成长侧演化") &&
+      !panel.text.includes("共振（社交）")
     ) {
-      ok("B 渲染：六分块齐 + 关键读数 + 共振未就绪如实说明");
+      ok("B 渲染：摘要版三分块（成长摘要/技能树/思维框架）+ 内部度量已收口");
     } else bad("B 面板内容不符", JSON.stringify({ blocks: panel.blocks, sample: panel.text.slice(0, 200) }));
 
     // ── C：warming/null 诚实态 ──
@@ -317,7 +318,7 @@ async function main() {
       8000,
       "不可达态诚实文案",
     );
-    if (empty2.includes("成长数据未知")) ok("D 渲染：面板写「未连上 dawangshan / 成长数据未知」");
+    if (empty2.includes("成长摘要未知")) ok("D 渲染：面板写「未连上大王山 / 成长摘要未知」");
     else bad("D 空态文案不诚实", empty2.slice(0, 160));
     stopApp();
 

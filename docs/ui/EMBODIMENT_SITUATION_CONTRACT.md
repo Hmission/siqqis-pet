@@ -1,5 +1,7 @@
 # 具身桥 · 体征 / 治理态势契约（W2）
 
+> **W8 收口（2026-12-23）**：态势大面板与 `/api/pet/situation` 已撤下，仅保留 `getSnapshot().capabilities.situation` 摘要 → 前端「状态胶囊」一句话。本文档 §4 面板描述为历史记录，现行见 [EMBODIMENT_HOME_GUARD_CONTRACT](EMBODIMENT_HOME_GUARD_CONTRACT.md)。
+
 > 波次：W2（见 [EMBODIMENT_CAPABILITIES_ROADMAP](EMBODIMENT_CAPABILITIES_ROADMAP.md)）。
 > 目标：把 dawangshan 的"身体状况"（治理分 / 九链 / 体征 / 守护 / 热点）搬进桌宠，只读呈现；真源在母仓，桌宠不推导第二套分数。
 

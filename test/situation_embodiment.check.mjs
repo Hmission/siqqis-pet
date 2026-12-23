@@ -1,10 +1,6 @@
-// 具身桥 W2 真机门：mock dawangshan skyeye/vitals → 真启 Electron 桌宠 → 态势面板/小标/三态。
-//
-// 断言：
-//   A 连通：/api/pet/situation 透传治理/九链/体征；/api/pet/embodiment capabilities.situation 汇总
-//   B 渲染：左栏「态势」治理分小标=93；点开面板含 治理/九链/体征/运行/热点 以及关键读数
-//   C 不可达：state=unavailable、governance=null；页面小标隐藏，面板诚实写「未连上 dawangshan」
-//   D 关闭：PET_EMBODIMENT=off → disabled 且零上游请求；面板写「具身模式已关闭」
+// 具身桥 W2（收口版）真机门：态势大面板已撤下 → 只留状态胶囊一句话（治理分/失败数/心跳）。
+// 断言：/api/pet/embodiment 汇总仍可用；/api/pet/situation 已退役 404；无 rail-situation/面板 DOM；
+// 胶囊文本正确；不可达/关闭态胶囊隐藏、关闭零请求。
 import fs from "node:fs";
 import http from "node:http";
 import net from "node:net";
@@ -38,7 +34,7 @@ function freePort() {
     });
   });
 }
-async function waitFor(fn, timeoutMs, label, intervalMs = 300) {
+async function waitFor(fn, timeoutMs, label, intervalMs = 250) {
   const deadline = Date.now() + timeoutMs;
   let last = null;
   while (Date.now() < deadline) {
@@ -111,29 +107,6 @@ class CDP {
   }
 }
 
-const SKYEYE = {
-  governance: { score: 93, passed: 45, failed: 2, total: 55 },
-  nine_chains: {
-    intelligence: { score: 98.0, blind: false },
-    trust: { score: 88.0, blind: false },
-    business: { score: 65.0, blind: false },
-  },
-  weakest_chain: "business",
-  bridges: { healthy: 5, total: 6 },
-  daemon: { status: "running" },
-  inbox_pending: 6,
-  hotspots: [
-    { type: "weakest_chain", chain: "business", score: 65.0 },
-    { type: "governance", name: "cross_validator", score: 10 },
-  ],
-};
-const VITALS = {
-  ecg: { bpm: 65.0, rhythm: "normal", source_age_sec: 27 },
-  eeg: { dominant: "alpha" },
-  ultrasound: { alerts_count: 0 },
-  freshness: { freshness_tier: "fresh" },
-};
-
 function startMock() {
   const state = { calls: [] };
   const server = http.createServer((req, res) => {
@@ -143,17 +116,35 @@ function startMock() {
       res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Content-Length": buf.length });
       res.end(buf);
     };
-    if (req.url === "/api/dawangshan/skyeye") return send(200, SKYEYE);
-    if (req.url === "/api/dawangshan/vitals") return send(200, VITALS);
-    if (req.url.startsWith("/api/king/outbox?")) {
+    const url = req.url.split("?")[0];
+    if (url === "/api/dawangshan/skyeye") {
+      return send(200, {
+        governance: { score: 93, passed: 45, failed: 2, total: 55 },
+        nine_chains: { intelligence: { score: 98, blind: false }, business: { score: 65, blind: false } },
+        weakest_chain: "business",
+        bridges: { healthy: 5, total: 6 },
+        daemon: { status: "running" },
+        inbox_pending: 6,
+        hotspots: [{ type: "weakest_chain", chain: "business", score: 65 }],
+      });
+    }
+    if (url === "/api/dawangshan/vitals") {
+      return send(200, { ecg: { bpm: 65, rhythm: "normal", source_age_sec: 27 }, eeg: { dominant: "alpha" }, ultrasound: { alerts_count: 0 }, freshness: { freshness_tier: "fresh" } });
+    }
+    if (url.startsWith("/api/king/outbox?")) {
       return send(200, { ok: true, view: "inbox", items: [], counts: { raw_unread: 0, visible_unread: 0, archived_unread: 0 }, config_enabled: false });
     }
-    if (req.url === "/api/king/outbox/stream") {
+    if (url === "/api/king/outbox/stream") {
       res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8" });
       res.write('data: {"event":"ping"}\n\n');
       return;
     }
-    send(404, { ok: false });
+    if (url === "/api/dawangshan/evolution/pending") return send(200, { ok: true, pending_count: 0, pending: [] });
+    if (url === "/api/siqqis/observation") return send(200, { channels: [] });
+    if (url === "/api/dawangshan/firewall/situation") {
+      return send(200, { schema: "aios.firewall.situation.v1", verdict: "unknown", summary_cn: "攻性防壁 · 未知", posture_level: "off", layers_on: 0, layers_total: 8, live_on: 0, stranger_attempts: { honey_triggered_24h: 0, data_quality: "ok" }, emergency_state: { kill_signal_active: false, env_master_off: false }, control: { available: false, reason: "admin_token_not_configured" }, external_edge: { status: "unknown" } });
+    }
+    send(404, { ok: true, endpoint: "not_found" });
   });
   return new Promise((resolve) => {
     server.listen(0, "127.0.0.1", () => resolve({ server, port: server.address().port, state }));
@@ -197,7 +188,7 @@ async function launch({ dawangshanUrl, embodiment = "on" }) {
   app.stdout.on("data", (c) => logs.push(c.toString()));
   app.stderr.on("data", (c) => logs.push(c.toString()));
   current = { app, cdp: null, logs };
-  await waitFor(() => getJson(PORT, "/api/pet/situation").then((r) => r.status === 200 && r.data).catch(() => null), 60000, "pet 启动", 500);
+  await waitFor(() => getJson(PORT, "/api/pet/embodiment").then((r) => r.status === 200 && r.data).catch(() => null), 60000, "pet 启动", 500);
   return { PORT, DBG };
 }
 
@@ -222,106 +213,62 @@ async function attachCdp(PORT, DBG) {
 async function main() {
   const mock = await startMock();
   try {
-    // ── A/B：连通态 ──
     const first = await launch({ dawangshanUrl: `http://127.0.0.1:${mock.port}` });
-    const sit = (await getJson(first.PORT, "/api/pet/situation")).data;
-    if (sit.ok === true && sit.state === "connected" && sit.governance && sit.governance.score === 93 && sit.weakest_chain === "business" && sit.vitals && sit.vitals.bpm === 65) {
-      ok("A 连通：/api/pet/situation 透传治理分 93 / 最弱链 business / 体征 65bpm");
-    } else bad("A /api/pet/situation 不符", JSON.stringify(sit).slice(0, 300));
 
+    // ── A：快照汇总仍在；/api/pet/situation 路由已退役 ──
     const snap = (await getJson(first.PORT, "/api/pet/embodiment")).data;
-    const sitCap = snap.capabilities && snap.capabilities.situation;
-    if (sitCap && sitCap.available === true && sitCap.governance && sitCap.governance.score === 93 && sitCap.nine_chains_count === 3 && sitCap.vitals_bpm === 65) {
-      ok("A 聚合快照 capabilities.situation 汇总正确");
-    } else bad("A 聚合快照 situation 不符", JSON.stringify(sitCap));
+    const sit = snap.capabilities && snap.capabilities.situation;
+    if (snap.state === "connected" && sit && sit.available === true && sit.governance && sit.governance.score === 93 && sit.governance.failed === 2 && sit.vitals_bpm === 65) {
+      ok("A 聚合快照 capabilities.situation 摘要可用（治理 93 / 失败 2 / 心跳 65）");
+    } else bad("A 快照 situation 摘要不符", JSON.stringify(sit));
 
+    const retired = await getJson(first.PORT, "/api/pet/situation");
+    if (retired.status === 404 && retired.data.code === "endpoint_not_found") ok("A 收口：/api/pet/situation 已退役 404");
+    else bad("A /api/pet/situation 未退役", `${retired.status} ${JSON.stringify(retired.data)}`);
+
+    // ── B：DOM 收口 + 状态胶囊 ──
     const cdp = await attachCdp(first.PORT, first.DBG);
-    await waitFor(
-      () => cdp.evaluate(`(() => { const el = document.getElementById('rail-situation-score'); return el && !el.hidden && el.textContent === '93'; })()`),
-      15000,
-      "左栏态势小标显示 93",
-    );
-    ok("B 渲染：左栏「态势」治理分小标=93");
+    const dom = await cdp.evaluate(`(() => ({
+      rail: !!document.getElementById('rail-situation'),
+      panel: !!document.getElementById('situation-panel'),
+      capsuleExists: !!document.getElementById('dw-capsule'),
+    }))()`);
+    if (!dom.rail && !dom.panel && dom.capsuleExists) ok("B 收口：态势 rail 与面板 DOM 已移除，胶囊存在于 DOM");
+    else bad("B 态势收口 DOM 不符", JSON.stringify(dom));
 
-    await cdp.evaluate("document.getElementById('rail-situation').click(); true");
-    await waitFor(() => cdp.evaluate("document.getElementById('situation-panel').classList.contains('open')"), 8000, "态势面板打开");
-    const panel = await waitFor(
+    const capText = await waitFor(
       () =>
         cdp.evaluate(`(() => {
-          const body = document.getElementById('situation-body');
-          if (!body) return null;
-          const text = body.textContent || '';
-          const blocks = [...body.querySelectorAll('.situation-block-title')].map((e) => e.textContent);
-          return text.includes('93') && text.includes('业务') && text.includes('65 次/分') ? { text, blocks } : null;
+          const el = document.getElementById('dw-capsule');
+          if (!el || el.hidden) return null;
+          const t = el.textContent || '';
+          return t.includes('大王山') && t.includes('治理 93') ? t : null;
         })()`),
-      10000,
-      "态势面板内容渲染",
+      15000,
+      "状态胶囊显示",
     );
-    const needBlocks = ["治理", "九链", "体征", "运行", "热点"];
-    if (needBlocks.every((b) => panel.blocks.includes(b)) && panel.text.includes("运行中") && panel.text.includes("5 / 6")) {
-      ok("B 渲染：面板含 治理/九链/体征/运行/热点 与守护/桥读数");
-    } else bad("B 面板内容不符", JSON.stringify({ blocks: panel.blocks, sample: panel.text.slice(0, 200) }));
+    if (capText.includes("失败 2") && capText.includes("心跳 65 次/分")) {
+      ok(`B 胶囊：${capText}`);
+    } else bad("B 胶囊文案不全", capText);
 
     stopApp();
 
-    // ── C：不可达 ──
+    // ── C：不可达 → 胶囊隐藏 ──
     const deadPort = await freePort();
     const second = await launch({ dawangshanUrl: `http://127.0.0.1:${deadPort}` });
-    const sit2 = (await getJson(second.PORT, "/api/pet/situation")).data;
-    if (sit2.ok === false && sit2.state === "unavailable" && sit2.governance === null && sit2.nine_chains === null && sit2.vitals === null && sit2.hotspots.length === 0) {
-      ok(`C 不可达：state=unavailable、全 null（reason=${sit2.reason}）`);
-    } else bad("C 不可达口径不符", JSON.stringify(sit2));
-
     const cdp2 = await attachCdp(second.PORT, second.DBG);
-    await waitFor(
-      () => cdp2.evaluate(`(() => { const el = document.getElementById('rail-situation-score'); return el && el.hidden; })()`),
-      15000,
-      "不可达态小标隐藏",
-    );
-    await cdp2.evaluate("document.getElementById('rail-situation').click(); true");
-    const emptyText = await waitFor(
-      () =>
-        cdp2.evaluate(`(() => {
-          const open = document.getElementById('situation-panel').classList.contains('open');
-          const body = document.getElementById('situation-body');
-          const text = body ? body.textContent || '' : '';
-          return open && text.includes('未连上大王山') ? text : null;
-        })()`),
-      8000,
-      "不可达态面板诚实文案",
-    );
-    if (emptyText.includes("数据未知")) ok("C 渲染：面板诚实写「未连上 dawangshan / 数据未知」");
-    else bad("C 空态文案缺诚实提示", emptyText.slice(0, 160));
-
+    await waitFor(() => cdp2.evaluate(`(() => { const el = document.getElementById('dw-capsule'); return el && el.hidden; })()`), 12000, "不可达胶囊隐藏");
+    ok("C 不可达：状态胶囊隐藏");
     stopApp();
 
-    // ── D：关闭态（PET_EMBODIMENT=off）零上游请求 ──
+    // ── D：关闭态零请求 ──
     const before = mock.state.calls.length;
     const third = await launch({ dawangshanUrl: `http://127.0.0.1:${mock.port}`, embodiment: "off" });
-    const sit3 = (await getJson(third.PORT, "/api/pet/situation")).data;
-    const snap3 = (await getJson(third.PORT, "/api/pet/embodiment")).data;
-    if (sit3.state === "disabled" && snap3.state === "disabled" && snap3.capabilities.situation.available === false) {
-      ok("D 关闭：/api/pet/situation 与聚合快照均为 disabled");
-    } else bad("D 关闭态口径不符", JSON.stringify({ sit3, snap3 }).slice(0, 260));
-
     const cdp3 = await attachCdp(third.PORT, third.DBG);
-    await cdp3.evaluate("document.getElementById('rail-situation').click(); true");
-    const offText = await waitFor(
-      () =>
-        cdp3.evaluate(`(() => {
-          const body = document.getElementById('situation-body');
-          const chip = document.getElementById('situation-state-chip');
-          const text = body ? body.textContent || '' : '';
-          return chip && chip.textContent.includes('具身模式已关闭') && text.includes('具身模式已关闭') ? { chip: chip.textContent, text } : null;
-        })()`),
-      8000,
-      "关闭态面板文案",
-    );
-    ok(`D 渲染：关闭态面板写「${offText.chip}」`);
+    await waitFor(() => cdp3.evaluate(`(() => { const el = document.getElementById('dw-capsule'); return el && el.hidden; })()`), 8000, "关闭态胶囊隐藏");
     await sleep(400);
-    if (mock.state.calls.length === before) ok("D 关闭：零上游请求");
-    else bad("D 关闭态仍发了上游请求", `delta=${mock.state.calls.length - before}`);
-
+    if (mock.state.calls.length === before) ok("D 关闭：胶囊隐藏且零上游请求");
+    else bad("D 关闭态仍发请求", `delta=${mock.state.calls.length - before}`);
     stopApp();
   } finally {
     stopApp();

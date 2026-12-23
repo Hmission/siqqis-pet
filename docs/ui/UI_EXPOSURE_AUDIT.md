@@ -71,4 +71,7 @@
 3. **补映射**：攻性防壁摘要（`firewall/situation`）；思考框架星图只做 `summary_cn` 一行（并入态势/成长）。
 4. 保留 1.0 六入口与 `PET_EMBODIMENT=off` 回 1.0 行为不变。
 
-> 本轮只做 §2 中文化与本文档；§5 的收口/撤下/补映射为建议，待确认后执行（均为前端入口级改动，可逆）。
+> **执行状态（2026-12-23，大王点头）**：§5 第 1/2/3（攻性防壁摘要）/4 项已落地为 W8，详见 [EMBODIMENT_HOME_GUARD_CONTRACT](EMBODIMENT_HOME_GUARD_CONTRACT.md)。
+> - 已收口：rail = 待办 / 邮件 / 对话 / 家门 / 成长（精简三分块）+ 状态胶囊一句话（治理分/失败数/心跳）；态势/记忆/复盘 rail·面板·路由·桥函数·托盘四件同删。
+> - 已补映射：攻性防壁摘要（`/api/pet/home-guard` ← `/api/dawangshan/firewall/situation`）；星图（思考框架 `thinking_framework/status`）一行摘要未做（可选，留后续）。
+> - 1.0 六入口与 `PET_EMBODIMENT=off` 行为不变（各真机门关闭态用例覆盖）。

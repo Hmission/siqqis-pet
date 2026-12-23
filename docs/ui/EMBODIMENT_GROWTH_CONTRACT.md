@@ -1,5 +1,7 @@
 # 具身桥 · 成长 / 共振契约（W7）
 
+> **W8 精简（2026-12-23）**：桌面成长面板只留「成长摘要 / 技能树总分 / 思维框架」三块；上下文增益、成长侧演化、共振不再展示（桥与 `/api/pet/growth` 响应字段不变）。
+
 > 波次：W7（见 [EMBODIMENT_CAPABILITIES_ROADMAP](EMBODIMENT_CAPABILITIES_ROADMAP.md)）。
 > 结论先行的真源核实（2026-12-23）：`/api/siqqis/growth` **已退役**（零消费，`body_projection.py:56` 注明成长信号只经 observation 的 growth 通道）；
 > 在役真源 = **`GET /api/siqqis/observation`** 的 `channels[id=growth]`（`schema: siqqis.observation.v1`，audience=king）。

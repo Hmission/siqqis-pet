@@ -1,4 +1,6 @@
-// 具身桥 W4 真机门：mock dawangshan session-memory + mind-full → 真启 Electron 桌宠 → 记忆面板三态。
+// 具身桥 W8 真机门：mock dawangshan firewall/situation → 真启 Electron 桌宠 → 家门防壁面板 + 暴露面收口。
+// 断言：/api/pet/home-guard 归一；快照 capabilities.home_guard；rail 仅 5 个具身入口（待办/邮件/对话/家门/成长）；
+// 态势/记忆/复盘 rail 与面板 DOM 已移除；家门面板结论/敲门/边界 + 中文标签；quiet 态；不可达/关闭诚实、零请求。
 import fs from "node:fs";
 import http from "node:http";
 import net from "node:net";
@@ -32,7 +34,7 @@ function freePort() {
     });
   });
 }
-async function waitFor(fn, timeoutMs, label, intervalMs = 300) {
+async function waitFor(fn, timeoutMs, label, intervalMs = 250) {
   const deadline = Date.now() + timeoutMs;
   let last = null;
   while (Date.now() < deadline) {
@@ -105,33 +107,37 @@ class CDP {
   }
 }
 
-const MIND_FULL = {
-  context_utilization: { used_ratio: null, used_tokens_est: null, window_cap: null, data_source: "missing", quality: { status: "missing" } },
-  unfulfilled_promises: { count: 1, items: [{ id: "-", title: "task_contract 尚未 ready", kind: "question" }] },
-  mr_violations_recent: { count: 0, items: [] },
-  identity_drift: { drift_index: 0.007, mirror_snapshot_age_sec: 294, selected_mirror: "mirror_opus_ccn", brief: "心跳 OK" },
-  fork_awareness: {
-    peer_count: 2,
-    peers: [
-      { sid: "afa6d164", agent: "nv-yao", last_seen_sec: 20 },
-      { sid: "2b64f207", agent: "hu-mei-ren", last_seen_sec: 30 },
-    ],
-    stale_entries_count: 4,
-  },
-  generated_at: "2026-12-23T20:52:13+08:00",
+const FIREWALL_UNKNOWN = {
+  schema: "aios.firewall.situation.v1",
+  verdict: "unknown",
+  security_verdict: "unknown",
+  summary_cn: "攻性防壁 · 未知",
+  posture_level: "off",
+  posture: "all_disabled",
+  layers_on: 0,
+  layers_total: 8,
+  live_on: 0,
+  stranger_attempts: { honey_triggered_24h: 0, data_quality: "ok", window: "sampled_tail_24h" },
+  emergency_state: { kill_signal_active: false, env_master_off: false },
+  control: { available: false, reason: "admin_token_not_configured" },
+  external_edge: { status: "unknown", reason: "nginx_frpc_not_observed_by_this_process" },
+};
+const FIREWALL_QUIET = {
+  schema: "aios.firewall.situation.v1",
+  verdict: "quiet",
+  summary_cn: "攻性防壁 · 安静",
+  posture_level: "high",
+  layers_on: 8,
+  layers_total: 8,
+  live_on: 6,
+  stranger_attempts: { honey_triggered_24h: 3, data_quality: "ok" },
+  emergency_state: { kill_signal_active: false, env_master_off: false },
+  control: { available: true, reason: null },
+  external_edge: { status: "quiet", reason: null },
 };
 
 function startMock() {
-  const state = {
-    calls: [],
-    session: {
-      date: "2026-12-23",
-      total: 0,
-      entries: [],
-      empty_reason: "no_data_yet",
-      empty_message_cn: "docs/_cursor_session/2026-12-23.md 尚未生成",
-    },
-  };
+  const state = { calls: [], firewall: FIREWALL_UNKNOWN };
   const server = http.createServer((req, res) => {
     state.calls.push(req.url);
     const send = (code, payload) => {
@@ -140,8 +146,11 @@ function startMock() {
       res.end(buf);
     };
     const url = req.url.split("?")[0];
-    if (url === "/api/dawangshan/mind-full") return send(200, MIND_FULL);
-    if (url === "/api/dawangshan/session-memory") return send(200, state.session);
+    if (url === "/api/dawangshan/firewall/situation") return send(200, state.firewall);
+    if (url === "/api/dawangshan/skyeye") {
+      return send(200, { governance: { score: 95, passed: 46, failed: 1, total: 55 }, nine_chains: { intelligence: { score: 98, blind: false } }, bridges: { healthy: 5, total: 6 }, daemon: { status: "running" }, inbox_pending: 6, hotspots: [] });
+    }
+    if (url === "/api/dawangshan/vitals") return send(200, { ecg: { bpm: 65, rhythm: "normal", source_age_sec: 10 }, freshness: { freshness_tier: "fresh" } });
     if (url.startsWith("/api/king/outbox?")) {
       return send(200, { ok: true, view: "inbox", items: [], counts: { raw_unread: 0, visible_unread: 0, archived_unread: 0 }, config_enabled: false });
     }
@@ -150,11 +159,10 @@ function startMock() {
       res.write('data: {"event":"ping"}\n\n');
       return;
     }
-    if (url === "/api/dawangshan/skyeye") {
-      return send(200, { governance: { score: 90, passed: 1, failed: 0, total: 1 }, nine_chains: { a: { score: 1, blind: false } }, bridges: { healthy: 1, total: 1 }, daemon: { status: "running" }, inbox_pending: 0, hotspots: [] });
-    }
-    if (url === "/api/dawangshan/vitals") return send(200, { ecg: { bpm: 60, rhythm: "normal" }, freshness: { freshness_tier: "fresh" } });
     if (url === "/api/dawangshan/evolution/pending") return send(200, { ok: true, pending_count: 0, pending: [] });
+    if (url === "/api/siqqis/observation") {
+      return send(200, { channels: [{ id: "growth", status: "measured", value: { skill_tree: { total_score: 41.5, data_available: true }, thinking: { verdict: "active", nodes_total: 18 } } }] });
+    }
     send(404, { ok: false });
   });
   return new Promise((resolve) => {
@@ -162,7 +170,7 @@ function startMock() {
   });
 }
 
-const WORK = fs.mkdtempSync(path.join(os.tmpdir(), "pet-mind-check-"));
+const WORK = fs.mkdtempSync(path.join(os.tmpdir(), "pet-homeguard-check-"));
 const DATA_ROOT = path.join(WORK, "activity-root");
 fs.mkdirSync(DATA_ROOT, { recursive: true });
 let current = null;
@@ -199,7 +207,7 @@ async function launch({ dawangshanUrl, embodiment = "on" }) {
   app.stdout.on("data", (c) => logs.push(c.toString()));
   app.stderr.on("data", (c) => logs.push(c.toString()));
   current = { app, cdp: null, logs };
-  await waitFor(() => getJson(PORT, "/api/pet/mind").then((r) => r.status === 200 && r.data).catch(() => null), 60000, "pet 启动", 500);
+  await waitFor(() => getJson(PORT, "/api/pet/home-guard").then((r) => r.status === 200 && r.data).catch(() => null), 60000, "pet 启动", 500);
   return { PORT, DBG };
 }
 
@@ -224,100 +232,112 @@ async function attachCdp(PORT, DBG) {
 async function main() {
   const mock = await startMock();
   try {
-    // ── A：连通 ──
     const first = await launch({ dawangshanUrl: `http://127.0.0.1:${mock.port}` });
-    const data = (await getJson(first.PORT, "/api/pet/mind")).data;
+
+    // ── A：API + 快照 ──
+    const data = (await getJson(first.PORT, "/api/pet/home-guard")).data;
     if (
-      data.ok === true && data.state === "connected" && data.session &&
-      data.session.empty_reason === "no_data_yet" && data.session.empty_message.includes("尚未生成") &&
-      data.mind && data.mind.promises.count === 1 && data.mind.peers.count === 2 && data.mind.context.used_ratio === null
+      data.ok === true && data.schema === "siqqis.pet.home_guard.v1" && data.state === "connected" &&
+      data.verdict === "unknown" && data.summary === "攻性防壁 · 未知" &&
+      data.posture_level === "off" && data.layers_on === 0 && data.layers_total === 8 &&
+      data.honey_triggered_24h === 0 && data.control && data.control.available === false &&
+      data.control.reason === "admin_token_not_configured"
     ) {
-      ok("A 连通：/api/pet/mind 归一 session(空态) + mind(承诺/并行会话/缺测 context)");
-    } else bad("A /api/pet/mind 不符", JSON.stringify(data).slice(0, 300));
+      ok("A 连通：/api/pet/home-guard 归一（未设防 0/8 · 敲门 0 · 控制未开放）");
+    } else bad("A /api/pet/home-guard 不符", JSON.stringify(data).slice(0, 300));
 
     const snap = (await getJson(first.PORT, "/api/pet/embodiment")).data;
-    const mcap = snap.capabilities && snap.capabilities.mind;
-    if (mcap && mcap.available === true && mcap.promises_count === 1 && mcap.peers_count === 2 && mcap.session_total === 0) {
-      ok("A 聚合快照 capabilities.mind 汇总正确");
-    } else bad("A 聚合快照 mind 不符", JSON.stringify(mcap));
+    const caps = snap.capabilities || {};
+    if (caps.home_guard && caps.home_guard.available === true && caps.home_guard.verdict === "unknown" && caps.home_guard.summary === "攻性防壁 · 未知") {
+      ok("A 快照：capabilities.home_guard 汇总正确");
+    } else bad("A 快照 home_guard 不符", JSON.stringify(caps.home_guard));
+    if (!("mind" in caps) && !("evolution" in caps)) ok("A 快照：已撤下的 mind/evolution 不再出现");
+    else bad("A 快照仍含已撤下能力", Object.keys(caps).join(","));
 
-    // ── B：渲染空态 + 各分块 ──
+    // ── B：DOM 收口 + 家门面板 ──
     const cdp = await attachCdp(first.PORT, first.DBG);
-    await cdp.evaluate("document.getElementById('rail-mind').click(); true");
-    await waitFor(() => cdp.evaluate("document.getElementById('mind-panel').classList.contains('open')"), 8000, "记忆面板打开");
+    const dom = await cdp.evaluate(`(() => ({
+      hasTodos: !!document.getElementById('rail-todos'), hasInbox: !!document.getElementById('rail-inbox'),
+      hasChat: !!document.getElementById('rail-chat'), hasGuard: !!document.getElementById('rail-homeguard'),
+      hasGrowth: !!document.getElementById('rail-growth'),
+      hasOld: !!document.getElementById('rail-situation') || !!document.getElementById('rail-mind') || !!document.getElementById('rail-evolution'),
+      hasOldPanels: !!document.getElementById('situation-panel') || !!document.getElementById('mind-panel') || !!document.getElementById('evolution-panel'),
+    }))()`);
+    if (dom.hasTodos && dom.hasInbox && dom.hasChat && dom.hasGuard && dom.hasGrowth && !dom.hasOld && !dom.hasOldPanels) {
+      ok("B 收口：具身入口=待办/邮件/对话/家门/成长；态势/记忆/复盘入口与面板已全删");
+    } else bad("B 收口 DOM 不符", JSON.stringify(dom));
+
+    await cdp.evaluate("document.getElementById('rail-homeguard').click(); true");
+    await waitFor(() => cdp.evaluate("document.getElementById('homeguard-panel').classList.contains('open')"), 8000, "家门面板打开");
     const panel = await waitFor(
       () =>
         cdp.evaluate(`(() => {
-          const body = document.getElementById('mind-body');
+          const body = document.getElementById('homeguard-body');
           if (!body) return null;
           const text = body.textContent || '';
           const blocks = [...body.querySelectorAll('.mind-block-title')].map((e) => e.textContent);
-          return text.includes('task_contract 尚未 ready') && text.includes('女妖') ? { text, blocks } : null;
+          return text.includes('攻性防壁 · 未知') && text.includes('未设防') ? { text, blocks } : null;
         })()`),
       10000,
-      "记忆面板内容渲染",
+      "家门面板内容渲染",
     );
-    const need = ["今日会话记忆", "待兑现承诺", "身份漂移", "并行会话", "上下文利用", "规则违规近况"];
+    const need = ["结论", "敲门记录", "应急与边界"];
     if (
       need.every((b) => panel.blocks.includes(b)) &&
-      panel.text.includes("尚未生成") &&
-      panel.text.includes("上游未提供") &&
-      panel.text.includes("0.007")
+      panel.text.includes("0 / 8") && panel.text.includes("0 次") &&
+      panel.text.includes("未配置管理员令牌") && panel.text.includes("本进程未观测到外沿")
     ) {
-      ok("B 渲染：六分块齐 + 空态/缺测诚实文案（尚未生成 / 上游未暴露）");
+      ok("B 渲染：三分块齐 + 中文标签（未知/未设防/0-8/0 次/未配置管理员令牌）");
     } else bad("B 面板内容不符", JSON.stringify({ blocks: panel.blocks, sample: panel.text.slice(0, 200) }));
 
-    // ── C：会话有数据后重开面板可见 ──
-    mock.state.session = {
-      date: "2026-12-23",
-      total: 1,
-      entries: [{ time: "20:30", summary: "W4 记忆面板落地", agent: "hu-mei-ren", status: "success", files: "index.html" }],
-    };
-    await cdp.evaluate("document.getElementById('rail-mind').click(); true");
-    await waitFor(() => cdp.evaluate("!document.getElementById('mind-panel').classList.contains('open')"), 4000, "关闭记忆面板");
-    await cdp.evaluate("document.getElementById('rail-mind').click(); true");
-    const withEntry = await waitFor(
+    // ── C：quiet 态 ──
+    mock.state.firewall = FIREWALL_QUIET;
+    await cdp.evaluate("document.getElementById('rail-homeguard').click(); true");
+    await waitFor(() => cdp.evaluate("!document.getElementById('homeguard-panel').classList.contains('open')"), 4000, "关闭家门面板");
+    await cdp.evaluate("document.getElementById('rail-homeguard').click(); true");
+    const quiet = await waitFor(
       () =>
         cdp.evaluate(`(() => {
-          const t = (document.getElementById('mind-body') || {}).textContent || '';
-          return t.includes('W4 记忆面板落地') && t.includes('20:30') ? t : null;
+          const t = (document.getElementById('homeguard-body') || {}).textContent || '';
+          return t.includes('安静') && t.includes('全员设防') ? t : null;
         })()`),
       8000,
-      "会话条目渲染",
+      "quiet 态渲染",
     );
-    if (withEntry.includes("20:30 · 狐美人 · 成功")) ok("C 渲染：会话条目（时间/摘要/专工/状态）显示");
-    else bad("C 会话条目元信息不符", withEntry.slice(0, 160));
+    if (quiet.includes("8 / 8") && quiet.includes("3 次")) ok("C quiet：安静 / 全员设防 / 8 / 8 / 3 次");
+    else bad("C quiet 渲染不符", quiet.slice(0, 160));
+    mock.state.firewall = FIREWALL_UNKNOWN;
 
     stopApp();
 
     // ── D：不可达 ──
     const deadPort = await freePort();
     const second = await launch({ dawangshanUrl: `http://127.0.0.1:${deadPort}` });
-    const data2 = (await getJson(second.PORT, "/api/pet/mind")).data;
-    if (data2.ok === false && data2.state === "unavailable" && data2.session === null && data2.mind === null) {
-      ok(`D 不可达：state=unavailable、session/mind 全 null（reason=${data2.reason}）`);
+    const data2 = (await getJson(second.PORT, "/api/pet/home-guard")).data;
+    if (data2.ok === false && data2.state === "unavailable" && data2.verdict === null) {
+      ok(`D 不可达：state=unavailable、全 null（reason=${data2.reason}）`);
     } else bad("D 不可达口径不符", JSON.stringify(data2).slice(0, 220));
 
     const cdp2 = await attachCdp(second.PORT, second.DBG);
-    await cdp2.evaluate("document.getElementById('rail-mind').click(); true");
+    await cdp2.evaluate("document.getElementById('rail-homeguard').click(); true");
     const empty2 = await waitFor(
       () =>
         cdp2.evaluate(`(() => {
-          const t = (document.getElementById('mind-body') || {}).textContent || '';
+          const t = (document.getElementById('homeguard-body') || {}).textContent || '';
           return t.includes('未连上大王山') ? t : null;
         })()`),
       8000,
       "不可达态诚实文案",
     );
-    if (empty2.includes("记忆与心智未知")) ok("D 渲染：面板写「未连上 dawangshan / 记忆与心智未知」");
+    if (empty2.includes("家门态势未知")) ok("D 渲染：面板写「未连上大王山 / 家门态势未知」");
     else bad("D 空态文案不诚实", empty2.slice(0, 160));
     stopApp();
 
     // ── E：关闭态零请求 ──
     const before = mock.state.calls.length;
     const third = await launch({ dawangshanUrl: `http://127.0.0.1:${mock.port}`, embodiment: "off" });
-    const data3 = (await getJson(third.PORT, "/api/pet/mind")).data;
-    if (data3.state === "disabled" && data3.mind === null) ok("E 关闭：/api/pet/mind state=disabled");
+    const data3 = (await getJson(third.PORT, "/api/pet/home-guard")).data;
+    if (data3.state === "disabled" && data3.verdict === null) ok("E 关闭：/api/pet/home-guard state=disabled");
     else bad("E 关闭态不符", JSON.stringify(data3).slice(0, 200));
     await sleep(400);
     if (mock.state.calls.length === before) ok("E 关闭：零上游请求");
@@ -333,7 +353,7 @@ async function main() {
     } catch {}
   }
 
-  console.log(fail === 0 ? "[mind-embodiment] RESULT PASS" : `[mind-embodiment] RESULT FAIL (${fail})`);
+  console.log(fail === 0 ? "[home-guard] RESULT PASS" : `[home-guard] RESULT FAIL (${fail})`);
   process.exit(fail === 0 ? 0 : 1);
 }
 

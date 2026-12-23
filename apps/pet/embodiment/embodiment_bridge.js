@@ -7,12 +7,11 @@ const SCHEMA = "siqqis.pet.embodiment.v1";
 const INBOX_SCHEMA = "siqqis.pet.inbox.v1";
 const SITUATION_SCHEMA = "siqqis.pet.situation.v1";
 const TODOS_SCHEMA = "siqqis.pet.todos.v1";
-const MIND_SCHEMA = "siqqis.pet.mind.v1";
-const EVOLUTION_SCHEMA = "siqqis.pet.evolution.v1";
 const CHAT_MAX_MESSAGE_CHARS = 4000;
 const CHAT_MAX_HISTORY = 24;
 const CHAT_SESSION_ID_RE = /^[A-Za-z0-9_.:-]{1,80}$/;
 const GROWTH_SCHEMA = "siqqis.pet.growth.v1";
+const HOME_GUARD_SCHEMA = "siqqis.pet.home_guard.v1";
 const SUGGESTION_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const DEFAULT_BASE_URL = "http://127.0.0.1:8888";
 const DEFAULT_TIMEOUT_MS = 1500;
@@ -341,204 +340,6 @@ function _strOrNull(v) {
   return v == null ? null : String(v);
 }
 
-function _mindFail(config, state, reason) {
-  return {
-    ok: state === "connected",
-    schema: MIND_SCHEMA,
-    state,
-    reason: reason || null,
-    generated_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
-    base_url: config.baseUrl,
-    session: null,
-    session_reason: null,
-    mind: null,
-    mind_reason: null,
-  };
-}
-
-function _pickMind(raw) {
-  const cu = raw.context_utilization && typeof raw.context_utilization === "object" ? raw.context_utilization : null;
-  const up = raw.unfulfilled_promises && typeof raw.unfulfilled_promises === "object" ? raw.unfulfilled_promises : null;
-  const mv = raw.mr_violations_recent && typeof raw.mr_violations_recent === "object" ? raw.mr_violations_recent : null;
-  const idr = raw.identity_drift && typeof raw.identity_drift === "object" ? raw.identity_drift : null;
-  const fa = raw.fork_awareness && typeof raw.fork_awareness === "object" ? raw.fork_awareness : null;
-  return {
-    generated_at: _strOrNull(raw.generated_at),
-    context: cu
-      ? {
-          used_ratio: _numOrNull(cu.used_ratio),
-          used_tokens_est: _numOrNull(cu.used_tokens_est),
-          window_cap: _numOrNull(cu.window_cap),
-          quality_status: cu.quality && typeof cu.quality === "object" ? _strOrNull(cu.quality.status) : null,
-          data_source: _strOrNull(cu.data_source),
-        }
-      : null,
-    promises: up
-      ? {
-          count: _numOrNull(up.count),
-          items: (Array.isArray(up.items) ? up.items : [])
-            .filter((it) => it && typeof it === "object")
-            .slice(0, 10)
-            .map((it) => ({ id: _strOrNull(it.id), title: _strOrNull(it.title), kind: _strOrNull(it.kind) })),
-        }
-      : null,
-    violations: mv
-      ? { count: _numOrNull(mv.count), items: Array.isArray(mv.items) ? mv.items.slice(0, 10) : [] }
-      : null,
-    drift: idr
-      ? {
-          index: _numOrNull(idr.drift_index),
-          mirror_age_sec: _numOrNull(idr.mirror_snapshot_age_sec),
-          mirror: _strOrNull(idr.selected_mirror),
-          brief: _strOrNull(idr.brief),
-        }
-      : null,
-    peers: fa
-      ? {
-          count: _numOrNull(fa.peer_count),
-          stale: _numOrNull(fa.stale_entries_count),
-          items: (Array.isArray(fa.peers) ? fa.peers : [])
-            .filter((p) => p && typeof p === "object")
-            .slice(0, 10)
-            .map((p) => ({ sid: _strOrNull(p.sid), agent: _strOrNull(p.agent), last_seen_sec: _numOrNull(p.last_seen_sec) })),
-        }
-      : null,
-  };
-}
-
-function _pickSession(s) {
-  return {
-    date: _strOrNull(s.date),
-    total: _numOrNull(s.total),
-    entries: (Array.isArray(s.entries) ? s.entries : [])
-      .filter((e) => e && typeof e === "object")
-      .slice(0, 30)
-      .map((e) => ({
-        time: e.time == null ? "" : String(e.time),
-        summary: e.summary == null ? "" : String(e.summary),
-        agent: e.agent == null ? "" : String(e.agent),
-        status: e.status == null ? "" : String(e.status),
-        files: e.files == null ? "" : String(e.files),
-      })),
-    empty_reason: _strOrNull(s.empty_reason),
-    empty_message: _strOrNull(s.empty_message_cn),
-  };
-}
-
-async function getMind({ env = process.env, timeoutMs } = {}) {
-  const config = resolveConfig(env);
-  if (!config.enabled) return _mindFail(config, "disabled", "embodiment_disabled");
-  const [mindRes, sessRes] = await Promise.allSettled([
-    _requestJson(config, "/api/dawangshan/mind-full", { timeoutMs }),
-    _requestJson(config, "/api/dawangshan/session-memory", { timeoutMs }),
-  ]);
-  if (mindRes.status !== "fulfilled" || !mindRes.value || typeof mindRes.value !== "object") {
-    return _mindFail(config, "unavailable", mindRes.status === "rejected" ? _reasonOf(mindRes.reason) : "bad_payload");
-  }
-  const result = _mindFail(config, "connected", null);
-  result.ok = true;
-  result.mind = _pickMind(mindRes.value);
-  if (sessRes.status === "fulfilled") {
-    const s = sessRes.value;
-    if (s && typeof s === "object" && !s.error) result.session = _pickSession(s);
-    else if (s && typeof s === "object" && s.error) result.session_reason = String(s.error);
-    else result.session_reason = "bad_payload";
-  } else {
-    result.session_reason = _reasonOf(sessRes.reason);
-  }
-  return result;
-}
-
-function _evolutionFail(config, state, reason) {
-  return {
-    ok: state === "connected",
-    schema: EVOLUTION_SCHEMA,
-    state,
-    reason: reason || null,
-    generated_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
-    base_url: config.baseUrl,
-    loop: null,
-    loop_reason: null,
-    stats: null,
-    stats_reason: null,
-    events: [],
-    timeline_total: null,
-    timeline_reason: null,
-  };
-}
-
-function _pickLoop(raw) {
-  if (!raw || typeof raw !== "object") return null;
-  const h = raw.loop_health && typeof raw.loop_health === "object" ? raw.loop_health : raw;
-  return {
-    overall: _strOrNull(h.overall),
-    active_count: _numOrNull(h.active_count),
-    total_stages: _numOrNull(h.total_stages),
-    completeness_pct: _numOrNull(h.completeness_pct),
-    broken_stages: Array.isArray(h.broken_stages) ? h.broken_stages.slice(0, 10) : [],
-    weak_stages: Array.isArray(h.weak_stages) ? h.weak_stages.slice(0, 10) : [],
-  };
-}
-
-function _pickStats(raw) {
-  if (!raw || typeof raw !== "object") return null;
-  return {
-    total: _numOrNull(raw.total),
-    pending: _numOrNull(raw.pending),
-    accepted: _numOrNull(raw.accepted),
-    rejected: _numOrNull(raw.rejected),
-    applied: _numOrNull(raw.applied),
-    evaluated: _numOrNull(raw.evaluated),
-    acceptance_rate_pct: _numOrNull(raw.acceptance_rate_pct),
-    application_rate_pct: _numOrNull(raw.application_rate_pct),
-    evaluation_rate_pct: _numOrNull(raw.evaluation_rate_pct),
-  };
-}
-
-function _pickTimeline(raw) {
-  if (!raw || typeof raw !== "object") return { events: [], total: null };
-  const events = (Array.isArray(raw.events) ? raw.events : [])
-    .filter((e) => e && typeof e === "object")
-    .slice(0, 20)
-    .map((e) => ({
-      type: e.type == null ? "" : String(e.type),
-      timestamp: _strOrNull(e.timestamp),
-      title: e.title == null ? "" : String(e.title),
-      detail: e.detail == null ? "" : String(e.detail),
-    }));
-  return { events, total: _numOrNull(raw.total) };
-}
-
-async function getEvolution({ env = process.env, timeoutMs } = {}) {
-  const config = resolveConfig(env);
-  if (!config.enabled) return _evolutionFail(config, "disabled", "embodiment_disabled");
-  const [loopRes, statsRes, tlRes] = await Promise.allSettled([
-    _requestJson(config, "/api/dawangshan/evolution/loop-status", { timeoutMs }),
-    _requestJson(config, "/api/dawangshan/evolution/stats", { timeoutMs }),
-    _requestJson(config, "/api/dawangshan/evolution-timeline", { timeoutMs }),
-  ]);
-  if (loopRes.status !== "fulfilled" || !loopRes.value || typeof loopRes.value !== "object") {
-    return _evolutionFail(config, "unavailable", loopRes.status === "rejected" ? _reasonOf(loopRes.reason) : "bad_payload");
-  }
-  const result = _evolutionFail(config, "connected", null);
-  result.ok = true;
-  result.loop = _pickLoop(loopRes.value);
-  if (statsRes.status === "fulfilled" && statsRes.value && typeof statsRes.value === "object") {
-    result.stats = _pickStats(statsRes.value);
-  } else {
-    result.stats_reason = statsRes.status === "rejected" ? _reasonOf(statsRes.reason) : "bad_payload";
-  }
-  if (tlRes.status === "fulfilled" && tlRes.value && typeof tlRes.value === "object") {
-    const tl = _pickTimeline(tlRes.value);
-    result.events = tl.events;
-    result.timeline_total = tl.total;
-  } else {
-    result.timeline_reason = tlRes.status === "rejected" ? _reasonOf(tlRes.reason) : "bad_payload";
-  }
-  return result;
-}
-
-// W6 对话请求校验/净化：桌宠只把有界的 {message, history, session_id} 转给母仓 chat/stream。
 function buildChatPayload(input) {
   const src = input && typeof input === "object" ? input : {};
   const message = String(src.message == null ? "" : src.message).trim();
@@ -641,6 +442,66 @@ async function getGrowth({ env = process.env, timeoutMs } = {}) {
   }
 }
 
+function _homeGuardFail(config, state, reason) {
+  return {
+    ok: state === "connected",
+    schema: HOME_GUARD_SCHEMA,
+    state,
+    reason: reason || null,
+    generated_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+    base_url: config.baseUrl,
+    verdict: null,
+    summary: null,
+    posture_level: null,
+    layers_on: null,
+    layers_total: null,
+    live_on: null,
+    honey_triggered_24h: null,
+    data_quality: null,
+    emergency: null,
+    control: null,
+    external_edge: null,
+  };
+}
+
+async function getHomeGuard({ env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return _homeGuardFail(config, "disabled", "embodiment_disabled");
+  try {
+    const raw = await _requestJson(config, "/api/dawangshan/firewall/situation", { timeoutMs });
+    if (!raw || typeof raw !== "object" || typeof raw.schema !== "string") {
+      return _homeGuardFail(config, "unavailable", "bad_payload");
+    }
+    const res = _homeGuardFail(config, "connected", null);
+    res.ok = true;
+    res.verdict = _strOrNull(raw.verdict);
+    res.summary = _strOrNull(raw.summary_cn);
+    res.posture_level = _strOrNull(raw.posture_level);
+    res.layers_on = _numOrNull(raw.layers_on);
+    res.layers_total = _numOrNull(raw.layers_total);
+    res.live_on = _numOrNull(raw.live_on);
+    const sa = raw.stranger_attempts && typeof raw.stranger_attempts === "object" ? raw.stranger_attempts : null;
+    res.honey_triggered_24h = sa ? _numOrNull(sa.honey_triggered_24h) : null;
+    res.data_quality = sa ? _strOrNull(sa.data_quality) : null;
+    const em = raw.emergency_state && typeof raw.emergency_state === "object" ? raw.emergency_state : null;
+    res.emergency = em
+      ? {
+          kill_signal_active: typeof em.kill_signal_active === "boolean" ? em.kill_signal_active : null,
+          env_master_off: typeof em.env_master_off === "boolean" ? em.env_master_off : null,
+        }
+      : null;
+    const ctl = raw.control && typeof raw.control === "object" ? raw.control : null;
+    res.control = ctl
+      ? { available: typeof ctl.available === "boolean" ? ctl.available : null, reason: _strOrNull(ctl.reason) }
+      : null;
+    const edge = raw.external_edge && typeof raw.external_edge === "object" ? raw.external_edge : null;
+    res.external_edge = edge ? { status: _strOrNull(edge.status), reason: _strOrNull(edge.reason) } : null;
+    return res;
+  } catch (err) {
+    return _homeGuardFail(config, "unavailable", _reasonOf(err));
+  }
+}
+
 async function getSnapshot({ env = process.env, timeoutMs } = {}) {
   const config = resolveConfig(env);
   const disabledSituation = {
@@ -663,31 +524,28 @@ async function getSnapshot({ env = process.env, timeoutMs } = {}) {
       inbox: { available: false, reason: "embodiment_disabled", counts: null },
       situation: disabledSituation,
       todos: { available: false, reason: "embodiment_disabled", pending_count: null },
-      mind: { available: false, reason: "embodiment_disabled", promises_count: null, peers_count: null, session_total: null },
-      evolution: { available: false, reason: "embodiment_disabled", loop_overall: null, pending: null, applied: null, timeline_total: null },
       growth: { available: false, reason: "embodiment_disabled", channel_status: null, skill_tree_score: null, thinking_nodes: null, clarity_score: null },
+      home_guard: { available: false, reason: "embodiment_disabled", verdict: null, summary: null },
     },
   };
   if (!config.enabled) return base;
-  const [inbox, situation, todos, mind, evolution, growth] = await Promise.all([
+  const [inbox, situation, todos, growth, homeGuard] = await Promise.all([
     getInbox("inbox", { env, timeoutMs }),
     getSituation({ env, timeoutMs }),
     getTodos({ env, timeoutMs }),
-    getMind({ env, timeoutMs }),
-    getEvolution({ env, timeoutMs }),
     getGrowth({ env, timeoutMs }),
+    getHomeGuard({ env, timeoutMs }),
   ]);
   const inboxOk = inbox.ok === true;
   const sitOk = situation.ok === true;
   const todosOk = todos.ok === true;
-  const mindOk = mind.ok === true;
-  const evoOk = evolution.ok === true;
   const growthOk = growth.ok === true;
-  const anyOk = inboxOk || sitOk || todosOk || mindOk || evoOk || growthOk;
+  const guardOk = homeGuard.ok === true;
+  const anyOk = inboxOk || sitOk || todosOk || growthOk || guardOk;
   return {
     ...base,
     state: anyOk ? "connected" : "unavailable",
-    reason: anyOk ? null : inbox.reason || situation.reason || todos.reason || mind.reason || evolution.reason || growth.reason || "unavailable",
+    reason: anyOk ? null : inbox.reason || situation.reason || todos.reason || growth.reason || homeGuard.reason || "unavailable",
     capabilities: {
       inbox: {
         available: inboxOk,
@@ -711,21 +569,6 @@ async function getSnapshot({ env = process.env, timeoutMs } = {}) {
         reason: todosOk ? null : todos.reason,
         pending_count: todos.pending_count,
       },
-      mind: {
-        available: mindOk,
-        reason: mindOk ? null : mind.reason,
-        promises_count: mind.mind && mind.mind.promises ? mind.mind.promises.count : null,
-        peers_count: mind.mind && mind.mind.peers ? mind.mind.peers.count : null,
-        session_total: mind.session ? mind.session.total : null,
-      },
-      evolution: {
-        available: evoOk,
-        reason: evoOk ? null : evolution.reason,
-        loop_overall: evolution.loop ? evolution.loop.overall : null,
-        pending: evolution.stats ? evolution.stats.pending : null,
-        applied: evolution.stats ? evolution.stats.applied : null,
-        timeline_total: evolution.timeline_total,
-      },
       growth: {
         available: growthOk,
         reason: growthOk ? null : growth.reason,
@@ -733,6 +576,12 @@ async function getSnapshot({ env = process.env, timeoutMs } = {}) {
         skill_tree_score: growth.skill_tree ? growth.skill_tree.total_score : null,
         thinking_nodes: growth.thinking ? growth.thinking.nodes_total : null,
         clarity_score: growth.context_gain ? growth.context_gain.clarity_score : null,
+      },
+      home_guard: {
+        available: guardOk,
+        reason: guardOk ? null : homeGuard.reason,
+        verdict: homeGuard.verdict,
+        summary: homeGuard.summary,
       },
     },
   };
@@ -743,9 +592,8 @@ module.exports = {
   INBOX_SCHEMA,
   SITUATION_SCHEMA,
   TODOS_SCHEMA,
-  MIND_SCHEMA,
-  EVOLUTION_SCHEMA,
   GROWTH_SCHEMA,
+  HOME_GUARD_SCHEMA,
   CHAT_MAX_MESSAGE_CHARS,
   CHAT_MAX_HISTORY,
   DEFAULT_BASE_URL,
@@ -757,9 +605,8 @@ module.exports = {
   getSituation,
   getTodos,
   decideSuggestion,
-  getMind,
-  getEvolution,
   getGrowth,
+  getHomeGuard,
   buildChatPayload,
   getSnapshot,
 };

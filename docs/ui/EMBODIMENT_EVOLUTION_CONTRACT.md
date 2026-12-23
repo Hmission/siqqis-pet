@@ -1,5 +1,7 @@
 # 具身桥 · 治理交互 / 复盘（演化闭环）契约（W5）
 
+> **W8 撤回（2026-12-23）**：复盘属治理记账，桌面入口已撤下（留 8888 控制台）：`getEvolution` / `GET /api/pet/evolution` / rail / 面板四件同删。本文档仅作历史契约留档。
+
 > 波次：W5（见 [EMBODIMENT_CAPABILITIES_ROADMAP](EMBODIMENT_CAPABILITIES_ROADMAP.md)）。
 > 目标：把 dawangshan 的**演化复盘**以只读方式搬进桌宠：闭环九段健康 + 演化统计 + 近期时间线。
 > 只读：不写谱系、不触发复盘/演化动作；缺测/失败如实显示，不补 0。

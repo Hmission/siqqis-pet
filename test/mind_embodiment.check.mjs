@@ -252,16 +252,16 @@ async function main() {
           if (!body) return null;
           const text = body.textContent || '';
           const blocks = [...body.querySelectorAll('.mind-block-title')].map((e) => e.textContent);
-          return text.includes('task_contract 尚未 ready') && text.includes('nv-yao') ? { text, blocks } : null;
+          return text.includes('task_contract 尚未 ready') && text.includes('女妖') ? { text, blocks } : null;
         })()`),
       10000,
       "记忆面板内容渲染",
     );
-    const need = ["今日会话记忆", "待兑现承诺", "身份漂移", "并行会话", "上下文利用", "MR 违规近况"];
+    const need = ["今日会话记忆", "待兑现承诺", "身份漂移", "并行会话", "上下文利用", "规则违规近况"];
     if (
       need.every((b) => panel.blocks.includes(b)) &&
       panel.text.includes("尚未生成") &&
-      panel.text.includes("上游未暴露") &&
+      panel.text.includes("上游未提供") &&
       panel.text.includes("0.007")
     ) {
       ok("B 渲染：六分块齐 + 空态/缺测诚实文案（尚未生成 / 上游未暴露）");
@@ -285,7 +285,7 @@ async function main() {
       8000,
       "会话条目渲染",
     );
-    if (withEntry.includes("20:30 · hu-mei-ren · success")) ok("C 渲染：会话条目（时间/摘要/专工/状态）显示");
+    if (withEntry.includes("20:30 · 狐美人 · 成功")) ok("C 渲染：会话条目（时间/摘要/专工/状态）显示");
     else bad("C 会话条目元信息不符", withEntry.slice(0, 160));
 
     stopApp();
@@ -304,7 +304,7 @@ async function main() {
       () =>
         cdp2.evaluate(`(() => {
           const t = (document.getElementById('mind-body') || {}).textContent || '';
-          return t.includes('未连上 dawangshan') ? t : null;
+          return t.includes('未连上大王山') ? t : null;
         })()`),
       8000,
       "不可达态诚实文案",

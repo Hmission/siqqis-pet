@@ -2670,7 +2670,7 @@ body[data-theme="crimson"] {
       <button id="rail-inbox" class="rail-btn" type="button" title="邮件（收件箱）" aria-pressed="false">邮件<span id="rail-inbox-badge" class="rail-inbox-badge" hidden></span></button>
       <button id="rail-mind" class="rail-btn" type="button" title="记忆（会话与心智）" aria-pressed="false">记忆</button>
       <button id="rail-evolution" class="rail-btn" type="button" title="复盘（演化闭环与时间线）" aria-pressed="false">复盘</button>
-      <button id="rail-growth" class="rail-btn" type="button" title="成长（siqqis 成长通道）" aria-pressed="false">成长</button>
+      <button id="rail-growth" class="rail-btn" type="button" title="成长（硅炁成长通道）" aria-pressed="false">成长</button>
       <button id="rail-chat" class="rail-btn" type="button" title="对话（大王山）" aria-pressed="false">对话</button>
       <button id="rail-skin" class="rail-btn" type="button" title="形象（形象包）" aria-pressed="false">形象</button>
       <button id="rail-theme" class="rail-btn" type="button" title="主题（桌面配色）" aria-pressed="false">主题</button>
@@ -2751,7 +2751,7 @@ body[data-theme="crimson"] {
       </div>
     </div>
     <!-- 具身桥 W7：成长 / 共振（成长只读 observation.growth；共振如实标未就绪） -->
-    <div id="growth-panel" role="dialog" aria-modal="true" aria-label="成长（siqqis）" hidden>
+    <div id="growth-panel" role="dialog" aria-modal="true" aria-label="成长（硅炁）" hidden>
       <div class="growth-card">
         <div class="growth-head">
           <h3><span aria-hidden="true">📈</span> 成长 <span id="growth-state-chip" class="growth-state-chip" data-state="unavailable">未连接</span></h3>
@@ -2767,7 +2767,7 @@ body[data-theme="crimson"] {
           <h3><span aria-hidden="true">💬</span> 对话 <span id="chat-state-chip" class="chat-state-chip" data-state="unavailable">未连接</span></h3>
           <button id="chat-close" type="button" title="关闭" aria-label="关闭对话">×</button>
         </div>
-        <div class="chat-note">发送会调用 dawangshan 思考链（模型 / 专工），可能产生模型费用或触发任务；仅在明确发送时调用。</div>
+        <div class="chat-note">发送会调用 大王山思考链（模型 / 专工），可能产生模型费用或触发任务；仅在明确发送时调用。</div>
         <div id="chat-log"></div>
         <div id="chat-status"></div>
         <div class="chat-input-row">
@@ -5756,12 +5756,53 @@ body[data-theme="crimson"] {
         });
         perfSchedule();
 
+        // ══ 具身桥展示层中文映射：上游枚举/标识一律译成中文标签，界面不暴露 raw enum（缺失→「未知」） ══
+        const ZH_TEXT = {
+          chains: { intelligence: "智能", trust: "信任", cognitive: "认知", governance: "治理", evolution: "演化", business: "业务", observable: "可观测", dev: "开发", infra: "基础设施" },
+          chain_status: { healthy: "健康", ok: "正常", normal: "正常", degraded: "注意", warn: "注意", warning: "注意", partial: "部分", broken: "异常", error: "异常", failed: "失败", unknown: "未知", missing: "未知" },
+          freshness: { fresh: "新鲜", stale: "陈旧", unknown: "未知", partial: "部分", very_dead: "已失效", dead: "已失效", warming: "预热中", missing: "未知", none: "未知" },
+          measure: { measured: "已实测", warming: "预热中", missing: "缺失", unknown: "未知", available: "可用", unavailable: "不可用", active: "活跃", idle: "静息", ok: "正常", partial: "部分" },
+          rhythm: { normal: "正常", brady: "心动过缓", tachycardia: "心动过速", arrhythmia: "心律不齐", unknown: "未知", missing: "未知" },
+          eeg: { alpha: "α 波", beta: "β 波", theta: "θ 波", delta: "δ 波", gamma: "γ 波", unknown: "未知", missing: "未知" },
+          verdict: { healthy: "健康", active: "活跃", normal: "正常", ok: "正常", running: "运行中", stopped: "已停止", starting: "启动中", warn: "注意", degraded: "降级", broken: "异常", failed: "失败", unknown: "未知", missing: "未知" },
+          quality: { missing: "上游缺失", available: "可用", ok: "正常", partial: "部分", stale: "陈旧", unknown: "未知" },
+          session_status: { success: "成功", failed: "失败", partial: "部分", running: "进行中", executing: "执行中", pending: "待处理", done: "完成" },
+          event: { alert: "告警", stale: "陈旧告警", retrospective: "系统复盘", review: "复盘", evolution: "演化", task: "任务", notice: "通知", audit: "审计" },
+          event_title: { stale: "陈旧告警", alert: "告警", retrospective: "系统复盘", review: "复盘" },
+          hotspot: { weakest_chain: "最弱链", governance_failure: "治理未通过", alert: "告警", drift: "漂移" },
+          promise_kind: { question: "待澄清", task: "任务", promise: "承诺", todo: "待办" },
+          stage: { perceive: "感知", evaluate: "评估", suggest: "建议", approve: "审批", execute: "执行", verify: "验证", accumulate: "积累", score: "评分", writeback: "回写" },
+          mirror: { mirror_opus_ccn: "主镜面", mirror_plain_cn: "中文简版镜面" },
+          reason: {
+            unreachable: "无法连接", timeout: "超时", invalid_json: "返回数据格式异常", bad_payload: "返回数据异常",
+            growth_channel_missing: "成长通道缺失", embodiment_disabled: "具身模式已关闭", local_api_error: "本机接口异常",
+            bad_base_url: "地址配置异常", empty_message: "消息为空", message_too_long: "消息过长", invalid_session_id: "会话标识不合法",
+            invalid_action: "操作不合法", empty_ids: "未选择消息", empty_action_ids: "未选择条目", snapshot_error: "快照异常",
+          },
+          agent: { "nv-yao": "女妖", "hu-mei-ren": "狐美人", "zhuo-mu-niao": "啄木鸟", "lao-gui": "老龟", "hong-yan": "鸿雁", "hei-xiong-jing": "黑熊精", "qing-she-ya-tou": "青蛇丫头", "liu-yi-fei": "柳亦菲", "song-shi": "宋狮", "xian-he": "仙鹤", "yu-yan": "雨燕", "xie-zhi": "蝎子", "di-ting": "谛听" },
+          source: { digest_scheduler: "每日播报", patrol: "巡检", patrol_git: "巡检·代码提交", patrol_chain_health: "巡检·链路健康", patrol_starmap_alignment: "巡检·星图对齐", patrol_execution_engine_health: "巡检·执行引擎", patrol_repo_registry: "巡检·子仓登记", patrol_model_usage: "巡检·模型用量", patrol_nine_chain_bridge: "巡检·九链桥", patrol_offsite_backup: "巡检·异盘备份", patrol_feedback_health: "巡检·反馈健康", repo_pulse: "子仓脉搏", governance_check: "治理检查", retrospective_scheduler: "复盘提醒", weekly_review: "周度复盘", guardian_daemon: "守护进程", homeostatic: "稳态", aios_feedback_aggregation: "反馈聚合", starmap_drift: "星图漂移", rule_drift: "规则漂移", king_daemon_governance: "守护治理" },
+        };
+        function zhText(map, key, fallback = "未知") {
+          if (key == null || key === "") return fallback;
+          const k = String(key);
+          return Object.prototype.hasOwnProperty.call(map, k) ? map[k] : fallback;
+        }
+        function zhReason(reason) {
+          if (reason == null || reason === "") return "未知";
+          const s = String(reason);
+          const m = /^http_(\d+)$/.exec(s);
+          if (m) return `服务返回 ${m[1]}`;
+          if (Object.prototype.hasOwnProperty.call(ZH_TEXT.reason, s)) return ZH_TEXT.reason[s];
+          if (/[\u4e00-\u9fff]/.test(s)) return s;
+          return "其他异常";
+        }
+
         // ══ 具身桥 W7 · 成长：只读 GET /api/pet/growth（observation growth 通道；共振如实标未就绪）
         const growthPanelEl = $("growth-panel");
         const growthBodyEl = $("growth-body");
         const growthStateChipEl = $("growth-state-chip");
         const railGrowthEl = $("rail-growth");
-        const GROWTH_STATE_LABEL = { connected: "已连 dawangshan", unavailable: "未连接 dawangshan", disabled: "具身模式已关闭" };
+        const GROWTH_STATE_LABEL = { connected: "已连大王山", unavailable: "未连接大王山", disabled: "具身模式已关闭" };
         let growthBusy = false;
 
         function setGrowthChip(state) {
@@ -5775,9 +5816,9 @@ body[data-theme="crimson"] {
             const bits = [];
             if (gCap.skill_tree_score != null) bits.push(`技能树 ${gCap.skill_tree_score}`);
             if (gCap.thinking_nodes != null) bits.push(`思维 ${gCap.thinking_nodes} 节点`);
-            railGrowthEl.title = bits.length ? `成长（siqqis）· ${bits.join(" · ")}` : "成长（siqqis 成长通道）";
+            railGrowthEl.title = bits.length ? `成长（硅炁）· ${bits.join(" · ")}` : "成长（硅炁成长通道）";
           } else {
-            railGrowthEl.title = gCap && gCap.reason ? `成长（siqqis）· 不可用（${gCap.reason}）` : "成长（siqqis 成长通道）";
+            railGrowthEl.title = gCap && gCap.reason ? `成长（硅炁）· 不可用（${gCap.reason}）` : "成长（硅炁成长通道）";
           }
         }
         function renderGrowth(data) {
@@ -5785,11 +5826,11 @@ body[data-theme="crimson"] {
           const state = (data && data.state) || "unavailable";
           setGrowthChip(state);
           if (!data || data.ok !== true) {
-            const reason = data && data.reason ? `（${data.reason}）` : "";
+            const reason = data && data.reason ? `（${zhReason(data.reason)}）` : "";
             const box = mindEl("div", "mind-block");
             const msg = state === "disabled"
               ? "具身模式已关闭（PET_EMBODIMENT=off）。成长数据未知。"
-              : `未连上 dawangshan${reason}。成长数据未知，不做估算。`;
+              : `未连上大王山${reason}。成长数据未知，不做估算。`;
             box.append(mindEl("div", "mind-empty", msg));
             growthBodyEl.append(box);
             return;
@@ -5798,8 +5839,8 @@ body[data-theme="crimson"] {
           const chKids = [];
           const ch = data.channel;
           if (ch) {
-            const fresh = ch.freshness_tier ? ` · freshness ${ch.freshness_tier}${ch.age_sec != null ? `（${ch.age_sec}s）` : ""}` : "";
-            chKids.push(mindEl("div", "mind-sub", `通道状态 ${mindText(ch.status)}${fresh}${ch.empty_reason ? ` · ${ch.empty_reason}` : ""}`));
+            const fresh = ch.freshness_tier ? ` · 新鲜度 ${zhText(ZH_TEXT.freshness, ch.freshness_tier)}${ch.age_sec != null ? `（${ch.age_sec} 秒前）` : ""}` : "";
+            chKids.push(mindEl("div", "mind-sub", `通道状态 ${zhText(ZH_TEXT.measure, ch.status)}${fresh}${ch.empty_reason ? ` · 原因：${zhText(ZH_TEXT.measure, ch.empty_reason)}` : ""}`));
           } else {
             chKids.push(mindEl("div", "mind-empty", "通道状态未知"));
           }
@@ -5812,10 +5853,10 @@ body[data-theme="crimson"] {
             const row = (k, v) => kv.append(mindEl("span", "k", k), mindEl("span", "", v));
             row("总分", mindText(st.total_score));
             row("满分", mindText(st.total_max));
-            row("百分比", st.percentage == null ? "?" : `${st.percentage}%`);
-            row("数据可用", st.data_available === true ? "是" : st.data_available === false ? "否" : "?");
+            row("百分比", st.percentage == null ? "未知" : `${st.percentage}%`);
+            row("数据可用", st.data_available === true ? "是" : st.data_available === false ? "否" : "未知");
             stKids.push(kv);
-            if (st.status) stKids.push(mindEl("div", "mind-sub", `状态 ${st.status}`));
+            if (st.status) stKids.push(mindEl("div", "mind-sub", `状态 ${zhText(ZH_TEXT.measure, st.status)}`));
           } else {
             stKids.push(mindEl("div", "mind-empty", "未知"));
           }
@@ -5826,7 +5867,7 @@ body[data-theme="crimson"] {
             const th = data.thinking;
             const kv = mindEl("div", "mind-kv");
             const row = (k, v) => kv.append(mindEl("span", "k", k), mindEl("span", "", v));
-            row("状态", mindText(th.verdict));
+            row("状态", zhText(ZH_TEXT.verdict, th.verdict));
             row("节点", mindText(th.nodes_total));
             row("边", mindText(th.edges_total));
             row("使用量", mindText(th.usage_total));
@@ -5844,7 +5885,7 @@ body[data-theme="crimson"] {
             row("笔记数", mindText(cg.note_count));
             row("条目数", mindText(cg.item_count));
             row("清晰度", mindText(cg.clarity_score));
-            row("有笔记", cg.has_notes === true ? "是" : cg.has_notes === false ? "否" : "?");
+            row("有笔记", cg.has_notes === true ? "是" : cg.has_notes === false ? "否" : "未知");
             cgKids.push(kv);
           } else {
             cgKids.push(mindEl("div", "mind-empty", "未知"));
@@ -5860,14 +5901,14 @@ body[data-theme="crimson"] {
             row("待审", mindText(ev.pending));
             row("已接受", mindText(ev.accepted));
             row("已拒绝", mindText(ev.rejected));
-            row("接受率", ev.acceptance_rate_pct == null ? "?" : `${ev.acceptance_rate_pct}%`);
+            row("接受率", ev.acceptance_rate_pct == null ? "未知" : `${ev.acceptance_rate_pct}%`);
             evKids.push(kv);
           } else {
             evKids.push(mindEl("div", "mind-empty", "未知"));
           }
           growthBodyEl.append(mindBlock("成长侧演化", evKids));
 
-          growthBodyEl.append(mindBlock("共振（social）", [mindEl("div", "mind-empty", "未就绪：siqqis 侧暂无 HTTP 接口（social 为客户端库），不造假卡。")]));
+          growthBodyEl.append(mindBlock("共振（社交）", [mindEl("div", "mind-empty", "未就绪：硅炁侧暂无网络接口（社交为客户端库），不造假卡。")]));
         }
         async function refreshGrowth() {
           if (growthBusy) return;
@@ -5920,7 +5961,7 @@ body[data-theme="crimson"] {
         const chatStatusEl = $("chat-status");
         const chatStateChipEl = $("chat-state-chip");
         const railChatEl = $("rail-chat");
-        const CHAT_STATE_LABEL = { connected: "已连 dawangshan", unavailable: "未连接 dawangshan", disabled: "具身模式已关闭" };
+        const CHAT_STATE_LABEL = { connected: "已连大王山", unavailable: "未连接大王山", disabled: "具身模式已关闭" };
         const chatState = { busy: false, controller: null, sessionId: "", history: [] };
 
         function setChatChip(state) {
@@ -5989,7 +6030,7 @@ body[data-theme="crimson"] {
             } else if (type === "governance") {
               setChatStatus(`流程：${ev.display_text || ev.event || "处理中"}`);
             } else if (type === "tool_call") {
-              setChatStatus(`工具：${ev.tool || "?"}`);
+              setChatStatus("正在调用工具…");
             } else if (type === "set") {
               const content = String(ev.content == null ? "" : ev.content);
               if (ev.kind === "response") {
@@ -6027,7 +6068,7 @@ body[data-theme="crimson"] {
           const controller = new AbortController();
           chatState.controller = controller;
           setChatBusy(true);
-          setChatStatus("连接 dawangshan…");
+          setChatStatus("连接大王山…");
           try {
             const res = await fetch("/api/pet/chat/stream", {
               method: "POST",
@@ -6041,7 +6082,7 @@ body[data-theme="crimson"] {
               try {
                 detail = await res.json();
               } catch {}
-              throw new Error((detail && (detail.reason || detail.error)) || `HTTP ${res.status}`);
+              throw new Error((detail && (detail.reason || detail.error)) || `接口返回 ${res.status}`);
             }
             const reader = res.body.getReader();
             const decoder = new TextDecoder("utf-8");
@@ -6068,7 +6109,7 @@ body[data-theme="crimson"] {
               chatState.history.push({ role: "assistant", content: answer });
               chatState.history = chatState.history.slice(-12);
               if (ctx.sessionId) chatState.sessionId = ctx.sessionId;
-              setChatStatus(ctx.model ? `完成 · ${ctx.model}` : "完成");
+              setChatStatus("完成");
               if (!answer) bubble.bodyEl.textContent = "（空回复）";
             } else {
               bubble.bodyEl.textContent = "（流结束无回复）";
@@ -6081,7 +6122,7 @@ body[data-theme="crimson"] {
             } catch {}
             if (!chunkText(bubble.bodyEl)) {
               bubble.bubbleEl.classList.add("is-error");
-              bubble.bodyEl.textContent = aborted ? "（已停止）" : `发送失败：${(err && err.message) || "未知错误"}`;
+              bubble.bodyEl.textContent = aborted ? "（已停止）" : `发送失败：${zhReason((err && err.message) || "未知")}`;
             }
             setChatStatus(aborted ? "已停止" : "失败");
           } finally {
@@ -6146,7 +6187,7 @@ body[data-theme="crimson"] {
         const evolutionBodyEl = $("evolution-body");
         const evolutionStateChipEl = $("evolution-state-chip");
         const railEvolutionEl = $("rail-evolution");
-        const EVOLUTION_STATE_LABEL = { connected: "已连 dawangshan", unavailable: "未连接 dawangshan", disabled: "具身模式已关闭" };
+        const EVOLUTION_STATE_LABEL = { connected: "已连大王山", unavailable: "未连接大王山", disabled: "具身模式已关闭" };
         let evolutionBusy = false;
 
         function setEvolutionChip(state) {
@@ -6158,7 +6199,7 @@ body[data-theme="crimson"] {
           if (!railEvolutionEl) return;
           if (evoCap && evoCap.available) {
             const bits = [];
-            if (evoCap.loop_overall) bits.push(`闭环 ${evoCap.loop_overall}`);
+            if (evoCap.loop_overall) bits.push(`闭环 ${zhText(ZH_TEXT.chain_status, evoCap.loop_overall)}`);
             if (evoCap.pending != null) bits.push(`待审 ${evoCap.pending}`);
             railEvolutionEl.title = bits.length ? `复盘（演化闭环与时间线）· ${bits.join(" · ")}` : "复盘（演化闭环与时间线）";
           } else {
@@ -6170,11 +6211,11 @@ body[data-theme="crimson"] {
           const state = (data && data.state) || "unavailable";
           setEvolutionChip(state);
           if (!data || data.ok !== true) {
-            const reason = data && data.reason ? `（${data.reason}）` : "";
+            const reason = data && data.reason ? `（${zhReason(data.reason)}）` : "";
             const box = mindEl("div", "mind-block");
             const msg = state === "disabled"
               ? "具身模式已关闭（PET_EMBODIMENT=off）。演化复盘未知。"
-              : `未连上 dawangshan${reason}。演化复盘未知，不做估算。`;
+              : `未连上大王山${reason}。演化复盘未知，不做估算。`;
             box.append(mindEl("div", "mind-empty", msg));
             evolutionBodyEl.append(box);
             return;
@@ -6185,17 +6226,17 @@ body[data-theme="crimson"] {
           if (loop) {
             const kv = mindEl("div", "mind-kv");
             const row = (k, v, cls) => kv.append(mindEl("span", "k", k), mindEl("span", cls || "", v));
-            row("整体", mindText(loop.overall), loop.overall !== "healthy" ? "evolution-warn" : "");
+            row("整体", zhText(ZH_TEXT.chain_status, loop.overall), loop.overall !== "healthy" ? "evolution-warn" : "");
             row("活跃环节", `${mindText(loop.active_count)} / ${mindText(loop.total_stages)}`);
-            row("完整度", loop.completeness_pct == null ? "?" : `${loop.completeness_pct}%`);
+            row("完整度", loop.completeness_pct == null ? "未知" : `${loop.completeness_pct}%`);
             row("断裂/弱环", `${(loop.broken_stages || []).length} / ${(loop.weak_stages || []).length}`);
             loopKids.push(kv);
-            const broken = (loop.broken_stages || []).map(String);
-            const weak = (loop.weak_stages || []).map(String);
+            const broken = (loop.broken_stages || []).map((x) => zhText(ZH_TEXT.stage, x, "其他环节"));
+            const weak = (loop.weak_stages || []).map((x) => zhText(ZH_TEXT.stage, x, "其他环节"));
             if (broken.length) loopKids.push(mindEl("div", "mind-sub", `断裂：${broken.join("、")}`));
             if (weak.length) loopKids.push(mindEl("div", "mind-sub", `弱环：${weak.join("、")}`));
           } else {
-            loopKids.push(mindEl("div", "mind-empty", `未知（${mindText(data.loop_reason, "不可得")}）`));
+            loopKids.push(mindEl("div", "mind-empty", `未知（${zhReason(data.loop_reason)}）`));
           }
           evolutionBodyEl.append(mindBlock("闭环健康", loopKids));
 
@@ -6210,18 +6251,18 @@ body[data-theme="crimson"] {
             row("已应用", mindText(st.applied));
             row("已评估", mindText(st.evaluated));
             row("已拒绝", mindText(st.rejected));
-            row("接受率", st.acceptance_rate_pct == null ? "?" : `${st.acceptance_rate_pct}%`);
-            row("应用率", st.application_rate_pct == null ? "?" : `${st.application_rate_pct}%`);
-            row("评估率", st.evaluation_rate_pct == null ? "?" : `${st.evaluation_rate_pct}%`);
+            row("接受率", st.acceptance_rate_pct == null ? "未知" : `${st.acceptance_rate_pct}%`);
+            row("应用率", st.application_rate_pct == null ? "未知" : `${st.application_rate_pct}%`);
+            row("评估率", st.evaluation_rate_pct == null ? "未知" : `${st.evaluation_rate_pct}%`);
             statsKids.push(kv);
           } else {
-            statsKids.push(mindEl("div", "mind-empty", `未知（${mindText(data.stats_reason, "不可得")}）`));
+            statsKids.push(mindEl("div", "mind-empty", `未知（${zhReason(data.stats_reason)}）`));
           }
           evolutionBodyEl.append(mindBlock("演化统计", statsKids));
 
           const tlKids = [];
           if (data.timeline_reason) {
-            tlKids.push(mindEl("div", "mind-empty", `未知（${data.timeline_reason}）`));
+            tlKids.push(mindEl("div", "mind-empty", `未知（${zhReason(data.timeline_reason)}）`));
           } else {
             const events = Array.isArray(data.events) ? data.events : [];
             tlKids.push(mindEl("div", "mind-sub", `共 ${mindText(data.timeline_total, events.length)} 条 · 显示最近 ${events.length} 条`));
@@ -6230,8 +6271,8 @@ body[data-theme="crimson"] {
             } else {
               for (const ev of events) {
                 const item = mindEl("div", "mind-item");
-                item.append(mindEl("div", "mind-item-summary", ev.title || "（无标题）"));
-                const meta = [String(ev.timestamp || "").replace("T", " ").slice(0, 16), ev.type].filter(Boolean).join(" · ");
+                item.append(mindEl("div", "mind-item-summary", ev.title ? zhText(ZH_TEXT.event_title, ev.title, String(ev.title)) : "（无标题）"));
+                const meta = [String(ev.timestamp || "").replace("T", " ").slice(0, 16), ev.type ? zhText(ZH_TEXT.event, ev.type, "事件") : ""].filter(Boolean).join(" · ");
                 if (meta) item.append(mindEl("div", "mind-item-meta", meta));
                 if (ev.detail) item.append(mindEl("div", "mind-item-meta", ev.detail));
                 tlKids.push(item);
@@ -6287,7 +6328,7 @@ body[data-theme="crimson"] {
         const mindBodyEl = $("mind-body");
         const mindStateChipEl = $("mind-state-chip");
         const railMindEl = $("rail-mind");
-        const MIND_STATE_LABEL = { connected: "已连 dawangshan", unavailable: "未连接 dawangshan", disabled: "具身模式已关闭" };
+        const MIND_STATE_LABEL = { connected: "已连大王山", unavailable: "未连接大王山", disabled: "具身模式已关闭" };
         let mindBusy = false;
 
         function setMindChip(state) {
@@ -6318,7 +6359,7 @@ body[data-theme="crimson"] {
           for (const k of kids) box.append(k);
           return box;
         }
-        function mindText(v, fallback = "?") {
+        function mindText(v, fallback = "未知") {
           return v == null || v === "" ? fallback : String(v);
         }
         function renderMind(data) {
@@ -6326,11 +6367,11 @@ body[data-theme="crimson"] {
           const state = (data && data.state) || "unavailable";
           setMindChip(state);
           if (!data || data.ok !== true) {
-            const reason = data && data.reason ? `（${data.reason}）` : "";
+            const reason = data && data.reason ? `（${zhReason(data.reason)}）` : "";
             const box = mindEl("div", "mind-block");
             const msg = state === "disabled"
               ? "具身模式已关闭（PET_EMBODIMENT=off）。记忆与心智未知。"
-              : `未连上 dawangshan${reason}。记忆与心智未知，不做估算。`;
+              : `未连上大王山${reason}。记忆与心智未知，不做估算。`;
             box.append(mindEl("div", "mind-empty", msg));
             mindBodyEl.append(box);
             return;
@@ -6340,7 +6381,7 @@ body[data-theme="crimson"] {
           const sessionKids = [];
           const session = data.session;
           if (!session) {
-            sessionKids.push(mindEl("div", "mind-empty", `会话记忆未知（${mindText(data.session_reason, "不可得")}）`));
+            sessionKids.push(mindEl("div", "mind-empty", `会话记忆未知（${zhReason(data.session_reason)}）`));
           } else {
             const entries = Array.isArray(session.entries) ? session.entries : [];
             sessionKids.push(mindEl("div", "mind-sub", `${mindText(session.date, "日期未知")} · 共 ${mindText(session.total, entries.length)} 条`));
@@ -6348,19 +6389,19 @@ body[data-theme="crimson"] {
               for (const e of entries) {
                 const item = mindEl("div", "mind-item");
                 item.append(mindEl("div", "mind-item-summary", e.summary || "（无摘要）"));
-                const meta = [e.time, e.agent, e.status, e.files].filter(Boolean).join(" · ");
+                const meta = [e.time, e.agent ? zhText(ZH_TEXT.agent, e.agent, "其他专工") : "", e.status ? zhText(ZH_TEXT.session_status, e.status, "其他状态") : "", e.files].filter(Boolean).join(" · ");
                 if (meta) item.append(mindEl("div", "mind-item-meta", meta));
                 sessionKids.push(item);
               }
             } else {
-              sessionKids.push(mindEl("div", "mind-empty", session.empty_message || session.empty_reason || "今日暂无会话条目"));
+              sessionKids.push(mindEl("div", "mind-empty", session.empty_message || zhText(ZH_TEXT.measure, session.empty_reason, "今日暂无会话条目")));
             }
           }
           mindBodyEl.append(mindBlock("今日会话记忆", sessionKids));
 
           const mind = data.mind;
           if (!mind) {
-            mindBodyEl.append(mindBlock("心智", [mindEl("div", "mind-empty", `心智未知（${mindText(data.mind_reason, "不可得")}）`)]));
+            mindBodyEl.append(mindBlock("心智", [mindEl("div", "mind-empty", `心智未知（${zhReason(data.mind_reason)}）`)]));
             return;
           }
 
@@ -6373,7 +6414,7 @@ body[data-theme="crimson"] {
               for (const pr of list) {
                 const item = mindEl("div", "mind-item");
                 item.append(mindEl("div", "mind-item-summary", pr.title || "（无标题）"));
-                if (pr.kind) item.append(mindEl("div", "mind-item-meta", pr.kind));
+                if (pr.kind) item.append(mindEl("div", "mind-item-meta", zhText(ZH_TEXT.promise_kind, pr.kind, "其他")));
                 promiseKids.push(item);
               }
             } else {
@@ -6392,8 +6433,8 @@ body[data-theme="crimson"] {
               kv.append(mindEl("span", "k", k), mindEl("span", "", v));
             };
             row("漂移指数", mindText(mind.drift.index));
-            row("镜像", mindText(mind.drift.mirror));
-            row("快照龄", mind.drift.mirror_age_sec == null ? "?" : `${mind.drift.mirror_age_sec}s`);
+            row("镜像", zhText(ZH_TEXT.mirror, mind.drift.mirror, "其他镜面"));
+            row("快照龄", mind.drift.mirror_age_sec == null ? "未知" : `${mind.drift.mirror_age_sec} 秒`);
             driftKids.push(kv);
             if (mind.drift.brief) driftKids.push(mindEl("div", "mind-sub", mind.drift.brief));
           } else {
@@ -6409,8 +6450,8 @@ body[data-theme="crimson"] {
             if (list.length) {
               for (const peer of list) {
                 const item = mindEl("div", "mind-item");
-                item.append(mindEl("div", "mind-item-summary", `${mindText(peer.agent)}（${mindText(peer.sid)}）`));
-                item.append(mindEl("div", "mind-item-meta", peer.last_seen_sec == null ? "活跃时间未知" : `${peer.last_seen_sec}s 前活跃`));
+                item.append(mindEl("div", "mind-item-summary", `${zhText(ZH_TEXT.agent, peer.agent, "其他专工")}（会话 ${mindText(peer.sid)}）`));
+                item.append(mindEl("div", "mind-item-meta", peer.last_seen_sec == null ? "活跃时间未知" : `${peer.last_seen_sec} 秒前活跃`));
                 peerKids.push(item);
               }
             } else {
@@ -6426,9 +6467,9 @@ body[data-theme="crimson"] {
           if (mind.context) {
             const ctx = mind.context;
             if (ctx.used_ratio != null) {
-              ctxKids.push(mindEl("div", "mind-sub", `${Math.round(Number(ctx.used_ratio) * 100)}% · tokens ${mindText(ctx.used_tokens_est)} / ${mindText(ctx.window_cap)}`));
+              ctxKids.push(mindEl("div", "mind-sub", `${Math.round(Number(ctx.used_ratio) * 100)}% · 已用 ${mindText(ctx.used_tokens_est)} / 上限 ${mindText(ctx.window_cap)}`));
             } else {
-              ctxKids.push(mindEl("div", "mind-empty", `上游未暴露（quality=${mindText(ctx.quality_status, "?")}）`));
+              ctxKids.push(mindEl("div", "mind-empty", `上游未提供（原因：${zhText(ZH_TEXT.quality, ctx.quality_status)}）`));
             }
           } else {
             ctxKids.push(mindEl("div", "mind-empty", "未知"));
@@ -6452,7 +6493,7 @@ body[data-theme="crimson"] {
           } else {
             vioKids.push(mindEl("div", "mind-empty", "未知"));
           }
-          mindBodyEl.append(mindBlock("MR 违规近况", vioKids));
+          mindBodyEl.append(mindBlock("规则违规近况", vioKids));
         }
         async function refreshMind() {
           if (mindBusy) return;
@@ -6502,7 +6543,7 @@ body[data-theme="crimson"] {
         const todosStateChipEl = $("todos-state-chip");
         const railTodosEl = $("rail-todos");
         const railTodosBadgeEl = $("rail-todos-badge");
-        const TODOS_STATE_LABEL = { connected: "已连 dawangshan", unavailable: "未连接 dawangshan", disabled: "具身模式已关闭" };
+        const TODOS_STATE_LABEL = { connected: "已连大王山", unavailable: "未连接大王山", disabled: "具身模式已关闭" };
         let todosBusy = false;
         let todosLastCount = null;
         let todosFirstLoad = true;
@@ -6523,7 +6564,7 @@ body[data-theme="crimson"] {
             railTodosBadgeEl.textContent = num > 99 ? "99+" : String(num);
           }
           if (railTodosEl) {
-            railTodosEl.title = n == null ? "待办（演化待决策）· 未连接 dawangshan" : `待办（演化待决策）· ${Number(n)} 条待确认`;
+            railTodosEl.title = n == null ? "待办（演化待决策）· 未连接大王山" : `待办（演化待决策）· ${Number(n)} 条待确认`;
           }
         }
         function applyTodosSummary(todosCap) {
@@ -6550,10 +6591,10 @@ body[data-theme="crimson"] {
           const state = (data && data.state) || "unavailable";
           setTodosChip(state);
           if (!data || data.ok !== true) {
-            const reason = data && data.reason ? `（${data.reason}）` : "";
+            const reason = data && data.reason ? `（${zhReason(data.reason)}）` : "";
             const msg = state === "disabled"
               ? "具身模式已关闭（PET_EMBODIMENT=off）。待决策列表未知。"
-              : `未连上 dawangshan${reason}。待决策列表未知，不做估算。`;
+              : `未连上大王山${reason}。待决策列表未知，不做估算。`;
             todosListEl.append(todoEl("div", "todo-empty", msg));
             return;
           }
@@ -6566,7 +6607,7 @@ body[data-theme="crimson"] {
             const card = todoEl("div", "todo-item");
             card.dataset.id = item.id || "";
             card.append(todoEl("div", "todo-summary", item.summary || "（无摘要）"));
-            const meta = [item.decision_label || "—", item.source || "?", fmtTodoTime(item.created_at)].join(" · ");
+            const meta = [item.decision_label || "待确认", zhText(ZH_TEXT.source, item.source, "其他来源"), fmtTodoTime(item.created_at)].join(" · ");
             card.append(todoEl("div", "todo-meta", meta));
             if (item.recommendation && item.recommendation !== item.summary) {
               card.append(todoEl("div", "todo-rec", item.recommendation));
@@ -6616,7 +6657,7 @@ body[data-theme="crimson"] {
             res = { ok: false, reason: "local_api_error" };
           }
           if (!res || res.ok !== true) {
-            notify({ kind: "alert", title: `${action === "accept" ? "接受" : "拒绝"}失败：${(res && res.reason) || "未知原因"}`, key: "todos-write-error" });
+            notify({ kind: "alert", title: `${action === "accept" ? "接受" : "拒绝"}失败：${zhReason(res && res.reason)}`, key: "todos-write-error" });
             return;
           }
           await refreshTodos();
@@ -6670,7 +6711,7 @@ body[data-theme="crimson"] {
         const situationStateChipEl = $("situation-state-chip");
         const railSituationEl = $("rail-situation");
         const railSituationScoreEl = $("rail-situation-score");
-        const SITUATION_STATE_LABEL = { connected: "已连 dawangshan", unavailable: "未连接 dawangshan", disabled: "具身模式已关闭" };
+        const SITUATION_STATE_LABEL = { connected: "已连大王山", unavailable: "未连接大王山", disabled: "具身模式已关闭" };
         let situationBusy = false;
 
         function setSituationChip(state) {
@@ -6706,7 +6747,7 @@ body[data-theme="crimson"] {
           for (const child of children) block.append(child);
           return block;
         }
-        function situationText(v, fallback = "?") {
+        function situationText(v, fallback = "未知") {
           return v == null || v === "" ? fallback : String(v);
         }
         function renderSituation(data) {
@@ -6714,11 +6755,11 @@ body[data-theme="crimson"] {
           const state = (data && data.state) || "unavailable";
           setSituationChip(state);
           if (!data || data.ok !== true) {
-            const reason = data && data.reason ? `（${data.reason}）` : "";
+            const reason = data && data.reason ? `（${zhReason(data.reason)}）` : "";
             const box = sitEl("div", "situation-block");
             const msg = state === "disabled"
               ? "具身模式已关闭（PET_EMBODIMENT=off）。数据未知。"
-              : `未连上 dawangshan${reason}。数据未知，不做估算。`;
+              : `未连上大王山${reason}。数据未知，不做估算。`;
             box.append(sitEl("div", "situation-empty", msg));
             situationBodyEl.append(box);
             return;
@@ -6741,7 +6782,7 @@ body[data-theme="crimson"] {
             const grid = sitEl("div", "situation-chains");
             for (const [id, info] of Object.entries(data.nine_chains)) {
               const cell = sitEl("span", "situation-chain" + (id === data.weakest_chain ? " is-weakest" : "") + (info && info.blind ? " is-blind" : ""));
-              cell.append(sitEl("span", "", id), sitEl("span", "", info && info.blind ? "盲" : situationText(info && info.score)));
+              cell.append(sitEl("span", "", zhText(ZH_TEXT.chains, id, "其他链")), sitEl("span", "", info && info.blind ? "盲" : situationText(info && info.score)));
               grid.append(cell);
             }
             chainKids.push(grid);
@@ -6753,10 +6794,10 @@ body[data-theme="crimson"] {
           const vitKids = [];
           const vit = data.vitals;
           if (vit) {
-            vitKids.push(sitEl("div", "situation-sub", `心跳 ${situationText(vit.bpm)} bpm · ${situationText(vit.rhythm)} · ${situationText(vit.freshness_tier)}${vit.source_age_sec != null ? `（${vit.source_age_sec}s 前）` : ""}`));
-            vitKids.push(sitEl("div", "situation-sub", `脑电主导 ${situationText(vit.dominant)} · 超声告警 ${situationText(vit.alerts_count)}`));
+            vitKids.push(sitEl("div", "situation-sub", `心跳 ${situationText(vit.bpm)} 次/分 · ${zhText(ZH_TEXT.rhythm, vit.rhythm)} · ${zhText(ZH_TEXT.freshness, vit.freshness_tier)}${vit.source_age_sec != null ? `（${vit.source_age_sec} 秒前）` : ""}`));
+            vitKids.push(sitEl("div", "situation-sub", `脑电主导 ${zhText(ZH_TEXT.eeg, vit.dominant)} · 超声告警 ${situationText(vit.alerts_count)}`));
           } else {
-            vitKids.push(sitEl("div", "situation-empty", `体征未知（${situationText(data.vitals_reason, "不可得")}）`));
+            vitKids.push(sitEl("div", "situation-empty", `体征未知（${zhReason(data.vitals_reason)}）`));
           }
           situationBodyEl.append(sitBlock("体征", vitKids));
 
@@ -6764,10 +6805,10 @@ body[data-theme="crimson"] {
           const kvRow = (k, v) => {
             kv.append(sitEl("span", "k", k), sitEl("span", "", v));
           };
-          kvRow("守护进程", situationText(data.daemon && data.daemon.status));
+          kvRow("守护进程", data.daemon ? zhText(ZH_TEXT.verdict, data.daemon.status) : "未知");
           kvRow("专工待办", situationText(data.inbox_pending));
-          kvRow("桥健康", data.bridges ? `${situationText(data.bridges.healthy)} / ${situationText(data.bridges.total)}` : "?");
-          kvRow("最弱链", situationText(data.weakest_chain));
+          kvRow("桥健康", data.bridges ? `${situationText(data.bridges.healthy)} / ${situationText(data.bridges.total)}` : "未知");
+          kvRow("最弱链", data.weakest_chain ? zhText(ZH_TEXT.chains, data.weakest_chain, "其他链") : "未知");
           situationBodyEl.append(sitBlock("运行", [kv]));
 
           const hotspots = Array.isArray(data.hotspots) ? data.hotspots : [];
@@ -6775,7 +6816,9 @@ body[data-theme="crimson"] {
           if (hotspots.length) {
             const ul = sitEl("ul", "situation-hot");
             for (const h of hotspots) {
-              const txt = [h && h.type, h && (h.chain || h.check || h.name || ""), h && h.score != null ? `=${h.score}` : ""].filter(Boolean).join(" ");
+              const hType = h && h.type ? zhText(ZH_TEXT.hotspot, h.type, "其他热点") : "";
+              const hWho = h && h.chain ? zhText(ZH_TEXT.chains, h.chain, "其他链") : h && (h.name || h.detail || "") ? String(h.name || h.detail).slice(0, 40) : "";
+              const txt = [hType, hWho, h && h.score != null ? `${h.score} 分` : ""].filter(Boolean).join(" · ");
               ul.append(sitEl("li", "", txt || JSON.stringify(h)));
             }
             hotKids.push(ul);
@@ -6842,7 +6885,7 @@ body[data-theme="crimson"] {
         const inboxLetterRestoreEl = $("inbox-letter-restore");
         const railInboxEl = $("rail-inbox");
         const railInboxBadgeEl = $("rail-inbox-badge");
-        const INBOX_STATE_LABEL = { connected: "已连 dawangshan", unavailable: "未连接 dawangshan", disabled: "具身模式已关闭" };
+        const INBOX_STATE_LABEL = { connected: "已连大王山", unavailable: "未连接大王山", disabled: "具身模式已关闭" };
         const INBOX_ICONS = { digest_scheduler: "💌", patrol: "🚨", governance_check: "🏛", retrospective_scheduler: "📝", weekly_review: "📅", repo_pulse: "📦", guardian_daemon: "🫀" };
         const inboxState = {
           view: "inbox",
@@ -6893,7 +6936,7 @@ body[data-theme="crimson"] {
             railInboxBadgeEl.textContent = num > 99 ? "99+" : String(num);
           }
           if (railInboxEl) {
-            railInboxEl.title = n == null ? "邮件（收件箱）· 未连接 dawangshan" : `邮件（收件箱）· ${Number(n)} 封未读`;
+            railInboxEl.title = n == null ? "邮件（收件箱）· 未连接大王山" : `邮件（收件箱）· ${Number(n)} 封未读`;
           }
         }
         function closeInboxStream() {
@@ -6980,7 +7023,7 @@ body[data-theme="crimson"] {
           title.textContent = item.title || "无标题";
           const meta = document.createElement("span");
           meta.className = "inbox-item-meta";
-          meta.textContent = `${fmtInboxTime(item.created_at)} · ${item.source || "?"}`;
+          meta.textContent = `${fmtInboxTime(item.created_at)} · ${zhText(ZH_TEXT.source, item.source, "其他来源")}`;
           info.append(title, meta);
           row.append(icon, info);
           if (item.read_at) {
@@ -7011,7 +7054,7 @@ body[data-theme="crimson"] {
           if (!result || result.ok !== true) {
             const empty = document.createElement("div");
             empty.className = "inbox-empty";
-            empty.textContent = `未连上 dawangshan${result && result.reason ? `（${result.reason}）` : ""}`;
+            empty.textContent = `未连上大王山${result && result.reason ? `（${zhReason(result.reason)}）` : ""}`;
             inboxListEl.appendChild(empty);
           } else if (!items.length) {
             const empty = document.createElement("div");
@@ -7022,7 +7065,7 @@ body[data-theme="crimson"] {
             for (const item of items) inboxListEl.appendChild(buildInboxRow(item));
           }
           const counts = result && result.counts ? result.counts : null;
-          const show = (v) => (v == null ? "?" : v);
+          const show = (v) => (v == null ? "未知" : v);
           inboxCountsEl.textContent = counts
             ? `待查看 ${show(counts.visible_unread)} · 已归档 ${show(counts.archived_unread)} · 总未读 ${show(counts.raw_unread)}`
             : "计数未知（未连接）";
@@ -7049,7 +7092,7 @@ body[data-theme="crimson"] {
           inboxState.selected = item || null;
           const it = item || {};
           inboxLetterTitleEl.textContent = it.title || "无标题";
-          inboxLetterSourceEl.textContent = it.source || "";
+          inboxLetterSourceEl.textContent = it.source ? zhText(ZH_TEXT.source, it.source, "其他来源") : "";
           inboxLetterMetaEl.textContent = `${fmtInboxTime(it.created_at)} · ${it.priority === "important" ? "重要" : "普通"}`;
           const raw = String(it.body || "");
           inboxLetterBodyEl.replaceChildren();
@@ -7081,7 +7124,7 @@ body[data-theme="crimson"] {
           inboxListEl.hidden = false;
         }
         function reportInboxWriteError(label, res) {
-          notify({ kind: "alert", title: `${label}失败：${(res && res.reason) || "未知原因"}`, key: "inbox-write-error" });
+          notify({ kind: "alert", title: `${label}失败：${zhReason(res && res.reason)}`, key: "inbox-write-error" });
         }
         async function inboxAckItem(item) {
           if (!item || !item.id) return;

@@ -349,7 +349,7 @@ async function main() {
       () =>
         cdp2.evaluate(`(() => {
           const empty = document.querySelector('#inbox-list .inbox-empty');
-          return empty && empty.textContent.includes('未连上 dawangshan') ? { empty: empty.textContent, counts: document.getElementById('inbox-counts').textContent } : null;
+          return empty && empty.textContent.includes('未连上大王山') ? { empty: empty.textContent, counts: document.getElementById('inbox-counts').textContent } : null;
         })()`),
       8000,
       "不可达态空列表提示",

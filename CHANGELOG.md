@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- 桌宠前端全量中文标签 + UI 暴露面审计：具身各面板新增统一 `ZH_TEXT` 映射（九链中文名/状态/新鲜度/心律·脑电/事件类型/来源/专工 ID/原因码），可见英文枚举全部中文化（`已连大王山`、`已实测`、`已失效`、`α 波`、`次/分`、`未知`等）；消息正文/路径等上游原文保留。新增 `docs/ui/UI_EXPOSURE_AUDIT.md`（卡片清单 × 该看/不该看分级 × 母仓能力映射矩阵：攻性防壁/星图等未映射现状与建议）。
 - 具身桥 W7 · 成长（只读）：`embodiment_bridge.js` 新增 `getGrowth()`（只读 `/api/siqqis/observation` 的 `growth` 通道：技能树/思维框架/上下文增益/演化；`/api/siqqis/growth` 已退役不走）；`GET /api/pet/growth`；聚合快照 `capabilities.growth`；左栏「成长」+ 面板（四分块 + 通道状态 + 共振「未就绪」如实说明）+ 托盘入口；契约 `docs/ui/EMBODIMENT_GROWTH_CONTRACT.md`，门 `npm run test:growth`。
 - 具身桥 W6 · 对话/指令（受控）：`embodiment_bridge.buildChatPayload()`（message ≤4000、history ≤24 条净化、session_id 白名单）；`POST /api/pet/chat/stream`（写闸门 + 透传母仓 `/api/dawangshan/chat/stream` compact SSE，客户端断开销毁上游）；左栏「对话」+ 面板（成本/副作用告知、流式气泡、状态行、停止、Enter 发送）+ 托盘入口；契约 `docs/ui/EMBODIMENT_CHAT_CONTRACT.md`，门 `npm run test:chat`。
 - 具身桥 W5 · 治理交互/复盘（只读）：`embodiment_bridge.js` 新增 `getEvolution()`（并发只读 `/api/dawangshan/evolution/loop-status` + `/evolution/stats` + `/evolution-timeline`；主源 loop 失败→unavailable，stats/timeline 字段级降级）；`GET /api/pet/evolution`；聚合快照 `capabilities.evolution`；左栏「复盘」+ 面板（闭环九段健康 / 演化统计 / 近期时间线）+ 托盘入口；契约 `docs/ui/EMBODIMENT_EVOLUTION_CONTRACT.md`，门 `npm run test:evolution`。

@@ -353,7 +353,7 @@ async function main() {
         const open = document.getElementById('todos-panel').classList.contains('open');
         const body = document.getElementById('todos-list');
         const text = body ? body.textContent || '' : '';
-        return open && text.includes('未连上 dawangshan') ? text : null;
+        return open && text.includes('未连上大王山') ? text : null;
       })()`),
       8000,
       "不可达态诚实文案",

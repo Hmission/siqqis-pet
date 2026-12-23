@@ -1458,7 +1458,7 @@ function createWindow(port) {
           },
         },
         {
-          label: "成长（siqqis）",
+          label: "成长（硅炁）",
           click: () => {
             win.show();
             if (mouseMode === "auto") win.setIgnoreMouseEvents(false);

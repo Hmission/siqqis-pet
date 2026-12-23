@@ -267,7 +267,7 @@ async function main() {
       10000,
       "成长面板内容渲染",
     );
-    const need = ["成长通道", "技能树", "思维框架", "上下文增益", "成长侧演化", "共振（social）"];
+    const need = ["成长通道", "技能树", "思维框架", "上下文增益", "成长侧演化", "共振（社交）"];
     if (
       need.every((b) => panel.blocks.includes(b)) &&
       panel.text.includes("18") &&
@@ -287,12 +287,12 @@ async function main() {
       () =>
         cdp.evaluate(`(() => {
           const t = (document.getElementById('growth-body') || {}).textContent || '';
-          return t.includes('warming') && t.includes('未知') ? t : null;
+          return t.includes('预热中') && t.includes('未知') ? t : null;
         })()`),
       8000,
       "warming 诚实态",
     );
-    if (warm.includes("通道状态 warming")) ok("C 诚实：通道 warming 原样透传，分块写「未知」不补 0");
+    if (warm.includes("通道状态 预热中")) ok("C 诚实：通道 warming 原样透传，分块写「未知」不补 0");
     else bad("C warming 文案不符", warm.slice(0, 160));
     mock.state.observation = GROWTH_OBSERVATION;
 
@@ -312,7 +312,7 @@ async function main() {
       () =>
         cdp2.evaluate(`(() => {
           const t = (document.getElementById('growth-body') || {}).textContent || '';
-          return t.includes('未连上 dawangshan') ? t : null;
+          return t.includes('未连上大王山') ? t : null;
         })()`),
       8000,
       "不可达态诚实文案",

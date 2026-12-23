@@ -252,13 +252,13 @@ async function main() {
           if (!body) return null;
           const text = body.textContent || '';
           const blocks = [...body.querySelectorAll('.situation-block-title')].map((e) => e.textContent);
-          return text.includes('93') && text.includes('business') && text.includes('65 bpm') ? { text, blocks } : null;
+          return text.includes('93') && text.includes('业务') && text.includes('65 次/分') ? { text, blocks } : null;
         })()`),
       10000,
       "态势面板内容渲染",
     );
     const needBlocks = ["治理", "九链", "体征", "运行", "热点"];
-    if (needBlocks.every((b) => panel.blocks.includes(b)) && panel.text.includes("running") && panel.text.includes("5 / 6")) {
+    if (needBlocks.every((b) => panel.blocks.includes(b)) && panel.text.includes("运行中") && panel.text.includes("5 / 6")) {
       ok("B 渲染：面板含 治理/九链/体征/运行/热点 与守护/桥读数");
     } else bad("B 面板内容不符", JSON.stringify({ blocks: panel.blocks, sample: panel.text.slice(0, 200) }));
 
@@ -285,7 +285,7 @@ async function main() {
           const open = document.getElementById('situation-panel').classList.contains('open');
           const body = document.getElementById('situation-body');
           const text = body ? body.textContent || '' : '';
-          return open && text.includes('未连上 dawangshan') ? text : null;
+          return open && text.includes('未连上大王山') ? text : null;
         })()`),
       8000,
       "不可达态面板诚实文案",

@@ -244,7 +244,7 @@ async function main() {
           if (!body) return null;
           const text = body.textContent || '';
           const blocks = [...body.querySelectorAll('.mind-block-title')].map((e) => e.textContent);
-          return text.includes('healthy') && text.includes('系统复盘') ? { text, blocks } : null;
+          return text.includes('整体健康') && text.includes('系统复盘') ? { text, blocks } : null;
         })()`),
       10000,
       "复盘面板内容渲染",
@@ -269,7 +269,7 @@ async function main() {
       () =>
         cdp.evaluate(`(() => {
           const t = (document.getElementById('evolution-body') || {}).textContent || '';
-          return t.includes('未知（http_500）') && t.includes('healthy') ? t : null;
+          return t.includes('未知（服务返回 500）') && t.includes('整体健康') ? t : null;
         })()`),
       8000,
       "stats 降级文案",
@@ -294,7 +294,7 @@ async function main() {
       () =>
         cdp2.evaluate(`(() => {
           const t = (document.getElementById('evolution-body') || {}).textContent || '';
-          return t.includes('未连上 dawangshan') ? t : null;
+          return t.includes('未连上大王山') ? t : null;
         })()`),
       8000,
       "不可达态诚实文案",

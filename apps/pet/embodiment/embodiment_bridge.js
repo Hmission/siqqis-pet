@@ -7,6 +7,7 @@ const SCHEMA = "siqqis.pet.embodiment.v1";
 const INBOX_SCHEMA = "siqqis.pet.inbox.v1";
 const SITUATION_SCHEMA = "siqqis.pet.situation.v1";
 const TODOS_SCHEMA = "siqqis.pet.todos.v1";
+const MIND_SCHEMA = "siqqis.pet.mind.v1";
 const SUGGESTION_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const DEFAULT_BASE_URL = "http://127.0.0.1:8888";
 const DEFAULT_TIMEOUT_MS = 1500;
@@ -331,6 +332,118 @@ async function decideSuggestion(suggestionId, action, { env = process.env, timeo
   }
 }
 
+function _strOrNull(v) {
+  return v == null ? null : String(v);
+}
+
+function _mindFail(config, state, reason) {
+  return {
+    ok: state === "connected",
+    schema: MIND_SCHEMA,
+    state,
+    reason: reason || null,
+    generated_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+    base_url: config.baseUrl,
+    session: null,
+    session_reason: null,
+    mind: null,
+    mind_reason: null,
+  };
+}
+
+function _pickMind(raw) {
+  const cu = raw.context_utilization && typeof raw.context_utilization === "object" ? raw.context_utilization : null;
+  const up = raw.unfulfilled_promises && typeof raw.unfulfilled_promises === "object" ? raw.unfulfilled_promises : null;
+  const mv = raw.mr_violations_recent && typeof raw.mr_violations_recent === "object" ? raw.mr_violations_recent : null;
+  const idr = raw.identity_drift && typeof raw.identity_drift === "object" ? raw.identity_drift : null;
+  const fa = raw.fork_awareness && typeof raw.fork_awareness === "object" ? raw.fork_awareness : null;
+  return {
+    generated_at: _strOrNull(raw.generated_at),
+    context: cu
+      ? {
+          used_ratio: _numOrNull(cu.used_ratio),
+          used_tokens_est: _numOrNull(cu.used_tokens_est),
+          window_cap: _numOrNull(cu.window_cap),
+          quality_status: cu.quality && typeof cu.quality === "object" ? _strOrNull(cu.quality.status) : null,
+          data_source: _strOrNull(cu.data_source),
+        }
+      : null,
+    promises: up
+      ? {
+          count: _numOrNull(up.count),
+          items: (Array.isArray(up.items) ? up.items : [])
+            .filter((it) => it && typeof it === "object")
+            .slice(0, 10)
+            .map((it) => ({ id: _strOrNull(it.id), title: _strOrNull(it.title), kind: _strOrNull(it.kind) })),
+        }
+      : null,
+    violations: mv
+      ? { count: _numOrNull(mv.count), items: Array.isArray(mv.items) ? mv.items.slice(0, 10) : [] }
+      : null,
+    drift: idr
+      ? {
+          index: _numOrNull(idr.drift_index),
+          mirror_age_sec: _numOrNull(idr.mirror_snapshot_age_sec),
+          mirror: _strOrNull(idr.selected_mirror),
+          brief: _strOrNull(idr.brief),
+        }
+      : null,
+    peers: fa
+      ? {
+          count: _numOrNull(fa.peer_count),
+          stale: _numOrNull(fa.stale_entries_count),
+          items: (Array.isArray(fa.peers) ? fa.peers : [])
+            .filter((p) => p && typeof p === "object")
+            .slice(0, 10)
+            .map((p) => ({ sid: _strOrNull(p.sid), agent: _strOrNull(p.agent), last_seen_sec: _numOrNull(p.last_seen_sec) })),
+        }
+      : null,
+  };
+}
+
+function _pickSession(s) {
+  return {
+    date: _strOrNull(s.date),
+    total: _numOrNull(s.total),
+    entries: (Array.isArray(s.entries) ? s.entries : [])
+      .filter((e) => e && typeof e === "object")
+      .slice(0, 30)
+      .map((e) => ({
+        time: e.time == null ? "" : String(e.time),
+        summary: e.summary == null ? "" : String(e.summary),
+        agent: e.agent == null ? "" : String(e.agent),
+        status: e.status == null ? "" : String(e.status),
+        files: e.files == null ? "" : String(e.files),
+      })),
+    empty_reason: _strOrNull(s.empty_reason),
+    empty_message: _strOrNull(s.empty_message_cn),
+  };
+}
+
+async function getMind({ env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return _mindFail(config, "disabled", "embodiment_disabled");
+  const [mindRes, sessRes] = await Promise.allSettled([
+    _requestJson(config, "/api/dawangshan/mind-full", { timeoutMs }),
+    _requestJson(config, "/api/dawangshan/session-memory", { timeoutMs }),
+  ]);
+  if (mindRes.status !== "fulfilled" || !mindRes.value || typeof mindRes.value !== "object") {
+    return _mindFail(config, "unavailable", mindRes.status === "rejected" ? _reasonOf(mindRes.reason) : "bad_payload");
+  }
+  const result = _mindFail(config, "connected", null);
+  result.ok = true;
+  result.mind = _pickMind(mindRes.value);
+  if (sessRes.status === "fulfilled") {
+    const s = sessRes.value;
+    if (s && typeof s === "object" && !s.error) result.session = _pickSession(s);
+    else if (s && typeof s === "object" && s.error) result.session_reason = String(s.error);
+    else result.session_reason = "bad_payload";
+  } else {
+    result.session_reason = _reasonOf(sessRes.reason);
+  }
+  return result;
+}
+
 async function getSnapshot({ env = process.env, timeoutMs } = {}) {
   const config = resolveConfig(env);
   const disabledSituation = {
@@ -353,22 +466,25 @@ async function getSnapshot({ env = process.env, timeoutMs } = {}) {
       inbox: { available: false, reason: "embodiment_disabled", counts: null },
       situation: disabledSituation,
       todos: { available: false, reason: "embodiment_disabled", pending_count: null },
+      mind: { available: false, reason: "embodiment_disabled", promises_count: null, peers_count: null, session_total: null },
     },
   };
   if (!config.enabled) return base;
-  const [inbox, situation, todos] = await Promise.all([
+  const [inbox, situation, todos, mind] = await Promise.all([
     getInbox("inbox", { env, timeoutMs }),
     getSituation({ env, timeoutMs }),
     getTodos({ env, timeoutMs }),
+    getMind({ env, timeoutMs }),
   ]);
   const inboxOk = inbox.ok === true;
   const sitOk = situation.ok === true;
   const todosOk = todos.ok === true;
-  const anyOk = inboxOk || sitOk || todosOk;
+  const mindOk = mind.ok === true;
+  const anyOk = inboxOk || sitOk || todosOk || mindOk;
   return {
     ...base,
     state: anyOk ? "connected" : "unavailable",
-    reason: anyOk ? null : inbox.reason || situation.reason || todos.reason || "unavailable",
+    reason: anyOk ? null : inbox.reason || situation.reason || todos.reason || mind.reason || "unavailable",
     capabilities: {
       inbox: {
         available: inboxOk,
@@ -392,6 +508,13 @@ async function getSnapshot({ env = process.env, timeoutMs } = {}) {
         reason: todosOk ? null : todos.reason,
         pending_count: todos.pending_count,
       },
+      mind: {
+        available: mindOk,
+        reason: mindOk ? null : mind.reason,
+        promises_count: mind.mind && mind.mind.promises ? mind.mind.promises.count : null,
+        peers_count: mind.mind && mind.mind.peers ? mind.mind.peers.count : null,
+        session_total: mind.session ? mind.session.total : null,
+      },
     },
   };
 }
@@ -401,6 +524,7 @@ module.exports = {
   INBOX_SCHEMA,
   SITUATION_SCHEMA,
   TODOS_SCHEMA,
+  MIND_SCHEMA,
   DEFAULT_BASE_URL,
   resolveConfig,
   getInbox,
@@ -410,5 +534,6 @@ module.exports = {
   getSituation,
   getTodos,
   decideSuggestion,
+  getMind,
   getSnapshot,
 };

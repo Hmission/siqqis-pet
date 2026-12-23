@@ -24,7 +24,7 @@
 | W1 | 收件箱 / 邮件（读/已读/归档恢复/SSE） | `/api/king/outbox*`（含 `/stream`） | 左栏「邮件」+未读徽章 + 粉色信纸面板 | ✅ 已落地（84e429e）· [契约](EMBODIMENT_INBOX_CONTRACT.md) |
 | **W2** | **体征 / 治理态势** | `/api/dawangshan/skyeye`、`/api/dawangshan/vitals` | 左栏「态势」+ 治理分小标 + 态势面板（治理分/九链/体征/守护/热点） | ✅ 本轮落地 · [契约](EMBODIMENT_SITUATION_CONTRACT.md) |
 | **W3** | **待办 / 审批（演化待决策）** | `/api/dawangshan/evolution/pending`、`accept/{id}` / `reject/{id}` | 左栏「待办」+计数徽章 + 面板（两段式确认 接受/拒绝） | ✅ 本轮落地 · [契约](EMBODIMENT_TODOS_CONTRACT.md) |
-| W4 | 记忆 / 会话 | `/api/dawangshan/session-memory`、9D memory bus | 记忆检索入口 + 卡片 | ⏳ 待开发 |
+| **W4** | **记忆 / 会话（只读）** | `/api/dawangshan/session-memory` + `/api/dawangshan/mind-full` | 左栏「记忆」+ 面板（今日会话 / 承诺 / 漂移 / 并行会话 / 上下文利用） | ✅ 本轮落地 · [契约](EMBODIMENT_MIND_CONTRACT.md) |
 | W5 | 治理交互（复盘/反馈） | retrospective / feedback / weekly review 端点 | 复盘提醒卡 / 反馈聚合 | ⏳ 待开发 |
 | W6 | 聊天 / 指令 | `/api/dawangshan/chat`（+ stream） / ModelGateway | 聊天窗（1.0 已删，需重新设计安全边界） | ⏳ 待开发 |
 | W7 | 成长 / 共振 | `F:\siqqis`（growth / social） | 成长卡 / 访客痕迹 | ⏳ 待开发（依赖 siqqis 侧契约） |
@@ -37,6 +37,17 @@
 4. **渲染层**：显式消费入口（rail / 托盘）+ 面板/气泡 + 交互；未知/不可达必须有诚实文案。
 5. **门**：`node --test` 契约单测 + `npm run verify` + Electron 真机门（mock 母仓）+ `npm run test:ui` 不回归。
 6. **治理收尾**：精确路径提交；母仓若因本波引入写者/新产物，必须登记 `SHARED_ARTIFACT_SINKS` 等治理清单。
+
+### 3.2 第五波：W4 记忆 / 会话（2026-12-23）
+
+- [x] 核母仓真源：`session-memory`（今日会话日志，空态 `no_data_yet` 正常）+ `mind-full`（承诺/漂移/并行会话/上下文利用）；全程只读
+- [x] 新写 `EMBODIMENT_MIND_CONTRACT.md`（`siqqis.pet.mind.v1` + 字段级降级 + 诚实缺测），更新路线图 / INDEX / CHANGELOG
+- [x] `embodiment_bridge.js`：`getMind()`（双路并发归一，主源 mind-full，session 可降级）+ `getSnapshot().capabilities.mind`
+- [x] `main.js`：`GET /api/pet/mind` + 托盘「记忆（会话与心智）」
+- [x] `index.html`：左栏「记忆」+ 面板（今日会话/待兑现承诺/身份漂移/并行会话/上下文利用/MR 违规）
+- [x] 门：`test/embodiment_mind.test.js` + `test/mind_embodiment.check.mjs`（Electron + mock）+ verify/test:ui 回归
+- [x] 真机只读对表：`/api/pet/mind` 与母仓 `session-memory` + `mind-full` 一致（不对真实数据做任何写）
+- [x] 精确提交 + 9D 记忆 + `agent_router return` 闭环
 
 ### 3.1 第四波：W3 待办 / 审批（2026-12-23）
 

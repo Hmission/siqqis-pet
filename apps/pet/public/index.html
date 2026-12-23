@@ -1610,6 +1610,7 @@ body[data-theme="crimson"] {
       #inbox-panel, #inbox-panel .inbox-card,
       #situation-panel, #situation-panel .situation-card,
       #todos-panel, #todos-panel .todos-card,
+      #mind-panel, #mind-panel .mind-card,
       #bubble, #bubble .toast, #pet-tip {
         box-shadow: none !important;
       }
@@ -2183,6 +2184,117 @@ body[data-theme="crimson"] {
       }
       .todo-confirm-text { margin-bottom: 6px; }
       .todo-empty { padding: 26px 14px; text-align: center; color: var(--dim); font-size: 12px; }
+      /* ══ 具身桥 W4 · 记忆 / 会话（只读面板，主题中性） ══ */
+      #mind-panel {
+        position: fixed;
+        inset: 0;
+        z-index: 59;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        -webkit-app-region: no-drag;
+      }
+      #mind-panel.open { display: flex; }
+      .mind-card {
+        pointer-events: auto;
+        box-sizing: border-box;
+        width: min(420px, calc(100% - 20px));
+        max-height: calc(100% - 20px);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border: 1px solid var(--edge);
+        border-radius: var(--rounded-xl);
+        background: var(--surface-card, var(--plate));
+        color: var(--fg);
+        font: 12px/1.55 var(--font-body);
+        -webkit-app-region: no-drag;
+      }
+      .mind-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 11px 14px 8px;
+      }
+      .mind-head h3 {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .mind-state-chip {
+        display: inline-flex;
+        align-items: center;
+        height: 18px;
+        padding: 0 7px;
+        border-radius: var(--rounded-pill);
+        border: 1px solid var(--edge);
+        background: var(--veil);
+        color: var(--dim);
+        font-size: 10px;
+        font-weight: 400;
+      }
+      .mind-state-chip[data-state="connected"] {
+        color: var(--success);
+        border-color: color-mix(in srgb, var(--success) 45%, transparent);
+      }
+      .mind-state-chip[data-state="unavailable"],
+      .mind-state-chip[data-state="disabled"] {
+        color: var(--offline);
+        border-color: color-mix(in srgb, var(--offline) 45%, transparent);
+      }
+      #mind-close {
+        width: 24px;
+        height: 24px;
+        border: none;
+        border-radius: var(--rounded-pill);
+        background: var(--veil);
+        color: var(--fg);
+        font: 15px/1 var(--font-body);
+        cursor: pointer;
+      }
+      #mind-close:hover { background: var(--edge); }
+      #mind-close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+      #mind-body {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 2px 14px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      #mind-body::-webkit-scrollbar { width: 4px; }
+      #mind-body::-webkit-scrollbar-thumb { background: var(--edge); border-radius: 2px; }
+      .mind-block {
+        border: 1px solid var(--edge);
+        border-radius: var(--rounded-md);
+        background: var(--veil);
+        padding: 8px 10px;
+      }
+      .mind-block-title {
+        font-size: 11px;
+        color: var(--dim);
+        margin-bottom: 4px;
+        letter-spacing: 0.02em;
+      }
+      .mind-sub { font-size: 11px; color: var(--dim); }
+      .mind-item { padding: 3px 0; border-top: 1px dashed var(--edge); font-size: 11.5px; }
+      .mind-item:first-of-type { border-top: none; }
+      .mind-item-summary { word-break: break-word; }
+      .mind-item-meta { color: var(--dim); font-size: 10.5px; margin-top: 1px; word-break: break-word; }
+      .mind-empty { font-size: 11px; color: var(--dim); }
+      .mind-kv {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px 10px;
+        font-size: 11px;
+      }
+      .mind-kv .k { color: var(--dim); }
     </style>
     <!-- 深海女仆工坊皮肤：图片资产直接复用 DSH 皮肤包 -->
     <link rel="stylesheet" href="/skins/maid-atelier/skin.css" />
@@ -2225,6 +2337,7 @@ body[data-theme="crimson"] {
       <button id="rail-todos" class="rail-btn" type="button" title="待办（演化待决策）" aria-pressed="false">待办<span id="rail-todos-badge" class="rail-todos-badge" hidden></span></button>
       <button id="rail-situation" class="rail-btn" type="button" title="态势（大王山体征与治理）" aria-pressed="false">态势<span id="rail-situation-score" class="rail-situation-score" hidden></span></button>
       <button id="rail-inbox" class="rail-btn" type="button" title="邮件（收件箱）" aria-pressed="false">邮件<span id="rail-inbox-badge" class="rail-inbox-badge" hidden></span></button>
+      <button id="rail-mind" class="rail-btn" type="button" title="记忆（会话与心智）" aria-pressed="false">记忆</button>
       <button id="rail-skin" class="rail-btn" type="button" title="形象（形象包）" aria-pressed="false">形象</button>
       <button id="rail-theme" class="rail-btn" type="button" title="主题（桌面配色）" aria-pressed="false">主题</button>
       <button id="rail-sound" class="rail-btn" type="button" title="声音（提示音 / 界面音）" aria-pressed="false">声音</button>
@@ -2301,6 +2414,16 @@ body[data-theme="crimson"] {
           <div id="workshop-error"></div>
           <div id="workshop-result"></div>
         </div>
+      </div>
+    </div>
+    <!-- 具身桥 W4：记忆 / 会话（只读：session-memory + mind-full） -->
+    <div id="mind-panel" role="dialog" aria-modal="true" aria-label="记忆（会话与心智）" hidden>
+      <div class="mind-card">
+        <div class="mind-head">
+          <h3><span aria-hidden="true">🧠</span> 记忆 · 会话 <span id="mind-state-chip" class="mind-state-chip" data-state="unavailable">未连接</span></h3>
+          <button id="mind-close" type="button" title="关闭" aria-label="关闭记忆">×</button>
+        </div>
+        <div id="mind-body"></div>
       </div>
     </div>
     <!-- 具身桥 W3：待办 / 审批（演化待决策；只读列表 + 两段式确认写） -->
@@ -4028,6 +4151,8 @@ body[data-theme="crimson"] {
           if (except !== "situation" && sitEl && sitEl.classList.contains("open")) closeSituation();
           const todosEl = document.getElementById("todos-panel");
           if (except !== "todos" && todosEl && todosEl.classList.contains("open")) closeTodos();
+          const mindEl = document.getElementById("mind-panel");
+          if (except !== "mind" && mindEl && mindEl.classList.contains("open")) closeMind();
         }
         // P6c 完成反馈编排：events.recent[0] 按 ts 去重 + 主动冒泡预算（10 分钟最多 1 次）
         const BUBBLE_BUDGET_MS = 10 * 60 * 1000;
@@ -4143,7 +4268,7 @@ body[data-theme="crimson"] {
           if (event.button !== 0) return;
           if (
             event.target.closest &&
-            event.target.closest("#left-rail,#bubble,#gallery,#workshop,#inbox-panel,#situation-panel,#todos-panel,#drag")
+            event.target.closest("#left-rail,#bubble,#gallery,#workshop,#inbox-panel,#situation-panel,#todos-panel,#mind-panel,#drag")
           ) {
             return;
           }
@@ -4821,7 +4946,7 @@ body[data-theme="crimson"] {
             event &&
             event.target &&
             event.target.closest &&
-            event.target.closest("#left-rail,#bubble,#gallery,#inbox-panel,#situation-panel,#todos-panel");
+            event.target.closest("#left-rail,#bubble,#gallery,#inbox-panel,#situation-panel,#todos-panel,#mind-panel");
           let overBody = false;
           if (event && typeof view.hitTest === "function") {
             try {
@@ -4846,7 +4971,7 @@ body[data-theme="crimson"] {
         // 现在一条规则：点在卡片外面（角色身上、空白处、别的控件上）→ 全收；点卡片里面 → 不动。
         const TRANSIENT_PANELS = ["#gallery", "#pet-card"];
         const TRANSIENT_KEEP =
-          "#left-rail,#bubble,#workshop,#inbox-panel,#situation-panel,#todos-panel,#drag,.pet-slot,#pet-tip";
+          "#left-rail,#bubble,#workshop,#inbox-panel,#situation-panel,#todos-panel,#mind-panel,#drag,.pet-slot,#pet-tip";
         function transientOpen(sel) {
           const el = document.querySelector(sel);
           if (!el || el.hidden) return false;
@@ -4898,6 +5023,10 @@ body[data-theme="crimson"] {
           if (inboxPanelEl && inboxPanelEl.classList.contains("open")) {
             if (!inboxDetailEl.hidden) closeInboxDetail();
             else closeInbox();
+            return;
+          }
+          if (mindPanelEl && mindPanelEl.classList.contains("open")) {
+            closeMind();
             return;
           }
           if (todosPanelEl && todosPanelEl.classList.contains("open")) {
@@ -5235,6 +5364,220 @@ body[data-theme="crimson"] {
           if (!document.hidden) notePerfActivity("visible");
         });
         perfSchedule();
+
+        // ══ 具身桥 W4 · 记忆 / 会话：只读 GET /api/pet/mind（契约 docs/ui/EMBODIMENT_MIND_CONTRACT.md）
+        const mindPanelEl = $("mind-panel");
+        const mindBodyEl = $("mind-body");
+        const mindStateChipEl = $("mind-state-chip");
+        const railMindEl = $("rail-mind");
+        const MIND_STATE_LABEL = { connected: "已连 dawangshan", unavailable: "未连接 dawangshan", disabled: "具身模式已关闭" };
+        let mindBusy = false;
+
+        function setMindChip(state) {
+          if (!mindStateChipEl) return;
+          mindStateChipEl.dataset.state = state || "unavailable";
+          mindStateChipEl.textContent = MIND_STATE_LABEL[state] || "未连接";
+        }
+        function applyMindSummary(mindCap) {
+          if (!railMindEl) return;
+          if (mindCap && mindCap.available) {
+            const bits = [];
+            if (mindCap.promises_count != null) bits.push(`待兑现承诺 ${mindCap.promises_count}`);
+            if (mindCap.peers_count != null) bits.push(`并行会话 ${mindCap.peers_count}`);
+            railMindEl.title = bits.length ? `记忆（会话与心智）· ${bits.join(" · ")}` : "记忆（会话与心智）";
+          } else {
+            railMindEl.title = mindCap && mindCap.reason ? `记忆（会话与心智）· 不可用（${mindCap.reason}）` : "记忆（会话与心智）";
+          }
+        }
+        function mindEl(tag, cls, text) {
+          const el = document.createElement(tag);
+          if (cls) el.className = cls;
+          if (text != null) el.textContent = text;
+          return el;
+        }
+        function mindBlock(title, kids) {
+          const box = mindEl("div", "mind-block");
+          box.append(mindEl("div", "mind-block-title", title));
+          for (const k of kids) box.append(k);
+          return box;
+        }
+        function mindText(v, fallback = "?") {
+          return v == null || v === "" ? fallback : String(v);
+        }
+        function renderMind(data) {
+          mindBodyEl.replaceChildren();
+          const state = (data && data.state) || "unavailable";
+          setMindChip(state);
+          if (!data || data.ok !== true) {
+            const reason = data && data.reason ? `（${data.reason}）` : "";
+            const box = mindEl("div", "mind-block");
+            const msg = state === "disabled"
+              ? "具身模式已关闭（PET_EMBODIMENT=off）。记忆与心智未知。"
+              : `未连上 dawangshan${reason}。记忆与心智未知，不做估算。`;
+            box.append(mindEl("div", "mind-empty", msg));
+            mindBodyEl.append(box);
+            return;
+          }
+
+          // 今日会话记忆
+          const sessionKids = [];
+          const session = data.session;
+          if (!session) {
+            sessionKids.push(mindEl("div", "mind-empty", `会话记忆未知（${mindText(data.session_reason, "不可得")}）`));
+          } else {
+            const entries = Array.isArray(session.entries) ? session.entries : [];
+            sessionKids.push(mindEl("div", "mind-sub", `${mindText(session.date, "日期未知")} · 共 ${mindText(session.total, entries.length)} 条`));
+            if (entries.length) {
+              for (const e of entries) {
+                const item = mindEl("div", "mind-item");
+                item.append(mindEl("div", "mind-item-summary", e.summary || "（无摘要）"));
+                const meta = [e.time, e.agent, e.status, e.files].filter(Boolean).join(" · ");
+                if (meta) item.append(mindEl("div", "mind-item-meta", meta));
+                sessionKids.push(item);
+              }
+            } else {
+              sessionKids.push(mindEl("div", "mind-empty", session.empty_message || session.empty_reason || "今日暂无会话条目"));
+            }
+          }
+          mindBodyEl.append(mindBlock("今日会话记忆", sessionKids));
+
+          const mind = data.mind;
+          if (!mind) {
+            mindBodyEl.append(mindBlock("心智", [mindEl("div", "mind-empty", `心智未知（${mindText(data.mind_reason, "不可得")}）`)]));
+            return;
+          }
+
+          // 待兑现承诺
+          const promiseKids = [];
+          if (mind.promises) {
+            const list = Array.isArray(mind.promises.items) ? mind.promises.items : [];
+            promiseKids.push(mindEl("div", "mind-sub", `共 ${mindText(mind.promises.count, list.length)} 条`));
+            if (list.length) {
+              for (const pr of list) {
+                const item = mindEl("div", "mind-item");
+                item.append(mindEl("div", "mind-item-summary", pr.title || "（无标题）"));
+                if (pr.kind) item.append(mindEl("div", "mind-item-meta", pr.kind));
+                promiseKids.push(item);
+              }
+            } else {
+              promiseKids.push(mindEl("div", "mind-empty", "无"));
+            }
+          } else {
+            promiseKids.push(mindEl("div", "mind-empty", "未知"));
+          }
+          mindBodyEl.append(mindBlock("待兑现承诺", promiseKids));
+
+          // 身份漂移
+          const driftKids = [];
+          if (mind.drift) {
+            const kv = mindEl("div", "mind-kv");
+            const row = (k, v) => {
+              kv.append(mindEl("span", "k", k), mindEl("span", "", v));
+            };
+            row("漂移指数", mindText(mind.drift.index));
+            row("镜像", mindText(mind.drift.mirror));
+            row("快照龄", mind.drift.mirror_age_sec == null ? "?" : `${mind.drift.mirror_age_sec}s`);
+            driftKids.push(kv);
+            if (mind.drift.brief) driftKids.push(mindEl("div", "mind-sub", mind.drift.brief));
+          } else {
+            driftKids.push(mindEl("div", "mind-empty", "未知"));
+          }
+          mindBodyEl.append(mindBlock("身份漂移", driftKids));
+
+          // 并行会话
+          const peerKids = [];
+          if (mind.peers) {
+            const list = Array.isArray(mind.peers.items) ? mind.peers.items : [];
+            peerKids.push(mindEl("div", "mind-sub", `共 ${mindText(mind.peers.count, list.length)} · 陈旧 ${mindText(mind.peers.stale, 0)}`));
+            if (list.length) {
+              for (const peer of list) {
+                const item = mindEl("div", "mind-item");
+                item.append(mindEl("div", "mind-item-summary", `${mindText(peer.agent)}（${mindText(peer.sid)}）`));
+                item.append(mindEl("div", "mind-item-meta", peer.last_seen_sec == null ? "活跃时间未知" : `${peer.last_seen_sec}s 前活跃`));
+                peerKids.push(item);
+              }
+            } else {
+              peerKids.push(mindEl("div", "mind-empty", "无"));
+            }
+          } else {
+            peerKids.push(mindEl("div", "mind-empty", "未知"));
+          }
+          mindBodyEl.append(mindBlock("并行会话", peerKids));
+
+          // 上下文利用
+          const ctxKids = [];
+          if (mind.context) {
+            const ctx = mind.context;
+            if (ctx.used_ratio != null) {
+              ctxKids.push(mindEl("div", "mind-sub", `${Math.round(Number(ctx.used_ratio) * 100)}% · tokens ${mindText(ctx.used_tokens_est)} / ${mindText(ctx.window_cap)}`));
+            } else {
+              ctxKids.push(mindEl("div", "mind-empty", `上游未暴露（quality=${mindText(ctx.quality_status, "?")}）`));
+            }
+          } else {
+            ctxKids.push(mindEl("div", "mind-empty", "未知"));
+          }
+          mindBodyEl.append(mindBlock("上下文利用", ctxKids));
+
+          // MR 违规近况
+          const vioKids = [];
+          if (mind.violations) {
+            const cnt = mind.violations.count;
+            if (cnt != null && Number(cnt) > 0) {
+              vioKids.push(mindEl("div", "mind-sub", `近况 ${cnt} 条`));
+              for (const v of (mind.violations.items || []).slice(0, 5)) {
+                const item = mindEl("div", "mind-item");
+                item.append(mindEl("div", "mind-item-summary", typeof v === "string" ? v : JSON.stringify(v)));
+                vioKids.push(item);
+              }
+            } else {
+              vioKids.push(mindEl("div", "mind-empty", "无"));
+            }
+          } else {
+            vioKids.push(mindEl("div", "mind-empty", "未知"));
+          }
+          mindBodyEl.append(mindBlock("MR 违规近况", vioKids));
+        }
+        async function refreshMind() {
+          if (mindBusy) return;
+          mindBusy = true;
+          try {
+            let data = null;
+            try {
+              data = await inboxApi("/api/pet/mind");
+            } catch {
+              data = { ok: false, state: "unavailable", reason: "local_api_error" };
+            }
+            renderMind(data);
+          } finally {
+            mindBusy = false;
+          }
+        }
+        function openMind() {
+          uiSound();
+          closeOtherPanels("mind");
+          mindPanelEl.hidden = false;
+          mindPanelEl.classList.add("open");
+          if (railMindEl) {
+            railMindEl.classList.add("active");
+            railMindEl.setAttribute("aria-pressed", "true");
+          }
+          refreshMind();
+        }
+        function closeMind() {
+          mindPanelEl.classList.remove("open");
+          mindPanelEl.hidden = true;
+          if (railMindEl) {
+            railMindEl.classList.remove("active");
+            railMindEl.setAttribute("aria-pressed", "false");
+          }
+        }
+        function toggleMind() {
+          if (mindPanelEl.classList.contains("open")) closeMind();
+          else openMind();
+        }
+        if (railMindEl) railMindEl.addEventListener("click", () => toggleMind());
+        const mindCloseEl = $("mind-close");
+        if (mindCloseEl) mindCloseEl.addEventListener("click", () => closeMind());
 
         // ══ 具身桥 W3 · 待办 / 审批：GET /api/pet/todos + POST /api/pet/todos/decide（两段式确认）
         const todosPanelEl = $("todos-panel");
@@ -5680,6 +6023,8 @@ body[data-theme="crimson"] {
           if (situationPanelEl.classList.contains("open")) refreshSituation();
           applyTodosSummary(snap && snap.capabilities && snap.capabilities.todos);
           if (todosPanelEl.classList.contains("open")) refreshTodos();
+          applyMindSummary(snap && snap.capabilities && snap.capabilities.mind);
+          if (mindPanelEl.classList.contains("open")) refreshMind();
           if (state === "connected") ensureInboxStream();
           else closeInboxStream();
           if (!first && prevUnread != null && unread != null && unread > prevUnread) {
@@ -5926,6 +6271,7 @@ body[data-theme="crimson"] {
           openInbox,
           openSituation,
           openTodos,
+          openMind,
           showBubble,
           lifeState: () => lastLifeState,
           // 诊断用：idle 变体池（启动瞬间就播过了，外部插桩抓不到那一次，只能从这里读）

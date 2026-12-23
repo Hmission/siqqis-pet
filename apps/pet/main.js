@@ -524,6 +524,112 @@ function proxyInboxStream(req, res) {
   });
 }
 
+// W6 对话 SSE 代理（受控）：仅接受有界的 {message, history, session_id}，原样透传母仓 compact SSE；
+// 客户端断开/关闭面板 → 销毁上游，防裸模型调用在后台继续烧。
+function proxyChatStream(req, res) {
+  const cfg = EMBODIMENT.resolveConfig();
+  if (!cfg.enabled) {
+    sendJson(res, 503, { ok: false, state: "disabled", reason: "embodiment_disabled" });
+    return;
+  }
+  readJsonBody(req, 300000)
+    .then((body) => {
+      const built = EMBODIMENT.buildChatPayload(body || {});
+      if (!built.ok) {
+        sendJson(res, 400, { ok: false, state: "connected", reason: built.reason });
+        return;
+      }
+      const payload = Buffer.from(JSON.stringify(built.payload), "utf8");
+      const client = cfg.baseUrl.startsWith("https:") ? require("https") : http;
+      let target;
+      try {
+        target = new URL(`${cfg.baseUrl}/api/dawangshan/chat/stream`);
+      } catch {
+        sendJson(res, 502, { ok: false, state: "unavailable", reason: "bad_base_url" });
+        return;
+      }
+      const upstreamReq = client.request(
+        {
+          hostname: target.hostname,
+          port: target.port || (target.protocol === "https:" ? 443 : 80),
+          path: target.pathname + target.search,
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Content-Length": payload.length,
+            Accept: "text/event-stream",
+          },
+        },
+        (up) => {
+          if (up.statusCode !== 200) {
+            let raw = "";
+            up.on("data", (c) => {
+              if (raw.length < 600) raw += c.toString("utf8");
+            });
+            up.on("end", () => {
+              if (res.headersSent) return;
+              let detail = raw.slice(0, 200);
+              try {
+                const parsed = JSON.parse(raw);
+                if (parsed && (parsed.detail || parsed.message || parsed.error)) {
+                  detail = String(parsed.detail || parsed.message || parsed.error).slice(0, 200);
+                }
+              } catch {}
+              sendJson(res, 502, {
+                ok: false,
+                state: "unavailable",
+                reason: `http_${up.statusCode}`,
+                detail,
+              });
+            });
+            return;
+          }
+          res.writeHead(200, {
+            "Content-Type": "text/event-stream; charset=utf-8",
+            "Cache-Control": "no-cache",
+            Connection: "keep-alive",
+          });
+          up.on("data", (chunk) => {
+            try {
+              res.write(chunk);
+            } catch {}
+          });
+          up.on("end", () => {
+            try {
+              res.end();
+            } catch {}
+          });
+          up.on("error", () => {
+            try {
+              res.end();
+            } catch {}
+          });
+        },
+      );
+      upstreamReq.setTimeout(330000, () => {
+        try {
+          upstreamReq.destroy(new Error("timeout"));
+        } catch {}
+      });
+      upstreamReq.on("error", () => {
+        if (!res.headersSent) sendJson(res, 502, { ok: false, state: "unavailable", reason: "unreachable" });
+        else {
+          try {
+            res.end();
+          } catch {}
+        }
+      });
+      res.on("close", () => {
+        try {
+          upstreamReq.destroy();
+        } catch {}
+      });
+      upstreamReq.write(payload);
+      upstreamReq.end();
+    })
+    .catch((err) => sendJson(res, 400, { ok: false, error: err.message }));
+}
+
 function startServer() {
   return new Promise((resolve) => {
     const server = http.createServer(async (req, res) => {
@@ -588,6 +694,11 @@ function startServer() {
               capabilities: { inbox: { available: false, reason: "snapshot_error", counts: null } },
             }),
           );
+        return;
+      }
+      if (urlPath === "/api/pet/chat/stream" && req.method === "POST") {
+        if (!passLocalWriteGate(req, res)) return;
+        proxyChatStream(req, res);
         return;
       }
       if (urlPath === "/api/pet/evolution" && req.method === "GET") {
@@ -1127,7 +1238,7 @@ function createWindow(port) {
           // 只保留仍存在的交互区；#chat-fab/#chatbar/#chat-panel（聊天面）、
           // #life-panel/#life-dot（成长卡）、#acc-menu/#status（更早退役）均无 DOM，
           // 留在名单里是死 token，2026-12-13 一并清。
-          const interactiveSelector = "button, input, textarea, select, a, #drag, #bubble, #gallery, #left-rail, #pet-card, #inbox-panel, #situation-panel, #todos-panel, #mind-panel, #evolution-panel, #panel-scale-handle, .panel-scale-edge, .panel-scale-corner, #workshop .workshop-card";
+          const interactiveSelector = "button, input, textarea, select, a, #drag, #bubble, #gallery, #left-rail, #pet-card, #inbox-panel, #situation-panel, #todos-panel, #mind-panel, #evolution-panel, #chat-panel, #panel-scale-handle, .panel-scale-edge, .panel-scale-corner, #workshop .workshop-card";
           let last = null;
           let timer = 0;
           let lastX = 0;
@@ -1316,6 +1427,16 @@ function createWindow(port) {
             win.webContents
               .executeJavaScript("window.siqqisPet && window.siqqisPet.openEvolution && window.siqqisPet.openEvolution()")
               .catch((err) => console.error("open evolution failed", err));
+          },
+        },
+        {
+          label: "对话（大王山）",
+          click: () => {
+            win.show();
+            if (mouseMode === "auto") win.setIgnoreMouseEvents(false);
+            win.webContents
+              .executeJavaScript("window.siqqisPet && window.siqqisPet.openChat && window.siqqisPet.openChat()")
+              .catch((err) => console.error("open chat failed", err));
           },
         },
         {

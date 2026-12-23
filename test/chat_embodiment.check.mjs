@@ -1,0 +1,379 @@
+// 具身桥 W6 真机门：mock dawangshan chat/stream（SSE）→ 真启 Electron 桌宠 → 对话面板/写闸门/历史/失败/关闭态。
+import fs from "node:fs";
+import http from "node:http";
+import net from "node:net";
+import os from "node:os";
+import path from "node:path";
+import { spawn, spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import WebSocket from "ws";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+let fail = 0;
+const ok = (m) => console.log(`PASS ${m}`);
+const bad = (m, d) => {
+  console.log(`FAIL ${m}${d ? " — " + d : ""}`);
+  fail++;
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function electronExe() {
+  if (process.platform === "win32") return path.join(ROOT, "node_modules", "electron", "dist", "electron.exe");
+  return path.join(ROOT, "node_modules", ".bin", "electron");
+}
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.on("error", reject);
+    srv.listen(0, "127.0.0.1", () => {
+      const { port } = srv.address();
+      srv.close(() => resolve(port));
+    });
+  });
+}
+async function waitFor(fn, timeoutMs, label, intervalMs = 250) {
+  const deadline = Date.now() + timeoutMs;
+  let last = null;
+  while (Date.now() < deadline) {
+    try {
+      const v = await fn();
+      if (v) return v;
+      last = "falsy";
+    } catch (err) {
+      last = err.message;
+    }
+    await sleep(intervalMs);
+  }
+  throw new Error(`${label} 超时（${timeoutMs}ms，最后：${last}）`);
+}
+async function getJson(port, urlPath) {
+  const res = await fetch(`http://127.0.0.1:${port}${urlPath}`, { cache: "no-store" });
+  return { status: res.status, data: await res.json() };
+}
+
+class CDP {
+  constructor(url) {
+    this.ws = new WebSocket(url);
+    this.nextId = 0;
+    this.pending = new Map();
+    this.ready = new Promise((resolve, reject) => {
+      this.ws.once("open", resolve);
+      this.ws.once("error", reject);
+    });
+    this.ws.on("message", (raw) => {
+      let msg = null;
+      try {
+        msg = JSON.parse(raw.toString());
+      } catch {
+        return;
+      }
+      if (!msg || !msg.id || !this.pending.has(msg.id)) return;
+      const entry = this.pending.get(msg.id);
+      this.pending.delete(msg.id);
+      if (msg.error) entry.reject(new Error(msg.error.message || "cdp error"));
+      else entry.resolve(msg.result);
+    });
+  }
+  send(method, params = {}) {
+    return new Promise((resolve, reject) => {
+      const id = (this.nextId += 1);
+      this.pending.set(id, { resolve, reject });
+      this.ws.send(JSON.stringify({ id, method, params }));
+      setTimeout(() => {
+        if (this.pending.has(id)) {
+          this.pending.delete(id);
+          reject(new Error(`cdp ${method} timeout`));
+        }
+      }, 20000);
+    });
+  }
+  async evaluate(expression) {
+    const result = await this.send("Runtime.evaluate", {
+      expression,
+      awaitPromise: true,
+      returnByValue: true,
+      userGesture: true,
+    });
+    if (result && result.exceptionDetails) throw new Error(result.exceptionDetails.text || "evaluate exception");
+    return result && result.result ? result.result.value : undefined;
+  }
+  close() {
+    try {
+      this.ws.close();
+    } catch {}
+  }
+}
+
+function startMock() {
+  const state = { calls: [], chatCalls: [], chatMode: "normal" };
+  const server = http.createServer((req, res) => {
+    state.calls.push(req.url);
+    let raw = "";
+    req.on("data", (c) => (raw += c));
+    req.on("end", () => {
+      const send = (code, payload) => {
+        const buf = Buffer.from(JSON.stringify(payload), "utf8");
+        res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Content-Length": buf.length });
+        res.end(buf);
+      };
+      const url = req.url.split("?")[0];
+      if (req.method === "POST" && url === "/api/dawangshan/chat/stream") {
+        let body = null;
+        try {
+          body = JSON.parse(raw || "{}");
+        } catch {}
+        state.chatCalls.push(body);
+        res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache" });
+        const emit = (obj) => res.write(`data: ${JSON.stringify(obj)}\n\n`);
+        if (state.chatMode === "error") {
+          emit({ type: "error", message: "模型不可用" });
+          res.end();
+          return;
+        }
+        const msg = (body && body.message) || "";
+        emit({ type: "meta", session_id: "sess-mock-1", model: "mock-model" });
+        emit({ type: "routing", agent_name: "狐美人", agent_self: "美人", display_text: "接单" });
+        emit({ type: "set", kind: "thinking", content: "想一下" });
+        emit({ type: "set", kind: "response", content: `你好，我是大王山（收到：${msg}）` });
+        emit({ type: "done", session_id: "sess-mock-1", model: "mock-model", response: `你好，我是大王山（收到：${msg}）` });
+        res.end();
+        return;
+      }
+      if (url.startsWith("/api/king/outbox?")) {
+        return send(200, { ok: true, view: "inbox", items: [], counts: { raw_unread: 0, visible_unread: 0, archived_unread: 0 }, config_enabled: false });
+      }
+      if (url === "/api/king/outbox/stream") {
+        res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8" });
+        res.write('data: {"event":"ping"}\n\n');
+        return;
+      }
+      if (url === "/api/dawangshan/skyeye") {
+        return send(200, { governance: { score: 90, passed: 1, failed: 0, total: 1 }, nine_chains: { a: { score: 1, blind: false } }, bridges: { healthy: 1, total: 1 }, daemon: { status: "running" }, inbox_pending: 0, hotspots: [] });
+      }
+      if (url === "/api/dawangshan/vitals") return send(200, { ecg: { bpm: 60, rhythm: "normal" }, freshness: { freshness_tier: "fresh" } });
+      if (url === "/api/dawangshan/evolution/pending") return send(200, { ok: true, pending_count: 0, pending: [] });
+      if (url === "/api/dawangshan/mind-full") return send(200, { unfulfilled_promises: { count: 0, items: [] }, fork_awareness: { peer_count: 0, peers: [] } });
+      if (url === "/api/dawangshan/session-memory") return send(200, { date: "2026-12-23", total: 0, entries: [] });
+      if (url === "/api/dawangshan/evolution/loop-status") return send(200, { loop_health: { overall: "healthy", active_count: 9, total_stages: 9, completeness_pct: 100, broken_stages: [], weak_stages: [] } });
+      if (url === "/api/dawangshan/evolution/stats") return send(200, { total: 1, pending: 0, accepted: 1, rejected: 0, applied: 0, evaluated: 0 });
+      if (url === "/api/dawangshan/evolution-timeline") return send(200, { total: 0, events: [] });
+      send(404, { ok: false });
+    });
+  });
+  return new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", () => resolve({ server, port: server.address().port, state }));
+  });
+}
+
+const WORK = fs.mkdtempSync(path.join(os.tmpdir(), "pet-chat-check-"));
+const DATA_ROOT = path.join(WORK, "activity-root");
+fs.mkdirSync(DATA_ROOT, { recursive: true });
+let current = null;
+
+function stopApp() {
+  if (!current) return;
+  if (current.cdp) current.cdp.close();
+  if (current.app && !current.app.killed) {
+    if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(current.app.pid), "/T", "/F"], { stdio: "ignore" });
+    else current.app.kill("SIGTERM");
+  }
+  current = null;
+}
+
+async function launch({ dawangshanUrl, embodiment = "on" }) {
+  const PORT = await freePort();
+  const DBG = await freePort();
+  const env = {
+    ...process.env,
+    PET_PORT: String(PORT),
+    PET_ACTIVITY_ROOT: DATA_ROOT,
+    PET_EMBODIMENT: embodiment,
+    PET_DAWANGSHAN_URL: dawangshanUrl,
+    PET_EMBODIMENT_TIMEOUT_MS: "1200",
+    PET_WORKSHOP_LOCAL_CONFIG: path.join(WORK, "missing-workshop.local.json"),
+  };
+  delete env.ELECTRON_RUN_AS_NODE;
+  const app = spawn(
+    electronExe(),
+    [".", `--user-data-dir=${path.join(WORK, `ud-${PORT}`)}`, "--disable-gpu", `--remote-debugging-port=${DBG}`],
+    { cwd: ROOT, env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true },
+  );
+  const logs = [];
+  app.stdout.on("data", (c) => logs.push(c.toString()));
+  app.stderr.on("data", (c) => logs.push(c.toString()));
+  current = { app, cdp: null, logs };
+  await waitFor(() => getJson(PORT, "/api/pet/embodiment").then((r) => r.status === 200 && r.data).catch(() => null), 60000, "pet 启动", 500);
+  return { PORT, DBG };
+}
+
+async function attachCdp(PORT, DBG) {
+  const target = await waitFor(
+    async () => {
+      const res = await fetch(`http://127.0.0.1:${DBG}/json/list`, { cache: "no-store" });
+      const list = await res.json();
+      return list.find((t) => t.type === "page" && String(t.url).includes(`127.0.0.1:${PORT}`)) || null;
+    },
+    30000,
+    "渲染页 target",
+    400,
+  );
+  const cdp = new CDP(target.webSocketDebuggerUrl);
+  await cdp.ready;
+  current.cdp = cdp;
+  await waitFor(() => cdp.evaluate("typeof window.siqqisPet === 'object' && window.siqqisPet !== null"), 30000, "页面初始化");
+  return cdp;
+}
+
+async function main() {
+  const mock = await startMock();
+  try {
+    const first = await launch({ dawangshanUrl: `http://127.0.0.1:${mock.port}` });
+    const cdp = await attachCdp(first.PORT, first.DBG);
+    const token = await cdp.evaluate(`(document.querySelector('meta[name="pet-local-token"]') || {}).content || ""`);
+
+    // ── A：写闸门 / 参数校验 ──
+    const noToken = await fetch(`http://127.0.0.1:${first.PORT}/api/pet/chat/stream`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: "hi" }),
+    });
+    const noTokenBody = await noToken.json().catch(() => ({}));
+    if (noToken.status === 403 && noTokenBody.code === "token_required") ok("A 写闸门：无令牌 POST chat/stream 返回 403 token_required");
+    else bad("A 写闸门失效", `${noToken.status} ${JSON.stringify(noTokenBody)}`);
+
+    const empty = await fetch(`http://127.0.0.1:${first.PORT}/api/pet/chat/stream`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-pet-token": token },
+      body: JSON.stringify({ message: "   " }),
+    });
+    const emptyBody = await empty.json().catch(() => ({}));
+    if (empty.status === 400 && emptyBody.reason === "empty_message") ok("A 校验：空消息 → 400 empty_message");
+    else bad("A 空消息校验不符", `${empty.status} ${JSON.stringify(emptyBody)}`);
+    if (mock.state.chatCalls.length === 0) ok("A 校验失败不发上游请求");
+    else bad("A 校验失败仍发上游", `calls=${mock.state.chatCalls.length}`);
+
+    // ── B：面板渲染 + 发送 + 流式回复 ──
+    await cdp.evaluate("document.getElementById('rail-chat').click(); true");
+    await waitFor(() => cdp.evaluate("document.getElementById('chat-panel').classList.contains('open')"), 8000, "对话面板打开");
+    const note = await cdp.evaluate("(document.querySelector('#chat-panel .chat-note') || {}).textContent || ''");
+    if (note.includes("模型费用") && note.includes("仅在明确发送时调用")) ok("B 渲染：面板常驻成本/副作用告知");
+    else bad("B 成本告知缺失", note.slice(0, 120));
+
+    await cdp.evaluate(`(() => { const el = document.getElementById('chat-input'); el.value = '在吗'; return true; })()`);
+    await cdp.evaluate("document.getElementById('chat-send').click(); true");
+    const reply1 = await waitFor(
+      () =>
+        cdp.evaluate(`(() => {
+          const bodies = [...document.querySelectorAll('#chat-log .chat-msg.is-assistant .chat-msg-body')];
+          const t = bodies.length ? bodies[bodies.length - 1].textContent || '' : '';
+          return t.includes('你好，我是大王山') ? t : null;
+        })()`),
+      15000,
+      "首条流式回复渲染",
+    );
+    if (reply1.includes("收到：在吗")) ok("B 发送：面板发出首条消息并渲染流式回复");
+    else bad("B 回复内容不符", reply1.slice(0, 120));
+    const call1 = mock.state.chatCalls[0] || {};
+    if (call1.message === "在吗" && Array.isArray(call1.history) && call1.history.length === 0 && call1.session_id === "") {
+      ok("B 上游入参：首轮 message=在吗 / history=[] / session_id 空");
+    } else bad("B 上游入参不符", JSON.stringify(call1).slice(0, 200));
+    const doneStatus = await cdp.evaluate("(document.getElementById('chat-status') || {}).textContent || ''");
+    if (doneStatus.includes("完成")) ok(`B 状态行：${doneStatus}`);
+    else bad("B 状态行未显示完成", doneStatus);
+
+    // ── C：第二轮带 history + session_id ──
+    await cdp.evaluate(`(() => { const el = document.getElementById('chat-input'); el.value = '第二句'; return true; })()`);
+    await cdp.evaluate("document.getElementById('chat-send').click(); true");
+    await waitFor(() => Promise.resolve(mock.state.chatCalls.length >= 2 && String(mock.state.chatCalls[1].message) === "第二句"), 12000, "第二轮到达 mock");
+    const call2 = mock.state.chatCalls[1] || {};
+    if (
+      call2.session_id === "sess-mock-1" &&
+      Array.isArray(call2.history) && call2.history.length === 2 &&
+      call2.history[0].role === "user" && call2.history[0].content === "在吗" &&
+      call2.history[1].role === "assistant" && call2.history[1].content.includes("你好，我是大王山")
+    ) {
+      ok("C 续聊：第二轮带 history(2 条) + 复用 session_id=sess-mock-1");
+    } else bad("C 续聊入参不符", JSON.stringify(call2).slice(0, 260));
+
+    // ── D：SSE error → 失败诚实 + 可再次发送 ──
+    mock.state.chatMode = "error";
+    await cdp.evaluate(`(() => { const el = document.getElementById('chat-input'); el.value = '坏消息'; return true; })()`);
+    await cdp.evaluate("document.getElementById('chat-send').click(); true");
+    const errBubble = await waitFor(
+      () =>
+        cdp.evaluate(`(() => {
+          const el = document.querySelector('#chat-log .chat-msg.is-error .chat-msg-body');
+          return el && (el.textContent || '').includes('发送失败：模型不可用') ? el.textContent : null;
+        })()`),
+      12000,
+      "SSE error 失败气泡",
+    );
+    const sendDisabled = await cdp.evaluate("document.getElementById('chat-send').disabled");
+    if (errBubble && sendDisabled === false) ok("D 失败诚实：显示「发送失败：模型不可用」且发送按钮恢复可用");
+    else bad("D 失败态不符", `${errBubble} disabled=${sendDisabled}`);
+    mock.state.chatMode = "normal";
+
+    stopApp();
+
+    // ── E：上游不可达 ──
+    const deadPort = await freePort();
+    const second = await launch({ dawangshanUrl: `http://127.0.0.1:${deadPort}` });
+    const cdp2 = await attachCdp(second.PORT, second.DBG);
+    await cdp2.evaluate("document.getElementById('rail-chat').click(); true");
+    await cdp2.evaluate(`(() => { const el = document.getElementById('chat-input'); el.value = '在吗'; return true; })()`);
+    await cdp2.evaluate("document.getElementById('chat-send').click(); true");
+    const err2 = await waitFor(
+      () =>
+        cdp2.evaluate(`(() => {
+          const el = document.querySelector('#chat-log .chat-msg.is-error .chat-msg-body');
+          return el && (el.textContent || '').startsWith('发送失败：') ? el.textContent : null;
+        })()`),
+      12000,
+      "不可达失败气泡",
+    );
+    ok(`E 不可达：诚实失败气泡「${err2}」`);
+    stopApp();
+
+    // ── F：关闭态零请求 ──
+    const before = mock.state.calls.length;
+    const third = await launch({ dawangshanUrl: `http://127.0.0.1:${mock.port}`, embodiment: "off" });
+    const cdp3 = await attachCdp(third.PORT, third.DBG);
+    const token3 = await cdp3.evaluate(`(document.querySelector('meta[name="pet-local-token"]') || {}).content || ""`);
+    const offRes = await fetch(`http://127.0.0.1:${third.PORT}/api/pet/chat/stream`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-pet-token": token3 },
+      body: JSON.stringify({ message: "hi" }),
+    });
+    const offBody = await offRes.json().catch(() => ({}));
+    if (offRes.status === 503 && offBody.state === "disabled" && offBody.reason === "embodiment_disabled") {
+      ok("F 关闭：/api/pet/chat/stream 返回 503 disabled");
+    } else bad("F 关闭态不符", `${offRes.status} ${JSON.stringify(offBody)}`);
+    await waitFor(
+      () => cdp3.evaluate(`(() => { const el = document.getElementById('chat-state-chip'); return el && el.textContent.includes('具身模式已关闭'); })()`),
+      10000,
+      "关闭态芯片文案",
+    );
+    await sleep(400);
+    if (mock.state.calls.length === before) ok("F 关闭：零上游请求");
+    else bad("F 关闭态仍发请求", `delta=${mock.state.calls.length - before}`);
+    stopApp();
+  } finally {
+    stopApp();
+    try {
+      mock.server.close();
+    } catch {}
+    try {
+      fs.rmSync(WORK, { recursive: true, force: true });
+    } catch {}
+  }
+
+  console.log(fail === 0 ? "[chat-embodiment] RESULT PASS" : `[chat-embodiment] RESULT FAIL (${fail})`);
+  process.exit(fail === 0 ? 0 : 1);
+}
+
+main().catch((err) => {
+  stopApp();
+  console.error("执行异常", err);
+  process.exit(1);
+});

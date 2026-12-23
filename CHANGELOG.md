@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- 具身桥 W6 · 对话/指令（受控）：`embodiment_bridge.buildChatPayload()`（message ≤4000、history ≤24 条净化、session_id 白名单）；`POST /api/pet/chat/stream`（写闸门 + 透传母仓 `/api/dawangshan/chat/stream` compact SSE，客户端断开销毁上游）；左栏「对话」+ 面板（成本/副作用告知、流式气泡、状态行、停止、Enter 发送）+ 托盘入口；契约 `docs/ui/EMBODIMENT_CHAT_CONTRACT.md`，门 `npm run test:chat`。
 - 具身桥 W5 · 治理交互/复盘（只读）：`embodiment_bridge.js` 新增 `getEvolution()`（并发只读 `/api/dawangshan/evolution/loop-status` + `/evolution/stats` + `/evolution-timeline`；主源 loop 失败→unavailable，stats/timeline 字段级降级）；`GET /api/pet/evolution`；聚合快照 `capabilities.evolution`；左栏「复盘」+ 面板（闭环九段健康 / 演化统计 / 近期时间线）+ 托盘入口；契约 `docs/ui/EMBODIMENT_EVOLUTION_CONTRACT.md`，门 `npm run test:evolution`。
 - 具身桥 W4 · 记忆/会话（只读）：`embodiment_bridge.js` 新增 `getMind()`（并发只读 `/api/dawangshan/session-memory` + `/api/dawangshan/mind-full`；主源 mind-full 失败→unavailable，session 失败字段级降级；空态 `no_data_yet` 如实透传；上下文利用缺测为 null 不写 0%）；`GET /api/pet/mind`；聚合快照 `capabilities.mind`；左栏「记忆」+ 面板（今日会话/待兑现承诺/身份漂移/并行会话/上下文利用/MR 违规）+ 托盘入口；契约 `docs/ui/EMBODIMENT_MIND_CONTRACT.md`，门 `npm run test:mind`。
 - 具身桥 W3 · 待办/审批（演化待决策）：`embodiment_bridge.js` 新增 `getTodos()`（只读 `/api/dawangshan/evolution/pending` 归一）与 `decideSuggestion(id, action)`（`accept`/`reject`，id 白名单校验）；`GET /api/pet/todos`、`POST /api/pet/todos/decide`（写闸门）；聚合快照 `capabilities.todos`；左栏「待办」+计数徽章 + 面板（两段式确认：接受/拒绝→确认条→确认；接受仅记录审批不自动执行；失败保留条目）；契约 `docs/ui/EMBODIMENT_TODOS_CONTRACT.md`，门 `npm run test:todos`。

@@ -9,6 +9,9 @@ const SITUATION_SCHEMA = "siqqis.pet.situation.v1";
 const TODOS_SCHEMA = "siqqis.pet.todos.v1";
 const MIND_SCHEMA = "siqqis.pet.mind.v1";
 const EVOLUTION_SCHEMA = "siqqis.pet.evolution.v1";
+const CHAT_MAX_MESSAGE_CHARS = 4000;
+const CHAT_MAX_HISTORY = 24;
+const CHAT_SESSION_ID_RE = /^[A-Za-z0-9_.:-]{1,80}$/;
 const SUGGESTION_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const DEFAULT_BASE_URL = "http://127.0.0.1:8888";
 const DEFAULT_TIMEOUT_MS = 1500;
@@ -534,6 +537,26 @@ async function getEvolution({ env = process.env, timeoutMs } = {}) {
   return result;
 }
 
+// W6 对话请求校验/净化：桌宠只把有界的 {message, history, session_id} 转给母仓 chat/stream。
+function buildChatPayload(input) {
+  const src = input && typeof input === "object" ? input : {};
+  const message = String(src.message == null ? "" : src.message).trim();
+  if (!message) return { ok: false, reason: "empty_message" };
+  if (message.length > CHAT_MAX_MESSAGE_CHARS) return { ok: false, reason: "message_too_long" };
+  const history = [];
+  if (Array.isArray(src.history)) {
+    for (const m of src.history) {
+      if (!m || typeof m !== "object") continue;
+      const role = m.role === "assistant" ? "assistant" : m.role === "user" ? "user" : null;
+      const content = String(m.content == null ? "" : m.content).trim().slice(0, CHAT_MAX_MESSAGE_CHARS);
+      if (role && content) history.push({ role, content });
+    }
+  }
+  const sessionId = String(src.session_id == null ? "" : src.session_id).trim();
+  if (sessionId && !CHAT_SESSION_ID_RE.test(sessionId)) return { ok: false, reason: "invalid_session_id" };
+  return { ok: true, payload: { message, history: history.slice(-CHAT_MAX_HISTORY), session_id: sessionId } };
+}
+
 async function getSnapshot({ env = process.env, timeoutMs } = {}) {
   const config = resolveConfig(env);
   const disabledSituation = {
@@ -627,6 +650,8 @@ module.exports = {
   TODOS_SCHEMA,
   MIND_SCHEMA,
   EVOLUTION_SCHEMA,
+  CHAT_MAX_MESSAGE_CHARS,
+  CHAT_MAX_HISTORY,
   DEFAULT_BASE_URL,
   resolveConfig,
   getInbox,
@@ -638,5 +663,6 @@ module.exports = {
   decideSuggestion,
   getMind,
   getEvolution,
+  buildChatPayload,
   getSnapshot,
 };

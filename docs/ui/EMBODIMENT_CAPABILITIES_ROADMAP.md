@@ -26,7 +26,7 @@
 | **W3** | **待办 / 审批（演化待决策）** | `/api/dawangshan/evolution/pending`、`accept/{id}` / `reject/{id}` | 左栏「待办」+计数徽章 + 面板（两段式确认 接受/拒绝） | ✅ 本轮落地 · [契约](EMBODIMENT_TODOS_CONTRACT.md) |
 | **W4** | **记忆 / 会话（只读）** | `/api/dawangshan/session-memory` + `/api/dawangshan/mind-full` | 左栏「记忆」+ 面板（今日会话 / 承诺 / 漂移 / 并行会话 / 上下文利用） | ✅ 本轮落地 · [契约](EMBODIMENT_MIND_CONTRACT.md) |
 | **W5** | **治理交互 · 复盘（演化闭环，只读）** | `/api/dawangshan/evolution/loop-status` + `/evolution/stats` + `/evolution-timeline` | 左栏「复盘」+ 面板（闭环九段 / 演化统计 / 近期时间线） | ✅ 本轮落地 · [契约](EMBODIMENT_EVOLUTION_CONTRACT.md) |
-| W6 | 聊天 / 指令 | `/api/dawangshan/chat`（+ stream） / ModelGateway | 聊天窗（1.0 已删，需重新设计安全边界） | ⏳ 待开发 |
+| **W6** | **对话 / 指令（受控）** | `POST /api/dawangshan/chat/stream`（compact SSE，经 8099 思考链） | 左栏「对话」+ 面板（流式回复/状态行/停止/成本告知） | ✅ 本轮落地 · [契约](EMBODIMENT_CHAT_CONTRACT.md) |
 | W7 | 成长 / 共振 | `F:\siqqis`（growth / social） | 成长卡 / 访客痕迹 | ⏳ 待开发（依赖 siqqis 侧契约） |
 
 ## 2. 每波交付模板（缺一不算完成）
@@ -37,6 +37,17 @@
 4. **渲染层**：显式消费入口（rail / 托盘）+ 面板/气泡 + 交互；未知/不可达必须有诚实文案。
 5. **门**：`node --test` 契约单测 + `npm run verify` + Electron 真机门（mock 母仓）+ `npm run test:ui` 不回归。
 6. **治理收尾**：精确路径提交；母仓若因本波引入写者/新产物，必须登记 `SHARED_ARTIFACT_SINKS` 等治理清单。
+
+### 3.4 第七波：W6 对话 / 指令（2026-12-23）
+
+- [x] 核清母仓语义：`/api/dawangshan/chat/stream` compact SSE（meta/routing/governance/tool_call/set/error/done）→ 经 8099 思考链（会调模型/专工/工具）
+- [x] 安全边界冻结进契约：写闸门 + 仅显式发送 + 可中止 + 长度/历史/session_id 限额 + 成本告知 + 失败诚实 + 不落第二份历史
+- [x] 新写 `EMBODIMENT_CHAT_CONTRACT.md`，更新路线图 / INDEX / CHANGELOG
+- [x] `embodiment_bridge.js`：`buildChatPayload()`（校验+净化）；`main.js`：`POST /api/pet/chat/stream` SSE 代理 + 托盘入口
+- [x] `index.html`：左栏「对话」+ 面板（消息气泡/状态行/输入/发送/停止/成本说明）
+- [x] 门：`test/embodiment_chat.test.js` + `test/chat_embodiment.check.mjs` + verify/test:ui/W1–W5 回归
+- [x] 真机只读探测：只用无害消息确认流式链路可用（或仅以 mock 验证，真机不触发重任务）
+- [x] 精确提交 + 9D 记忆 + `agent_router return` 闭环
 
 ### 3.3 第六波：W5 治理交互 · 复盘（2026-12-23）
 

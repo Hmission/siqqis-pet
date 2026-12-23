@@ -590,6 +590,30 @@ function startServer() {
           );
         return;
       }
+      if (urlPath === "/api/pet/todos" && req.method === "GET") {
+        EMBODIMENT.getTodos()
+          .then((data) => sendJson(res, 200, data))
+          .catch((err) =>
+            sendJson(res, 200, {
+              ok: false,
+              schema: EMBODIMENT.TODOS_SCHEMA,
+              state: "unavailable",
+              reason: String((err && err.message) || err),
+              pending_count: null,
+              items: [],
+            }),
+          );
+        return;
+      }
+      if (urlPath === "/api/pet/todos/decide" && req.method === "POST") {
+        if (!passLocalWriteGate(req, res)) return;
+        readJsonBody(req)
+          .then(async (body) =>
+            sendJson(res, 200, await EMBODIMENT.decideSuggestion(body && body.id, body && body.action)),
+          )
+          .catch((err) => sendJson(res, 400, { ok: false, error: err.message }));
+        return;
+      }
       if (urlPath === "/api/pet/situation" && req.method === "GET") {
         EMBODIMENT.getSituation()
           .then((data) => sendJson(res, 200, data))
@@ -1066,7 +1090,7 @@ function createWindow(port) {
           // 只保留仍存在的交互区；#chat-fab/#chatbar/#chat-panel（聊天面）、
           // #life-panel/#life-dot（成长卡）、#acc-menu/#status（更早退役）均无 DOM，
           // 留在名单里是死 token，2026-12-13 一并清。
-          const interactiveSelector = "button, input, textarea, select, a, #drag, #bubble, #gallery, #left-rail, #pet-card, #inbox-panel, #situation-panel, #panel-scale-handle, .panel-scale-edge, .panel-scale-corner, #workshop .workshop-card";
+          const interactiveSelector = "button, input, textarea, select, a, #drag, #bubble, #gallery, #left-rail, #pet-card, #inbox-panel, #situation-panel, #todos-panel, #panel-scale-handle, .panel-scale-edge, .panel-scale-corner, #workshop .workshop-card";
           let last = null;
           let timer = 0;
           let lastX = 0;
@@ -1225,6 +1249,16 @@ function createWindow(port) {
             win.webContents
               .executeJavaScript("window.siqqisPet && window.siqqisPet.openSituation && window.siqqisPet.openSituation()")
               .catch((err) => console.error("open situation failed", err));
+          },
+        },
+        {
+          label: "待办（演化待决策）",
+          click: () => {
+            win.show();
+            if (mouseMode === "auto") win.setIgnoreMouseEvents(false);
+            win.webContents
+              .executeJavaScript("window.siqqisPet && window.siqqisPet.openTodos && window.siqqisPet.openTodos()")
+              .catch((err) => console.error("open todos failed", err));
           },
         },
         {

@@ -23,7 +23,7 @@
 | W0 | 具身桥地基 | — | 连接三态 / 能力聚合快照 | ✅ 已落地（84e429e） |
 | W1 | 收件箱 / 邮件（读/已读/归档恢复/SSE） | `/api/king/outbox*`（含 `/stream`） | 左栏「邮件」+未读徽章 + 粉色信纸面板 | ✅ 已落地（84e429e）· [契约](EMBODIMENT_INBOX_CONTRACT.md) |
 | **W2** | **体征 / 治理态势** | `/api/dawangshan/skyeye`、`/api/dawangshan/vitals` | 左栏「态势」+ 治理分小标 + 态势面板（治理分/九链/体征/守护/热点） | ✅ 本轮落地 · [契约](EMBODIMENT_SITUATION_CONTRACT.md) |
-| W3 | 待办 / 审批（演化待决策） | `/api/dawangshan/evolution/pending`、`accept/reject` | 待确认气泡 + 卡片 + 快捷确认/驳回 | ⏳ 待开发（先读后写；写操作须逐项理解语义再开放） |
+| **W3** | **待办 / 审批（演化待决策）** | `/api/dawangshan/evolution/pending`、`accept/{id}` / `reject/{id}` | 左栏「待办」+计数徽章 + 面板（两段式确认 接受/拒绝） | ✅ 本轮落地 · [契约](EMBODIMENT_TODOS_CONTRACT.md) |
 | W4 | 记忆 / 会话 | `/api/dawangshan/session-memory`、9D memory bus | 记忆检索入口 + 卡片 | ⏳ 待开发 |
 | W5 | 治理交互（复盘/反馈） | retrospective / feedback / weekly review 端点 | 复盘提醒卡 / 反馈聚合 | ⏳ 待开发 |
 | W6 | 聊天 / 指令 | `/api/dawangshan/chat`（+ stream） / ModelGateway | 聊天窗（1.0 已删，需重新设计安全边界） | ⏳ 待开发 |
@@ -37,6 +37,17 @@
 4. **渲染层**：显式消费入口（rail / 托盘）+ 面板/气泡 + 交互；未知/不可达必须有诚实文案。
 5. **门**：`node --test` 契约单测 + `npm run verify` + Electron 真机门（mock 母仓）+ `npm run test:ui` 不回归。
 6. **治理收尾**：精确路径提交；母仓若因本波引入写者/新产物，必须登记 `SHARED_ARTIFACT_SINKS` 等治理清单。
+
+### 3.1 第四波：W3 待办 / 审批（2026-12-23）
+
+- [x] 读清母仓语义：`accept` 仅置 `accepted`（不自动执行，仍需 `--apply`）；`reject` 置 `rejected`；仅本机回环
+- [x] 新写 `EMBODIMENT_TODOS_CONTRACT.md`（`siqqis.pet.todos.v1` + 写操作两段式确认 + 回滚），更新路线图 / INDEX / CHANGELOG
+- [x] `embodiment_bridge.js`：`getTodos()` 归一、`decideSuggestion(id, action)`（id 白名单校验）、`getSnapshot().capabilities.todos`
+- [x] `main.js`：`GET /api/pet/todos`、`POST /api/pet/todos/decide`（写闸门）+ 托盘「待办（演化待决策）」
+- [x] `index.html`：左栏「待办」+ 琥珀计数徽章 + 面板（summary/decision_label/recommendation；接受/拒绝→确认条→确认；失败保留）
+- [x] 门：`test/embodiment_todos.test.js` + `test/todos_embodiment.check.mjs`（Electron + mock，含不可达/关闭零请求）+ verify/test:ui
+- [x] 真机只读探测：/api/pet/todos pending_count 与母仓 `/evolution/pending` 一致（不对真实建议做任何写）
+- [x] 精确提交 + 9D 记忆 + `agent_router return` 闭环
 
 ## 3. 长链执行清单（2026-12-23 第三波）
 

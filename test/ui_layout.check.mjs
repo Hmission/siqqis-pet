@@ -707,7 +707,12 @@ async function main() {
       await sleep(120);
       const repeatCount = document.querySelectorAll('#bubble .toast[data-key="platform:qoder"]').length;
       btn.click();
-      await sleep(160);
+      // 条件等待（原固定 sleep(160) 在高负载下会抖：显宠后异步重绘尚未落地就取值）
+      for (let i = 0; i < 15; i++) {
+        const d = getComputedStyle(document.getElementById('platform-pets')).display;
+        if (d !== 'none' && !document.body.classList.contains('small-pets-hidden')) break;
+        await sleep(100);
+      }
       const afterShow = {
         bodyClass: document.body.classList.contains('small-pets-hidden'),
         display: getComputedStyle(document.getElementById('platform-pets')).display,

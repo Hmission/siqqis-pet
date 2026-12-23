@@ -6,6 +6,8 @@
 const SCHEMA = "siqqis.pet.embodiment.v1";
 const INBOX_SCHEMA = "siqqis.pet.inbox.v1";
 const SITUATION_SCHEMA = "siqqis.pet.situation.v1";
+const TODOS_SCHEMA = "siqqis.pet.todos.v1";
+const SUGGESTION_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const DEFAULT_BASE_URL = "http://127.0.0.1:8888";
 const DEFAULT_TIMEOUT_MS = 1500;
 const INBOX_VIEWS = ["inbox", "archived", "all"];
@@ -257,6 +259,78 @@ async function getSituation({ env = process.env, timeoutMs } = {}) {
   return result;
 }
 
+function _todosFail(config, state, reason) {
+  return {
+    ok: false,
+    schema: TODOS_SCHEMA,
+    state,
+    reason,
+    generated_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+    base_url: config.baseUrl,
+    pending_count: null,
+    items: [],
+  };
+}
+
+async function getTodos({ env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return _todosFail(config, "disabled", "embodiment_disabled");
+  try {
+    const data = await _requestJson(config, "/api/dawangshan/evolution/pending", { timeoutMs });
+    if (!data || data.ok !== true) {
+      return _todosFail(config, "unavailable", (data && data.error) || "bad_payload");
+    }
+    if (!Array.isArray(data.pending)) return _todosFail(config, "unavailable", "bad_payload");
+    const items = data.pending
+      .filter((p) => p && typeof p === "object")
+      .map((p) => {
+        const metrics = p.metrics_snapshot && typeof p.metrics_snapshot === "object" ? p.metrics_snapshot : {};
+        return {
+          id: p.suggestion_id == null ? "" : String(p.suggestion_id),
+          summary: p.human_summary == null ? "" : String(p.human_summary),
+          source: p.source == null ? "" : String(p.source),
+          created_at: p.created_at == null ? null : String(p.created_at),
+          decision_level: p.decision_level == null ? null : String(p.decision_level),
+          decision_label: p.decision_label == null ? null : String(p.decision_label),
+          recommendation: metrics.recommendation == null ? "" : String(metrics.recommendation),
+        };
+      })
+      .filter((p) => p.id);
+    return {
+      ok: true,
+      schema: TODOS_SCHEMA,
+      state: "connected",
+      reason: null,
+      generated_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+      base_url: config.baseUrl,
+      pending_count: _numOrNull(data.pending_count),
+      items,
+    };
+  } catch (err) {
+    return _todosFail(config, "unavailable", _reasonOf(err));
+  }
+}
+
+async function decideSuggestion(suggestionId, action, { env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return _writeResult("disabled", "embodiment_disabled");
+  const id = String(suggestionId == null ? "" : suggestionId);
+  const act = String(action == null ? "" : action);
+  if (!SUGGESTION_ID_RE.test(id)) return _writeResult("connected", "invalid_id");
+  if (act !== "accept" && act !== "reject") return _writeResult("connected", "invalid_action");
+  try {
+    const data = await _requestJson(config, `/api/dawangshan/evolution/${act}/${encodeURIComponent(id)}`, {
+      method: "POST",
+      body: null,
+      timeoutMs,
+    });
+    if (!data || data.ok !== true) return _writeResult("connected", (data && data.error) || "bad_payload");
+    return { ok: true, state: "connected", reason: null, action: act, suggestion_id: id };
+  } catch (err) {
+    return _writeResult("unavailable", _reasonOf(err));
+  }
+}
+
 async function getSnapshot({ env = process.env, timeoutMs } = {}) {
   const config = resolveConfig(env);
   const disabledSituation = {
@@ -278,20 +352,23 @@ async function getSnapshot({ env = process.env, timeoutMs } = {}) {
     capabilities: {
       inbox: { available: false, reason: "embodiment_disabled", counts: null },
       situation: disabledSituation,
+      todos: { available: false, reason: "embodiment_disabled", pending_count: null },
     },
   };
   if (!config.enabled) return base;
-  const [inbox, situation] = await Promise.all([
+  const [inbox, situation, todos] = await Promise.all([
     getInbox("inbox", { env, timeoutMs }),
     getSituation({ env, timeoutMs }),
+    getTodos({ env, timeoutMs }),
   ]);
   const inboxOk = inbox.ok === true;
   const sitOk = situation.ok === true;
-  const anyOk = inboxOk || sitOk;
+  const todosOk = todos.ok === true;
+  const anyOk = inboxOk || sitOk || todosOk;
   return {
     ...base,
     state: anyOk ? "connected" : "unavailable",
-    reason: anyOk ? null : inbox.reason || situation.reason || "unavailable",
+    reason: anyOk ? null : inbox.reason || situation.reason || todos.reason || "unavailable",
     capabilities: {
       inbox: {
         available: inboxOk,
@@ -310,6 +387,11 @@ async function getSnapshot({ env = process.env, timeoutMs } = {}) {
         vitals_bpm: situation.vitals ? situation.vitals.bpm : null,
         vitals_freshness: situation.vitals ? situation.vitals.freshness_tier : null,
       },
+      todos: {
+        available: todosOk,
+        reason: todosOk ? null : todos.reason,
+        pending_count: todos.pending_count,
+      },
     },
   };
 }
@@ -318,6 +400,7 @@ module.exports = {
   SCHEMA,
   INBOX_SCHEMA,
   SITUATION_SCHEMA,
+  TODOS_SCHEMA,
   DEFAULT_BASE_URL,
   resolveConfig,
   getInbox,
@@ -325,5 +408,7 @@ module.exports = {
   ackAll,
   restoreBatch,
   getSituation,
+  getTodos,
+  decideSuggestion,
   getSnapshot,
 };

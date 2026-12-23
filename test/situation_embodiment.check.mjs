@@ -251,6 +251,14 @@ async function main() {
       ok(`B 胶囊：${capText}`);
     } else bad("B 胶囊文案不全", capText);
 
+    const capPos = await cdp.evaluate(`(() => {
+      const r = document.getElementById('dw-capsule').getBoundingClientRect();
+      return { cx: r.left + r.width / 2, top: r.top, vw: window.innerWidth };
+    })()`);
+    if (Math.abs(capPos.cx - capPos.vw / 2) <= 2 && capPos.top >= 18 && capPos.top <= 40) {
+      ok(`B 胶囊位置：顶部居中（top=${Math.round(capPos.top)}，水平偏移=${Math.round(capPos.cx - capPos.vw / 2)}px）`);
+    } else bad("B 胶囊位置不符（应顶部居中）", JSON.stringify(capPos));
+
     stopApp();
 
     // ── C：不可达 → 胶囊隐藏 ──

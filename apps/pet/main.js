@@ -11,6 +11,7 @@ const WORKSHOP_DIR = path.join(__dirname, "..", "..", "tools", "workshop");
 const { abortJob, sweepJobs } = require(path.join(WORKSHOP_DIR, "job_manager"));
 const EMBODIMENT = require(path.join(__dirname, "embodiment", "embodiment_bridge.js"));
 const CORE_LIFECYCLE = require(path.join(__dirname, "embodiment", "core_lifecycle.js"));
+const MEMORY_GUARD = require(path.join(__dirname, "embodiment", "memory_guard.js"));
 
 app.commandLine.appendSwitch("enable-transparent-visuals");
 
@@ -1548,6 +1549,32 @@ function createWindow(port) {
   return win;
 }
 
+let memoryGuardTimer = null;
+function startMemoryGuard() {
+  try {
+    const cfg = MEMORY_GUARD.resolveGuardConfig(process.env);
+    if (!cfg.enabled) return;
+    memoryGuardTimer = setInterval(() => {
+      try {
+        if (quitting) return;
+        const totalMb = MEMORY_GUARD.sumMetricsMb(app.getAppMetrics());
+        const res = MEMORY_GUARD.evaluate({ totalMb, thresholdMb: cfg.thresholdMb, busy: Boolean(activeJob) });
+        if (res.action === "restart") {
+          console.log("[memory-guard] restart", JSON.stringify(res), "pid", process.pid);
+          // 只重启桌宠壳；内嵌 core supervisor 独立存活（child），新桌宠直接复用 8899
+          try { app.relaunch(); } catch {}
+          app.exit(0);
+        }
+      } catch (err) {
+        console.error("[memory-guard] check failed", err && err.message);
+      }
+    }, cfg.intervalMs);
+    if (memoryGuardTimer.unref) memoryGuardTimer.unref();
+  } catch (err) {
+    console.error("[memory-guard] init failed", err && err.message);
+  }
+}
+
 app.whenReady().then(async () => {
   // 进程探针预热：tasklist 单次约 0.7s；后台异步跑，避免状态轮询同步阻塞主进程事件循环
   try { require("./status/process_probe").warmProcessProbe(); } catch {}
@@ -1569,6 +1596,7 @@ app.whenReady().then(async () => {
   const port = server.address().port;
   console.log(`server http://127.0.0.1:${port}/`);
   createWindow(port);
+  startMemoryGuard();
 
   // 启动清扫：上次退出遗留的非终态作业——队列作业交 reconcile 对账，
   // 本地作业（图像模式）没有队列可回查，如实收口为失败，不允许永远 running。

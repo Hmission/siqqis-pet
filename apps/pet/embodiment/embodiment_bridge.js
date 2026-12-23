@@ -5,6 +5,7 @@
 
 const SCHEMA = "siqqis.pet.embodiment.v1";
 const INBOX_SCHEMA = "siqqis.pet.inbox.v1";
+const SITUATION_SCHEMA = "siqqis.pet.situation.v1";
 const DEFAULT_BASE_URL = "http://127.0.0.1:8888";
 const DEFAULT_TIMEOUT_MS = 1500;
 const INBOX_VIEWS = ["inbox", "archived", "all"];
@@ -168,8 +169,105 @@ async function restoreBatch(actionIds, { env = process.env, timeoutMs } = {}) {
   }
 }
 
+function _numOrNull(v) {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+function _situationBase(config, state, reason) {
+  return {
+    ok: state === "connected",
+    schema: SITUATION_SCHEMA,
+    state,
+    reason: reason || null,
+    generated_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+    base_url: config.baseUrl,
+    governance: null,
+    nine_chains: null,
+    weakest_chain: null,
+    bridges: null,
+    daemon: null,
+    inbox_pending: null,
+    hotspots: [],
+    vitals: null,
+    vitals_reason: null,
+  };
+}
+
+function _pickVitals(v) {
+  if (!v || typeof v !== "object") return null;
+  const ecg = v.ecg && typeof v.ecg === "object" ? v.ecg : {};
+  const eeg = v.eeg && typeof v.eeg === "object" ? v.eeg : {};
+  const us = v.ultrasound && typeof v.ultrasound === "object" ? v.ultrasound : {};
+  const fresh = v.freshness && typeof v.freshness === "object" ? v.freshness : {};
+  const out = {
+    bpm: _numOrNull(ecg.bpm),
+    rhythm: ecg.rhythm == null ? null : String(ecg.rhythm),
+    dominant: eeg.dominant == null ? null : String(eeg.dominant),
+    alerts_count: _numOrNull(us.alerts_count),
+    freshness_tier: fresh.freshness_tier == null ? null : String(fresh.freshness_tier),
+    source_age_sec: _numOrNull(ecg.source_age_sec),
+  };
+  return Object.values(out).some((x) => x !== null) ? out : null;
+}
+
+async function getSituation({ env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return _situationBase(config, "disabled", "embodiment_disabled");
+  const [skyRes, vitRes] = await Promise.allSettled([
+    _requestJson(config, "/api/dawangshan/skyeye", { timeoutMs }),
+    _requestJson(config, "/api/dawangshan/vitals", { timeoutMs }),
+  ]);
+  if (skyRes.status !== "fulfilled") return _situationBase(config, "unavailable", _reasonOf(skyRes.reason));
+  const sky = skyRes.value;
+  if (!sky || typeof sky !== "object") return _situationBase(config, "unavailable", "bad_payload");
+  const result = _situationBase(config, "connected", null);
+  const gov = sky.governance && typeof sky.governance === "object" ? sky.governance : null;
+  if (gov) {
+    result.governance = {
+      score: _numOrNull(gov.score),
+      passed: _numOrNull(gov.passed),
+      failed: _numOrNull(gov.failed),
+      total: _numOrNull(gov.total),
+    };
+  }
+  if (sky.nine_chains && typeof sky.nine_chains === "object") {
+    const chains = {};
+    for (const [id, v] of Object.entries(sky.nine_chains)) {
+      if (v && typeof v === "object") chains[id] = { score: _numOrNull(v.score), blind: Boolean(v.blind) };
+    }
+    result.nine_chains = Object.keys(chains).length ? chains : null;
+  }
+  result.weakest_chain = sky.weakest_chain == null ? null : String(sky.weakest_chain);
+  if (sky.bridges && typeof sky.bridges === "object") {
+    result.bridges = { healthy: _numOrNull(sky.bridges.healthy), total: _numOrNull(sky.bridges.total) };
+  }
+  if (sky.daemon && typeof sky.daemon === "object") {
+    result.daemon = { status: sky.daemon.status == null ? null : String(sky.daemon.status) };
+  }
+  result.inbox_pending = _numOrNull(sky.inbox_pending);
+  result.hotspots = Array.isArray(sky.hotspots) ? sky.hotspots.slice(0, 5) : [];
+  if (vitRes.status === "fulfilled") {
+    result.vitals = _pickVitals(vitRes.value);
+    if (result.vitals === null) result.vitals_reason = "bad_payload";
+  } else {
+    result.vitals_reason = _reasonOf(vitRes.reason);
+  }
+  return result;
+}
+
 async function getSnapshot({ env = process.env, timeoutMs } = {}) {
   const config = resolveConfig(env);
+  const disabledSituation = {
+    available: false,
+    reason: "embodiment_disabled",
+    governance: null,
+    nine_chains_count: null,
+    weakest_chain: null,
+    vitals_bpm: null,
+    vitals_freshness: null,
+  };
   const base = {
     schema: SCHEMA,
     generated_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
@@ -177,23 +275,40 @@ async function getSnapshot({ env = process.env, timeoutMs } = {}) {
     base_url: config.baseUrl,
     state: "disabled",
     reason: "embodiment_disabled",
-    capabilities: { inbox: { available: false, reason: "embodiment_disabled", counts: null } },
+    capabilities: {
+      inbox: { available: false, reason: "embodiment_disabled", counts: null },
+      situation: disabledSituation,
+    },
   };
   if (!config.enabled) return base;
-  const inbox = await getInbox("inbox", { env, timeoutMs });
-  const ok = inbox.ok === true;
+  const [inbox, situation] = await Promise.all([
+    getInbox("inbox", { env, timeoutMs }),
+    getSituation({ env, timeoutMs }),
+  ]);
+  const inboxOk = inbox.ok === true;
+  const sitOk = situation.ok === true;
+  const anyOk = inboxOk || sitOk;
   return {
     ...base,
-    state: ok ? "connected" : "unavailable",
-    reason: ok ? null : inbox.reason,
+    state: anyOk ? "connected" : "unavailable",
+    reason: anyOk ? null : inbox.reason || situation.reason || "unavailable",
     capabilities: {
       inbox: {
-        available: ok,
-        reason: ok ? null : inbox.reason,
+        available: inboxOk,
+        reason: inboxOk ? null : inbox.reason,
         counts: inbox.counts,
         policy_version: inbox.policy_version,
         config_enabled: inbox.config_enabled,
         config_error: inbox.config_error,
+      },
+      situation: {
+        available: sitOk,
+        reason: sitOk ? null : situation.reason,
+        governance: situation.governance ? { score: situation.governance.score, failed: situation.governance.failed } : null,
+        nine_chains_count: situation.nine_chains ? Object.keys(situation.nine_chains).length : null,
+        weakest_chain: situation.weakest_chain,
+        vitals_bpm: situation.vitals ? situation.vitals.bpm : null,
+        vitals_freshness: situation.vitals ? situation.vitals.freshness_tier : null,
       },
     },
   };
@@ -202,11 +317,13 @@ async function getSnapshot({ env = process.env, timeoutMs } = {}) {
 module.exports = {
   SCHEMA,
   INBOX_SCHEMA,
+  SITUATION_SCHEMA,
   DEFAULT_BASE_URL,
   resolveConfig,
   getInbox,
   ackBatch,
   ackAll,
   restoreBatch,
+  getSituation,
   getSnapshot,
 };

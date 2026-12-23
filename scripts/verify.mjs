@@ -56,9 +56,13 @@ const requiredFiles = [
   'docs/ui/PET_IDLE_POWER_CONTRACT.md',
   'docs/ui/AI_WORKSHOP_CONTRACT.md',
   'docs/ui/EMBODIMENT_INBOX_CONTRACT.md',
+  'docs/ui/EMBODIMENT_SITUATION_CONTRACT.md',
+  'docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md',
   'apps/pet/embodiment/embodiment_bridge.js',
   'test/embodiment_bridge.test.js',
+  'test/embodiment_situation.test.js',
   'test/inbox_embodiment.check.mjs',
+  'test/situation_embodiment.check.mjs',
   'docs/INDEX.md',
   'docs/APP_INTRO_COPY.md',
   'docs/distribution/PLUGIN_COMMUNITIES.md',
@@ -149,6 +153,9 @@ if (fs.existsSync(htmlPath)) {
     ['id="rail-inbox"', '左栏邮件入口'],
     ['id="inbox-panel"', '收件箱面板 DOM'],
     ['/api/pet/inbox?view=', '收件箱读取接线'],
+    ['id="rail-situation"', '左栏态势入口'],
+    ['id="situation-panel"', '态势面板 DOM'],
+    ['/api/pet/situation', '态势读取接线'],
   ]) {
     if (html.includes(needle)) pass(`index.html has ${label}`);
     else fail(`index.html missing ${label} (${needle})`);
@@ -198,6 +205,7 @@ if (fs.existsSync(mainPath)) {
     ['urlPath === "/api/pet/status"', '状态播报'],
     ['urlPath === "/api/pet/capabilities"', '能力图'],
     ['urlPath === "/api/pet/embodiment"', '具身桥能力面'],
+    ['urlPath === "/api/pet/situation"', '态势读面'],
     ['urlPath === "/api/pet/inbox"', '收件箱读面'],
     ['urlPath === "/api/pet/inbox/ack-batch"', '收件箱写面'],
     ['urlPath === "/api/pet/inbox/stream"', '收件箱 SSE 面'],

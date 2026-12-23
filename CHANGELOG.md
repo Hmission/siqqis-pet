@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- 具身桥 W2 · 体征/治理态势：`embodiment_bridge.js` 新增 `getSituation()`（并发只读母仓 `/api/dawangshan/skyeye` + `/api/dawangshan/vitals`；skyeye 主源失败→unavailable，vitals 失败字段级降级为 null 带 `vitals_reason`，不造 0）；`GET /api/pet/situation`（`siqqis.pet.situation.v1`）；聚合快照 `capabilities.situation`；左栏「态势」入口 + 治理分小标 + 态势面板（治理分 / 九链 / 体征 / 守护 / 桥 / 热点）+ 托盘入口；契约 `docs/ui/EMBODIMENT_SITUATION_CONTRACT.md`，路线图 `docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md`，门 `npm run test:situation`。
 - 具身桥 W0 + 收件箱/邮件 W1：新增 `apps/pet/embodiment/embodiment_bridge.js`，经本机回环代理母仓 dawangshan 收件箱（`/api/king/outbox*`），三态诚实（`connected/unavailable/disabled`，不可达时 counts=null 不报 0），`PET_EMBODIMENT=off` 可整体关闭；`PET_DAWANGSHAN_URL` 默认 `http://127.0.0.1:8888`。左栏新增「邮件」入口与未读徽章、粉色信纸收件箱面板（待查看/自动归档、三项计数、读信、已读回信、全部已读、恢复归档、SSE 透传 + 15s 轮询兜底、新信冒泡首载静默）。契约见 `docs/ui/EMBODIMENT_INBOX_CONTRACT.md`，门 `test/embodiment_bridge.test.js` + `npm run test:inbox`。
 - 宿主动作消息日志：`pet_activity_hook.py` 新增 `pet_activity_messages.jsonl`（记录 event/message/tool/session/cwd/command-preview/error，凭据脱敏，600 行或 512KB 滚动），用于定位 IDE 工具调用失败与优化执行链路；原状态协议不变。
 - 插件市场上架包：DSH 独立插件仓 `Hmission/dsh-siqqis-pet`（`apply(ctx)` + connect/report/status 工具与生命周期状态同步）；Qoder 插件源码、ZIP、16:9 展示图与自测报告；千问办公 Skill 与 WorkBuddy Skill+Hook 备包。

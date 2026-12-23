@@ -1,0 +1,58 @@
+# 硅炁桌宠 = dawangshan 具身 · 能力回归路线图（Embodiment Capabilities Roadmap）
+
+> 定位：桌宠是 dawangshan 的**具身**（身体/窗口），能力真源在母仓（AIOS / dawangshan）。
+> 1.0 为发行瘦身回滚的能力，按本路线图**一波一冻结契约、V1 一次成型**依次接回；每波独立验收门，可单独回滚。
+> 总原则：**不复制真源**（不在桌宠建第二收件箱/第二记忆/第二任务表）、**三态诚实**（connected / unavailable / disabled，未知为 null 不报 0）、**可选连接**（`PET_EMBODIMENT=off` 时行为=1.0，离线三能力零回归）。
+
+## 0. 具身桥（W0，已落地 84e429e）
+
+`apps/pet/embodiment/embodiment_bridge.js` 经本机回环消费母仓 HTTP；主进程暴露 `/api/pet/*`，渲染层只读本机端点。
+
+| 环境变量 | 默认 | 语义 |
+|---|---|---|
+| `PET_EMBODIMENT` | `auto` | `off`/`0`/`false`/`disabled` 关闭（零请求） |
+| `PET_DAWANGSHAN_URL` | `http://127.0.0.1:8888` | 母仓 dawangshan HTTP 基址 |
+| `PET_EMBODIMENT_TIMEOUT_MS` | `1500` | 单次上游超时 |
+
+写操作统一走写闸门：同源 `Origin` + `Content-Type: application/json` + `x-pet-token`。`GET /api/pet/embodiment` 为能力聚合快照（`siqqis.pet.embodiment.v1`），`capabilities` 随波次扩展。
+
+## 1. 波次总表
+
+| 波 | 能力 | 母仓真源（只读消费） | 桌宠呈现 | 状态 |
+|---|---|---|---|---|
+| W0 | 具身桥地基 | — | 连接三态 / 能力聚合快照 | ✅ 已落地（84e429e） |
+| W1 | 收件箱 / 邮件（读/已读/归档恢复/SSE） | `/api/king/outbox*`（含 `/stream`） | 左栏「邮件」+未读徽章 + 粉色信纸面板 | ✅ 已落地（84e429e）· [契约](EMBODIMENT_INBOX_CONTRACT.md) |
+| **W2** | **体征 / 治理态势** | `/api/dawangshan/skyeye`、`/api/dawangshan/vitals` | 左栏「态势」+ 治理分小标 + 态势面板（治理分/九链/体征/守护/热点） | ✅ 本轮落地 · [契约](EMBODIMENT_SITUATION_CONTRACT.md) |
+| W3 | 待办 / 审批（演化待决策） | `/api/dawangshan/evolution/pending`、`accept/reject` | 待确认气泡 + 卡片 + 快捷确认/驳回 | ⏳ 待开发（先读后写；写操作须逐项理解语义再开放） |
+| W4 | 记忆 / 会话 | `/api/dawangshan/session-memory`、9D memory bus | 记忆检索入口 + 卡片 | ⏳ 待开发 |
+| W5 | 治理交互（复盘/反馈） | retrospective / feedback / weekly review 端点 | 复盘提醒卡 / 反馈聚合 | ⏳ 待开发 |
+| W6 | 聊天 / 指令 | `/api/dawangshan/chat`（+ stream） / ModelGateway | 聊天窗（1.0 已删，需重新设计安全边界） | ⏳ 待开发 |
+| W7 | 成长 / 共振 | `F:\siqqis`（growth / social） | 成长卡 / 访客痕迹 | ⏳ 待开发（依赖 siqqis 侧契约） |
+
+## 2. 每波交付模板（缺一不算完成）
+
+1. **文档先行**：本路线图更新 + 该波契约文档（冻结 schema / 三态 / 端点 / 交互 / 门 / 回滚）。
+2. **桥模块**：`embodiment_bridge.js` 新增能力函数（三态诚实，字段级缺测为 null，失败带 reason）。
+3. **主进程**：`/api/pet/<capability>*` 路由（必须排在 `/api/` catch-all 之前；写操作走写闸门）。
+4. **渲染层**：显式消费入口（rail / 托盘）+ 面板/气泡 + 交互；未知/不可达必须有诚实文案。
+5. **门**：`node --test` 契约单测 + `npm run verify` + Electron 真机门（mock 母仓）+ `npm run test:ui` 不回归。
+6. **治理收尾**：精确路径提交；母仓若因本波引入写者/新产物，必须登记 `SHARED_ARTIFACT_SINKS` 等治理清单。
+
+## 3. 长链执行清单（2026-12-23 第三波）
+
+- [x] 读路线图/契约（W0+W1 已落）、核对母仓 dawangshan 可用端点与响应形状（skyeye 7ms / vitals 48ms）
+- [x] 新写 `EMBODIMENT_CAPABILITIES_ROADMAP.md` + `EMBODIMENT_SITUATION_CONTRACT.md`，更新 `INDEX.md` / `CHANGELOG.md` / W1 契约快照说明
+- [x] `embodiment_bridge.js` 增 `getSituation()` 与 `getSnapshot().capabilities.situation`
+- [x] `main.js` 增 `GET /api/pet/situation` + 写闸门/路由顺序不破
+- [x] `index.html` 增左栏「态势」入口 + 态势面板（治理分/九链/体征/守护/热点/专工待办）+ 刷新轮询
+- [x] 单测 `embodiment_bridge.test.js` 补 situation 用例；Electron 真机门 `test/situation_embodiment.check.mjs`（mock 母仓）
+- [x] 母仓治理债：`utils/writer_liveness.py` 登记 `agent_inbox_utils.py::_resolve_king_outbox_by_dedup_key`（W1 消警写者）并复跑 `shared_artifact_sinks` 复核
+- [x] 全门：`npm test` / `npm run verify` / `npm run test:inbox` / `npm run test:situation` / `npm run test:ui` + 真机连 8888 读数对表
+- [x] 精确提交（桌宠仓 + 母仓各自 scoped commit）+ 9D 记忆 + `agent_router return` 闭环
+
+## 4. 全局风险与回滚
+
+- `PET_EMBODIMENT=off` → 所有具身端点 `disabled` 零上游请求；页面徽章/小标隐藏、面板诚实写「具身模式已关闭」，1.0 三能力不变。
+- 桥模块与端点均为新增段，不改 1.0 状态/衣橱/工坊路径。
+- 母仓端点缺失/变更 → 该能力 `unavailable(reason)`，不崩溃、不降级成假 0；面板显示原因。
+- 未来写操作（W3/W5/W6）必须先冻结授权/确认语义并走写闸门，禁止未经理解的自动提交。

@@ -28,6 +28,8 @@
 | [PET_IDLE_POWER_CONTRACT](ui/PET_IDLE_POWER_CONTRACT.md) | 静息功耗契约（单 ticker / 30fps / 静息全停 / maxPixelRatio） |
 | [AI_WORKSHOP_CONTRACT](ui/AI_WORKSHOP_CONTRACT.md) | AI 新形象工坊契约（一级 tab / 380px / 能力门控 / 部署提示词） |
 | [EMBODIMENT_INBOX_CONTRACT](ui/EMBODIMENT_INBOX_CONTRACT.md) | 具身桥 · 收件箱/邮件契约（W0 桥 + W1 收件箱 V1：端点 / 三态 / 交互 / 门 / 回滚） |
+| [EMBODIMENT_SITUATION_CONTRACT](ui/EMBODIMENT_SITUATION_CONTRACT.md) | 具身桥 · 体征/治理态势契约（W2：skyeye+vitals 只读快照 / 态势面板 / 三态 / 门） |
+| [EMBODIMENT_CAPABILITIES_ROADMAP](ui/EMBODIMENT_CAPABILITIES_ROADMAP.md) | 硅炁桌宠 = dawangshan 具身 · 能力回归路线图（W0–W7 波次总表 + 交付模板 + 执行清单） |
 | [PANEL_SCALE_LOCK_CONTRACT](ui/PANEL_SCALE_LOCK_CONTRACT.md) | 面板缩放与锁定 |
 | [PET_SMALL_PET_SIZE_CONTRACT](ui/PET_SMALL_PET_SIZE_CONTRACT.md) | 小宠显示尺寸（234px） |
 | [SMALL_PETS_VISIBILITY_CONTRACT](ui/SMALL_PETS_VISIBILITY_CONTRACT.md) | 左栏锁定/隐宠双按钮条 + 小宠显隐与消息转大宠通知栈 |

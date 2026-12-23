@@ -32,6 +32,8 @@
 
 ### 3.1 `siqqis.pet.embodiment.v1`
 
+> `capabilities` 随波次扩展：W1 为 `inbox`（本文）；W2 增 `situation`（体征/治理态势，见 [EMBODIMENT_SITUATION_CONTRACT](EMBODIMENT_SITUATION_CONTRACT.md)）。顶层 `state` 语义相应放宽为「任一能力可用即 connected，全部不可用才 unavailable」。
+
 ```json
 {
   "schema": "siqqis.pet.embodiment.v1",

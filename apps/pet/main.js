@@ -10,6 +10,7 @@ const crypto = require("crypto");
 const WORKSHOP_DIR = path.join(__dirname, "..", "..", "tools", "workshop");
 const { abortJob, sweepJobs } = require(path.join(WORKSHOP_DIR, "job_manager"));
 const EMBODIMENT = require(path.join(__dirname, "embodiment", "embodiment_bridge.js"));
+const CORE_LIFECYCLE = require(path.join(__dirname, "embodiment", "core_lifecycle.js"));
 
 app.commandLine.appendSwitch("enable-transparent-visuals");
 
@@ -122,6 +123,7 @@ const winAlive = () => Boolean(mainWindow && !mainWindow.isDestroyed());
 let activeJob = null;
 let refreshTrayMenu = null;
 let quitting = false;
+let coreChild = null;
 
 function sendJson(res, code, payload) {
   const body = Buffer.from(JSON.stringify(payload), "utf8");
@@ -1550,6 +1552,19 @@ app.whenReady().then(async () => {
   // 进程探针预热：tasklist 单次约 0.7s；后台异步跑，避免状态轮询同步阻塞主进程事件循环
   try { require("./status/process_probe").warmProcessProbe(); } catch {}
 
+  // W2：桌宠主进程拉起内嵌 siqqis-core（supervisor 单实例；不阻塞窗口创建，桥自行轮询重连）
+  try {
+    const coreCfg = CORE_LIFECYCLE.resolveCoreConfig(process.env);
+    CORE_LIFECYCLE.ensureCoreRunning(coreCfg)
+      .then((res) => {
+        if (res && res.spawned && res.pid) coreChild = { pid: res.pid };
+        console.log("[core]", JSON.stringify(res));
+      })
+      .catch((err) => console.error("[core] ensure failed", err && err.message));
+  } catch (err) {
+    console.error("[core] lifecycle error", err);
+  }
+
   const server = await startServer();
   const port = server.address().port;
   console.log(`server http://127.0.0.1:${port}/`);
@@ -1582,7 +1597,10 @@ app.on("before-quit", (event) => {
   quitting = true;
   // 等作业收口再真正退出。
   event.preventDefault();
-  stopActiveJob("窗口退出").finally(() => app.quit());
+  stopActiveJob("窗口退出").finally(() => {
+    try { CORE_LIFECYCLE.stopCore(coreChild); } catch {}
+    app.quit();
+  });
 });
 
 app.on("window-all-closed", () => app.quit());

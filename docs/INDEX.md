@@ -34,6 +34,7 @@
 | [EMBODIMENT_MIND_CONTRACT](ui/EMBODIMENT_MIND_CONTRACT.md) | 具身桥 · 记忆/会话契约（W4：今日会话记忆 + 心智态只读面板） |
 | [EMBODIMENT_EVOLUTION_CONTRACT](ui/EMBODIMENT_EVOLUTION_CONTRACT.md) | 具身桥 · 治理交互/复盘契约（W5：演化闭环九段 + 统计 + 时间线只读面板） |
 | [EMBODIMENT_CHAT_CONTRACT](ui/EMBODIMENT_CHAT_CONTRACT.md) | 具身桥 · 对话/指令契约（W6：受控 SSE 对话：写闸门/显式发送/可中止/限额/成本告知） |
+| [EMBODIMENT_GROWTH_CONTRACT](ui/EMBODIMENT_GROWTH_CONTRACT.md) | 具身桥 · 成长/共振契约（W7：observation growth 通道只读面板；共振如实标未就绪） |
 | [PANEL_SCALE_LOCK_CONTRACT](ui/PANEL_SCALE_LOCK_CONTRACT.md) | 面板缩放与锁定 |
 | [PET_SMALL_PET_SIZE_CONTRACT](ui/PET_SMALL_PET_SIZE_CONTRACT.md) | 小宠显示尺寸（234px） |
 | [SMALL_PETS_VISIBILITY_CONTRACT](ui/SMALL_PETS_VISIBILITY_CONTRACT.md) | 左栏锁定/隐宠双按钮条 + 小宠显隐与消息转大宠通知栈 |

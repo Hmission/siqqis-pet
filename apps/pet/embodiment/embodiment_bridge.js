@@ -12,6 +12,7 @@ const EVOLUTION_SCHEMA = "siqqis.pet.evolution.v1";
 const CHAT_MAX_MESSAGE_CHARS = 4000;
 const CHAT_MAX_HISTORY = 24;
 const CHAT_SESSION_ID_RE = /^[A-Za-z0-9_.:-]{1,80}$/;
+const GROWTH_SCHEMA = "siqqis.pet.growth.v1";
 const SUGGESTION_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const DEFAULT_BASE_URL = "http://127.0.0.1:8888";
 const DEFAULT_TIMEOUT_MS = 1500;
@@ -557,6 +558,89 @@ function buildChatPayload(input) {
   return { ok: true, payload: { message, history: history.slice(-CHAT_MAX_HISTORY), session_id: sessionId } };
 }
 
+function _growthFail(config, state, reason) {
+  return {
+    ok: state === "connected",
+    schema: GROWTH_SCHEMA,
+    state,
+    reason: reason || null,
+    generated_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+    base_url: config.baseUrl,
+    channel: null,
+    skill_tree: null,
+    thinking: null,
+    context_gain: null,
+    evolution: null,
+  };
+}
+
+async function getGrowth({ env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return _growthFail(config, "disabled", "embodiment_disabled");
+  try {
+    const data = await _requestJson(config, "/api/siqqis/observation", { timeoutMs });
+    if (!data || typeof data !== "object" || !Array.isArray(data.channels)) {
+      return _growthFail(config, "unavailable", "bad_payload");
+    }
+    const ch = data.channels.find((c) => c && typeof c === "object" && c.id === "growth");
+    if (!ch) return _growthFail(config, "unavailable", "growth_channel_missing");
+    const value = ch.value && typeof ch.value === "object" ? ch.value : {};
+    const st = value.skill_tree && typeof value.skill_tree === "object" ? value.skill_tree : null;
+    const th = value.thinking && typeof value.thinking === "object" ? value.thinking : null;
+    const cg = value.context_gain && typeof value.context_gain === "object" ? value.context_gain : null;
+    const ev = value.evolution && typeof value.evolution === "object" ? value.evolution : null;
+    const fresh = ch.freshness && typeof ch.freshness === "object" ? ch.freshness : {};
+    const res = _growthFail(config, "connected", null);
+    res.ok = true;
+    res.channel = {
+      status: _strOrNull(ch.status),
+      empty_reason: _strOrNull(ch.empty_reason),
+      freshness_tier: _strOrNull(fresh.tier),
+      age_sec: _numOrNull(fresh.age_sec),
+    };
+    res.skill_tree = st
+      ? {
+          status: _strOrNull(st.status),
+          total_score: _numOrNull(st.total_score),
+          total_max: _numOrNull(st.total_max),
+          percentage: _numOrNull(st.percentage),
+          data_available: typeof st.data_available === "boolean" ? st.data_available : null,
+        }
+      : null;
+    res.thinking = th
+      ? {
+          status: _strOrNull(th.status),
+          verdict: _strOrNull(th.verdict),
+          nodes_total: _numOrNull(th.nodes_total),
+          edges_total: _numOrNull(th.edges_total),
+          usage_total: _numOrNull(th.usage_total),
+        }
+      : null;
+    res.context_gain = cg
+      ? {
+          status: _strOrNull(cg.status),
+          note_count: _numOrNull(cg.note_count),
+          item_count: _numOrNull(cg.item_count),
+          clarity_score: _numOrNull(cg.clarity_score),
+          has_notes: typeof cg.has_notes === "boolean" ? cg.has_notes : null,
+        }
+      : null;
+    res.evolution = ev
+      ? {
+          status: _strOrNull(ev.status),
+          total: _numOrNull(ev.total),
+          pending: _numOrNull(ev.pending),
+          accepted: _numOrNull(ev.accepted),
+          rejected: _numOrNull(ev.rejected),
+          acceptance_rate_pct: _numOrNull(ev.acceptance_rate_pct),
+        }
+      : null;
+    return res;
+  } catch (err) {
+    return _growthFail(config, "unavailable", _reasonOf(err));
+  }
+}
+
 async function getSnapshot({ env = process.env, timeoutMs } = {}) {
   const config = resolveConfig(env);
   const disabledSituation = {
@@ -581,26 +665,29 @@ async function getSnapshot({ env = process.env, timeoutMs } = {}) {
       todos: { available: false, reason: "embodiment_disabled", pending_count: null },
       mind: { available: false, reason: "embodiment_disabled", promises_count: null, peers_count: null, session_total: null },
       evolution: { available: false, reason: "embodiment_disabled", loop_overall: null, pending: null, applied: null, timeline_total: null },
+      growth: { available: false, reason: "embodiment_disabled", channel_status: null, skill_tree_score: null, thinking_nodes: null, clarity_score: null },
     },
   };
   if (!config.enabled) return base;
-  const [inbox, situation, todos, mind, evolution] = await Promise.all([
+  const [inbox, situation, todos, mind, evolution, growth] = await Promise.all([
     getInbox("inbox", { env, timeoutMs }),
     getSituation({ env, timeoutMs }),
     getTodos({ env, timeoutMs }),
     getMind({ env, timeoutMs }),
     getEvolution({ env, timeoutMs }),
+    getGrowth({ env, timeoutMs }),
   ]);
   const inboxOk = inbox.ok === true;
   const sitOk = situation.ok === true;
   const todosOk = todos.ok === true;
   const mindOk = mind.ok === true;
   const evoOk = evolution.ok === true;
-  const anyOk = inboxOk || sitOk || todosOk || mindOk || evoOk;
+  const growthOk = growth.ok === true;
+  const anyOk = inboxOk || sitOk || todosOk || mindOk || evoOk || growthOk;
   return {
     ...base,
     state: anyOk ? "connected" : "unavailable",
-    reason: anyOk ? null : inbox.reason || situation.reason || todos.reason || mind.reason || evolution.reason || "unavailable",
+    reason: anyOk ? null : inbox.reason || situation.reason || todos.reason || mind.reason || evolution.reason || growth.reason || "unavailable",
     capabilities: {
       inbox: {
         available: inboxOk,
@@ -639,6 +726,14 @@ async function getSnapshot({ env = process.env, timeoutMs } = {}) {
         applied: evolution.stats ? evolution.stats.applied : null,
         timeline_total: evolution.timeline_total,
       },
+      growth: {
+        available: growthOk,
+        reason: growthOk ? null : growth.reason,
+        channel_status: growth.channel ? growth.channel.status : null,
+        skill_tree_score: growth.skill_tree ? growth.skill_tree.total_score : null,
+        thinking_nodes: growth.thinking ? growth.thinking.nodes_total : null,
+        clarity_score: growth.context_gain ? growth.context_gain.clarity_score : null,
+      },
     },
   };
 }
@@ -650,6 +745,7 @@ module.exports = {
   TODOS_SCHEMA,
   MIND_SCHEMA,
   EVOLUTION_SCHEMA,
+  GROWTH_SCHEMA,
   CHAT_MAX_MESSAGE_CHARS,
   CHAT_MAX_HISTORY,
   DEFAULT_BASE_URL,
@@ -663,6 +759,7 @@ module.exports = {
   decideSuggestion,
   getMind,
   getEvolution,
+  getGrowth,
   buildChatPayload,
   getSnapshot,
 };

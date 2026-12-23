@@ -27,7 +27,8 @@
     "test:todos": "node test/todos_embodiment.check.mjs",
     "test:mind": "node test/mind_embodiment.check.mjs",
     "test:evolution": "node test/evolution_embodiment.check.mjs",
-    "test:chat": "node test/chat_embodiment.check.mjs"
+    "test:chat": "node test/chat_embodiment.check.mjs",
+    "test:growth": "node test/growth_embodiment.check.mjs"
   },
   "devDependencies": {
     "electron": "^45.6.1",

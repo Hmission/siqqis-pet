@@ -27,7 +27,7 @@
 | **W4** | **记忆 / 会话（只读）** | `/api/dawangshan/session-memory` + `/api/dawangshan/mind-full` | 左栏「记忆」+ 面板（今日会话 / 承诺 / 漂移 / 并行会话 / 上下文利用） | ✅ 本轮落地 · [契约](EMBODIMENT_MIND_CONTRACT.md) |
 | **W5** | **治理交互 · 复盘（演化闭环，只读）** | `/api/dawangshan/evolution/loop-status` + `/evolution/stats` + `/evolution-timeline` | 左栏「复盘」+ 面板（闭环九段 / 演化统计 / 近期时间线） | ✅ 本轮落地 · [契约](EMBODIMENT_EVOLUTION_CONTRACT.md) |
 | **W6** | **对话 / 指令（受控）** | `POST /api/dawangshan/chat/stream`（compact SSE，经 8099 思考链） | 左栏「对话」+ 面板（流式回复/状态行/停止/成本告知） | ✅ 本轮落地 · [契约](EMBODIMENT_CHAT_CONTRACT.md) |
-| W7 | 成长 / 共振 | `F:\siqqis`（growth / social） | 成长卡 / 访客痕迹 | ⏳ 待开发（依赖 siqqis 侧契约） |
+| **W7** | **成长（只读）/ 共振（未就绪）** | 成长：`/api/siqqis/observation` 的 `growth` 通道（`/api/siqqis/growth` 已退役）；共振：siqqis 侧无 HTTP 真源 | 左栏「成长」+ 面板（技能树/思维框架/上下文增益/演化）｜共振如实标「未就绪」 | ✅ 成长本轮落地 · [契约](EMBODIMENT_GROWTH_CONTRACT.md) · 共振 ⏳ 待 siqqis 侧接口 |
 
 ## 2. 每波交付模板（缺一不算完成）
 
@@ -37,6 +37,17 @@
 4. **渲染层**：显式消费入口（rail / 托盘）+ 面板/气泡 + 交互；未知/不可达必须有诚实文案。
 5. **门**：`node --test` 契约单测 + `npm run verify` + Electron 真机门（mock 母仓）+ `npm run test:ui` 不回归。
 6. **治理收尾**：精确路径提交；母仓若因本波引入写者/新产物，必须登记 `SHARED_ARTIFACT_SINKS` 等治理清单。
+
+### 3.5 第八波：W7 成长 / 共振（2026-12-23）
+
+- [x] 核 siqqis 侧真源：`/api/siqqis/growth` 已退役（零消费）；在役真源 = `/api/siqqis/observation` 的 `growth` 通道；`F:\siqqis\social` 为客户端库无 HTTP 接口 → 共振如实标「未就绪」
+- [x] 新写 `EMBODIMENT_GROWTH_CONTRACT.md`（`siqqis.pet.growth.v1` + 缺测/空态诚实 + 共振未就绪说明），更新路线图 / INDEX / CHANGELOG
+- [x] `embodiment_bridge.js`：`getGrowth()`（observation→growth 通道归一）+ `getSnapshot().capabilities.growth`
+- [x] `main.js`：`GET /api/pet/growth` + 托盘「成长（siqqis）」
+- [x] `index.html`：左栏「成长」+ 面板（技能树/思维框架/上下文增益/演化/通道状态/共振未就绪说明）
+- [x] 门：`test/embodiment_growth.test.js` + `test/growth_embodiment.check.mjs` + verify/test:ui/W1–W6 回归
+- [x] 真机只读对表：`/api/pet/growth` 与母仓 observation.growth 一致
+- [x] 精确提交 + 9D 记忆 + `agent_router return` 闭环
 
 ### 3.4 第七波：W6 对话 / 指令（2026-12-23）
 

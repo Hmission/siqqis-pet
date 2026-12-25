@@ -1,4 +1,4 @@
-// 具身桥 W3 真机门：mock dawangshan evolution/pending + accept/reject → 真启 Electron 桌宠。
+// 具身桥 W3 真机门：mock siqqis evolution/pending + accept/reject → 真启 Electron 桌宠。
 // 断言：徽章/列表/两段式确认（未确认前零写入）/接受与拒绝流转/失败与不可达诚实态/关闭零请求。
 import fs from "node:fs";
 import http from "node:http";
@@ -137,10 +137,10 @@ function startMock() {
       res.end(buf);
     };
     const url = req.url.split("?")[0];
-    if (url === "/api/dawangshan/evolution/pending") {
+    if (url === "/api/siqqis/evolution/pending") {
       return send(200, { ok: true, pending_count: state.pending.length, pending: state.pending });
     }
-    const m = url.match(/^\/api\/dawangshan\/evolution\/(accept|reject)\/(.+)$/);
+    const m = url.match(/^\/api\/siqqis\/evolution\/(accept|reject)\/(.+)$/);
     if (m && req.method === "POST") {
       const id = decodeURIComponent(m[2]);
       const before = state.pending.length;
@@ -148,13 +148,13 @@ function startMock() {
       if (state.pending.length === before) return send(200, { ok: false, error: `未找到: ${id}` });
       return send(200, { ok: true, action: m[1], suggestion_id: id });
     }
-    if (url.startsWith("/api/king/outbox")) {
+    if (url.startsWith("/api/siqqis/outbox")) {
       return send(200, { ok: true, view: "inbox", items: [], counts: { raw_unread: 0, visible_unread: 0, archived_unread: 0 }, config_enabled: false });
     }
-    if (url === "/api/dawangshan/skyeye") {
+    if (url === "/api/siqqis/skyeye") {
       return send(200, { governance: { score: 90, passed: 1, failed: 0, total: 1 }, nine_chains: { a: { score: 1, blind: false } }, weakest_chain: null, bridges: { healthy: 1, total: 1 }, daemon: { status: "running" }, inbox_pending: 0, hotspots: [] });
     }
-    if (url === "/api/dawangshan/vitals") return send(200, { ecg: { bpm: 60, rhythm: "normal" }, freshness: { freshness_tier: "fresh" } });
+    if (url === "/api/siqqis/vitals") return send(200, { ecg: { bpm: 60, rhythm: "normal" }, freshness: { freshness_tier: "fresh" } });
     send(404, { ok: false });
   });
   return new Promise((resolve) => {
@@ -177,15 +177,15 @@ function stopApp() {
   current = null;
 }
 
-async function launch({ dawangshanUrl, embodiment = "on" }) {
+async function launch({ siqqisUrl, embodiment = "on" }) {
   const PORT = await freePort();
   const DBG = await freePort();
   const env = {
     ...process.env,
-    PET_PORT: String(PORT),
-    PET_ACTIVITY_ROOT: DATA_ROOT,
+    SIQQIS_PET_PORT: String(PORT),
+    SIQQIS_ACTIVITY_ROOT: DATA_ROOT,
     PET_EMBODIMENT: embodiment,
-    PET_DAWANGSHAN_URL: dawangshanUrl,
+    SIQQIS_CORE_URL: siqqisUrl,
     PET_EMBODIMENT_TIMEOUT_MS: "1200",
     PET_WORKSHOP_LOCAL_CONFIG: path.join(WORK, "missing-workshop.local.json"),
   };
@@ -225,7 +225,7 @@ async function main() {
   const mock = await startMock();
   try {
     // ── A：连通 ──
-    const first = await launch({ dawangshanUrl: `http://127.0.0.1:${mock.port}` });
+    const first = await launch({ siqqisUrl: `http://127.0.0.1:${mock.port}` });
     const todos = (await getJson(first.PORT, "/api/pet/todos")).data;
     if (todos.ok === true && todos.state === "connected" && todos.pending_count === 2 && todos.items.length === 2 && todos.items[0].summary.includes("星图双向对齐")) {
       ok("A 连通：/api/pet/todos pending_count=2 且条目归一");
@@ -291,7 +291,7 @@ async function main() {
     // 点确认接受
     await cdp.evaluate("document.querySelector('#todos-list .todo-item .todo-confirm .todo-btn.is-accept').click(); true");
     await waitFor(
-      () => Promise.resolve(mock.state.calls.some((c) => c.url === "/api/dawangshan/evolution/accept/360fa7e1-aaaa")),
+      () => Promise.resolve(mock.state.calls.some((c) => c.url === "/api/siqqis/evolution/accept/360fa7e1-aaaa")),
       8000,
       "mock 收到 accept",
     );
@@ -319,7 +319,7 @@ async function main() {
     else bad("C 拒绝未确认就发请求", `rejectCalls=${rejectBefore}`);
     await cdp.evaluate("document.querySelector('#todos-list .todo-item .todo-confirm .todo-btn.is-reject').click(); true");
     await waitFor(
-      () => Promise.resolve(mock.state.calls.some((c) => c.url === "/api/dawangshan/evolution/reject/1c9c5390-bbbb")),
+      () => Promise.resolve(mock.state.calls.some((c) => c.url === "/api/siqqis/evolution/reject/1c9c5390-bbbb")),
       8000,
       "mock 收到 reject",
     );
@@ -339,7 +339,7 @@ async function main() {
 
     // ── D：不可达 ──
     const deadPort = await freePort();
-    const second = await launch({ dawangshanUrl: `http://127.0.0.1:${deadPort}` });
+    const second = await launch({ siqqisUrl: `http://127.0.0.1:${deadPort}` });
     const todos2 = (await getJson(second.PORT, "/api/pet/todos")).data;
     if (todos2.ok === false && todos2.state === "unavailable" && todos2.pending_count === null && todos2.items.length === 0) {
       ok(`D 不可达：state=unavailable、pending_count=null（reason=${todos2.reason}）`);
@@ -368,7 +368,7 @@ async function main() {
 
     // ── E：关闭态零请求 ──
     const before = mock.state.calls.length;
-    const third = await launch({ dawangshanUrl: `http://127.0.0.1:${mock.port}`, embodiment: "off" });
+    const third = await launch({ siqqisUrl: `http://127.0.0.1:${mock.port}`, embodiment: "off" });
     const todos3 = (await getJson(third.PORT, "/api/pet/todos")).data;
     if (todos3.state === "disabled" && todos3.pending_count === null) ok("E 关闭：/api/pet/todos state=disabled");
     else bad("E 关闭态不符", JSON.stringify(todos3).slice(0, 200));

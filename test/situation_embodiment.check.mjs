@@ -117,7 +117,7 @@ function startMock() {
       res.end(buf);
     };
     const url = req.url.split("?")[0];
-    if (url === "/api/dawangshan/skyeye") {
+    if (url === "/api/siqqis/skyeye") {
       return send(200, {
         governance: { score: 93, passed: 45, failed: 2, total: 55 },
         nine_chains: { intelligence: { score: 98, blind: false }, business: { score: 65, blind: false } },
@@ -128,21 +128,21 @@ function startMock() {
         hotspots: [{ type: "weakest_chain", chain: "business", score: 65 }],
       });
     }
-    if (url === "/api/dawangshan/vitals") {
+    if (url === "/api/siqqis/vitals") {
       return send(200, { ecg: { bpm: 65, rhythm: "normal", source_age_sec: 27 }, eeg: { dominant: "alpha" }, ultrasound: { alerts_count: 0 }, freshness: { freshness_tier: "fresh" } });
     }
-    if (url.startsWith("/api/king/outbox?")) {
+    if (url.startsWith("/api/siqqis/outbox?")) {
       return send(200, { ok: true, view: "inbox", items: [], counts: { raw_unread: 0, visible_unread: 0, archived_unread: 0 }, config_enabled: false });
     }
-    if (url === "/api/king/outbox/stream") {
+    if (url === "/api/siqqis/outbox/stream") {
       res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8" });
       res.write('data: {"event":"ping"}\n\n');
       return;
     }
-    if (url === "/api/dawangshan/evolution/pending") return send(200, { ok: true, pending_count: 0, pending: [] });
+    if (url === "/api/siqqis/evolution/pending") return send(200, { ok: true, pending_count: 0, pending: [] });
     if (url === "/api/siqqis/observation") return send(200, { channels: [] });
-    if (url === "/api/dawangshan/firewall/situation") {
-      return send(200, { schema: "aios.firewall.situation.v1", verdict: "unknown", summary_cn: "攻性防壁 · 未知", posture_level: "off", layers_on: 0, layers_total: 8, live_on: 0, stranger_attempts: { honey_triggered_24h: 0, data_quality: "ok" }, emergency_state: { kill_signal_active: false, env_master_off: false }, control: { available: false, reason: "admin_token_not_configured" }, external_edge: { status: "unknown" } });
+    if (url === "/api/siqqis/firewall/situation") {
+      return send(200, { schema: "siqqis_core.firewall.situation.v1", verdict: "unknown", summary_cn: "攻性防壁 · 未知", posture_level: "off", layers_on: 0, layers_total: 8, live_on: 0, stranger_attempts: { honey_triggered_24h: 0, data_quality: "ok" }, emergency_state: { kill_signal_active: false, env_master_off: false }, control: { available: false, reason: "admin_token_not_configured" }, external_edge: { status: "unknown" } });
     }
     send(404, { ok: true, endpoint: "not_found" });
   });
@@ -166,15 +166,15 @@ function stopApp() {
   current = null;
 }
 
-async function launch({ dawangshanUrl, embodiment = "on" }) {
+async function launch({ siqqisUrl, embodiment = "on" }) {
   const PORT = await freePort();
   const DBG = await freePort();
   const env = {
     ...process.env,
-    PET_PORT: String(PORT),
-    PET_ACTIVITY_ROOT: DATA_ROOT,
+    SIQQIS_PET_PORT: String(PORT),
+    SIQQIS_ACTIVITY_ROOT: DATA_ROOT,
     PET_EMBODIMENT: embodiment,
-    PET_DAWANGSHAN_URL: dawangshanUrl,
+    SIQQIS_CORE_URL: siqqisUrl,
     PET_EMBODIMENT_TIMEOUT_MS: "1200",
     PET_WORKSHOP_LOCAL_CONFIG: path.join(WORK, "missing-workshop.local.json"),
   };
@@ -213,7 +213,7 @@ async function attachCdp(PORT, DBG) {
 async function main() {
   const mock = await startMock();
   try {
-    const first = await launch({ dawangshanUrl: `http://127.0.0.1:${mock.port}` });
+    const first = await launch({ siqqisUrl: `http://127.0.0.1:${mock.port}` });
 
     // ── A：快照汇总仍在；/api/pet/situation 路由已退役 ──
     const snap = (await getJson(first.PORT, "/api/pet/embodiment")).data;
@@ -263,7 +263,7 @@ async function main() {
 
     // ── C：不可达 → 胶囊隐藏 ──
     const deadPort = await freePort();
-    const second = await launch({ dawangshanUrl: `http://127.0.0.1:${deadPort}` });
+    const second = await launch({ siqqisUrl: `http://127.0.0.1:${deadPort}` });
     const cdp2 = await attachCdp(second.PORT, second.DBG);
     await waitFor(() => cdp2.evaluate(`(() => { const el = document.getElementById('dw-capsule'); return el && el.hidden; })()`), 12000, "不可达胶囊隐藏");
     ok("C 不可达：状态胶囊隐藏");
@@ -271,7 +271,7 @@ async function main() {
 
     // ── D：关闭态零请求 ──
     const before = mock.state.calls.length;
-    const third = await launch({ dawangshanUrl: `http://127.0.0.1:${mock.port}`, embodiment: "off" });
+    const third = await launch({ siqqisUrl: `http://127.0.0.1:${mock.port}`, embodiment: "off" });
     const cdp3 = await attachCdp(third.PORT, third.DBG);
     await waitFor(() => cdp3.evaluate(`(() => { const el = document.getElementById('dw-capsule'); return el && el.hidden; })()`), 8000, "关闭态胶囊隐藏");
     await sleep(400);

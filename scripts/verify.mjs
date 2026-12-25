@@ -196,7 +196,7 @@ if (fs.existsSync(htmlPath)) {
     ['id="rail-situation"', '态势入口'],
     ['id="situation-panel"', '态势面板'],
   ]) {
-    if (html.includes(needle)) fail(`index.html 出现已撤下治理面入口（应收在 8888 控制台）：${label} (${needle})`);
+    if (html.includes(needle)) fail(`index.html 出现已撤下治理面入口（应收在 8899 控制台）：${label} (${needle})`);
     else pass(`index.html 无已撤下治理面：${label}`);
   }
   // 对话客户端接线（W9：原 chat_client.js 复用，经本机写闸门 /api/pet/chat/*）
@@ -211,7 +211,7 @@ if (fs.existsSync(htmlPath)) {
       if (cc.includes(needle)) pass(`chat_client.js has ${label}`);
       else fail(`chat_client.js missing ${label} (${needle})`);
     }
-    if (cc.includes('/api/dawangshan/chat') || cc.includes('/api/chat/history')) {
+    if (cc.includes('/api/siqqis/chat') || cc.includes('/api/chat/history')) {
       fail('chat_client.js 仍直连旧上游（应走 /api/pet/chat/* 本机闸门）');
     } else {
       pass('chat_client.js 无旧上游直连');

@@ -27,7 +27,7 @@
   "state": "connected",
   "reason": null,
   "generated_at": "2026-12-23T13:10:00Z",
-  "base_url": "http://127.0.0.1:8888",
+  "base_url": "http://127.0.0.1:8899",
   "channel": { "status": "measured", "empty_reason": null, "freshness_tier": "unknown", "age_sec": null },
   "skill_tree": { "status": "available", "total_score": 41.5, "total_max": 0, "percentage": null, "data_available": true },
   "thinking": { "status": "available", "verdict": "active", "nodes_total": 18, "edges_total": 22, "usage_total": 5366 },
@@ -57,7 +57,7 @@
   4. **成长侧演化**：total / pending / accepted / rejected / 接受率。
   5. 通道状态行：`channel.status` + freshness（age 秒或 `?`）；`empty_reason` 非空时写原因。
   6. **共振（social）**：固定如实说明「未就绪：siqqis 侧暂无 HTTP 接口」。
-- **不可达/关闭**：面板写「未连上 dawangshan（reason）。成长数据未知，不做估算。」/「具身模式已关闭（PET_EMBODIMENT=off）。」
+- **不可达/关闭**：面板写「未连上 siqqis（reason）。成长数据未知，不做估算。」/「具身模式已关闭（PET_EMBODIMENT=off）。」
 - **刷新**：随 15s 具身轮询（`capabilities.growth`）；面板打开时调 `/api/pet/growth`。
 - **归属**：`#growth-panel` 纳入点击穿透交互区、Esc、外点保持、`closeOtherPanels` 互斥。
 

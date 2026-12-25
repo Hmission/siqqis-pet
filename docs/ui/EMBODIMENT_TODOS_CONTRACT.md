@@ -1,16 +1,16 @@
 # 具身桥 · 待办 / 审批（演化待决策）契约（W3）
 
 > 波次：W3（见 [EMBODIMENT_CAPABILITIES_ROADMAP](EMBODIMENT_CAPABILITIES_ROADMAP.md)）。
-> 目标：把 dawangshan 的**待大王审批的演化建议**搬进桌宠：只读列表 + 显式两段式确认的 接受 / 拒绝。
+> 目标：把 siqqis 的**待大王审批的演化建议**搬进桌宠：只读列表 + 显式两段式确认的 接受 / 拒绝。
 > 语义锚点（已核实母仓实现）：`accept` 只把谱系条目标为 `accepted`（`approved_by=cli_accept`），**不会自动执行**（应用仍需 `--apply`）；`reject` 标为 `rejected`。1 人审批铁律 → 只有大王在桌宠上的显式确认才发写请求。
 
 ## 1. 上游真源（只读 + 受控写）
 
 | 端點 | 语义 |
 |---|---|
-| `GET /api/dawangshan/evolution/pending` | `{ok, pending_count, pending:[{suggestion_id, created_at, source, metrics_snapshot, parent_id, human_summary, decision_level, decision_label}]}` |
-| `POST /api/dawangshan/evolution/accept/{suggestion_id}` | `{ok, action:"accept", suggestion_id}` / `{ok:false, error}` |
-| `POST /api/dawangshan/evolution/reject/{suggestion_id}` | `{ok, action:"reject", suggestion_id}` / `{ok:false, error}` |
+| `GET /api/siqqis/evolution/pending` | `{ok, pending_count, pending:[{suggestion_id, created_at, source, metrics_snapshot, parent_id, human_summary, decision_level, decision_label}]}` |
+| `POST /api/siqqis/evolution/accept/{suggestion_id}` | `{ok, action:"accept", suggestion_id}` / `{ok:false, error}` |
+| `POST /api/siqqis/evolution/reject/{suggestion_id}` | `{ok, action:"reject", suggestion_id}` / `{ok:false, error}` |
 
 - 仅本机回环；写操作在桌宠侧必须过写闸门（同源 + JSON + `x-pet-token`）+ **两段式确认**（点「接受/拒绝」→ 出现确认条 → 再点「确认」才发请求）。
 - `suggestion_id` 必须匹配 `^[A-Za-z0-9_-]{1,80}$`，防路径注入；`action` 只允许 `accept` / `reject`。
@@ -26,7 +26,7 @@
   "state": "connected",
   "reason": null,
   "generated_at": "2026-12-23T12:50:00Z",
-  "base_url": "http://127.0.0.1:8888",
+  "base_url": "http://127.0.0.1:8899",
   "pending_count": 3,
   "items": [
     {
@@ -73,7 +73,7 @@
 - **两段式确认**：点「接受」或「拒绝」→ 条目内出现确认条（文案明确「接受只记录审批，不会自动执行（仍需 apply）」/「拒绝将把该建议标为 rejected」）→ 点「确认」才发 `POST /api/pet/todos/decide`；点「取消」还原。
 - **刷新**：随 15s 具身轮询更新徽章与（打开时的）面板；成功写入后重读列表与快照；失败弹告警不删条目。
 - **新待办提醒**：首载静默；仅 `pending_count` 上升时报「有 N 条演化建议待你确认」（`notify` kind=waiting）。
-- **不可达/关闭**：面板写「未连上 dawangshan（reason）。待决策列表未知，不做估算。」/「具身模式已关闭（PET_EMBODIMENT=off）。」（`#todos-panel` 纳入点击穿透交互区、Esc、外点保持、`closeOtherPanels` 互斥。）
+- **不可达/关闭**：面板写「未连上 siqqis（reason）。待决策列表未知，不做估算。」/「具身模式已关闭（PET_EMBODIMENT=off）。」（`#todos-panel` 纳入点击穿透交互区、Esc、外点保持、`closeOtherPanels` 互斥。）
 
 ## 5. 验收门
 

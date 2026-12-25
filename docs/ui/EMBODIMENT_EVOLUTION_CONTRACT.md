@@ -1,18 +1,18 @@
 # 具身桥 · 治理交互 / 复盘（演化闭环）契约（W5）
 
-> **W8 撤回（2026-12-23）**：复盘属治理记账，桌面入口已撤下（留 8888 控制台）：`getEvolution` / `GET /api/pet/evolution` / rail / 面板四件同删。本文档仅作历史契约留档。
+> **W8 撤回（2026-12-23）**：复盘属治理记账，桌面入口已撤下（留 8899 控制台）：`getEvolution` / `GET /api/pet/evolution` / rail / 面板四件同删。本文档仅作历史契约留档。
 
 > 波次：W5（见 [EMBODIMENT_CAPABILITIES_ROADMAP](EMBODIMENT_CAPABILITIES_ROADMAP.md)）。
-> 目标：把 dawangshan 的**演化复盘**以只读方式搬进桌宠：闭环九段健康 + 演化统计 + 近期时间线。
+> 目标：把 siqqis 的**演化复盘**以只读方式搬进桌宠：闭环九段健康 + 演化统计 + 近期时间线。
 > 只读：不写谱系、不触发复盘/演化动作；缺测/失败如实显示，不补 0。
 
 ## 1. 上游真源（只读）
 
 | 端點 | 用到的字段 |
 |---|---|
-| `GET /api/dawangshan/evolution/loop-status` | `generated_at`、`loop_health{overall,active_count,total_stages,completeness_pct,broken_stages,weak_stages}` |
-| `GET /api/dawangshan/evolution/stats` | `total,pending,accepted,rejected,applied,evaluated,acceptance_rate_pct,application_rate_pct,evaluation_rate_pct` |
-| `GET /api/dawangshan/evolution-timeline` | `events[{type,timestamp,title,detail}]`、`total` |
+| `GET /api/siqqis/evolution/loop-status` | `generated_at`、`loop_health{overall,active_count,total_stages,completeness_pct,broken_stages,weak_stages}` |
+| `GET /api/siqqis/evolution/stats` | `total,pending,accepted,rejected,applied,evaluated,acceptance_rate_pct,application_rate_pct,evaluation_rate_pct` |
+| `GET /api/siqqis/evolution-timeline` | `events[{type,timestamp,title,detail}]`、`total` |
 
 - 三路并发；主源 = `loop-status`（失败 → 整个 `unavailable`）；`stats` / `timeline` 失败 → 各自字段级降级（`null` / `[]` + `stats_reason` / `timeline_reason`）。
 - 实测：loop 20ms / stats 117ms / timeline 26ms。数值缺测为 `null`，不补 0。
@@ -28,7 +28,7 @@
   "state": "connected",
   "reason": null,
   "generated_at": "2026-12-23T13:00:00Z",
-  "base_url": "http://127.0.0.1:8888",
+  "base_url": "http://127.0.0.1:8899",
   "loop": {
     "overall": "healthy",
     "active_count": 9,
@@ -72,7 +72,7 @@
   2. **演化统计**：总/待审/已接受/已应用/已评估 + 接受率/应用率/评估率。
   3. **近期时间线**：`events`（标题 + 详情 + 时间 · 类型）；空写「暂无事件」；`timeline_reason` 非空写原因。
   4. 任何子块降级（`stats:null` 等）显示「未知（reason）」，不写 0。
-- **不可达/关闭**：面板写「未连上 dawangshan（reason）。演化复盘未知，不做估算。」/「具身模式已关闭（PET_EMBODIMENT=off）。」
+- **不可达/关闭**：面板写「未连上 siqqis（reason）。演化复盘未知，不做估算。」/「具身模式已关闭（PET_EMBODIMENT=off）。」
 - **刷新**：随 15s 具身轮询（`capabilities.evolution`）；面板打开时调 `/api/pet/evolution`。
 - **归属**：`#evolution-panel` 纳入点击穿透交互区、Esc、外点保持、`closeOtherPanels` 互斥。
 

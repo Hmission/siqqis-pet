@@ -147,8 +147,8 @@ async function main() {
   const DBG = await freePort();
   const env = {
     ...process.env,
-    PET_PORT: String(PORT),
-    PET_ACTIVITY_ROOT: DATA_ROOT,
+    SIQQIS_PET_PORT: String(PORT),
+    SIQQIS_ACTIVITY_ROOT: DATA_ROOT,
     PET_WORKSHOP_LOCAL_CONFIG: path.join(WORK, "missing-workshop.local.json"),
   };
   delete env.ELECTRON_RUN_AS_NODE;
@@ -162,7 +162,7 @@ async function main() {
   app.stderr.on("data", (c) => logs.push(c.toString()));
 
   await waitFor(() => getJson(PORT, "/api/pet/status").catch(() => null), 60000, "status API 起来", 500);
-  ok(`实例已启动（PET_PORT=${PORT}）`);
+  ok(`实例已启动（SIQQIS_PET_PORT=${PORT}）`);
 
   // ── A1 无假告警 ──
   const contract = JSON.parse(fs.readFileSync(path.join(ROOT, "config", "status_contract.json"), "utf8"));
@@ -222,7 +222,7 @@ async function main() {
   const hook = path.join(ROOT, "scripts", "hooks", "pet_activity_hook.py");
   const r = spawnSync(PY, [hook, "UserPromptSubmit", "qoder"], {
     cwd: ROOT,
-    env: { ...process.env, PET_ACTIVITY_ROOT: DATA_ROOT, PYTHONIOENCODING: "utf-8" },
+    env: { ...process.env, SIQQIS_ACTIVITY_ROOT: DATA_ROOT, PYTHONIOENCODING: "utf-8" },
     encoding: "utf8",
   });
   if (r.status === 0) ok("A3 hook 写入新鲜证据");
@@ -280,7 +280,7 @@ async function main() {
   {
     const r2 = spawnSync(PY, [hook, "PostToolUseFailure", "qoder"], {
       cwd: ROOT,
-      env: { ...process.env, PET_ACTIVITY_ROOT: DATA_ROOT, PYTHONIOENCODING: "utf-8" },
+      env: { ...process.env, SIQQIS_ACTIVITY_ROOT: DATA_ROOT, PYTHONIOENCODING: "utf-8" },
       encoding: "utf8",
     });
     if (r2.status === 0) ok("A3b hook 写入 error 证据");

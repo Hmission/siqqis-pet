@@ -23,7 +23,7 @@ if (-not $root) { $root = (Get-Location).Path }
 $electron = Join-Path $root 'node_modules\electron\dist\electron.exe'
 
 # 可选开发机接线（launcher.env）：与 硅炁桌宠.exe / start_pet.cmd 同一份配置。
-# 让桌宠直连 AIOS 母仓的真实实例（PET_ENGINE_PORT=8099），而不是自带隔离 engine。
+# 让桌宠直连 SIQQIS_CORE 母仓的真实实例（PET_ENGINE_PORT=8099），而不是自带隔离 engine。
 $envFile = Join-Path $root 'launcher.env'
 if (Test-Path $envFile) {
   Get-Content $envFile | ForEach-Object {

@@ -1,17 +1,17 @@
 # 具身桥 · 记忆 / 会话契约（W4）
 
-> **W8 撤回（2026-12-23）**：记忆/会话属内部自省，桌面入口已撤下（留 8888 控制台）：`getMind` / `GET /api/pet/mind` / rail / 面板四件同删。本文档仅作历史契约留档。
+> **W8 撤回（2026-12-23）**：记忆/会话属内部自省，桌面入口已撤下（留 8899 控制台）：`getMind` / `GET /api/pet/mind` / rail / 面板四件同删。本文档仅作历史契约留档。
 
 > 波次：W4（见 [EMBODIMENT_CAPABILITIES_ROADMAP](EMBODIMENT_CAPABILITIES_ROADMAP.md)）。
-> 目标：把 dawangshan 的**今日会话记忆**与**心智态**（未兑现承诺 / 身份漂移 / 并行会话 / 上下文利用）以**只读**方式搬进桌宠。
+> 目标：把 siqqis 的**今日会话记忆**与**心智态**（未兑现承诺 / 身份漂移 / 并行会话 / 上下文利用）以**只读**方式搬进桌宠。
 > 只读：不改记忆、不写快照、不建第二记忆真源；缺测/空数据如实显示（不补 0、不造内容）。
 
 ## 1. 上游真源（只读）
 
 | 端點 | 用到的字段 |
 |---|---|
-| `GET /api/dawangshan/session-memory` | `date`、`total`、`entries[{time,summary,agent,status,files}]`、`empty_reason`、`empty_message_cn` |
-| `GET /api/dawangshan/mind-full` | `context_utilization{used_ratio,used_tokens_est,window_cap,data_source,quality{status}}`、`unfulfilled_promises{count,items[{id,title,kind}]}`、`mr_violations_recent{count,items[]}`、`identity_drift{drift_index,mirror_snapshot_age_sec,selected_mirror,brief}`、`fork_awareness{peer_count,peers[{sid,agent,last_seen_sec}],stale_entries_count,quality{status}}` |
+| `GET /api/siqqis/session-memory` | `date`、`total`、`entries[{time,summary,agent,status,files}]`、`empty_reason`、`empty_message_cn` |
+| `GET /api/siqqis/mind-full` | `context_utilization{used_ratio,used_tokens_est,window_cap,data_source,quality{status}}`、`unfulfilled_promises{count,items[{id,title,kind}]}`、`mr_violations_recent{count,items[]}`、`identity_drift{drift_index,mirror_snapshot_age_sec,selected_mirror,brief}`、`fork_awareness{peer_count,peers[{sid,agent,last_seen_sec}],stale_entries_count,quality{status}}` |
 
 - 两路并发；主源 = `mind-full`（失败 → 整个 `unavailable`）；`session-memory` 失败 → `session:null` + `session_reason`（字段级诚实）。
 - `session-memory` 今日文件未生成属正常空态：`empty_reason="no_data_yet"` + `empty_message` 如实呈现（**不是错误**）。
@@ -28,7 +28,7 @@
   "state": "connected",
   "reason": null,
   "generated_at": "2026-12-23T12:55:00Z",
-  "base_url": "http://127.0.0.1:8888",
+  "base_url": "http://127.0.0.1:8899",
   "session": {
     "date": "2026-12-23",
     "total": 0,
@@ -71,7 +71,7 @@
   4. **并行会话**：`peers`（agent / sid / last_seen_sec）+ 陈旧条数（stale）。
   5. **上下文利用**：`used_ratio`/tokens/cap；上游缺失时写「上游未暴露（quality=missing）」，不写 0%。
   6. **MR 违规近况**：`violations.count`（0 → 无）。
-- **不可达/关闭**：面板写「未连上 dawangshan（reason）。记忆与心智未知，不做估算。」/「具身模式已关闭（PET_EMBODIMENT=off）。」
+- **不可达/关闭**：面板写「未连上 siqqis（reason）。记忆与心智未知，不做估算。」/「具身模式已关闭（PET_EMBODIMENT=off）。」
 - **刷新**：随 15s 具身轮询刷新（`capabilities.mind` 汇总）；面板打开时调 `/api/pet/mind` 重绘。
 - **归属**：`#mind-panel` 纳入点击穿透交互区、Esc、外点保持、`closeOtherPanels` 互斥。
 

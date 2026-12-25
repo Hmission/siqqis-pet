@@ -6,7 +6,7 @@
 
 ## 0. 安全边界（先于实现冻结）
 
-- **唯一上游**：`POST {PET_DAWANGSHAN_URL}/api/dawangshan/chat/stream`（compact SSE）；桌宠不直连模型/8099。
+- **唯一上游**：`POST {SIQQIS_CORE_URL}/api/siqqis/chat/stream`（compact SSE）；桌宠不直连模型/8099。
 - **写闸门**：`POST /api/pet/chat/stream` 必须同源 `Origin` + `Content-Type: application/json` + `x-pet-token`（同 W1–W3 写闸门）；`chat_client.js` 通过 `<meta name="pet-local-token">` 回带令牌。
 - **仅显式发送**：只有用户点击「发送」或输入框 Enter 才发起请求；面板打开/轮询/启动绝不自动调用。
 - **有界**：`message` 非空且 ≤ 4000 字（`maxlength=4000`）；`history` 最多 24 条（仅 `role∈{user,assistant}`，每条 content ≤ 4000；客户端只带前轮、不重复当前消息）；`session_id` 为空或匹配 `^[A-Za-z0-9_.:-]{1,80}$`（防路径注入）。超限/非法 → 400 `{ok:false, reason:"empty_message|message_too_long|invalid_session_id"}`，不发上游。
@@ -41,7 +41,7 @@
 - **原客户端复用**：发送 → `POST /api/pet/chat/stream`（compact SSE）；`set kind=response` 经 marked+DOMPurify（缺失回退自研 Markdown）渲染进 `.dws-reply-body`；`kind=thinking` 折叠块；`tool_call` 动作行；`governance`/`routing` 状态条；`done` 持久化 `session_id`；失败气泡 `.dws-chat-bubble.is-error`。
 - **角色标签**：用户「你」/ 助手「硅炁」/ 系统「系统」。
 - **历史会话**：打开时若存在 `session_id`，经 `GET /api/pet/chat/history` 只读还原；`history` 只回传前轮（不重复当前消息）。
-- **品牌与中文**：界面可见文本统一「硅炁」（不出现 dawangshan / 大王山）；枚举与摘要中的英文词（如 `Spot-check / skip / high`）由前端映射为中文（「代码抽检 / 跳过 / 置信度高」）。
+- **品牌与中文**：界面可见文本统一「硅炁」（不出现 siqqis / 硅炁）；枚举与摘要中的英文词（如 `Spot-check / skip / high`）由前端映射为中文（「代码抽检 / 跳过 / 置信度高」）。
 - **皮肤冲突修复**：`skins/maid-atelier/skin.css` 的旧 `#chat-panel` 整层定位/描边规则改为只作用于 `.chat-card`，不再在聊天卡片背后画出一层「伪聊天窗」。
 - **状态胶囊**：随 15s 具身轮询顶层 `state` 更新；不额外发请求。
 - **归属**：`#chat-panel` 纳入点击穿透交互区、Esc、外点保持、`closeOtherPanels` 互斥；`window.siqqisPet.openChat/closeChat` 驱动外层，内层打开/关闭由 `#dws-chat-btn/#dws-chat-close` 触发。

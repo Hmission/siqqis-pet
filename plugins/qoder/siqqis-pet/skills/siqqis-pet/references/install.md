@@ -54,7 +54,7 @@
 铁律（硬约束，不是建议）：
 
 - **形象资产不入 git**：`petpacks/*` 与 `dist/` 已被 `.gitignore` 排除（`index.json` 除外）；缺资产时**不伪造**，显示引导页。
-- **`PET_ACTIVITY_ROOT` 指向数据根**：其下固定拼 `data/runtime/`。开发机可指向已安装的 AIOS 母仓根以复用其 hook 数据；干净安装留空即用本仓根。
+- **`SIQQIS_ACTIVITY_ROOT` 指向数据根**：其下固定拼 `data/runtime/`。开发机可指向已安装的 SIQQIS_CORE 母仓根以复用其 hook 数据；干净安装留空即用本仓根。
 - **一个实例一个 Home**；不得从工作目录、临时目录、可变实例名派生。
 
 ---

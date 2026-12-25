@@ -1,8 +1,8 @@
 /**
- * 桌宠对话客户端（V20 搬自 AIOS 具身页；W9 恢复复用并改接桌宠具身桥 /api/pet/chat/*）
- * 来源：F:\AIOS\aios\static\js\dawangshan_chat.js（1013 行 / 零框架 IIFE / 与 king_console 同源范式）
+ * 桌宠对话客户端（V20 搬自 SIQQIS_CORE 具身页；W9 恢复复用并改接桌宠具身桥 /api/pet/chat/*）
+ * 来源：F:\SIQQIS_CORE\siqqis_core\static\js\siqqis_chat.js（1013 行 / 零框架 IIFE / 与 king_console 同源范式）
  * 搬过来只改"宿主适配"，协议与渲染逐字保留：
- *   - apiBase 由 window._apiOrigin/API_BASE 兜底为空 → 同源。桌宠 main.js 已把 /api/* 反代到 8888
+ *   - apiBase 由 window._apiOrigin/API_BASE 兜底为空 → 同源。桌宠 main.js 已把 /api/* 反代到 8899
  *     （W9 改接桌宠本机具身桥 /api/pet/chat/stream 与 /api/pet/chat/history，带写闸门令牌）。
  *   - DOM 选择器沿用 #dws-chat-*；桌宠在 #chat-panel 里按同一套 id 落 DOM（见 index.html）。
  *   - 输入：桌宠自己的底部输入条驱动（写入 #dws-chat-input 再点 #dws-chat-send），
@@ -704,7 +704,7 @@
     async function streamReplyCompact(messageText, assistantBubble) {
         var executionHost = executionHostForPresentation('compact');
         var sdkModel = sdkModelForPresentation('compact');
-        var watchdog = createIdleAbort(STREAM_TIMEOUT_MS, 'dawangshan_compact_stream_idle_timeout');
+        var watchdog = createIdleAbort(STREAM_TIMEOUT_MS, 'siqqis_compact_stream_idle_timeout');
         var response = await fetch(apiUrl(CHAT_STREAM_PATH), {
             method: 'POST',
             headers: postHeaders(),
@@ -826,7 +826,7 @@
     async function streamReplyRich(messageText, richRoot, assistantMessage) {
         var executionHost = executionHostForPresentation('rich');
         var sdkModel = sdkModelForPresentation('rich');
-        var watchdog = createIdleAbort(STREAM_TIMEOUT_MS, 'dawangshan_rich_stream_idle_timeout');
+        var watchdog = createIdleAbort(STREAM_TIMEOUT_MS, 'siqqis_rich_stream_idle_timeout');
         var response = await fetch(apiUrl(CHAT_STREAM_PATH), {
             method: 'POST',
             headers: postHeaders(),

@@ -23,7 +23,7 @@
 | 记忆（近事·认知·关系）面板 | **下线** | 「记忆不需要让用户可看呀？」记忆是内部能力，不是用户的档案柜；能力缺失时静默降级，不弹「未接入」 |
 | 记忆作为能力位展示 | 改为**行为外显** | 「记得住」靠它自己提起上次的事，不靠面板 |
 
-> 废止记录写在 `F:\AIOS\docs\superpowers\plans\2026-12-12-memory-panel-plan.md` §10；
+> 废止记录写在 `F:\SIQQIS_CORE\docs\superpowers\plans\2026-12-12-memory-panel-plan.md` §10；
 > 前端已删：`#rail-memory`、`#memory-panel`、`.memory-*`、`body.memory-active`、`memory_panel.js`。
 
 **视觉纪律（同轮定稿）**

@@ -1,6 +1,6 @@
 "use strict";
-// 具身桥 v1 契约测试（W0）：mock dawangshan 收件箱端点，验证读写/三态诚实/不造假 0。
-// 隔离：所有请求打到本进程起的临时 127.0.0.1 随机端口，不碰真实 dawangshan。
+// 具身桥 v1 契约测试（W0）：mock siqqis 收件箱端点，验证读写/三态诚实/不造假 0。
+// 隔离：所有请求打到本进程起的临时 127.0.0.1 随机端口，不碰真实 siqqis。
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -41,12 +41,12 @@ const COUNTS = { raw_unread: 2, visible_unread: 2, archived_unread: 0 };
 
 test("getInbox 连通：返回三项计数与条目（真源口径原样透传）", async () => {
   const mock = await startMock((req, res) => {
-    if (req.url.startsWith("/api/king/outbox?view=inbox")) {
+    if (req.url.startsWith("/api/siqqis/outbox?view=inbox")) {
       json(res, 200, { ok: true, view: "inbox", items: INBOX_ITEMS, counts: COUNTS, policy_version: "0.2:x", config_enabled: false, config_error: "", source: "mock/outbox_to_user.json" });
     } else json(res, 404, { ok: false });
   });
   try {
-    const result = await bridge.getInbox("inbox", { env: { PET_DAWANGSHAN_URL: `http://127.0.0.1:${mock.port}` } });
+    const result = await bridge.getInbox("inbox", { env: { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` } });
     assert.equal(result.ok, true);
     assert.equal(result.state, "connected");
     assert.equal(result.items.length, 2);
@@ -65,7 +65,7 @@ test("getInbox 不可达：state=unavailable 且 counts=null（绝不报 0 假�
   await new Promise((resolve) => probe.server.close(resolve));
 
   const result = await bridge.getInbox("inbox", {
-    env: { PET_DAWANGSHAN_URL: `http://127.0.0.1:${deadPort}`, PET_EMBODIMENT_TIMEOUT_MS: "800" },
+    env: { SIQQIS_CORE_URL: `http://127.0.0.1:${deadPort}`, PET_EMBODIMENT_TIMEOUT_MS: "800" },
   });
   assert.equal(result.ok, false);
   assert.equal(result.state, "unavailable");
@@ -85,7 +85,7 @@ test("getInbox 上游 500 / 坏 JSON：分别给出 http_500 与 invalid_json", 
     }
   });
   try {
-    const env = { PET_DAWANGSHAN_URL: `http://127.0.0.1:${mock.port}` };
+    const env = { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` };
     const bad = await bridge.getInbox("inbox", { env });
     assert.equal(bad.ok, false);
     assert.equal(bad.state, "unavailable");
@@ -98,7 +98,7 @@ test("getInbox 上游 500 / 坏 JSON：分别给出 http_500 与 invalid_json", 
 test("getInbox 上游 ok=false：透传错误不假装成功", async () => {
   const mock = await startMock((_req, res) => json(res, 200, { ok: false, error: "outbox_busy", items: [], counts: null }));
   try {
-    const result = await bridge.getInbox("inbox", { env: { PET_DAWANGSHAN_URL: `http://127.0.0.1:${mock.port}` } });
+    const result = await bridge.getInbox("inbox", { env: { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` } });
     assert.equal(result.ok, false);
     assert.equal(result.state, "unavailable");
     assert.equal(result.reason, "outbox_busy");
@@ -110,14 +110,14 @@ test("getInbox 上游 ok=false：透传错误不假装成功", async () => {
 test("PET_EMBODIMENT=off：disabled 且一个请求都不发", async () => {
   const mock = await startMock((_req, res) => json(res, 200, { ok: true, items: INBOX_ITEMS, counts: COUNTS }));
   try {
-    const env = { PET_EMBODIMENT: "off", PET_DAWANGSHAN_URL: `http://127.0.0.1:${mock.port}` };
+    const env = { PET_EMBODIMENT: "off", SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` };
     const inbox = await bridge.getInbox("inbox", { env });
     assert.equal(inbox.state, "disabled");
     assert.equal(inbox.reason, "embodiment_disabled");
     const snap = await bridge.getSnapshot({ env });
     assert.equal(snap.state, "disabled");
     assert.equal(snap.capabilities.inbox.available, false);
-    assert.equal(mock.calls.length, 0, "关闭态不得再打 dawangshan");
+    assert.equal(mock.calls.length, 0, "关闭态不得再打 siqqis");
   } finally {
     mock.server.close();
   }
@@ -125,12 +125,12 @@ test("PET_EMBODIMENT=off：disabled 且一个请求都不发", async () => {
 
 test("getSnapshot：connected 带 inbox 计数；socket 不可达时 unavailable", async () => {
   const mock = await startMock((req, res) => {
-    if (req.url.startsWith("/api/king/outbox?view=inbox")) {
+    if (req.url.startsWith("/api/siqqis/outbox?view=inbox")) {
       json(res, 200, { ok: true, items: INBOX_ITEMS, counts: COUNTS, policy_version: "0.2:x", config_enabled: false });
     } else json(res, 404, { ok: false });
   });
   try {
-    const env = { PET_DAWANGSHAN_URL: `http://127.0.0.1:${mock.port}` };
+    const env = { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` };
     const snap = await bridge.getSnapshot({ env });
     assert.equal(snap.schema, "siqqis.pet.embodiment.v1");
     assert.equal(snap.state, "connected");
@@ -144,13 +144,13 @@ test("getSnapshot：connected 带 inbox 计数；socket 不可达时 unavailable
 
 test("ackBatch / ackAll / restoreBatch：转发到母仓端点并返回计数", async () => {
   const mock = await startMock((req, res, body) => {
-    if (req.url === "/api/king/outbox/ack-batch") json(res, 200, { ok: true, count: (body.ids || []).length });
-    else if (req.url === "/api/king/outbox/ack-all") json(res, 200, { ok: true, count: 7 });
-    else if (req.url === "/api/king/outbox/restore-batch") json(res, 200, { ok: true, restored: body.action_ids || [] });
+    if (req.url === "/api/siqqis/outbox/ack-batch") json(res, 200, { ok: true, count: (body.ids || []).length });
+    else if (req.url === "/api/siqqis/outbox/ack-all") json(res, 200, { ok: true, count: 7 });
+    else if (req.url === "/api/siqqis/outbox/restore-batch") json(res, 200, { ok: true, restored: body.action_ids || [] });
     else json(res, 404, { ok: false });
   });
   try {
-    const env = { PET_DAWANGSHAN_URL: `http://127.0.0.1:${mock.port}` };
+    const env = { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` };
     const ack = await bridge.ackBatch(["m1", "m2"], { env });
     assert.deepEqual(ack, { ok: true, state: "connected", reason: null, count: 2 });
     assert.deepEqual(mock.calls[0].body, { ids: ["m1", "m2"] });
@@ -171,7 +171,7 @@ test("ackBatch / ackAll / restoreBatch：转发到母仓端点并返回计数", 
 test("ackBatch 空 ids 不发请求；上游 503 → unavailable", async () => {
   const mock = await startMock((_req, res) => json(res, 503, { ok: false, error: "down" }));
   try {
-    const env = { PET_DAWANGSHAN_URL: `http://127.0.0.1:${mock.port}` };
+    const env = { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` };
     const empty = await bridge.ackBatch([], { env });
     assert.equal(empty.ok, false);
     assert.equal(empty.reason, "empty_ids");

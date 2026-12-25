@@ -49,7 +49,7 @@ async function launch(tag) {
   const DBG = await freePort();
   const child = spawn(EXE, [".", `--user-data-dir=${UD}`, "--disable-gpu", `--remote-debugging-port=${DBG}`], {
     cwd: ROOT,
-    env: { ...process.env, PET_PORT: String(PORT), PET_ACTIVITY_ROOT: DATA },
+    env: { ...process.env, SIQQIS_PET_PORT: String(PORT), SIQQIS_ACTIVITY_ROOT: DATA },
     stdio: ["ignore", "pipe", "pipe"],
     windowsHide: true,
   });

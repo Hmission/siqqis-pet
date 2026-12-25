@@ -146,22 +146,22 @@ function startMock() {
     };
     const url = req.url.split("?")[0];
     if (url === "/api/siqqis/observation") return send(200, state.observation);
-    if (url.startsWith("/api/king/outbox?")) {
+    if (url.startsWith("/api/siqqis/outbox?")) {
       return send(200, { ok: true, view: "inbox", items: [], counts: { raw_unread: 0, visible_unread: 0, archived_unread: 0 }, config_enabled: false });
     }
-    if (url === "/api/king/outbox/stream") {
+    if (url === "/api/siqqis/outbox/stream") {
       res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8" });
       res.write('data: {"event":"ping"}\n\n');
       return;
     }
-    if (url === "/api/dawangshan/skyeye") return send(200, { governance: { score: 90, passed: 1, failed: 0, total: 1 }, nine_chains: { a: { score: 1, blind: false } }, bridges: { healthy: 1, total: 1 }, daemon: { status: "running" }, inbox_pending: 0, hotspots: [] });
-    if (url === "/api/dawangshan/vitals") return send(200, { ecg: { bpm: 60, rhythm: "normal" }, freshness: { freshness_tier: "fresh" } });
-    if (url === "/api/dawangshan/evolution/pending") return send(200, { ok: true, pending_count: 0, pending: [] });
-    if (url === "/api/dawangshan/mind-full") return send(200, { unfulfilled_promises: { count: 0, items: [] }, fork_awareness: { peer_count: 0, peers: [] } });
-    if (url === "/api/dawangshan/session-memory") return send(200, { date: "2026-12-23", total: 0, entries: [] });
-    if (url === "/api/dawangshan/evolution/loop-status") return send(200, { loop_health: { overall: "healthy", active_count: 9, total_stages: 9, completeness_pct: 100, broken_stages: [], weak_stages: [] } });
-    if (url === "/api/dawangshan/evolution/stats") return send(200, { total: 1, pending: 0, accepted: 1, rejected: 0, applied: 0, evaluated: 0 });
-    if (url === "/api/dawangshan/evolution-timeline") return send(200, { total: 0, events: [] });
+    if (url === "/api/siqqis/skyeye") return send(200, { governance: { score: 90, passed: 1, failed: 0, total: 1 }, nine_chains: { a: { score: 1, blind: false } }, bridges: { healthy: 1, total: 1 }, daemon: { status: "running" }, inbox_pending: 0, hotspots: [] });
+    if (url === "/api/siqqis/vitals") return send(200, { ecg: { bpm: 60, rhythm: "normal" }, freshness: { freshness_tier: "fresh" } });
+    if (url === "/api/siqqis/evolution/pending") return send(200, { ok: true, pending_count: 0, pending: [] });
+    if (url === "/api/siqqis/mind-full") return send(200, { unfulfilled_promises: { count: 0, items: [] }, fork_awareness: { peer_count: 0, peers: [] } });
+    if (url === "/api/siqqis/session-memory") return send(200, { date: "2026-12-23", total: 0, entries: [] });
+    if (url === "/api/siqqis/evolution/loop-status") return send(200, { loop_health: { overall: "healthy", active_count: 9, total_stages: 9, completeness_pct: 100, broken_stages: [], weak_stages: [] } });
+    if (url === "/api/siqqis/evolution/stats") return send(200, { total: 1, pending: 0, accepted: 1, rejected: 0, applied: 0, evaluated: 0 });
+    if (url === "/api/siqqis/evolution-timeline") return send(200, { total: 0, events: [] });
     send(404, { ok: false });
   });
   return new Promise((resolve) => {
@@ -184,15 +184,15 @@ function stopApp() {
   current = null;
 }
 
-async function launch({ dawangshanUrl, embodiment = "on" }) {
+async function launch({ siqqisUrl, embodiment = "on" }) {
   const PORT = await freePort();
   const DBG = await freePort();
   const env = {
     ...process.env,
-    PET_PORT: String(PORT),
-    PET_ACTIVITY_ROOT: DATA_ROOT,
+    SIQQIS_PET_PORT: String(PORT),
+    SIQQIS_ACTIVITY_ROOT: DATA_ROOT,
     PET_EMBODIMENT: embodiment,
-    PET_DAWANGSHAN_URL: dawangshanUrl,
+    SIQQIS_CORE_URL: siqqisUrl,
     PET_EMBODIMENT_TIMEOUT_MS: "1200",
     PET_WORKSHOP_LOCAL_CONFIG: path.join(WORK, "missing-workshop.local.json"),
   };
@@ -232,7 +232,7 @@ async function main() {
   const mock = await startMock();
   try {
     // ── A：API ──
-    const first = await launch({ dawangshanUrl: `http://127.0.0.1:${mock.port}` });
+    const first = await launch({ siqqisUrl: `http://127.0.0.1:${mock.port}` });
     const data = (await getJson(first.PORT, "/api/pet/growth")).data;
     if (
       data.ok === true && data.state === "connected" &&
@@ -301,7 +301,7 @@ async function main() {
 
     // ── D：不可达 ──
     const deadPort = await freePort();
-    const second = await launch({ dawangshanUrl: `http://127.0.0.1:${deadPort}` });
+    const second = await launch({ siqqisUrl: `http://127.0.0.1:${deadPort}` });
     const data2 = (await getJson(second.PORT, "/api/pet/growth")).data;
     if (data2.ok === false && data2.state === "unavailable" && data2.skill_tree === null) {
       ok(`D 不可达：state=unavailable、全 null（reason=${data2.reason}）`);
@@ -324,7 +324,7 @@ async function main() {
 
     // ── E：关闭态零请求 ──
     const before = mock.state.calls.length;
-    const third = await launch({ dawangshanUrl: `http://127.0.0.1:${mock.port}`, embodiment: "off" });
+    const third = await launch({ siqqisUrl: `http://127.0.0.1:${mock.port}`, embodiment: "off" });
     const data3 = (await getJson(third.PORT, "/api/pet/growth")).data;
     if (data3.state === "disabled" && data3.skill_tree === null) ok("E 关闭：/api/pet/growth state=disabled");
     else bad("E 关闭态不符", JSON.stringify(data3).slice(0, 200));

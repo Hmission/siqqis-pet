@@ -35,7 +35,7 @@ An open-source desktop companion for your IDE and desktop AI agents — see your
 > **1.0 边界（只说三件事）**：IDE 状态播报 · 形象与衣橱管理 · 形象生成 / 资产接入。
 > 旧的社交 / 共振能力已迁出本仓，不再随桌宠发布。桌宠三条能力完全自足，不依赖任何常驻服务。
 >
-> **可选扩展 · dawangshan 具身桥（W0–W7）**：本机有 dawangshan 能力面时（默认 `http://127.0.0.1:8888`），桌宠可经本机回环接入收件箱/邮件、体征与治理态势、演化待办、记忆会话、复盘、受控对话与成长（对应左栏入口）；连不上如实显示「未连接」不造假，写操作走本机一次性令牌。`PET_EMBODIMENT=off` 可整体关闭（行为回 1.0 三件事）。路线图与各波契约： [docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md](docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md)。
+> **可选扩展 · siqqis 具身桥（W0–W7）**：本机有 siqqis 能力面时（默认 `http://127.0.0.1:8899`），桌宠可经本机回环接入收件箱/邮件、体征与治理态势、演化待办、记忆会话、复盘、受控对话与成长（对应左栏入口）；连不上如实显示「未连接」不造假，写操作走本机一次性令牌。`PET_EMBODIMENT=off` 可整体关闭（行为回 1.0 三件事）。路线图与各波契约： [docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md](docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md)。
 
 ## 🖼 界面预览 / Preview
 
@@ -67,7 +67,7 @@ An open-source desktop companion for your IDE and desktop AI agents — see your
 | 🌙 **静息功耗契约**：2500ms 无外部活动 → 全停（0 帧 / 0 rAF / CSS 动画暂停）；单 ticker 30fps；主画布 `maxPixelRatio=1.5` | Idle power contract: full stop after 2.5s of no external activity (0 frames / 0 rAF / CSS paused); single ticker at 30fps; `maxPixelRatio=1.5` |
 | 🔒 **本机 API 安全**：只监听 `127.0.0.1`，写操作校验同源 + JSON + 页面注入的一次性令牌 | Local API security: loopback only, same-origin + JSON + per-process token for mutations |
 | 🤖 **AI 可执行契约**：`install.md` + 三份 AI 契约，授权闸 / 三态验收 / 缺件替代路径全写明 | AI-executable contracts: authorization gate, tri-state verification, missing-tool fallback paths |
-| 🧷 **dawangshan 具身桥（可选）**：连本机 dawangshan 后左栏出现 待办/态势/邮件/记忆/复盘/成长/对话 入口（只读为主；写操作走令牌+显式确认）；不可达诚实提示；`PET_EMBODIMENT=off` 回 1.0 | Optional dawangshan embodiment bridge: inbox, situation, approvals, memory, review, growth & controlled chat via loopback; honest unavailable state; `PET_EMBODIMENT=off` reverts to 1.0 |
+| 🧷 **siqqis 具身桥（可选）**：连本机 siqqis 后左栏出现 待办/态势/邮件/记忆/复盘/成长/对话 入口（只读为主；写操作走令牌+显式确认）；不可达诚实提示；`PET_EMBODIMENT=off` 回 1.0 | Optional siqqis embodiment bridge: inbox, situation, approvals, memory, review, growth & controlled chat via loopback; honest unavailable state; `PET_EMBODIMENT=off` reverts to 1.0 |
 
 ## 🖥 支持的宿主 / Host Support
 
@@ -129,7 +129,7 @@ npm run package          # verify 后打 tar.gz（默认只带默认形象包；
 
 ### 1) 诚实状态源：证据分级、原子写、零常驻服务
 
-- **写方**：`scripts/hooks/pet_activity_hook.py`（纯标准库，把 IDE 事件写到 `<PET_ACTIVITY_ROOT>/data/runtime/pet_activity.json`、`pet_activity_events.jsonl`，并把 stdin payload 脱敏摘要追加到 `pet_activity_messages.jsonl` 供执行链路排障）。
+- **写方**：`scripts/hooks/pet_activity_hook.py`（纯标准库，把 IDE 事件写到 `<SIQQIS_ACTIVITY_ROOT>/data/runtime/pet_activity.json`、`pet_activity_events.jsonl`，并把 stdin payload 脱敏摘要追加到 `pet_activity_messages.jsonl` 供执行链路排障）。
 - **读方**：`apps/pet/status/*`（零 Python）在壳内本地投影 `siqqis.pet.status.v1`，前端每 5s 拉取本地 `/api/pet/status`。
 - **分状态保鲜**：默认 T0 证据 90s，`working` 用 600s 长窗口覆盖长任务与纯思考段（`config/status_contract.json` 为阈值唯一真源）。
 - **证据三档**：T0(hook) > T2(进程枚举)；T2 命中只报 `idle`，**永不报 working**。枚举失败返回 `null` → `unknown`，不把「查不到」说成「没运行」。
@@ -180,7 +180,7 @@ npm run package          # verify 后打 tar.gz（默认只带默认形象包；
 | [docs/ai/ASSET_IMPORT_CONTRACT.md](docs/ai/ASSET_IMPORT_CONTRACT.md) | 成品形象 zip/目录接入契约（安全校验 + 零残留） |
 | [docs/ai/TOOLCHAIN_CONTRACT.md](docs/ai/TOOLCHAIN_CONTRACT.md) | 形象生成三段服务依赖与部署调用契约 |
 | [docs/ui/PET_IDLE_POWER_CONTRACT.md](docs/ui/PET_IDLE_POWER_CONTRACT.md) | 静息功耗契约（单 ticker / 30fps / 静息全停 / 像素比上限） |
-| [docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md](docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md) | dawangshan 具身桥能力回归路线图（W0–W7 波次 + 各波契约索引） |
+| [docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md](docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md) | siqqis 具身桥能力回归路线图（W0–W7 波次 + 各波契约索引） |
 | [docs/ui/AI_WORKSHOP_CONTRACT.md](docs/ui/AI_WORKSHOP_CONTRACT.md) | AI 新形象工坊契约（一级 tab / 能力门控 / 指南针提示词） |
 | [docs/ui/PANEL_SCALE_LOCK_CONTRACT.md](docs/ui/PANEL_SCALE_LOCK_CONTRACT.md) | 面板缩放与锁定契约 |
 | [docs/ui/PET_SMALL_PET_SIZE_CONTRACT.md](docs/ui/PET_SMALL_PET_SIZE_CONTRACT.md) | 小宠显示尺寸契约（234px） |

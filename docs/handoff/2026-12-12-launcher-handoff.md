@@ -19,7 +19,7 @@
 | 仓 | 路径 | HEAD |
 |---|---|---|
 | 产品仓 | `F:\SiqqisPet` | `5e7ee15`（+ 本次：vbs 移入 `docs/wip/launchers/`） |
-| 母仓 | `F:\AIOS` | 指针 `config/siqqis_pet_limb.json` 跟到产品仓提交 |
+| 母仓 | `F:\SIQQIS_CORE` | 指针 `config/siqqis_pet_limb.json` 跟到产品仓提交 |
 
 本窗口已闭环、**不要重做**的部分：
 - UI 统一件（胶囊/卡片/通知栈/对话窗/音效）— 见 `docs/audit/2026-12-12-pet-ui-closure-audit.md`

@@ -142,7 +142,7 @@ class PetLauncher
 
         // start_pet.cmd clears this; inherited, electron degrades to plain node and main.js dies.
         Environment.SetEnvironmentVariable("ELECTRON_RUN_AS_NODE", null);
-        Environment.SetEnvironmentVariable("PET_PORT", null);
+        Environment.SetEnvironmentVariable("SIQQIS_PET_PORT", null);
         LoadEnvFile(root);
 
         var sw = Stopwatch.StartNew();
@@ -174,7 +174,7 @@ class PetLauncher
     }
 
     // Optional launcher.env (repo root, KEY=VALUE per line, # comments): lets a dev machine
-// wire the pet to a real AIOS instance (e.g. PET_ENGINE_PORT=8099) instead of the
+// wire the pet to a real SIQQIS_CORE instance (e.g. PET_ENGINE_PORT=8099) instead of the
 // bundled isolated engine. System environment wins when the key is already set.
     static void LoadEnvFile(string repoRoot)
     {

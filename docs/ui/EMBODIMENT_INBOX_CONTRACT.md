@@ -1,6 +1,6 @@
 # 具身桥 · 收件箱 / 邮件契约 v1
 
-> 定位：硅炁桌宠 = dawangshan 的具身。收件箱/邮件能力的**真源在母仓**（`aios/src/aios/services/dawangshan/outbox_body.py`），
+> 定位：硅炁桌宠 = siqqis 的具身。收件箱/邮件能力的**真源在母仓**（`siqqis_core/src/siqqis_core/services/siqqis/outbox_body.py`），
 > 桌宠只做**本机回环代理 + 呈现 + 交互**，不在壳内复制第二份消息库；连不上就诚实报 `unavailable`，不报 0。
 > 引入波次：W0 具身桥地基 + W1 收件箱 V1 一次成型（2026-12-23）。1.0 离线三能力（IDE 状态播报/衣橱/工坊）不受影响。
 
@@ -9,7 +9,7 @@
 | 环境变量 | 默认 | 语义 |
 |---|---|---|
 | `PET_EMBODIMENT` | `auto` | `off`/`0`/`false`/`disabled` → 具身桥关闭（`state=disabled`，零请求，行为=1.0）；其余 → 启用 |
-| `PET_DAWANGSHAN_URL` | `http://127.0.0.1:8888` | 母仓 dawangshan HTTP 基址（只应指向本机回环） |
+| `SIQQIS_CORE_URL` | `http://127.0.0.1:8899` | 母仓 siqqis HTTP 基址（只应指向本机回环） |
 | `PET_EMBODIMENT_TIMEOUT_MS` | `1500` | 单次上游请求超时 |
 
 三态：`connected` | `unavailable`（附 `reason`：`unreachable`/`timeout`/`http_<code>`/`invalid_json`/`bad_payload`/上游 `error`）| `disabled`。
@@ -26,7 +26,7 @@
 | POST | `/api/pet/inbox/ack-batch` | `{"ids": ["..."]}` | `{ok, state, reason, count}` |
 | POST | `/api/pet/inbox/ack-all` | `{}` | `{ok, state, reason, count}` |
 | POST | `/api/pet/inbox/restore-batch` | `{"action_ids": ["..."]}` | `{ok, state, reason, restored}` |
-| GET | `/api/pet/inbox/stream` | — | SSE 透传母仓 `/api/king/outbox/stream`（`data: {...}`，心跳 `{"event":"ping"}`）；上游不可达 → 502/503/504 JSON，不挂空流 |
+| GET | `/api/pet/inbox/stream` | — | SSE 透传母仓 `/api/siqqis/outbox/stream`（`data: {...}`，心跳 `{"event":"ping"}`）；上游不可达 → 502/503/504 JSON，不挂空流 |
 
 ## 3. 冻结结构
 
@@ -39,7 +39,7 @@
   "schema": "siqqis.pet.embodiment.v1",
   "generated_at": "2026-12-23T12:00:00Z",
   "mode": "auto",
-  "base_url": "http://127.0.0.1:8888",
+  "base_url": "http://127.0.0.1:8899",
   "state": "connected",
   "reason": null,
   "capabilities": {
@@ -69,8 +69,8 @@
   "policy_version": "0.2:...",
   "config_enabled": false,
   "config_error": "",
-  "source": "F:\\AIOS\\_hot_data\\data\\king_evolution\\outbox_to_user.json",
-  "base_url": "http://127.0.0.1:8888"
+  "source": "F:\\SIQQIS_CORE\\_hot_data\\data\\king_evolution\\outbox_to_user.json",
+  "base_url": "http://127.0.0.1:8899"
 }
 ```
 
@@ -78,14 +78,14 @@
 
 ### 3.3 上游契约（母仓 `outbox_body.py`，只读引用不改造）
 
-- `GET /api/king/outbox?view=inbox|archived|all` → `{ok, view, items, counts:{raw_unread,visible_unread,archived_unread}, policy_version, config_enabled, config_error, source}`
-- `POST /api/king/outbox/ack-batch` `{ids}` → `{ok, count}`；`POST /api/king/outbox/ack-all` → `{ok, count}`；`POST /api/king/outbox/restore-batch` `{batch_id, action_ids}` → `{ok, restored}`；`GET /api/king/outbox/stream` SSE。
+- `GET /api/siqqis/outbox?view=inbox|archived|all` → `{ok, view, items, counts:{raw_unread,visible_unread,archived_unread}, policy_version, config_enabled, config_error, source}`
+- `POST /api/siqqis/outbox/ack-batch` `{ids}` → `{ok, count}`；`POST /api/siqqis/outbox/ack-all` → `{ok, count}`；`POST /api/siqqis/outbox/restore-batch` `{batch_id, action_ids}` → `{ok, restored}`；`GET /api/siqqis/outbox/stream` SSE。
 - 仅本机回环可访问（母仓 `_is_local` 判定）。
 
 ## 4. 呈现与交互（`apps/pet/public/index.html`）
 
 - **入口**：左栏 rail「邮件」按钮（未读徽章，>99 显示 `99+`，不可达/0 时隐藏）+ 托盘「邮件（收件箱）」。消费入口显式存在。
-- **面板**：粉色信纸卡片（口径搬自母仓 `human_review/web_ui/templates/_partial_king_outbox.html`）；头部状态胶囊（已连 dawangshan / 未连接 dawangshan / 具身模式已关闭）、顶部「全部已读」。
+- **面板**：粉色信纸卡片（口径搬自母仓 `human_review/web_ui/templates/_partial_king_outbox.html`）；头部状态胶囊（已连 siqqis / 未连接 siqqis / 具身模式已关闭）、顶部「全部已读」。
 - **视图**：`待查看`（`view=inbox`）/ `自动归档`（`view=archived`）；三项计数行「待查看 N · 已归档 N · 总未读 N」，未知显示「计数未知（未连接）」。
 - **读信**：点条目进信纸详情（标题/来源/时间/正文；正文按 marked + DOMPurify 渲染，不可用则回退纯文本）；「已读回信」置灰/隐藏于已读件。
 - **写操作**：已读回信（`ack-batch`）/ 全部已读（`ack-all`）/ 恢复归档（`restore-batch`，仅 triage 有效归档件显示）；成功才刷新列表与徽章，失败显式告警不乐观假成功。
@@ -99,7 +99,7 @@
 |---|---|---|
 | 桥契约单测 | `node --test test/embodiment_bridge.test.js` | 连通/不可达/500/坏 JSON/ok=false/disabled 零请求/写转发/空 ids |
 | 全量静态+行为门 | `npm run verify` | 含前端死代码 lint、状态三档、工坊门、本文件与模块在册 |
-| 真机具身门 | `npm run test:inbox` | 真启 Electron + mock dawangshan：徽章/列表/读信/已读回写/SSE/不可达三态 |
+| 真机具身门 | `npm run test:inbox` | 真启 Electron + mock siqqis：徽章/列表/读信/已读回写/SSE/不可达三态 |
 
 ## 6. 回滚
 

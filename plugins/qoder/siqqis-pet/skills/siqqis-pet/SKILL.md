@@ -24,7 +24,7 @@ argument-hint: "[安装|接入|状态|换形象]"
 ## 01 环境与路径核对
 
 1. 优先 Windows 10/11；`node --version` ≥ 20；`python --version` ≥ 3.10（hook 是纯标准库脚本）。
-2. 找现有安装目录（按顺序）：用户指定目录 → 环境变量 `SIQQIS_PET_HOME` / `PET_ACTIVITY_ROOT` → 当前目录及其子目录 `SiqqisPet` → `%USERPROFILE%\SiqqisPet`。判据：目录下存在 `apps/pet` 或 `scripts/hooks/pet_activity_hook.py`。
+2. 找现有安装目录（按顺序）：用户指定目录 → 环境变量 `SIQQIS_PET_HOME` / `SIQQIS_ACTIVITY_ROOT` → 当前目录及其子目录 `SiqqisPet` → `%USERPROFILE%\SiqqisPet`。判据：目录下存在 `apps/pet` 或 `scripts/hooks/pet_activity_hook.py`。
 3. 版本不足时只报缺什么，不擅自升级系统运行时；目标目录不可写或落在 `node_modules/` 内则停手。
 
 ## 02 安装与启动（无现有目录时）

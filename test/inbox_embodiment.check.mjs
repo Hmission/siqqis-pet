@@ -1,10 +1,10 @@
-// 具身桥 W1 真机门：mock dawangshan 收件箱端点 → 真启 Electron 桌宠 → 读写/渲染/负对照。
+// 具身桥 W1 真机门：mock siqqis 收件箱端点 → 真启 Electron 桌宠 → 读写/渲染/负对照。
 //
 // 断言：
 //   A 连通：/api/pet/embodiment connected + counts 透传；/api/pet/inbox 透传条目
 //   B 写闸门：无令牌 POST → 403 token_required
 //   C 渲染：左栏「邮件」徽章显示未读；点开面板列 2 条；点条目读信；点「已读回信」→ mock 收到 ack、列表与徽章刷新
-//   D 不可达：state=unavailable，counts=null（不报 0）；页面显示「未连接 dawangshan」，徽章隐藏
+//   D 不可达：state=unavailable，counts=null（不报 0）；页面显示「未连接 siqqis」，徽章隐藏
 import fs from "node:fs";
 import http from "node:http";
 import net from "node:net";
@@ -111,7 +111,7 @@ class CDP {
   }
 }
 
-// ── mock dawangshan（口径与 aios outbox_body 路由一致） ──
+// ── mock siqqis（口径与 siqqis_core outbox_body 路由一致） ──
 function startMock() {
   const state = {
     items: [
@@ -138,29 +138,29 @@ function startMock() {
         res.end(buf);
       };
       const u = new URL(req.url, "http://127.0.0.1");
-      if (req.method === "GET" && u.pathname === "/api/king/outbox") {
+      if (req.method === "GET" && u.pathname === "/api/siqqis/outbox") {
         const view = u.searchParams.get("view") || "inbox";
         const items = view === "archived" ? state.archived : state.items;
         return send(200, { ok: true, view, items, counts: counts(), policy_version: "0.2:mock", config_enabled: false, config_error: "", source: "mock/outbox_to_user.json" });
       }
-      if (req.method === "GET" && u.pathname === "/api/king/outbox/stream") {
+      if (req.method === "GET" && u.pathname === "/api/siqqis/outbox/stream") {
         state.sseClients += 1;
         res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache" });
         res.write('data: {"event":"ping"}\n\n');
         return;
       }
-      if (req.method === "POST" && u.pathname === "/api/king/outbox/ack-batch") {
+      if (req.method === "POST" && u.pathname === "/api/siqqis/outbox/ack-batch") {
         const ids = new Set((parsed && parsed.ids) || []);
         const before = state.items.length;
         state.items = state.items.filter((it) => !ids.has(it.id));
         return send(200, { ok: true, count: before - state.items.length });
       }
-      if (req.method === "POST" && u.pathname === "/api/king/outbox/ack-all") {
+      if (req.method === "POST" && u.pathname === "/api/siqqis/outbox/ack-all") {
         const count = state.items.length;
         state.items = [];
         return send(200, { ok: true, count });
       }
-      if (req.method === "POST" && u.pathname === "/api/king/outbox/restore-batch") {
+      if (req.method === "POST" && u.pathname === "/api/siqqis/outbox/restore-batch") {
         return send(200, { ok: true, restored: (parsed && parsed.action_ids) || [] });
       }
       send(404, { ok: false });
@@ -186,16 +186,16 @@ function stopApp() {
   current = null;
 }
 
-async function launch({ dawangshanUrl }) {
+async function launch({ siqqisUrl }) {
   const PORT = await freePort();
   const DBG = await freePort();
   const USER_DATA = path.join(WORK, `user-data-${PORT}`);
   const env = {
     ...process.env,
-    PET_PORT: String(PORT),
-    PET_ACTIVITY_ROOT: DATA_ROOT,
+    SIQQIS_PET_PORT: String(PORT),
+    SIQQIS_ACTIVITY_ROOT: DATA_ROOT,
     PET_EMBODIMENT: "on",
-    PET_DAWANGSHAN_URL: dawangshanUrl,
+    SIQQIS_CORE_URL: siqqisUrl,
     PET_EMBODIMENT_TIMEOUT_MS: "1200",
     PET_WORKSHOP_LOCAL_CONFIG: path.join(WORK, "missing-workshop.local.json"),
   };
@@ -235,7 +235,7 @@ async function main() {
   const mock = await startMock();
   try {
     // ── A/B/C：连通态 ──
-    const { PORT, DBG } = await launch({ dawangshanUrl: `http://127.0.0.1:${mock.port}` });
+    const { PORT, DBG } = await launch({ siqqisUrl: `http://127.0.0.1:${mock.port}` });
 
     const snap = (await getJson(PORT, "/api/pet/embodiment")).data;
     if (snap.state === "connected" && snap.capabilities && snap.capabilities.inbox && snap.capabilities.inbox.counts && snap.capabilities.inbox.counts.raw_unread === 2) {
@@ -296,7 +296,7 @@ async function main() {
 
     await cdp.evaluate("document.getElementById('inbox-letter-ack').click(); true");
     await waitFor(() => Promise.resolve(mock.state.items.length === 1), 8000, "mock 收到 ack-batch");
-    const ackCall = mock.state.calls.find((c) => c.url === "/api/king/outbox/ack-batch");
+    const ackCall = mock.state.calls.find((c) => c.url === "/api/siqqis/outbox/ack-batch");
     if (ackCall && ackCall.body && Array.isArray(ackCall.body.ids) && ackCall.body.ids.includes("m1")) {
       ok("C 写：已读回信 → 母仓 ack-batch 收到 m1");
     } else bad("C 写未转发", JSON.stringify(ackCall));
@@ -313,14 +313,14 @@ async function main() {
     );
     ok("C 刷新：已读后返回列表剩 1 条、徽章=1");
 
-    if (mock.state.sseClients >= 1) ok("C 推送：已订阅母仓 /api/king/outbox/stream");
+    if (mock.state.sseClients >= 1) ok("C 推送：已订阅母仓 /api/siqqis/outbox/stream");
     else bad("C 推送未订阅", `sseClients=${mock.state.sseClients}`);
 
     stopApp();
 
     // ── D：上游不可达 → 诚实 unavailable，不报 0 ──
     const deadPort = await freePort();
-    const second = await launch({ dawangshanUrl: `http://127.0.0.1:${deadPort}` });
+    const second = await launch({ siqqisUrl: `http://127.0.0.1:${deadPort}` });
     const snap2 = (await getJson(second.PORT, "/api/pet/embodiment")).data;
     const inboxCap = snap2.capabilities && snap2.capabilities.inbox;
     if (snap2.state === "unavailable" && inboxCap && inboxCap.available === false && inboxCap.counts === null) {

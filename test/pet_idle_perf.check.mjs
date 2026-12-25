@@ -171,7 +171,7 @@ async function main() {
     cwd: ROOT,
     env: {
       ...childEnv,
-      PET_PORT: "",
+      SIQQIS_PET_PORT: "",
       PET_LAB: "0",
       PET_DEV: "0",
       PET_SOCIAL_DIR: path.join(WORK, "social"),

@@ -10,7 +10,7 @@ const LIFECYCLE = require("../apps/pet/embodiment/core_lifecycle.js");
 
 function makeHome() {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "siqqis-core-home-"));
-  const ops = path.join(home, "scripts", "ops");
+  const ops = path.join(home, "engine", "scripts", "ops");
   fs.mkdirSync(ops, { recursive: true });
   fs.writeFileSync(path.join(ops, "siqqis_core_supervisor.py"), "# stub\n");
   return home;
@@ -24,10 +24,10 @@ test("resolveCoreConfig: disabled when home missing or autostart off", () => {
   const c1 = LIFECYCLE.resolveCoreConfig({ SIQQIS_CORE_HOME: home });
   assert.equal(c1.enabled, true);
   assert.equal(c1.url, "http://127.0.0.1:8899");
-  assert.equal(c1.supervisorScript, path.join(home, "scripts", "ops", "siqqis_core_supervisor.py"));
-  const c2 = LIFECYCLE.resolveCoreConfig({ SIQQIS_CORE_HOME: home, PET_CORE_AUTOSTART: "off" });
+  assert.equal(c1.supervisorScript, path.join(home, "engine", "scripts", "ops", "siqqis_core_supervisor.py"));
+  const c2 = LIFECYCLE.resolveCoreConfig({ SIQQIS_CORE_HOME: home, SIQQIS_CORE_AUTOSTART: "off" });
   assert.equal(c2.enabled, false);
-  const c3 = LIFECYCLE.resolveCoreConfig({ SIQQIS_CORE_HOME: home, PET_CORE_PORT: "9123", SIQQIS_CORE_PYTHON: "C:/py/python.exe" });
+  const c3 = LIFECYCLE.resolveCoreConfig({ SIQQIS_CORE_HOME: home, SIQQIS_CORE_PORT: "9123", SIQQIS_CORE_PYTHON: "C:/py/python.exe" });
   assert.equal(c3.port, 9123);
   assert.equal(c3.url, "http://127.0.0.1:9123");
   assert.equal(c3.pythonExe, "C:/py/python.exe");

@@ -1,6 +1,6 @@
 "use strict";
 // writer(hook) → reader(status_projection) 同一套 schema 的 round-trip 冒烟（data-contract-smoke 规则）。
-// 真隔离：mkdtemp 临时根 + PET_ACTIVITY_ROOT 注入，绝不写生产 data 目录；进程枚举用注入假 probe。
+// 真隔离：mkdtemp 临时根 + SIQQIS_ACTIVITY_ROOT 注入，绝不写生产 data 目录；进程枚举用注入假 probe。
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
@@ -15,7 +15,7 @@ const REGISTRY = require("../config/platforms.json");
 
 function runHook(root, event, platform) {
   execFileSync("python", [HOOK, event, platform], {
-    env: { ...process.env, PET_ACTIVITY_ROOT: root },
+    env: { ...process.env, SIQQIS_ACTIVITY_ROOT: root },
   });
 }
 
@@ -139,13 +139,13 @@ test("详细消息日志：PostToolUseFailure 落盘工具/会话/错误摘要�
   try {
     const payload = {
       session_id: "sess-test",
-      cwd: "F:/AIOS",
+      cwd: "F:/SIQQIS_CORE",
       tool_name: "Bash",
       tool_input: { command: "curl --token=secret1234" },
       error: "Authorization: Bearer abcdef123456789",
     };
     execFileSync("python", [HOOK, "PostToolUseFailure", "qoder"], {
-      env: { ...process.env, PET_ACTIVITY_ROOT: root },
+      env: { ...process.env, SIQQIS_ACTIVITY_ROOT: root },
       input: JSON.stringify(payload),
       encoding: "utf8",
     });

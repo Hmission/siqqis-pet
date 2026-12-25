@@ -456,7 +456,7 @@ function passLocalWriteGate(req, res) {
   return true;
 }
 
-// 把母仓 /api/king/outbox/stream（SSE）透传给渲染层；上游不可达时诚实 502，不挂空流。
+// 把母仓 /api/siqqis/outbox/stream（SSE）透传给渲染层；上游不可达时诚实 502，不挂空流。
 function proxyInboxStream(req, res) {
   const cfg = EMBODIMENT.resolveConfig();
   if (!cfg.enabled) {
@@ -468,7 +468,7 @@ function proxyInboxStream(req, res) {
   let upstreamTimer = null;
   try {
     upstream = client.get(
-      `${cfg.baseUrl}/api/king/outbox/stream`,
+      `${cfg.baseUrl}/api/siqqis/outbox/stream`,
       { headers: { Accept: "text/event-stream" } },
       (up) => {
         clearTimeout(upstreamTimer);
@@ -546,7 +546,7 @@ function proxyChatStream(req, res) {
       const client = cfg.baseUrl.startsWith("https:") ? require("https") : http;
       let target;
       try {
-        target = new URL(`${cfg.baseUrl}/api/dawangshan/chat/stream`);
+        target = new URL(`${cfg.baseUrl}/api/siqqis/chat/stream`);
       } catch {
         sendJson(res, 502, { ok: false, state: "unavailable", reason: "bad_base_url" });
         return;
@@ -634,7 +634,7 @@ function proxyChatStream(req, res) {
 }
 
 
-// W6/W9 对话历史只读代理：GET /api/pet/chat/history?session_id= → 母仓 /api/chat/history
+// W6/W9 对话历史只读代理：GET /api/pet/chat/history?session_id= → 母仓 /api/siqqis/chat/history
 function proxyChatHistory(req, res, url) {
   const cfg = EMBODIMENT.resolveConfig();
   if (!cfg.enabled) {
@@ -648,7 +648,7 @@ function proxyChatHistory(req, res, url) {
   }
   let target;
   try {
-    target = new URL(`${cfg.baseUrl}/api/chat/history${sid ? `?session_id=${encodeURIComponent(sid)}` : ""}`);
+    target = new URL(`${cfg.baseUrl}/api/siqqis/chat/history${sid ? `?session_id=${encodeURIComponent(sid)}` : ""}`);
   } catch {
     sendJson(res, 502, { ok: false, state: "unavailable", reason: "bad_base_url" });
     return;
@@ -703,7 +703,7 @@ function startServer() {
         const { probeProcessNames, warmProcessProbe } = require("./status/process_probe");
         warmProcessProbe();
         sendJson(res, 200, buildStatus({
-          root: process.env.PET_ACTIVITY_ROOT || repoRoot,
+          root: process.env.SIQQIS_ACTIVITY_ROOT || repoRoot,
           registry: JSON.parse(fs.readFileSync(path.join(repoRoot, "config", "platforms.json"), "utf8")),
           probe: probeProcessNames,
         }));
@@ -719,12 +719,12 @@ function startServer() {
           status: {
             available: true,
             platforms_enabled: registry.platforms.filter((p) => p.enabled).length,
-            hook_root: process.env.PET_ACTIVITY_ROOT || repoRoot,
+            hook_root: process.env.SIQQIS_ACTIVITY_ROOT || repoRoot,
           },
         });
         return;
       }
-      // 具身桥（W0/W1）：收件箱/邮件能力经本机回环代理母仓 dawangshan。
+      // 具身桥（W0/W1）：收件箱/邮件能力经本机回环代理母仓 siqqis。
       // 必须排在 /api/ catch-all 之前；连不上时如实 unavailable，不产合成 0。
       if (urlPath === "/api/pet/embodiment" && req.method === "GET") {
         EMBODIMENT.getSnapshot()
@@ -916,7 +916,7 @@ function startServer() {
       if (idx >= candidates.length) {
         throw new Error("no safe port available");
       }
-      const port = Number(process.env.PET_PORT) || candidates[idx];
+      const port = Number(process.env.SIQQIS_PET_PORT) || candidates[idx];
       const onError = (err) => {
         if (err && err.code === "EADDRINUSE") {
           server.removeListener("error", onError);

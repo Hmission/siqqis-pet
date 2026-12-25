@@ -27,7 +27,7 @@ check("main.js 语法", syntax.status === 0, syntax.stderr || "ok");
 const { buildStatus } = require(path.join(ROOT, "apps", "pet", "status", "status_projection.js"));
 const { probeProcessNames } = require(path.join(ROOT, "apps", "pet", "status", "process_probe.js"));
 const registry = JSON.parse(fs.readFileSync(path.join(ROOT, "config", "platforms.json"), "utf8"));
-const out = buildStatus({ root: process.env.PET_ACTIVITY_ROOT || ROOT, registry, probe: probeProcessNames });
+const out = buildStatus({ root: process.env.SIQQIS_ACTIVITY_ROOT || ROOT, registry, probe: probeProcessNames });
 const cacheT0 = Date.now();
 probeProcessNames();
 const cacheMs = Date.now() - cacheT0;

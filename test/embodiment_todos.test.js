@@ -52,11 +52,11 @@ const PENDING = {
 
 test("getTodos 连通：pending 归一为固定子集", async () => {
   const mock = await startMock((req, res) => {
-    if (req.url === "/api/dawangshan/evolution/pending") return json(res, 200, PENDING);
+    if (req.url === "/api/siqqis/evolution/pending") return json(res, 200, PENDING);
     json(res, 404, { ok: false });
   });
   try {
-    const data = await bridge.getTodos({ env: { PET_DAWANGSHAN_URL: `http://127.0.0.1:${mock.port}` } });
+    const data = await bridge.getTodos({ env: { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` } });
     assert.equal(data.ok, true);
     assert.equal(data.schema, "siqqis.pet.todos.v1");
     assert.equal(data.state, "connected");
@@ -87,7 +87,7 @@ test("getTodos：上游 ok=false 透传错误；pending 非数组 → bad_payloa
     return json(res, 200, { ok: false, error: "lineage_busy" });
   });
   try {
-    const env = { PET_DAWANGSHAN_URL: `http://127.0.0.1:${mock.port}` };
+    const env = { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` };
     const err = await bridge.getTodos({ env });
     assert.equal(err.ok, false);
     assert.equal(err.state, "unavailable");
@@ -112,25 +112,25 @@ test("getTodos：上游 ok=false 透传错误；pending 非数组 → bad_payloa
 
 test("decideSuggestion：accept / reject 转发到母仓路径", async () => {
   const mock = await startMock((req, res) => {
-    const m = req.url.match(/^\/api\/dawangshan\/evolution\/(accept|reject)\/(.+)$/);
+    const m = req.url.match(/^\/api\/siqqis\/evolution\/(accept|reject)\/(.+)$/);
     if (m && req.method === "POST") {
       return json(res, 200, { ok: true, action: m[1], suggestion_id: decodeURIComponent(m[2]) });
     }
     json(res, 404, { ok: false });
   });
   try {
-    const env = { PET_DAWANGSHAN_URL: `http://127.0.0.1:${mock.port}` };
+    const env = { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` };
     const acc = await bridge.decideSuggestion("360fa7e1-aaaa", "accept", { env });
     assert.equal(acc.ok, true);
     assert.equal(acc.action, "accept");
     assert.equal(acc.suggestion_id, "360fa7e1-aaaa");
     assert.equal(mock.calls[0].method, "POST");
-    assert.equal(mock.calls[0].url, "/api/dawangshan/evolution/accept/360fa7e1-aaaa");
+    assert.equal(mock.calls[0].url, "/api/siqqis/evolution/accept/360fa7e1-aaaa");
 
     const rej = await bridge.decideSuggestion("1c9c5390-bbbb", "reject", { env });
     assert.equal(rej.ok, true);
     assert.equal(rej.action, "reject");
-    assert.equal(mock.calls[1].url, "/api/dawangshan/evolution/reject/1c9c5390-bbbb");
+    assert.equal(mock.calls[1].url, "/api/siqqis/evolution/reject/1c9c5390-bbbb");
   } finally {
     mock.server.close();
   }
@@ -142,7 +142,7 @@ test("decideSuggestion：非法 id / 非法 action 不发请求；上游 ok=fals
     json(res, 500, { ok: false });
   });
   try {
-    const env = { PET_DAWANGSHAN_URL: `http://127.0.0.1:${mock.port}` };
+    const env = { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` };
     for (const badId of ["", "../etc", "id with space", "a".repeat(81), "x/y"]) {
       const r = await bridge.decideSuggestion(badId, "accept", { env });
       assert.equal(r.ok, false);
@@ -169,14 +169,14 @@ test("decideSuggestion：非法 id / 非法 action 不发请求；上游 ok=fals
 
 test("getSnapshot：capabilities.todos 汇总 pending_count", async () => {
   const mock = await startMock((req, res) => {
-    if (req.url.startsWith("/api/king/outbox")) return json(res, 200, { ok: true, items: [], counts: { raw_unread: 0, visible_unread: 0, archived_unread: 0 } });
-    if (req.url === "/api/dawangshan/skyeye") return json(res, 200, { governance: { score: 90, passed: 1, failed: 0, total: 1 }, nine_chains: { a: { score: 1, blind: false } } });
-    if (req.url === "/api/dawangshan/vitals") return json(res, 200, { ecg: { bpm: 60, rhythm: "normal" }, freshness: { freshness_tier: "fresh" } });
-    if (req.url === "/api/dawangshan/evolution/pending") return json(res, 200, PENDING);
+    if (req.url.startsWith("/api/siqqis/outbox")) return json(res, 200, { ok: true, items: [], counts: { raw_unread: 0, visible_unread: 0, archived_unread: 0 } });
+    if (req.url === "/api/siqqis/skyeye") return json(res, 200, { governance: { score: 90, passed: 1, failed: 0, total: 1 }, nine_chains: { a: { score: 1, blind: false } } });
+    if (req.url === "/api/siqqis/vitals") return json(res, 200, { ecg: { bpm: 60, rhythm: "normal" }, freshness: { freshness_tier: "fresh" } });
+    if (req.url === "/api/siqqis/evolution/pending") return json(res, 200, PENDING);
     json(res, 404, { ok: false });
   });
   try {
-    const snap = await bridge.getSnapshot({ env: { PET_DAWANGSHAN_URL: `http://127.0.0.1:${mock.port}` } });
+    const snap = await bridge.getSnapshot({ env: { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` } });
     assert.equal(snap.state, "connected");
     assert.deepEqual(snap.capabilities.todos, { available: true, reason: null, pending_count: 2 });
   } finally {

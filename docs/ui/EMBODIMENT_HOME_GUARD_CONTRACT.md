@@ -2,13 +2,13 @@
 
 > 波次：W8（见 [EMBODIMENT_CAPABILITIES_ROADMAP](EMBODIMENT_CAPABILITIES_ROADMAP.md)）。
 > 依据：[UI_EXPOSURE_AUDIT](UI_EXPOSURE_AUDIT.md) §5（大王 2026-12-23 拍板执行）。
-> 目标：桌面具身面收口为大王该看的 5 个入口（待办 / 邮件 / 对话 / 家门防壁 / 成长精简）+ 状态胶囊一句话；**撤下记忆、复盘**（留 8888 控制台）；新增**家门防壁（攻性防壁态势）只读摘要**。
+> 目标：桌面具身面收口为大王该看的 5 个入口（待办 / 邮件 / 对话 / 家门防壁 / 成长精简）+ 状态胶囊一句话；**撤下记忆、复盘**（留 8899 控制台）；新增**家门防壁（攻性防壁态势）只读摘要**。
 
 ## 1. 上游真源（只读）
 
 | 端点 | 用到的字段 |
 |---|---|
-| `GET /api/dawangshan/firewall/situation` | `schema`（`aios.firewall.situation.v1` 必须为字符串）、`verdict`、`summary_cn`、`posture_level`、`layers_on`、`layers_total`、`live_on`、`stranger_attempts.honey_triggered_24h`、`stranger_attempts.data_quality`、`emergency_state.kill_signal_active`、`emergency_state.env_master_off`、`control.available`、`control.reason`、`external_edge.status`、`external_edge.reason` |
+| `GET /api/siqqis/firewall/situation` | `schema`（`siqqis_core.firewall.situation.v1` 必须为字符串）、`verdict`、`summary_cn`、`posture_level`、`layers_on`、`layers_total`、`live_on`、`stranger_attempts.honey_triggered_24h`、`stranger_attempts.data_quality`、`emergency_state.kill_signal_active`、`emergency_state.env_master_off`、`control.available`、`control.reason`、`external_edge.status`、`external_edge.reason` |
 
 - 单路请求；缺测字段为 `null`，**不补 0**；缺 `schema`/非对象 → `unavailable + bad_payload`。
 - 只读：不控制防壁、不写开关、不搬 detector 细节。
@@ -23,7 +23,7 @@
   "schema": "siqqis.pet.home_guard.v1",
   "state": "connected",
   "reason": null,
-  "base_url": "http://127.0.0.1:8888",
+  "base_url": "http://127.0.0.1:8899",
   "verdict": "unknown",
   "summary": "攻性防壁 · 未知",
   "posture_level": "off",
@@ -61,7 +61,7 @@
   2. **敲门记录**：近 24 小时触发 N 次 + 数据质量。
   3. **应急与边界**：紧急关闭信号 / 环境总闸关闭 / 控制入口（可用 或 未开放（中文原因））/ 外沿状态。
 - **成长面板精简**：三块「成长摘要（通道状态/新鲜度/原因）/ 技能树（总分/数据可用）/ 思维框架（活跃状态/节点数）」；上下文增益、成长侧演化、共振不再展示。
-- **不可达/关闭**：家门写「未连上大王山（reason）。家门态势未知，不做估算。」/「具身模式已关闭（PET_EMBODIMENT=off）。」；成长同口径。
+- **不可达/关闭**：家门写「未连上硅炁（reason）。家门态势未知，不做估算。」/「具身模式已关闭（PET_EMBODIMENT=off）。」；成长同口径。
 - **已撤下**：W2 态势大面板、W4 记忆面板、W5 复盘的 rail / 面板 DOM / JS / CSS / 轮询 / 托盘项全部移除（四件同删，非 `display:none`）。
 - **归属**：`#homeguard-panel` 纳入点击穿透交互区、Esc、外点保持、`closeOtherPanels` 互斥；`window.siqqisPet` 暴露 `openInbox/openTodos/openChat/openHomeGuard/openGrowth`。
 

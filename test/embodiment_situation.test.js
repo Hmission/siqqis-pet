@@ -48,12 +48,12 @@ const VITALS = {
 
 test("getSituation 连通：透传治理/九链/体征子集，hotspots 截断 5 条", async () => {
   const mock = await startMock((req, res) => {
-    if (req.url === "/api/dawangshan/skyeye") return json(res, 200, SKYEYE);
-    if (req.url === "/api/dawangshan/vitals") return json(res, 200, VITALS);
+    if (req.url === "/api/siqqis/skyeye") return json(res, 200, SKYEYE);
+    if (req.url === "/api/siqqis/vitals") return json(res, 200, VITALS);
     json(res, 404, { ok: false });
   });
   try {
-    const env = { PET_DAWANGSHAN_URL: `http://127.0.0.1:${mock.port}` };
+    const env = { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` };
     const s = await bridge.getSituation({ env });
     assert.equal(s.ok, true);
     assert.equal(s.schema, "siqqis.pet.situation.v1");
@@ -82,12 +82,12 @@ test("getSituation 连通：透传治理/九链/体征子集，hotspots 截断 5
 
 test("getSituation：skyeye 失败 → unavailable + 全 null（不拿 vitals 单边撑成 connected）", async () => {
   const mock = await startMock((req, res) => {
-    if (req.url === "/api/dawangshan/skyeye") return json(res, 500, { ok: false });
-    if (req.url === "/api/dawangshan/vitals") return json(res, 200, VITALS);
+    if (req.url === "/api/siqqis/skyeye") return json(res, 500, { ok: false });
+    if (req.url === "/api/siqqis/vitals") return json(res, 200, VITALS);
     json(res, 404, { ok: false });
   });
   try {
-    const s = await bridge.getSituation({ env: { PET_DAWANGSHAN_URL: `http://127.0.0.1:${mock.port}` } });
+    const s = await bridge.getSituation({ env: { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` } });
     assert.equal(s.ok, false);
     assert.equal(s.state, "unavailable");
     assert.equal(s.reason, "http_500");
@@ -102,12 +102,12 @@ test("getSituation：skyeye 失败 → unavailable + 全 null（不拿 vitals �
 
 test("getSituation：vitals 失败 → 主状态 connected，vitals=null + vitals_reason（字段级诚实）", async () => {
   const mock = await startMock((req, res) => {
-    if (req.url === "/api/dawangshan/skyeye") return json(res, 200, SKYEYE);
-    if (req.url === "/api/dawangshan/vitals") return json(res, 503, { ok: false });
+    if (req.url === "/api/siqqis/skyeye") return json(res, 200, SKYEYE);
+    if (req.url === "/api/siqqis/vitals") return json(res, 503, { ok: false });
     json(res, 404, { ok: false });
   });
   try {
-    const s = await bridge.getSituation({ env: { PET_DAWANGSHAN_URL: `http://127.0.0.1:${mock.port}` } });
+    const s = await bridge.getSituation({ env: { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` } });
     assert.equal(s.ok, true);
     assert.equal(s.state, "connected");
     assert.equal(s.vitals, null);
@@ -120,7 +120,7 @@ test("getSituation：vitals 失败 → 主状态 connected，vitals=null + vital
 
 test("getSituation：坏 JSON / disabled 零请求", async () => {
   const mock = await startMock((req, res) => {
-    if (req.url === "/api/dawangshan/skyeye") {
+    if (req.url === "/api/siqqis/skyeye") {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end("{broken");
       return;
@@ -128,7 +128,7 @@ test("getSituation：坏 JSON / disabled 零请求", async () => {
     json(res, 200, VITALS);
   });
   try {
-    const env = { PET_DAWANGSHAN_URL: `http://127.0.0.1:${mock.port}` };
+    const env = { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` };
     const bad = await bridge.getSituation({ env });
     assert.equal(bad.state, "unavailable");
     assert.equal(bad.reason, "invalid_json");
@@ -145,13 +145,13 @@ test("getSituation：坏 JSON / disabled 零请求", async () => {
 
 test("getSnapshot：capabilities.situation 汇总（治理分/九链数/最弱链/体征）", async () => {
   const mock = await startMock((req, res) => {
-    if (req.url.startsWith("/api/king/outbox")) return json(res, 200, { ok: true, items: [], counts: { raw_unread: 0, visible_unread: 0, archived_unread: 0 } });
-    if (req.url === "/api/dawangshan/skyeye") return json(res, 200, SKYEYE);
-    if (req.url === "/api/dawangshan/vitals") return json(res, 200, VITALS);
+    if (req.url.startsWith("/api/siqqis/outbox")) return json(res, 200, { ok: true, items: [], counts: { raw_unread: 0, visible_unread: 0, archived_unread: 0 } });
+    if (req.url === "/api/siqqis/skyeye") return json(res, 200, SKYEYE);
+    if (req.url === "/api/siqqis/vitals") return json(res, 200, VITALS);
     json(res, 404, { ok: false });
   });
   try {
-    const snap = await bridge.getSnapshot({ env: { PET_DAWANGSHAN_URL: `http://127.0.0.1:${mock.port}` } });
+    const snap = await bridge.getSnapshot({ env: { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` } });
     assert.equal(snap.state, "connected");
     const sit = snap.capabilities.situation;
     assert.equal(sit.available, true);
@@ -168,7 +168,7 @@ test("getSnapshot：capabilities.situation 汇总（治理分/九链数/最弱�
 test("getSnapshot：inbox 与 situation 全挂 → unavailable（reason 非空）", async () => {
   const mock = await startMock((_req, res) => json(res, 500, { ok: false }));
   try {
-    const snap = await bridge.getSnapshot({ env: { PET_DAWANGSHAN_URL: `http://127.0.0.1:${mock.port}` } });
+    const snap = await bridge.getSnapshot({ env: { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` } });
     assert.equal(snap.state, "unavailable");
     assert.ok(snap.reason);
     assert.equal(snap.capabilities.inbox.available, false);

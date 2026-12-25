@@ -27,7 +27,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PET_ROOT = Path(os.environ.get("AIOS_PET_ROOT", ROOT))
+PET_ROOT = Path(os.environ.get("SIQQIS_PET_ROOT", ROOT))
 PUBLIC = PET_ROOT / "apps" / "pet" / "public"
 PETPACKS = PUBLIC / "petpacks"
 DIST = PET_ROOT / "apps" / "pet" / "dist"

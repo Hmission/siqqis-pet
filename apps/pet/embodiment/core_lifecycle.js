@@ -1,6 +1,6 @@
 "use strict";
 // W2 Electron 生命周期接管：桌宠主进程负责拉起/收尾内嵌 siqqis-core（supervisor 单实例）。
-// 配置来自环境变量（launcher.env）：SIQQIS_CORE_HOME / PET_CORE_PORT / PET_CORE_AUTOSTART / SIQQIS_CORE_PYTHON。
+// 配置来自环境变量（launcher.env）：SIQQIS_CORE_HOME / SIQQIS_CORE_PORT / SIQQIS_CORE_AUTOSTART / SIQQIS_CORE_PYTHON。
 // 不写死开发机路径：SIQQIS_CORE_HOME 未设置或 supervisor 脚本不存在 → disabled（诚实降级，不报假成功）。
 
 const http = require("http");
@@ -12,16 +12,16 @@ const DEFAULT_PORT = 8899;
 const OFF_VALUES = ["off", "0", "false", "disabled", "no"];
 
 function resolveCoreConfig(env = process.env) {
-  const home = String(env.SIQQIS_CORE_HOME || env.AIOS_HOME || "").trim();
-  const rawAuto = env.PET_CORE_AUTOSTART;
+  const home = String(env.SIQQIS_CORE_HOME || "").trim();
+  const rawAuto = env.SIQQIS_CORE_AUTOSTART;
   const autoOff = rawAuto != null && OFF_VALUES.includes(String(rawAuto).trim().toLowerCase());
-  const port = Number(env.PET_CORE_PORT) || DEFAULT_PORT;
+  const port = Number(env.SIQQIS_CORE_PORT) || DEFAULT_PORT;
   const pythonExe = String(
     env.SIQQIS_CORE_PYTHON || (process.platform === "win32" ? "pythonw.exe" : "python3"),
   ).trim();
-  const supervisorScript = home ? path.join(home, "scripts", "ops", "siqqis_core_supervisor.py") : "";
-  const logFile = home ? path.join(home, "data", "runtime", "siqqis_core_supervisor.log") : "";
-  const url = String(env.PET_CORE_URL || `http://127.0.0.1:${port}`).trim().replace(/\/+$/, "");
+  const supervisorScript = home ? path.join(home, "engine", "scripts", "ops", "siqqis_core_supervisor.py") : "";
+  const logFile = home ? path.join(home, "engine", "data", "runtime", "siqqis_core_supervisor.log") : "";
+  const url = String(env.SIQQIS_CORE_URL || `http://127.0.0.1:${port}`).trim().replace(/\/+$/, "");
   const enabled = !autoOff && Boolean(home) && Boolean(supervisorScript) && fs.existsSync(supervisorScript);
   return { enabled, home, port, pythonExe, supervisorScript, logFile, url };
 }

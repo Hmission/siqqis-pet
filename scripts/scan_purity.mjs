@@ -3,7 +3,8 @@
 // Forbidden tokens: the three brand tokens defined in docs/BRAND_NEUTRALITY_CONTRACT.md
 // (case-insensitive; matched in content and path names). Token spellings are assembled
 // from fragments so this scanner never flags itself.
-import { readdirSync, readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -54,9 +55,34 @@ function walk(dir, out) {
   }
 }
 
+function statSyncSafe(p) {
+  return statSync(p).isFile();
+}
+
+function trackedPaths(root) {
+  try {
+    const out = execFileSync('git', ['ls-files', '-z'], { cwd: root, maxBuffer: 64 * 1024 * 1024 });
+    return out.toString('utf8').split('\0').filter(Boolean).map((p) => join(root, p));
+  } catch {
+    return null;
+  }
+}
+
 export function scan(root = ROOT) {
-  const files = [];
-  walk(root, files);
+  const tracked = trackedPaths(root);
+  let files;
+  if (tracked) {
+    files = tracked.filter((f) => {
+      try {
+        return statSyncSafe(f);
+      } catch {
+        return false;
+      }
+    });
+  } else {
+    files = [];
+    walk(root, files);
+  }
   const hits = [];
   for (const abs of files.sort()) {
     const rel = relative(root, abs).split(sep).join('/');

@@ -53,7 +53,7 @@ test("getGrowth 连通：observation.growth 通道归一（技能树/思维/上�
     json(res, 404, { ok: false });
   });
   try {
-    const data = await bridge.getGrowth({ env: { PET_DAWANGSHAN_URL: `http://127.0.0.1:${mock.port}` } });
+    const data = await bridge.getGrowth({ env: { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` } });
     assert.equal(data.ok, true);
     assert.equal(data.schema, "siqqis.pet.growth.v1");
     assert.equal(data.state, "connected");
@@ -103,7 +103,7 @@ test("getGrowth：无 growth 通道 → unavailable growth_channel_missing", asy
     json(res, 200, { schema: "siqqis.observation.v1", channels: [{ id: "governance", status: "warming" }] }),
   );
   try {
-    const data = await bridge.getGrowth({ env: { PET_DAWANGSHAN_URL: `http://127.0.0.1:${mock.port}` } });
+    const data = await bridge.getGrowth({ env: { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` } });
     assert.equal(data.ok, false);
     assert.equal(data.state, "unavailable");
     assert.equal(data.reason, "growth_channel_missing");
@@ -119,7 +119,7 @@ test("getGrowth：observation 失败 → unavailable；channels 非数组 → ba
     json(res, 500, { ok: false });
   });
   try {
-    const env = { PET_DAWANGSHAN_URL: `http://127.0.0.1:${mock.port}` };
+    const env = { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` };
     const down = await bridge.getGrowth({ env });
     assert.equal(down.state, "unavailable");
     assert.equal(down.reason, "http_500");
@@ -140,7 +140,7 @@ test("getGrowth：通道 warming 且 value=null → connected 但全 null（原�
     }),
   );
   try {
-    const data = await bridge.getGrowth({ env: { PET_DAWANGSHAN_URL: `http://127.0.0.1:${mock.port}` } });
+    const data = await bridge.getGrowth({ env: { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` } });
     assert.equal(data.ok, true);
     assert.equal(data.channel.status, "warming");
     assert.equal(data.channel.empty_reason, "warming");
@@ -163,7 +163,7 @@ test("getGrowth：disabled 零请求；坏 JSON → invalid_json", async () => {
     json(res, 200, OBSERVATION);
   });
   try {
-    const env = { PET_DAWANGSHAN_URL: `http://127.0.0.1:${mock.port}` };
+    const env = { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` };
     const before = mock.calls.length;
     const off = await bridge.getGrowth({ env: { ...env, PET_EMBODIMENT: "off" } });
     assert.equal(off.state, "disabled");
@@ -182,20 +182,20 @@ test("getGrowth：disabled 零请求；坏 JSON → invalid_json", async () => {
 test("getSnapshot：capabilities.growth 汇总（channel_status/技能树/思维节点/clarity）", async () => {
   const mock = await startMock((req, res) => {
     const send = (payload) => json(res, 200, payload);
-    if (req.url.startsWith("/api/king/outbox")) return send({ ok: true, items: [], counts: { raw_unread: 0, visible_unread: 0, archived_unread: 0 } });
-    if (req.url === "/api/dawangshan/skyeye") return send({ governance: { score: 90, passed: 1, failed: 0, total: 1 }, nine_chains: { a: { score: 1, blind: false } } });
-    if (req.url === "/api/dawangshan/vitals") return send({ ecg: { bpm: 60, rhythm: "normal" }, freshness: { freshness_tier: "fresh" } });
-    if (req.url === "/api/dawangshan/evolution/pending") return send({ ok: true, pending_count: 0, pending: [] });
-    if (req.url === "/api/dawangshan/mind-full") return send({ unfulfilled_promises: { count: 0, items: [] }, fork_awareness: { peer_count: 0, peers: [] } });
-    if (req.url === "/api/dawangshan/session-memory") return send({ date: "2026-12-23", total: 0, entries: [] });
-    if (req.url === "/api/dawangshan/evolution/loop-status") return send({ loop_health: { overall: "healthy", active_count: 9, total_stages: 9, completeness_pct: 100 } });
-    if (req.url === "/api/dawangshan/evolution/stats") return send({ total: 1, pending: 0, applied: 0 });
-    if (req.url === "/api/dawangshan/evolution-timeline") return send({ total: 0, events: [] });
+    if (req.url.startsWith("/api/siqqis/outbox")) return send({ ok: true, items: [], counts: { raw_unread: 0, visible_unread: 0, archived_unread: 0 } });
+    if (req.url === "/api/siqqis/skyeye") return send({ governance: { score: 90, passed: 1, failed: 0, total: 1 }, nine_chains: { a: { score: 1, blind: false } } });
+    if (req.url === "/api/siqqis/vitals") return send({ ecg: { bpm: 60, rhythm: "normal" }, freshness: { freshness_tier: "fresh" } });
+    if (req.url === "/api/siqqis/evolution/pending") return send({ ok: true, pending_count: 0, pending: [] });
+    if (req.url === "/api/siqqis/mind-full") return send({ unfulfilled_promises: { count: 0, items: [] }, fork_awareness: { peer_count: 0, peers: [] } });
+    if (req.url === "/api/siqqis/session-memory") return send({ date: "2026-12-23", total: 0, entries: [] });
+    if (req.url === "/api/siqqis/evolution/loop-status") return send({ loop_health: { overall: "healthy", active_count: 9, total_stages: 9, completeness_pct: 100 } });
+    if (req.url === "/api/siqqis/evolution/stats") return send({ total: 1, pending: 0, applied: 0 });
+    if (req.url === "/api/siqqis/evolution-timeline") return send({ total: 0, events: [] });
     if (req.url === "/api/siqqis/observation") return send(OBSERVATION);
     json(res, 404, { ok: false });
   });
   try {
-    const snap = await bridge.getSnapshot({ env: { PET_DAWANGSHAN_URL: `http://127.0.0.1:${mock.port}` } });
+    const snap = await bridge.getSnapshot({ env: { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` } });
     assert.equal(snap.state, "connected");
     assert.deepEqual(snap.capabilities.growth, {
       available: true,

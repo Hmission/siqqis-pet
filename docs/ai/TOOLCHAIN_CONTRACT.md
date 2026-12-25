@@ -85,15 +85,15 @@ python scripts/hooks/install_hook.py --host qoder      # 或 --host dsh；cursor
 
 ### 怎么调用（数据流）
 ```
-IDE 事件 → hook 写 <PET_ACTIVITY_ROOT>/data/runtime/pet_activity.json   （最新态，原子写）
+IDE 事件 → hook 写 <SIQQIS_ACTIVITY_ROOT>/data/runtime/pet_activity.json   （最新态，原子写）
               + 追加 pet_activity_events.jsonl                        （事件流水，400 行截断）
               + 追加 pet_activity_messages.jsonl                      （脱敏消息日志：event/message/tool/session/cwd/preview/error/call_signature，600 行或 512KB 截断）
 桌宠壳每 5s → GET /api/pet/status → 读上述两文件 + 进程名枚举 → 产 siqqis.pet.status.v1
 前端 → 4 只小宠亮/灭 + 状态胶囊 + 通知栈
 ```
 - `pet_activity_messages.jsonl` 是新增的诊断侧车文件：读取宿主 stdin JSON payload，记录气泡消息对应的原始事件与工具调用摘要（凭据字段已脱敏）；不改变 `pet_activity.json` / `pet_activity_events.jsonl` 契约，写入失败不影响主流程。
-- `PET_ACTIVITY_ROOT` = **数据根**，其下固定拼 `data/runtime/`。缺省 = 桌宠仓根。
-- 开发机上若已装 AIOS 母仓，可把 `PET_ACTIVITY_ROOT` 指向母仓根，直接复用其 hook 写出的新鲜数据。
+- `SIQQIS_ACTIVITY_ROOT` = **数据根**，其下固定拼 `data/runtime/`。缺省 = 桌宠仓根。
+- 开发机上若已装 SIQQIS_CORE 母仓，可把 `SIQQIS_ACTIVITY_ROOT` 指向母仓根，直接复用其 hook 写出的新鲜数据。
 
 ### 证据三档（诚实规则，不许削弱）
 | 档 | 来源 | 判据 | 能报什么 |

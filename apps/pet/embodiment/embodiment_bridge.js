@@ -1,6 +1,6 @@
 "use strict";
-// 具身桥 v1（W0）：桌宠 = dawangshan 具身，经本机回环 HTTP 消费母仓能力。
-// 真源在母仓（dawangshan / AIOS），壳内不复制第二份；连不上就诚实报 unavailable，不报 0。
+// 具身桥 v1（W0）：桌宠 = siqqis 具身，经本机回环 HTTP 消费母仓能力。
+// 真源在母仓（siqqis / SIQQIS_CORE），壳内不复制第二份；连不上就诚实报 unavailable，不报 0。
 // 契约见 docs/ui/EMBODIMENT_INBOX_CONTRACT.md（siqqis.pet.embodiment.v1 / siqqis.pet.inbox.v1）。
 
 const SCHEMA = "siqqis.pet.embodiment.v1";
@@ -13,14 +13,14 @@ const CHAT_SESSION_ID_RE = /^[A-Za-z0-9_.:-]{1,80}$/;
 const GROWTH_SCHEMA = "siqqis.pet.growth.v1";
 const HOME_GUARD_SCHEMA = "siqqis.pet.home_guard.v1";
 const SUGGESTION_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
-const DEFAULT_BASE_URL = "http://127.0.0.1:8888";
+const DEFAULT_BASE_URL = "http://127.0.0.1:8899";
 const DEFAULT_TIMEOUT_MS = 1500;
 const INBOX_VIEWS = ["inbox", "archived", "all"];
 
 function resolveConfig(env = process.env) {
   const raw = String(env.PET_EMBODIMENT == null ? "auto" : env.PET_EMBODIMENT).trim().toLowerCase();
   const off = ["off", "0", "false", "disabled", "no"].includes(raw);
-  const baseUrl = String(env.PET_DAWANGSHAN_URL || DEFAULT_BASE_URL).trim().replace(/\/+$/, "");
+  const baseUrl = String(env.SIQQIS_CORE_URL || DEFAULT_BASE_URL).trim().replace(/\/+$/, "");
   const timeout = Number(env.PET_EMBODIMENT_TIMEOUT_MS);
   return {
     enabled: !off,
@@ -101,7 +101,7 @@ async function getInbox(view = "inbox", { env = process.env, timeoutMs } = {}) {
   const v = INBOX_VIEWS.includes(view) ? view : "inbox";
   if (!config.enabled) return _inboxFail(v, config, "embodiment_disabled");
   try {
-    const data = await _requestJson(config, `/api/king/outbox?view=${encodeURIComponent(v)}`, { timeoutMs });
+    const data = await _requestJson(config, `/api/siqqis/outbox?view=${encodeURIComponent(v)}`, { timeoutMs });
     if (!data || data.ok !== true || !Array.isArray(data.items)) {
       return _inboxFail(v, config, (data && data.error) || "bad_payload");
     }
@@ -134,7 +134,7 @@ async function ackBatch(ids, { env = process.env, timeoutMs } = {}) {
   const clean = Array.isArray(ids) ? ids.map((one) => String(one || "")).filter(Boolean).slice(0, 200) : [];
   if (!clean.length) return _writeResult("unavailable", "empty_ids");
   try {
-    const data = await _requestJson(config, "/api/king/outbox/ack-batch", {
+    const data = await _requestJson(config, "/api/siqqis/outbox/ack-batch", {
       method: "POST",
       body: { ids: clean },
       timeoutMs,
@@ -150,7 +150,7 @@ async function ackAll({ env = process.env, timeoutMs } = {}) {
   const config = resolveConfig(env);
   if (!config.enabled) return _writeResult("disabled", "embodiment_disabled");
   try {
-    const data = await _requestJson(config, "/api/king/outbox/ack-all", { method: "POST", body: {}, timeoutMs });
+    const data = await _requestJson(config, "/api/siqqis/outbox/ack-all", { method: "POST", body: {}, timeoutMs });
     if (!data || data.ok !== true) return _writeResult("connected", (data && data.error) || "bad_payload");
     return { ok: true, state: "connected", reason: null, count: Number(data.count) || 0 };
   } catch (err) {
@@ -164,7 +164,7 @@ async function restoreBatch(actionIds, { env = process.env, timeoutMs } = {}) {
   const clean = Array.isArray(actionIds) ? actionIds.map((one) => String(one || "")).filter(Boolean).slice(0, 50) : [];
   if (!clean.length) return _writeResult("unavailable", "empty_action_ids");
   try {
-    const data = await _requestJson(config, "/api/king/outbox/restore-batch", {
+    const data = await _requestJson(config, "/api/siqqis/outbox/restore-batch", {
       method: "POST",
       body: { batch_id: "", action_ids: clean },
       timeoutMs,
@@ -223,8 +223,8 @@ async function getSituation({ env = process.env, timeoutMs } = {}) {
   const config = resolveConfig(env);
   if (!config.enabled) return _situationBase(config, "disabled", "embodiment_disabled");
   const [skyRes, vitRes] = await Promise.allSettled([
-    _requestJson(config, "/api/dawangshan/skyeye", { timeoutMs }),
-    _requestJson(config, "/api/dawangshan/vitals", { timeoutMs }),
+    _requestJson(config, "/api/siqqis/skyeye", { timeoutMs }),
+    _requestJson(config, "/api/siqqis/vitals", { timeoutMs }),
   ]);
   if (skyRes.status !== "fulfilled") return _situationBase(config, "unavailable", _reasonOf(skyRes.reason));
   const sky = skyRes.value;
@@ -281,7 +281,7 @@ async function getTodos({ env = process.env, timeoutMs } = {}) {
   const config = resolveConfig(env);
   if (!config.enabled) return _todosFail(config, "disabled", "embodiment_disabled");
   try {
-    const data = await _requestJson(config, "/api/dawangshan/evolution/pending", { timeoutMs });
+    const data = await _requestJson(config, "/api/siqqis/evolution/pending", { timeoutMs });
     if (!data || data.ok !== true) {
       return _todosFail(config, "unavailable", (data && data.error) || "bad_payload");
     }
@@ -324,7 +324,7 @@ async function decideSuggestion(suggestionId, action, { env = process.env, timeo
   if (!SUGGESTION_ID_RE.test(id)) return _writeResult("connected", "invalid_id");
   if (act !== "accept" && act !== "reject") return _writeResult("connected", "invalid_action");
   try {
-    const data = await _requestJson(config, `/api/dawangshan/evolution/${act}/${encodeURIComponent(id)}`, {
+    const data = await _requestJson(config, `/api/siqqis/evolution/${act}/${encodeURIComponent(id)}`, {
       method: "POST",
       body: null,
       timeoutMs,
@@ -468,7 +468,7 @@ async function getHomeGuard({ env = process.env, timeoutMs } = {}) {
   const config = resolveConfig(env);
   if (!config.enabled) return _homeGuardFail(config, "disabled", "embodiment_disabled");
   try {
-    const raw = await _requestJson(config, "/api/dawangshan/firewall/situation", { timeoutMs });
+    const raw = await _requestJson(config, "/api/siqqis/firewall/situation", { timeoutMs });
     if (!raw || typeof raw !== "object" || typeof raw.schema !== "string") {
       return _homeGuardFail(config, "unavailable", "bad_payload");
     }

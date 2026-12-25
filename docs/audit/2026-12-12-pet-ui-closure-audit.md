@@ -75,7 +75,7 @@
 - `#chat-log / #chat-sessions / #chat-history-btn` 被 `display:none !important` 永久隐藏；
   但 `sendChatLegacy()`、`appendChatMessage()`、`replayChatSession()`、`startNewChat()` 仍在写这块隐藏 DOM。
 - 结果：「会话记录」**入口不存在**，代码却维护着它；`/api/siqqis/chat/*` 也只剩这条死链在用。
-- 活的对话是 `chat_client.js`（`/api/chat/history` + `/api/dawangshan/chat*`）。**两套并存 = 必然腐化**。
+- 活的对话是 `chat_client.js`（`/api/chat/history` + `/api/siqqis/chat*`）。**两套并存 = 必然腐化**。
 
 ### P1-3 兜底与开关：产品方案点名要清的三样还在
 
@@ -175,7 +175,7 @@ CSS 有 DOM 无 **7 个 id**；`$()` 取不到 **3 个 id**；`public/` 未被�
 本轮 `write` 工具被 `gate-guard` 连续拦 3 次，理由是「门禁会话过期（≈17899s > 3600s）」，
 但同轮已用 `agent_router.py gate` 拿到 3 次 `agent_active`（`act-5e80b4ae / act-6b03b230`）。
 说明守卫记时用的不是 router 的 gate 状态（疑似读 `route_detail-*.json` 的 mtime），**守卫与 router 的门禁时钟不同源**。
-本次按 §3「逃生仅限 hook 自身 bug」用 `AIOS_SKIP_GATE_GUARD=1` 落盘。建议把守卫的时钟锚到 `gate_full_packet.json`。
+本次按 §3「逃生仅限 hook 自身 bug」用 `SIQQIS_SKIP_GATE_GUARD=1` 落盘。建议把守卫的时钟锚到 `gate_full_packet.json`。
 
 ---
 
@@ -224,7 +224,7 @@ CSS 有 DOM 无 **7 个 id**；`$()` 取不到 **3 个 id**；`public/` 未被�
 | CSS | `#chat-log`、`.chat-msg*`、`.chat-sessions*`、`#chat-sessions-list`、`#chat-panel-hit`（18 条选择器） |
 | chat.css | 「旧日志与会话列表退役（结构还在，避免旧处理器报错）」这段兜底注释整段删除 |
 
-活路径不变：`sendChat` → `agentSendText` → `chat_client.js`（`/api/dawangshan/chat*`）。
+活路径不变：`sendChat` → `agentSendText` → `chat_client.js`（`/api/siqqis/chat*`）。
 
 **顺带修掉两个真问题**（都是做完 B3 复跑时暴露的）：
 1. `--art-rise` 只量一次，小宠只数变化（4→2）导致缩放变化时气泡偏低压脸 → 改成挂载后量三次（rAF/+120ms/+400ms），实测间隙回到 4px；

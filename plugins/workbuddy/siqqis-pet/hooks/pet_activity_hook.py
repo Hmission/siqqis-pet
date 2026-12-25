@@ -23,12 +23,12 @@ from pathlib import Path
 # 输出根必须显式可覆盖：只靠 __file__ 父级深度会在迁移后静默落错目录
 # （同型事故：tools/workshop/run_job.py 的 DEPLOY 派生四路径全断）。env 优先，缺省回退到 hook 自身所在仓根。
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-ROOT = Path(os.environ.get("PET_ACTIVITY_ROOT") or _REPO_ROOT)
+ROOT = Path(os.environ.get("SIQQIS_ACTIVITY_ROOT") or _REPO_ROOT)
 
 
 def _load_contract() -> dict:
     # 阈值/映射/布局唯一真源 = config/status_contract.json（C4b：writer/reader/前端三方共读，禁硬编码第二份）。
-    # 配置随仓走（按 hook 自身位置定位），不随 PET_ACTIVITY_ROOT 数据根漂移。
+    # 配置随仓走（按 hook 自身位置定位），不随 SIQQIS_ACTIVITY_ROOT 数据根漂移。
     try:
         return json.loads((_REPO_ROOT / "config" / "status_contract.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -51,7 +51,7 @@ def detect_platform(hint: str = "") -> str:
 
     优先级：注册方显式参数 > 显式 env > 宿主特征 env > 兜底 qoder（历史行为）。
     """
-    explicit = (hint or "").strip().lower() or str(os.environ.get("AIOS_PET_PLATFORM") or "").strip().lower()
+    explicit = (hint or "").strip().lower() or str(os.environ.get("SIQQIS_PET_PLATFORM") or "").strip().lower()
     if explicit:
         return explicit
     env = os.environ

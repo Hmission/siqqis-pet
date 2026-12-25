@@ -1,4 +1,4 @@
-// 具身桥 W6 真机门：mock dawangshan chat/stream（SSE）→ 真启 Electron 桌宠 → 对话面板/写闸门/历史/失败/关闭态。
+// 具身桥 W6 真机门：mock siqqis chat/stream（SSE）→ 真启 Electron 桌宠 → 对话面板/写闸门/历史/失败/关闭态。
 import fs from "node:fs";
 import http from "node:http";
 import net from "node:net";
@@ -118,7 +118,7 @@ function startMock() {
         res.end(buf);
       };
       const url = req.url.split("?")[0];
-      if (req.method === "POST" && url === "/api/dawangshan/chat/stream") {
+      if (req.method === "POST" && url === "/api/siqqis/chat/stream") {
         let body = null;
         try {
           body = JSON.parse(raw || "{}");
@@ -143,24 +143,24 @@ function startMock() {
       if (url === "/api/chat/history" && req.method === "GET") {
         return send(200, { ok: true, sessions: [] });
       }
-      if (url.startsWith("/api/king/outbox?")) {
+      if (url.startsWith("/api/siqqis/outbox?")) {
         return send(200, { ok: true, view: "inbox", items: [], counts: { raw_unread: 0, visible_unread: 0, archived_unread: 0 }, config_enabled: false });
       }
-      if (url === "/api/king/outbox/stream") {
+      if (url === "/api/siqqis/outbox/stream") {
         res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8" });
         res.write('data: {"event":"ping"}\n\n');
         return;
       }
-      if (url === "/api/dawangshan/skyeye") {
+      if (url === "/api/siqqis/skyeye") {
         return send(200, { governance: { score: 90, passed: 1, failed: 0, total: 1 }, nine_chains: { a: { score: 1, blind: false } }, bridges: { healthy: 1, total: 1 }, daemon: { status: "running" }, inbox_pending: 0, hotspots: [] });
       }
-      if (url === "/api/dawangshan/vitals") return send(200, { ecg: { bpm: 60, rhythm: "normal" }, freshness: { freshness_tier: "fresh" } });
-      if (url === "/api/dawangshan/evolution/pending") return send(200, { ok: true, pending_count: 0, pending: [] });
-      if (url === "/api/dawangshan/mind-full") return send(200, { unfulfilled_promises: { count: 0, items: [] }, fork_awareness: { peer_count: 0, peers: [] } });
-      if (url === "/api/dawangshan/session-memory") return send(200, { date: "2026-12-23", total: 0, entries: [] });
-      if (url === "/api/dawangshan/evolution/loop-status") return send(200, { loop_health: { overall: "healthy", active_count: 9, total_stages: 9, completeness_pct: 100, broken_stages: [], weak_stages: [] } });
-      if (url === "/api/dawangshan/evolution/stats") return send(200, { total: 1, pending: 0, accepted: 1, rejected: 0, applied: 0, evaluated: 0 });
-      if (url === "/api/dawangshan/evolution-timeline") return send(200, { total: 0, events: [] });
+      if (url === "/api/siqqis/vitals") return send(200, { ecg: { bpm: 60, rhythm: "normal" }, freshness: { freshness_tier: "fresh" } });
+      if (url === "/api/siqqis/evolution/pending") return send(200, { ok: true, pending_count: 0, pending: [] });
+      if (url === "/api/siqqis/mind-full") return send(200, { unfulfilled_promises: { count: 0, items: [] }, fork_awareness: { peer_count: 0, peers: [] } });
+      if (url === "/api/siqqis/session-memory") return send(200, { date: "2026-12-23", total: 0, entries: [] });
+      if (url === "/api/siqqis/evolution/loop-status") return send(200, { loop_health: { overall: "healthy", active_count: 9, total_stages: 9, completeness_pct: 100, broken_stages: [], weak_stages: [] } });
+      if (url === "/api/siqqis/evolution/stats") return send(200, { total: 1, pending: 0, accepted: 1, rejected: 0, applied: 0, evaluated: 0 });
+      if (url === "/api/siqqis/evolution-timeline") return send(200, { total: 0, events: [] });
       send(404, { ok: false });
     });
   });
@@ -184,15 +184,15 @@ function stopApp() {
   current = null;
 }
 
-async function launch({ dawangshanUrl, embodiment = "on" }) {
+async function launch({ siqqisUrl, embodiment = "on" }) {
   const PORT = await freePort();
   const DBG = await freePort();
   const env = {
     ...process.env,
-    PET_PORT: String(PORT),
-    PET_ACTIVITY_ROOT: DATA_ROOT,
+    SIQQIS_PET_PORT: String(PORT),
+    SIQQIS_ACTIVITY_ROOT: DATA_ROOT,
     PET_EMBODIMENT: embodiment,
-    PET_DAWANGSHAN_URL: dawangshanUrl,
+    SIQQIS_CORE_URL: siqqisUrl,
     PET_EMBODIMENT_TIMEOUT_MS: "1200",
     PET_WORKSHOP_LOCAL_CONFIG: path.join(WORK, "missing-workshop.local.json"),
   };
@@ -231,7 +231,7 @@ async function attachCdp(PORT, DBG) {
 async function main() {
   const mock = await startMock();
   try {
-    const first = await launch({ dawangshanUrl: `http://127.0.0.1:${mock.port}` });
+    const first = await launch({ siqqisUrl: `http://127.0.0.1:${mock.port}` });
     const cdp = await attachCdp(first.PORT, first.DBG);
     const token = await cdp.evaluate(`(document.querySelector('meta[name="pet-local-token"]') || {}).content || ""`);
 
@@ -264,8 +264,8 @@ async function main() {
     if (note.includes("硅炁") && note.includes("模型费用") && note.includes("仅在明确发送时调用")) ok("B 渲染：原对话客户端挂载 + 成本/副作用告知（硅炁品牌）");
     else bad("B 成本告知缺失", note.slice(0, 120));
     const brandText = await cdp.evaluate("document.body.innerText || ''");
-    if (!/大王山|dawangshan/i.test(brandText)) ok("B 品牌：页面可见文本无 大王山/dawangshan");
-    else bad("B 品牌残留旧称", brandText.match(/大王山|dawangshan/gi).join(","));
+    if (!/硅炁|siqqis/i.test(brandText)) ok("B 品牌：页面可见文本无 硅炁/siqqis");
+    else bad("B 品牌残留旧称", brandText.match(/硅炁|siqqis/gi).join(","));
 
     await cdp.evaluate(`(() => { const el = document.getElementById('dws-chat-input'); el.value = '在吗'; return true; })()`);
     await cdp.evaluate("document.getElementById('dws-chat-send').click(); true");
@@ -334,7 +334,7 @@ async function main() {
 
     // ── E：上游不可达 ──
     const deadPort = await freePort();
-    const second = await launch({ dawangshanUrl: `http://127.0.0.1:${deadPort}` });
+    const second = await launch({ siqqisUrl: `http://127.0.0.1:${deadPort}` });
     const cdp2 = await attachCdp(second.PORT, second.DBG);
     await cdp2.evaluate("document.getElementById('rail-chat').click(); true");
     await waitFor(() => cdp2.evaluate("(() => { const p = document.getElementById('dws-chat-panel'); return p && p.classList.contains('open'); })()"), 8000, "对话客户端打开2");
@@ -355,7 +355,7 @@ async function main() {
 
     // ── F：关闭态零请求 ──
     const before = mock.state.calls.length;
-    const third = await launch({ dawangshanUrl: `http://127.0.0.1:${mock.port}`, embodiment: "off" });
+    const third = await launch({ siqqisUrl: `http://127.0.0.1:${mock.port}`, embodiment: "off" });
     const cdp3 = await attachCdp(third.PORT, third.DBG);
     const token3 = await cdp3.evaluate(`(document.querySelector('meta[name="pet-local-token"]') || {}).content || ""`);
     const offRes = await fetch(`http://127.0.0.1:${third.PORT}/api/pet/chat/stream`, {

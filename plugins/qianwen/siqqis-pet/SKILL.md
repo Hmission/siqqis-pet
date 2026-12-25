@@ -19,7 +19,7 @@ version: 1.0.0
 ## 2. 环境核对（缺一不装）
 
 1. 优先 Windows 10/11；`node --version` ≥ 20；`python --version` ≥ 3.10（hook 是纯标准库脚本）。
-2. 查找现有安装：用户指定目录 → `SIQQIS_PET_HOME` / `PET_ACTIVITY_ROOT` → 当前目录及其 `SiqqisPet` 子目录 → `%USERPROFILE%\SiqqisPet`。判据：存在 `apps/pet` 或 `scripts/hooks/pet_activity_hook.py`。
+2. 查找现有安装：用户指定目录 → `SIQQIS_PET_HOME` / `SIQQIS_ACTIVITY_ROOT` → 当前目录及其 `SiqqisPet` 子目录 → `%USERPROFILE%\SiqqisPet`。判据：存在 `apps/pet` 或 `scripts/hooks/pet_activity_hook.py`。
 3. 目标目录可写且不在 `node_modules/` 内。版本不够只报缺失项，不擅自升级系统运行时。
 
 ## 3. 安装与启动（无现有目录时）

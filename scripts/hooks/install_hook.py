@@ -116,7 +116,7 @@ def verify_test_event(platform: str) -> dict:
     import subprocess
 
     env = dict(os.environ)
-    env.setdefault("PET_ACTIVITY_ROOT", str(REPO))
+    env.setdefault("SIQQIS_ACTIVITY_ROOT", str(REPO))
     try:
         proc = subprocess.run(
             [sys.executable, str(HOOK), "SessionStart", platform],
@@ -124,7 +124,7 @@ def verify_test_event(platform: str) -> dict:
         )
     except Exception as exc:
         return {"ok": False, "error": f"hook 执行失败：{exc}"}
-    root = Path(env["PET_ACTIVITY_ROOT"])
+    root = Path(env["SIQQIS_ACTIVITY_ROOT"])
     state = root / "data" / "runtime" / "pet_activity.json"
     if proc.returncode != 0:
         return {"ok": False, "error": (proc.stderr or proc.stdout or "")[:300]}

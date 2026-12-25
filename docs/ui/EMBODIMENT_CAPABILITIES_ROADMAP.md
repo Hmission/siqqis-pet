@@ -1,6 +1,6 @@
-# 硅炁桌宠 = dawangshan 具身 · 能力回归路线图（Embodiment Capabilities Roadmap）
+# 硅炁桌宠 = siqqis 具身 · 能力回归路线图（Embodiment Capabilities Roadmap）
 
-> 定位：桌宠是 dawangshan 的**具身**（身体/窗口），能力真源在母仓（AIOS / dawangshan）。
+> 定位：桌宠是 siqqis 的**具身**（身体/窗口），能力真源在母仓（SIQQIS_CORE / siqqis）。
 > 1.0 为发行瘦身回滚的能力，按本路线图**一波一冻结契约、V1 一次成型**依次接回；每波独立验收门，可单独回滚。
 > 总原则：**不复制真源**（不在桌宠建第二收件箱/第二记忆/第二任务表）、**三态诚实**（connected / unavailable / disabled，未知为 null 不报 0）、**可选连接**（`PET_EMBODIMENT=off` 时行为=1.0，离线三能力零回归）。
 
@@ -11,7 +11,7 @@
 | 环境变量 | 默认 | 语义 |
 |---|---|---|
 | `PET_EMBODIMENT` | `auto` | `off`/`0`/`false`/`disabled` 关闭（零请求） |
-| `PET_DAWANGSHAN_URL` | `http://127.0.0.1:8888` | 母仓 dawangshan HTTP 基址 |
+| `SIQQIS_CORE_URL` | `http://127.0.0.1:8899` | 母仓 siqqis HTTP 基址 |
 | `PET_EMBODIMENT_TIMEOUT_MS` | `1500` | 单次上游超时 |
 
 写操作统一走写闸门：同源 `Origin` + `Content-Type: application/json` + `x-pet-token`。`GET /api/pet/embodiment` 为能力聚合快照（`siqqis.pet.embodiment.v1`），`capabilities` 随波次扩展。
@@ -21,14 +21,14 @@
 | 波 | 能力 | 母仓真源（只读消费） | 桌宠呈现 | 状态 |
 |---|---|---|---|---|
 | W0 | 具身桥地基 | — | 连接三态 / 能力聚合快照 | ✅ 已落地（84e429e） |
-| W1 | 收件箱 / 邮件（读/已读/归档恢复/SSE） | `/api/king/outbox*`（含 `/stream`） | 左栏「邮件」+未读徽章 + 粉色信纸面板 | ✅ 已落地（84e429e）· [契约](EMBODIMENT_INBOX_CONTRACT.md) |
-| **W2** | **体征 / 治理态势** | `/api/dawangshan/skyeye`、`/api/dawangshan/vitals` | **W8 收口**：大面板撤下 → 状态胶囊一句话（治理分/失败数/心跳）+ `/api/pet/situation` 退役 | ✅ 已落地 → W8 收口 · [契约](EMBODIMENT_SITUATION_CONTRACT.md) |
-| **W3** | **待办 / 审批（演化待决策）** | `/api/dawangshan/evolution/pending`、`accept/{id}` / `reject/{id}` | 左栏「待办」+计数徽章 + 面板（两段式确认 接受/拒绝） | ✅ 本轮落地 · [契约](EMBODIMENT_TODOS_CONTRACT.md) |
-| **W4** | **记忆 / 会话（只读）** | `/api/dawangshan/session-memory` + `/api/dawangshan/mind-full` | **W8 撤下**（内部自省，留 8888 控制台）：rail/面板/路由/桥函数四件同删 | ⛔ W8 撤回 · [契约](EMBODIMENT_MIND_CONTRACT.md) |
-| **W5** | **治理交互 · 复盘（演化闭环，只读）** | `/api/dawangshan/evolution/loop-status` + `/evolution/stats` + `/evolution-timeline` | **W8 撤下**（治理记账，留 8888 控制台）：rail/面板/路由/桥函数四件同删 | ⛔ W8 撤回 · [契约](EMBODIMENT_EVOLUTION_CONTRACT.md) |
-| **W6** | **对话 / 指令（受控）** | `POST /api/dawangshan/chat/stream`（compact SSE，经 8099 思考链） | 左栏「对话」+ 面板（流式回复/状态行/停止/成本告知） | ✅ 本轮落地 · [契约](EMBODIMENT_CHAT_CONTRACT.md) |
+| W1 | 收件箱 / 邮件（读/已读/归档恢复/SSE） | `/api/siqqis/outbox*`（含 `/stream`） | 左栏「邮件」+未读徽章 + 粉色信纸面板 | ✅ 已落地（84e429e）· [契约](EMBODIMENT_INBOX_CONTRACT.md) |
+| **W2** | **体征 / 治理态势** | `/api/siqqis/skyeye`、`/api/siqqis/vitals` | **W8 收口**：大面板撤下 → 状态胶囊一句话（治理分/失败数/心跳）+ `/api/pet/situation` 退役 | ✅ 已落地 → W8 收口 · [契约](EMBODIMENT_SITUATION_CONTRACT.md) |
+| **W3** | **待办 / 审批（演化待决策）** | `/api/siqqis/evolution/pending`、`accept/{id}` / `reject/{id}` | 左栏「待办」+计数徽章 + 面板（两段式确认 接受/拒绝） | ✅ 本轮落地 · [契约](EMBODIMENT_TODOS_CONTRACT.md) |
+| **W4** | **记忆 / 会话（只读）** | `/api/siqqis/session-memory` + `/api/siqqis/mind-full` | **W8 撤下**（内部自省，留 8899 控制台）：rail/面板/路由/桥函数四件同删 | ⛔ W8 撤回 · [契约](EMBODIMENT_MIND_CONTRACT.md) |
+| **W5** | **治理交互 · 复盘（演化闭环，只读）** | `/api/siqqis/evolution/loop-status` + `/evolution/stats` + `/evolution-timeline` | **W8 撤下**（治理记账，留 8899 控制台）：rail/面板/路由/桥函数四件同删 | ⛔ W8 撤回 · [契约](EMBODIMENT_EVOLUTION_CONTRACT.md) |
+| **W6** | **对话 / 指令（受控）** | `POST /api/siqqis/chat/stream`（compact SSE，经 8099 思考链） | 左栏「对话」+ 面板（流式回复/状态行/停止/成本告知） | ✅ 本轮落地 · [契约](EMBODIMENT_CHAT_CONTRACT.md) |
 | **W7** | **成长（只读）/ 共振（未就绪）** | 成长：`/api/siqqis/observation` 的 `growth` 通道（`/api/siqqis/growth` 已退役）；共振：siqqis 侧无 HTTP 真源 | **W8 精简**：只留成长摘要 / 技能树总分 / 思维节点；上下文增益·演化·共振不再展示 | ✅ 已落地 → W8 精简 · [契约](EMBODIMENT_GROWTH_CONTRACT.md) |
-| **W8** | **暴露面收口 + 家门防壁** | `GET /api/dawangshan/firewall/situation`（`aios.firewall.situation.v1`） | 具身 5 入口（待办/邮件/对话/家门/成长精简）+ 状态胶囊；撤下记忆/复盘/态势大面板 | ✅ 本轮落地 · [契约](EMBODIMENT_HOME_GUARD_CONTRACT.md) |
+| **W8** | **暴露面收口 + 家门防壁** | `GET /api/siqqis/firewall/situation`（`siqqis_core.firewall.situation.v1`） | 具身 5 入口（待办/邮件/对话/家门/成长精简）+ 状态胶囊；撤下记忆/复盘/态势大面板 | ✅ 本轮落地 · [契约](EMBODIMENT_HOME_GUARD_CONTRACT.md) |
 | **W9** | **品牌统一 + 中文映射 + 复用原聊天客户端** | 同 W1–W8 + `GET /api/chat/history` | 可见品牌统一「硅炁」；待办摘要等英文词前端中文化；对话恢复原 `chat_client.js/chat.css`（单层卡片，修皮肤旧规则双层） | ✅ 本轮落地 · [契约](EMBODIMENT_CHAT_CONTRACT.md) |
 
 ## 2. 每波交付模板（缺一不算完成）
@@ -42,7 +42,7 @@
 
 ### 3.8 第十波：W9 品牌统一 + 中文映射 + 复用原聊天客户端（2026-12-23）
 
-- [x] 品牌统一：桌宠前端可见文本 `大王山 → 硅炁`（状态胶囊/芯片/空态/提示/托盘/角色标签），页面无旧称
+- [x] 品牌统一：桌宠前端可见文本 `硅炁 → 硅炁`（状态胶囊/芯片/空态/提示/托盘/角色标签），页面无旧称
 - [x] 全局中文映射：待办摘要/来源英文词映射（`Spot-check→代码抽检`、`skip→跳过`、`high→高`、`spot_check_trace→代码抽检`、`total_drifts→共 N 处漂移` 等）；成长 `no_data_yet` 映射
 - [x] 聊天窗双层根因：`skins/maid-atelier/skin.css` 旧 `#chat-panel` 整层定位/描边规则作用于新全屏对齐层 → 改为只作用 `.chat-card`
 - [x] 复用原聊天：从历史恢复 `apps/pet/public/chat_client.js` + `chat.css`，改接 `/api/pet/chat/stream`（带 `x-pet-token`）+ 新增 `GET /api/pet/chat/history` 只读代理；只走 compact SSE；`history` 只带前轮；失败文案中文
@@ -79,7 +79,7 @@
 
 ### 3.4 第七波：W6 对话 / 指令（2026-12-23）
 
-- [x] 核清母仓语义：`/api/dawangshan/chat/stream` compact SSE（meta/routing/governance/tool_call/set/error/done）→ 经 8099 思考链（会调模型/专工/工具）
+- [x] 核清母仓语义：`/api/siqqis/chat/stream` compact SSE（meta/routing/governance/tool_call/set/error/done）→ 经 8099 思考链（会调模型/专工/工具）
 - [x] 安全边界冻结进契约：写闸门 + 仅显式发送 + 可中止 + 长度/历史/session_id 限额 + 成本告知 + 失败诚实 + 不落第二份历史
 - [x] 新写 `EMBODIMENT_CHAT_CONTRACT.md`，更新路线图 / INDEX / CHANGELOG
 - [x] `embodiment_bridge.js`：`buildChatPayload()`（校验+净化）；`main.js`：`POST /api/pet/chat/stream` SSE 代理 + 托盘入口
@@ -123,14 +123,14 @@
 
 ## 3. 长链执行清单（2026-12-23 第三波）
 
-- [x] 读路线图/契约（W0+W1 已落）、核对母仓 dawangshan 可用端点与响应形状（skyeye 7ms / vitals 48ms）
+- [x] 读路线图/契约（W0+W1 已落）、核对母仓 siqqis 可用端点与响应形状（skyeye 7ms / vitals 48ms）
 - [x] 新写 `EMBODIMENT_CAPABILITIES_ROADMAP.md` + `EMBODIMENT_SITUATION_CONTRACT.md`，更新 `INDEX.md` / `CHANGELOG.md` / W1 契约快照说明
 - [x] `embodiment_bridge.js` 增 `getSituation()` 与 `getSnapshot().capabilities.situation`
 - [x] `main.js` 增 `GET /api/pet/situation` + 写闸门/路由顺序不破
 - [x] `index.html` 增左栏「态势」入口 + 态势面板（治理分/九链/体征/守护/热点/专工待办）+ 刷新轮询
 - [x] 单测 `embodiment_bridge.test.js` 补 situation 用例；Electron 真机门 `test/situation_embodiment.check.mjs`（mock 母仓）
 - [x] 母仓治理债：`utils/writer_liveness.py` 登记 `agent_inbox_utils.py::_resolve_king_outbox_by_dedup_key`（W1 消警写者）并复跑 `shared_artifact_sinks` 复核
-- [x] 全门：`npm test` / `npm run verify` / `npm run test:inbox` / `npm run test:situation` / `npm run test:ui` + 真机连 8888 读数对表
+- [x] 全门：`npm test` / `npm run verify` / `npm run test:inbox` / `npm run test:situation` / `npm run test:ui` + 真机连 8899 读数对表
 - [x] 精确提交（桌宠仓 + 母仓各自 scoped commit）+ 9D 记忆 + `agent_router return` 闭环
 
 ## 4. 全局风险与回滚

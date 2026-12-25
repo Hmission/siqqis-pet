@@ -3,14 +3,14 @@
 > **W8 收口（2026-12-23）**：态势大面板与 `/api/pet/situation` 已撤下，仅保留 `getSnapshot().capabilities.situation` 摘要 → 前端「状态胶囊」一句话。本文档 §4 面板描述为历史记录，现行见 [EMBODIMENT_HOME_GUARD_CONTRACT](EMBODIMENT_HOME_GUARD_CONTRACT.md)。
 
 > 波次：W2（见 [EMBODIMENT_CAPABILITIES_ROADMAP](EMBODIMENT_CAPABILITIES_ROADMAP.md)）。
-> 目标：把 dawangshan 的"身体状况"（治理分 / 九链 / 体征 / 守护 / 热点）搬进桌宠，只读呈现；真源在母仓，桌宠不推导第二套分数。
+> 目标：把 siqqis 的"身体状况"（治理分 / 九链 / 体征 / 守护 / 热点）搬进桌宠，只读呈现；真源在母仓，桌宠不推导第二套分数。
 
 ## 1. 上游真源（只读）
 
 | 端點 | 用到的字段 |
 |---|---|
-| `GET /api/dawangshan/skyeye` | `governance{score,passed,failed,total}`、`nine_chains{<id>:{score,blind}}`、`weakest_chain`、`bridges{healthy,total}`、`daemon{status}`、`inbox_pending`、`hotspots[]` |
-| `GET /api/dawangshan/vitals` | `ecg{bpm,rhythm,freshness_tier,source_age_sec}`、`eeg{dominant}`、`ultrasound{alerts_count}`、`freshness{freshness_tier}` |
+| `GET /api/siqqis/skyeye` | `governance{score,passed,failed,total}`、`nine_chains{<id>:{score,blind}}`、`weakest_chain`、`bridges{healthy,total}`、`daemon{status}`、`inbox_pending`、`hotspots[]` |
+| `GET /api/siqqis/vitals` | `ecg{bpm,rhythm,freshness_tier,source_age_sec}`、`eeg{dominant}`、`ultrasound{alerts_count}`、`freshness{freshness_tier}` |
 
 - 两路并发请求；单次超时沿用 `PET_EMBODIMENT_TIMEOUT_MS`（默认 1500ms）。
 - **skyeye 是主源**：skyeye 失败 → 整个 situation `unavailable`；skyeye 成功而 vitals 失败 → `ok:true` 但 `vitals:null` + `vitals_reason`（字段级诚实，不拖垮主状态，不造 0）。
@@ -27,7 +27,7 @@
   "state": "connected",
   "reason": null,
   "generated_at": "2026-12-23T12:34:30Z",
-  "base_url": "http://127.0.0.1:8888",
+  "base_url": "http://127.0.0.1:8899",
   "governance": { "score": 93, "passed": 45, "failed": 2, "total": 55 },
   "nine_chains": { "intelligence": { "score": 98.0, "blind": false }, "trust": { "score": 88.0, "blind": false } },
   "weakest_chain": "business",
@@ -65,15 +65,15 @@
 
 ## 4. 呈现与交互（`apps/pet/public/index.html`）
 
-- **入口**：左栏 rail「态势」按钮（连接且治理分可得时附小标显示治理分，如 `93`；不可得隐藏）。托盘「态势（大王山）」。
-- **面板**：标题「🌌 大王山态势」+ 状态胶囊（已连 dawangshan / 未连接 dawangshan / 具身模式已关闭）+ 关闭按钮。
+- **入口**：左栏 rail「态势」按钮（连接且治理分可得时附小标显示治理分，如 `93`；不可得隐藏）。托盘「态势（硅炁）」。
+- **面板**：标题「🌌 硅炁态势」+ 状态胶囊（已连 siqqis / 未连接 siqqis / 具身模式已关闭）+ 关闭按钮。
 - **内容区**（全部只读）：
   1. **治理**：`93 / 100` + 通过/失败/总数；失败数 > 0 时用警示色标出。
   2. **九链**：9 格小标（链名 + 分数；最低链高亮为最弱）。
   3. **体征**：心跳 bpm + rhythm + freshness + 脑电主导频段；`vitals:null` → 显示「体征未知（原因）」。
   4. **守护 / 专工待办 / 桥**：daemon.status · inbox_pending · bridges healthy/total。
   5. **热点**：`hotspots` 前 5 条（type + chain/score）。
-- **不可达态**：面板写「未连上 dawangshan（reason）」+ 「数据未知」，不显示任何合成 0。
+- **不可达态**：面板写「未连上 siqqis（reason）」+ 「数据未知」，不显示任何合成 0。
 - **刷新**：随 15s 具身轮询刷新小标；面板打开时同步刷新内容（只在面板打开时重绘，避免后台无谓 DOM 写）。
 - **归属**：`#situation-panel` 纳入自动点击穿透交互区、外点保持、Esc 关闭与 `closeOtherPanels`（打开任一面板互斥）。
 

@@ -23,6 +23,8 @@
 - GitHub 开源文档体系：中英 README、对外文案库（`docs/APP_INTRO_COPY.md`）、插件社区发布手册（`docs/distribution/PLUGIN_COMMUNITIES.md`）、文档索引、贡献/行为准则/安全策略、Issue 与 PR 模板。
 
 ### Changed
+- 状态探针失败缓存（2026-12-25）：`apps/pet/status/process_probe.js` 将失败/超时（`null`）结果同样纳入 TTL 缓存——`tasklist` 慢或超时时，一个 TTL 内不再重复同步阻塞主进程，到期再重试；新增 `test/process_probe_cache.test.js`，`pet_status_route.check.mjs` 恢复 PASS（重读 0ms）。
+- UI 布局门隔离（2026-12-25）：`test/ui_layout.check.mjs` 启动 Electron 时加临时 `--user-data-dir`，避免宿主默认 userData 的 localStorage（如「隐宠」开关）跨运行污染 A4/A5 断言；`npm run verify:release` 全绿。
 - 品牌中立化 + 接入本仓化（2026-12-25）：全仓文案/注释/测试/文档去违禁词；上游路径统一 `/api/siqqis/*`；环境变量统一 `SIQQIS_*`（`SIQQIS_CORE_HOME/URL/PORT/AUTOSTART/PYTHON`、`SIQQIS_ACTIVITY_ROOT`、`SIQQIS_PET_PORT`）；`launcher.env` 改指 `F:\siqqis` core，supervisor 路径 `home/engine/scripts/ops/siqqis_core_supervisor.py`；桥默认 URL 8899；新增品牌扫描器 `scripts/scan_purity.mjs`（`npm run purity`，含正负对照与全仓零命中回归门）。
 - 形象面板精简：选择卡片高度减半（78→40px，缩略图 56→28px）；移除底部「AI 生成/开工坊」入口与「配饰」区（配饰归皮肤，工坊已独立一级 tab）。
 - 皮肤 UI：左侧栏拆为「形象 / 主题 / 声音」三个一级 tab（锁定独立）；形象面板高度上限放开到 `calc(100vh - 72px)`（实测 418→688px@760）、形象选项卡行高约 42→78px、缩略图 30→56px。

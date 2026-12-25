@@ -70,8 +70,10 @@ function probeProcessNames() {
       if (!cache.pending && (cache.at === 0 || now - cache.at >= TTL_MS)) refreshAsync();
       return null;
     }
+    // 失败/超时（null）同样进入 TTL 缓存：一个 TTL 内不再重复阻塞主进程，到期再试。
+    if (cache.at !== 0 && now - cache.at < TTL_MS) return null;
     cache.names = runSync();
-    cache.at = now;
+    cache.at = Date.now();
     return cache.names;
   }
   if (now - cache.at >= TTL_MS) refreshAsync();

@@ -180,7 +180,8 @@ async function main() {
   delete childEnv.ELECTRON_NO_ATTACH_CONSOLE;
   const child = spawn(
     electronExe(),
-    [".", `--remote-debugging-port=${DEBUG_PORT}`, "--disable-gpu"],
+    // 隔离 userData：避免宿主机默认 Electron userData 的 localStorage（如「隐宠」开关）污染断言
+    [".", `--remote-debugging-port=${DEBUG_PORT}`, "--disable-gpu", `--user-data-dir=${path.join(WORK, "userdata")}`],
     {
       cwd: ROOT,
       env: {

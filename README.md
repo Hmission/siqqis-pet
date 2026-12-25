@@ -35,7 +35,7 @@ An open-source desktop companion for your IDE and desktop AI agents — see your
 > **1.0 边界（只说三件事）**：IDE 状态播报 · 形象与衣橱管理 · 形象生成 / 资产接入。
 > 旧的社交 / 共振能力已迁出本仓，不再随桌宠发布。桌宠三条能力完全自足，不依赖任何常驻服务。
 >
-> **可选扩展 · siqqis 具身桥（W0–W7）**：本机有 siqqis 能力面时（默认 `http://127.0.0.1:8899`），桌宠可经本机回环接入收件箱/邮件、体征与治理态势、演化待办、记忆会话、复盘、受控对话与成长（对应左栏入口）；连不上如实显示「未连接」不造假，写操作走本机一次性令牌。`PET_EMBODIMENT=off` 可整体关闭（行为回 1.0 三件事）。路线图与各波契约： [docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md](docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md)。
+> **可选扩展 · siqqis 具身桥（W0–W7）**：本机有 siqqis 能力面时（默认 `http://127.0.0.1:8899`），桌宠可经本机回环接入收件箱/邮件、体征与治理态势、演化待办、记忆会话、复盘、受控对话与成长（对应左栏入口）；连不上如实显示「未连接」不造假，写操作走本机一次性令牌。`PET_EMBODIMENT=off` 可整体关闭（行为回 1.0 三件事）。**模型配置**：发行版不携带任何 API Key，在左栏「模型」面板填写 API Key / 模型名 / 接口地址（保存在本机 `engine/data/model_config.json`，不回显、不入包），对话与后台系统调用共用；契约 [docs/ui/MODEL_CONFIG_CONTRACT.md](docs/ui/MODEL_CONFIG_CONTRACT.md)。路线图与各波契约： [docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md](docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md)。
 
 ## 🖼 界面预览 / Preview
 

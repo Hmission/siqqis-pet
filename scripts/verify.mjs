@@ -183,6 +183,10 @@ if (fs.existsSync(htmlPath)) {
     ['id="rail-homeguard"', '左栏家门防壁入口'],
     ['id="homeguard-panel"', '家门防壁面板 DOM'],
     ['/api/pet/home-guard', '家门防壁读取接线'],
+    ['id="rail-model"', '左栏模型配置入口'],
+    ['id="model-panel"', '模型配置面板 DOM'],
+    ['/api/pet/model-config', '模型配置读写接线'],
+    ['id="model-api-key"', '模型 API Key 输入框'],
     ['id="dw-capsule"', '状态胶囊 DOM'],
   ]) {
     if (html.includes(needle)) pass(`index.html has ${label}`);
@@ -245,6 +249,7 @@ if (fs.existsSync(mainPath)) {
     ['buildStatus', '状态投影调用'],
     ['workshop_capabilities', '工坊能力图模块'],
     ['embodiment_bridge.js', '具身桥模块接线'],
+    ['model_config.js', '模型配置模块接线'],
     ['pet-local-token', 'local API token injection'],
     ['x-pet-token', 'local API token enforcement'],
     ['tray.png', '托盘图标接线 tray.png'],
@@ -270,6 +275,7 @@ if (fs.existsSync(mainPath)) {
     ['urlPath === "/api/pet/chat/history"', '对话历史读面'],
     ['urlPath === "/api/pet/growth"', '成长读面'],
     ['urlPath === "/api/pet/home-guard"', '家门防壁读面'],
+    ['urlPath === "/api/pet/model-config"', '模型配置读/写面'],
     ['urlPath === "/api/pet/inbox"', '收件箱读面'],
     ['urlPath === "/api/pet/inbox/ack-batch"', '收件箱写面'],
     ['urlPath === "/api/pet/inbox/stream"', '收件箱 SSE 面'],

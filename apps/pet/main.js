@@ -11,6 +11,7 @@ const WORKSHOP_DIR = path.join(__dirname, "..", "..", "tools", "workshop");
 const { abortJob, sweepJobs } = require(path.join(WORKSHOP_DIR, "job_manager"));
 const EMBODIMENT = require(path.join(__dirname, "embodiment", "embodiment_bridge.js"));
 const CORE_LIFECYCLE = require(path.join(__dirname, "embodiment", "core_lifecycle.js"));
+const MODEL_CONFIG = require(path.join(__dirname, "embodiment", "model_config.js"));
 const MEMORY_GUARD = require(path.join(__dirname, "embodiment", "memory_guard.js"));
 
 app.commandLine.appendSwitch("enable-transparent-visuals");
@@ -765,6 +766,23 @@ function startServer() {
       }
       if (urlPath === "/api/pet/chat/history" && req.method === "GET") {
         proxyChatHistory(req, res, url);
+        return;
+      }
+      // 模型配置：读写产品数据根 <SIQQIS_CORE_HOME>/engine/data/model_config.json（密钥不回显；写走本机闸门）
+      if (urlPath === "/api/pet/model-config" && req.method === "GET") {
+        const coreHome = CORE_LIFECYCLE.resolveCoreConfig(process.env).home || "";
+        sendJson(res, 200, MODEL_CONFIG.statusModelConfig(process.env, coreHome));
+        return;
+      }
+      if (urlPath === "/api/pet/model-config" && req.method === "POST") {
+        if (!passLocalWriteGate(req, res)) return;
+        const coreHome = CORE_LIFECYCLE.resolveCoreConfig(process.env).home || "";
+        readJsonBody(req)
+          .then((body) => {
+            const out = MODEL_CONFIG.saveModelConfig(body && typeof body === "object" ? body : {}, process.env, coreHome);
+            sendJson(res, out.ok ? 200 : 400, out);
+          })
+          .catch((err) => sendJson(res, 400, { ok: false, error: err.message }));
         return;
       }
       if (urlPath === "/api/pet/home-guard" && req.method === "GET") {

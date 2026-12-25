@@ -2244,6 +2244,121 @@ body[data-theme="crimson"] {
       }
       #growth-body::-webkit-scrollbar { width: 4px; }
       #growth-body::-webkit-scrollbar-thumb { background: var(--edge); border-radius: 2px; }
+      /* ══ 模型配置（API Key / 模型 / 接口地址；本机 data/model_config.json，密钥不回显） ══ */
+      #model-panel {
+        position: fixed;
+        inset: 0;
+        z-index: 59;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        -webkit-app-region: no-drag;
+      }
+      #model-panel.open { display: flex; }
+      .model-card {
+        pointer-events: auto;
+        box-sizing: border-box;
+        width: min(420px, calc(100% - 20px));
+        max-height: calc(100% - 20px);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border: 1px solid var(--edge);
+        border-radius: var(--rounded-xl);
+        background: var(--surface-card, var(--plate));
+        color: var(--fg);
+        font: 12px/1.55 var(--font-body);
+        -webkit-app-region: no-drag;
+      }
+      .model-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 11px 14px 8px;
+      }
+      .model-head h3 {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .model-state-chip {
+        display: inline-flex;
+        align-items: center;
+        height: 18px;
+        padding: 0 7px;
+        border-radius: var(--rounded-pill);
+        border: 1px solid var(--edge);
+        background: var(--veil);
+        color: var(--dim);
+        font-size: 10px;
+        font-weight: 400;
+      }
+      .model-state-chip[data-state="configured"] {
+        color: var(--success);
+        border-color: color-mix(in srgb, var(--success) 45%, transparent);
+      }
+      .model-state-chip[data-state="not_configured"],
+      .model-state-chip[data-state="unavailable"] {
+        color: var(--offline);
+        border-color: color-mix(in srgb, var(--offline) 45%, transparent);
+      }
+      #model-close {
+        width: 24px;
+        height: 24px;
+        border: none;
+        border-radius: var(--rounded-pill);
+        background: var(--veil);
+        color: var(--fg);
+        font: 15px/1 var(--font-body);
+        cursor: pointer;
+      }
+      #model-close:hover { background: var(--edge); }
+      #model-close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+      .model-body {
+        padding: 2px 14px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        overflow-y: auto;
+      }
+      .model-note { font-size: 10.5px; color: var(--dim); line-height: 1.5; }
+      .model-field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--dim); }
+      .model-field input,
+      .model-field select {
+        box-sizing: border-box;
+        width: 100%;
+        height: 30px;
+        padding: 0 8px;
+        border: 1px solid var(--edge);
+        border-radius: var(--rounded-sm);
+        background: var(--veil);
+        color: var(--fg);
+        font: 12px/1.2 var(--font-body);
+      }
+      .model-field input:focus-visible,
+      .model-field select:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+      .model-actions { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+      .model-actions button {
+        height: 28px;
+        padding: 0 12px;
+        border: 1px solid var(--edge);
+        border-radius: var(--rounded-pill);
+        background: var(--veil);
+        color: var(--fg);
+        font: 11.5px/1 var(--font-body);
+        cursor: pointer;
+      }
+      .model-actions button:hover { background: var(--edge); }
+      .model-actions button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+      #model-save { background: var(--fg); color: var(--plate); border-color: var(--fg); }
+      #model-status { min-height: 16px; font-size: 10.5px; color: var(--dim); line-height: 1.5; word-break: break-all; }
+      #model-status[data-tone="error"] { color: var(--offline); }
+      #model-status[data-tone="ok"] { color: var(--success); }
       /* ══ 具身桥 W8 · 家门防壁（攻性防壁 · 家门态势，只读摘要）+ 状态胶囊 ══ */
       .dw-capsule {
         position: fixed;
@@ -2400,6 +2515,7 @@ body[data-theme="crimson"] {
       <button id="rail-skin" class="rail-btn" type="button" title="形象（形象包）" aria-pressed="false">形象</button>
       <button id="rail-theme" class="rail-btn" type="button" title="主题（桌面配色）" aria-pressed="false">主题</button>
       <button id="rail-sound" class="rail-btn" type="button" title="声音（提示音 / 界面音）" aria-pressed="false">声音</button>
+      <button id="rail-model" class="rail-btn" type="button" title="模型配置（对话与后台调用的 API Key）" aria-pressed="false">模型</button>
       <button id="rail-workshop" class="rail-btn" type="button" title="AI 工坊（AI 新形象工坊）" aria-pressed="false">AI 工坊</button>
       <div class="rail-sep"></div>
       <div class="rail-pair">
@@ -2494,6 +2610,36 @@ body[data-theme="crimson"] {
           <button id="growth-close" type="button" title="关闭" aria-label="关闭成长">×</button>
         </div>
         <div id="growth-body"></div>
+      </div>
+    </div>
+    <!-- 模型配置（API Key / 模型 / 接口地址；写本机 engine/data/model_config.json，不回显密钥） -->
+    <div id="model-panel" role="dialog" aria-modal="true" aria-label="模型配置（API Key）" hidden>
+      <div class="model-card">
+        <div class="model-head">
+          <h3><span aria-hidden="true">🔑</span> 模型配置 <span id="model-state-chip" class="model-state-chip" data-state="unavailable">未配置</span></h3>
+          <button id="model-close" type="button" title="关闭" aria-label="关闭模型配置">×</button>
+        </div>
+        <div class="model-body">
+          <div class="model-note">用于对话与系统后台调用（如演化分类）。密钥只保存在本机数据目录，不回显、不上传；留空表示保持已保存的 Key。</div>
+          <label class="model-field"><span>API Key</span><input id="model-api-key" type="password" autocomplete="off" spellcheck="false" placeholder="请输入 API Key" /></label>
+          <label class="model-field"><span>模型名</span><input id="model-name" type="text" autocomplete="off" spellcheck="false" placeholder="例如 deepseek-v4.1-flash" /></label>
+          <label class="model-field"><span>接口地址（Base URL）</span><input id="model-endpoint" type="text" autocomplete="off" spellcheck="false" placeholder="https://…/v1 或 …/compatible-mode/v1" /></label>
+          <label class="model-field"><span>Provider</span>
+            <select id="model-provider">
+              <option value="openai_compatible">openai_compatible</option>
+              <option value="dashscope">dashscope</option>
+              <option value="deepseek">deepseek</option>
+              <option value="doubao">doubao</option>
+              <option value="ollama">ollama（本机，无需 Key）</option>
+              <option value="vllm">vllm（本机，无需 Key）</option>
+            </select>
+          </label>
+          <div class="model-actions">
+            <button id="model-save" type="button">保存</button>
+            <button id="model-clear" type="button">清除配置</button>
+          </div>
+          <div id="model-status" class="model-status" role="status"></div>
+        </div>
       </div>
     </div>
     <!-- 对话（W9 复用桌宠原 chat_client.js：Markdown / 思考折叠 / 工具状态 / 确认条 / 续跑条 / 历史会话；经 /api/pet/chat/* 写闸门） -->
@@ -4240,6 +4386,8 @@ body[data-theme="crimson"] {
           if (except !== "growth" && growthEl && growthEl.classList.contains("open")) closeGrowth();
           const hgEl = document.getElementById("homeguard-panel");
           if (except !== "homeguard" && hgEl && hgEl.classList.contains("open")) closeHomeGuard();
+          const modelEl = document.getElementById("model-panel");
+          if (except !== "model" && modelEl && modelEl.classList.contains("open")) closeModel();
         }
         // P6c 完成反馈编排：events.recent[0] 按 ts 去重 + 主动冒泡预算（10 分钟最多 1 次）
         const BUBBLE_BUDGET_MS = 10 * 60 * 1000;
@@ -4355,7 +4503,7 @@ body[data-theme="crimson"] {
           if (event.button !== 0) return;
           if (
             event.target.closest &&
-            event.target.closest("#left-rail,#bubble,#gallery,#workshop,#inbox-panel,#todos-panel,#chat-panel,#growth-panel,#homeguard-panel,#drag")
+            event.target.closest("#left-rail,#bubble,#gallery,#workshop,#inbox-panel,#todos-panel,#chat-panel,#growth-panel,#model-panel,#homeguard-panel,#drag")
           ) {
             return;
           }
@@ -5033,7 +5181,7 @@ body[data-theme="crimson"] {
             event &&
             event.target &&
             event.target.closest &&
-            event.target.closest("#left-rail,#bubble,#gallery,#inbox-panel,#todos-panel,#chat-panel,#growth-panel,#homeguard-panel");
+            event.target.closest("#left-rail,#bubble,#gallery,#inbox-panel,#todos-panel,#chat-panel,#growth-panel,#model-panel,#homeguard-panel");
           let overBody = false;
           if (event && typeof view.hitTest === "function") {
             try {
@@ -5058,7 +5206,7 @@ body[data-theme="crimson"] {
         // 现在一条规则：点在卡片外面（角色身上、空白处、别的控件上）→ 全收；点卡片里面 → 不动。
         const TRANSIENT_PANELS = ["#gallery", "#pet-card"];
         const TRANSIENT_KEEP =
-          "#left-rail,#bubble,#workshop,#inbox-panel,#todos-panel,#chat-panel,#growth-panel,#homeguard-panel,#drag,.pet-slot,#pet-tip";
+          "#left-rail,#bubble,#workshop,#inbox-panel,#todos-panel,#chat-panel,#growth-panel,#model-panel,#homeguard-panel,#drag,.pet-slot,#pet-tip";
         function transientOpen(sel) {
           const el = document.querySelector(sel);
           if (!el || el.hidden) return false;
@@ -5118,6 +5266,10 @@ body[data-theme="crimson"] {
           }
           if (growthPanelEl && growthPanelEl.classList.contains("open")) {
             closeGrowth();
+            return;
+          }
+          if (modelPanelEl && modelPanelEl.classList.contains("open")) {
+            closeModel();
             return;
           }
           if (chatPanelEl && chatPanelEl.classList.contains("open")) {
@@ -5650,6 +5802,155 @@ body[data-theme="crimson"] {
         const growthCloseEl = $("growth-close");
         if (growthCloseEl) growthCloseEl.addEventListener("click", () => closeGrowth());
 
+        // ══ 模型配置（API Key / 模型 / 接口地址；POST /api/pet/model-config 本机写闸门；密钥不回显） ══
+        const modelPanelEl = $("model-panel");
+        const modelStateChipEl = $("model-state-chip");
+        const railModelEl = $("rail-model");
+        const modelApiKeyEl = $("model-api-key");
+        const modelNameEl = $("model-name");
+        const modelEndpointEl = $("model-endpoint");
+        const modelProviderEl = $("model-provider");
+        const modelStatusEl = $("model-status");
+        const modelSaveEl = $("model-save");
+        const modelClearEl = $("model-clear");
+        const MODEL_STATE_LABEL = { configured: "已配置", not_configured: "未配置", unavailable: "未连接" };
+        let modelBusy = false;
+
+        function setModelChip(state) {
+          if (!modelStateChipEl) return;
+          modelStateChipEl.dataset.state = state || "unavailable";
+          modelStateChipEl.textContent = MODEL_STATE_LABEL[state] || "未配置";
+        }
+        function setModelStatus(text, tone) {
+          if (!modelStatusEl) return;
+          modelStatusEl.textContent = text || "";
+          if (tone) modelStatusEl.dataset.tone = tone;
+          else delete modelStatusEl.dataset.tone;
+        }
+        function renderModelStatus(data) {
+          const d = data && typeof data === "object" ? data : {};
+          const state = d.state === "configured" ? "configured" : "not_configured";
+          setModelChip(state);
+          if (modelNameEl) modelNameEl.value = d.model || "";
+          if (modelEndpointEl) modelEndpointEl.value = d.endpoint || "";
+          if (modelProviderEl) {
+            const prov = d.provider || "openai_compatible";
+            if (![...modelProviderEl.options].some((o) => o.value === prov)) {
+              const opt = document.createElement("option");
+              opt.value = prov;
+              opt.textContent = prov;
+              modelProviderEl.append(opt);
+            }
+            modelProviderEl.value = prov;
+          }
+          if (modelApiKeyEl) {
+            modelApiKeyEl.value = "";
+            modelApiKeyEl.placeholder = d.has_api_key ? "已配置（留空表示不修改）" : "请输入 API Key";
+          }
+          if (railModelEl) {
+            railModelEl.title = state === "configured" ? `模型配置（已配置：${d.model || "模型"}）` : "模型配置（未配置 API Key）";
+          }
+          if (state === "configured") {
+            setModelStatus(`已配置：${d.model || ""} · ${d.endpoint || ""}${d.has_api_key ? " · Key 已保存" : " · 无需 Key"}`, "ok");
+          } else if (d.core_home_configured === false) {
+            setModelStatus("未配置 SIQQIS_CORE_HOME，无法定位产品数据目录", "error");
+          } else {
+            setModelStatus("未配置：填写后保存即可用于对话与后台调用", "");
+          }
+        }
+        async function refreshModelConfig() {
+          if (modelBusy) return;
+          modelBusy = true;
+          try {
+            let data = null;
+            try {
+              data = await inboxApi("/api/pet/model-config");
+            } catch {
+              data = { ok: false, state: "unavailable", core_home_configured: true };
+            }
+            if (!data || data.ok === false) {
+              setModelChip("unavailable");
+              setModelStatus("未连上桌宠本机服务（/api/pet/model-config）", "error");
+              return;
+            }
+            renderModelStatus(data);
+          } finally {
+            modelBusy = false;
+          }
+        }
+        function openModel() {
+          uiSound();
+          closeOtherPanels("model");
+          modelPanelEl.hidden = false;
+          modelPanelEl.classList.add("open");
+          if (railModelEl) {
+            railModelEl.classList.add("active");
+            railModelEl.setAttribute("aria-pressed", "true");
+          }
+          refreshModelConfig();
+        }
+        function closeModel() {
+          modelPanelEl.classList.remove("open");
+          modelPanelEl.hidden = true;
+          if (railModelEl) {
+            railModelEl.classList.remove("active");
+            railModelEl.setAttribute("aria-pressed", "false");
+          }
+        }
+        function toggleModel() {
+          if (modelPanelEl.classList.contains("open")) closeModel();
+          else openModel();
+        }
+        if (railModelEl) railModelEl.addEventListener("click", () => toggleModel());
+        const modelCloseEl = $("model-close");
+        if (modelCloseEl) modelCloseEl.addEventListener("click", () => closeModel());
+        if (modelSaveEl) {
+          modelSaveEl.addEventListener("click", async () => {
+            if (modelBusy) return;
+            const body = {
+              endpoint: modelEndpointEl ? modelEndpointEl.value.trim() : "",
+              model: modelNameEl ? modelNameEl.value.trim() : "",
+              provider: modelProviderEl ? modelProviderEl.value : "openai_compatible",
+            };
+            const key = modelApiKeyEl ? modelApiKeyEl.value.trim() : "";
+            if (key) body.api_key = key;
+            modelBusy = true;
+            try {
+              const out = await inboxWrite("/api/pet/model-config", body);
+              modelBusy = false;
+              if (out && out.ok) {
+                renderModelStatus(out);
+                notify({ kind: "system", tag: "模型", title: "模型配置已保存", key: "model-config-saved", ttl: 2600 });
+              } else {
+                setModelStatus((out && out.error) || "保存失败", "error");
+                notify({ kind: "alert", tag: "模型", title: `保存失败：${(out && out.error) || "未知错误"}`, key: "model-config-error" });
+              }
+            } catch (err) {
+              modelBusy = false;
+              setModelStatus(`保存失败：${(err && err.message) || err}`, "error");
+            }
+          });
+        }
+        if (modelClearEl) {
+          modelClearEl.addEventListener("click", async () => {
+            if (modelBusy) return;
+            modelBusy = true;
+            try {
+              const out = await inboxWrite("/api/pet/model-config", { clear: true });
+              modelBusy = false;
+              if (out && out.ok) {
+                renderModelStatus(out);
+                notify({ kind: "system", tag: "模型", title: "已清除模型配置", key: "model-config-cleared", ttl: 2600 });
+              } else {
+                setModelStatus((out && out.error) || "清除失败", "error");
+              }
+            } catch (err) {
+              modelBusy = false;
+              setModelStatus(`清除失败：${(err && err.message) || err}`, "error");
+            }
+          });
+        }
+
         // ══ 对话（W9 复用桌宠原 chat_client.js / chat.css）：宿主只负责开关面板 + 状态芯片，发送/渲染/历史交给客户端 ══
         const chatPanelEl = $("chat-panel");
         const chatStateChipEl = $("chat-state-chip");
@@ -6122,6 +6423,7 @@ body[data-theme="crimson"] {
           setChatChip(snap && snap.state);
           applyGrowthSummary(snap && snap.capabilities && snap.capabilities.growth);
           if (growthPanelEl.classList.contains("open")) refreshGrowth();
+          if (modelPanelEl && modelPanelEl.classList.contains("open")) refreshModelConfig();
           applyHomeguardSummary(snap && snap.capabilities && snap.capabilities.home_guard);
           if (homeguardPanelEl.classList.contains("open")) refreshHomeguard();
           if (state === "connected") ensureInboxStream();

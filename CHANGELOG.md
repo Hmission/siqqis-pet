@@ -2,6 +2,29 @@
 
 本项目更新日志，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与语义化版本。
 
+## [0.6.1] - 2026-12-26
+
+### Added
+- **攻性防壁交互控制面（核心 + 桥 + 桌宠）**：`firewall_router.py` 增本机管理员令牌自动生成（env `SIQQIS_FIREWALL_ADMIN_TOKEN` 优先 → `<core_home>/engine/data/runtime/firewall_admin_token` 0600 按需生成）与 `control.status` 扩展（`auth/confirm_ttl_sec/token_source`）；`embodiment_bridge.controlFirewall()` 走 core `confirm → apply` 两段式（Bearer + 120s 一次性 confirm_token）+ `getHomeGuard()` 扩展白名单归一（`arsenal/detector/stranger/emergency/control`）；主进程 `POST /api/pet/firewall/control`（写闸门）。
+- **桌宠「防壁 → 攻性防壁」面板重做**：左栏「家门」更名「防壁」、详情卡标题「攻性防壁」（托盘同步）；新增 SVG 布防图谱（中心 `x/y ON` + 兵器/伪装/技能反制三瓣 + 8 武器节点，点击开关）、档位步进（拆除 `teardown` / 部署 `deploy` / 升档 `deploy_full`）、核级开关（`master_off` / `clear_master_signal`）、二次确认条（取消/Esc 不发请求）、令牌来源与不可用诚实降级、无 arsenal 不画合成图。
+- **项目面板全生命周期**：core `/api/siqqis/subrepos/{register,remove}`（与 `repo_link.py` 同一实现；母仓不可移除）+ 桥 `registerProject/removeProject` + 主进程 `/api/pet/projects/{add,remove}`（写闸门）；面板新增登记表单（路径/id/显示名/kind/tier，Enter 提交）与每行两次点击「移除」（5 秒复位），登记/移除后自动脉动刷新，错误码中文原样展示。
+- **记忆面板全生命周期**：`memory_bridge.update_memory` / `delete_memory` 调整（已软删再删返回 False）；core `/api/siqqis/memory/{update,delete}` + 桥 `memoryUpdate/memoryDelete` + 主进程 `/api/pet/memory/{update,delete}`（写闸门）；面板新增表单类型/标签、每条「编辑」预填→「更新记忆」+「取消编辑」、「删除」两次点击确认（默认软删）。
+- **知识图谱节点详情**：桥 `getKgNode()` + 主进程 `GET /api/pet/kg/node`；面板结果行可点 → 节点元信息 + 出边/入边（关系/邻居类型/标签/总数）+ 邻居连续跳转 + 关闭详情（Esc 同步）。
+- **文档**：新增 `docs/ui/PET_INTERACTION_AUDIT.md`（全量面板交互矩阵 + 本轮修复 + 保留只读/CLI 边界 + 验收门）；重写 `EMBODIMENT_HOME_GUARD_CONTRACT.md`；更新 `EMBODIMENT_PROJECTS/MEMORY/KNOWLEDGE_GRAPH_CONTRACT.md`、`CORE_RUNTIME.md`、`SINGLE_RELEASE_PACKAGE.md`、`ORGAN_MASTER_TREE.md`、`organ_manifest.json`、`EMBODIMENT_CAPABILITIES_ROADMAP.md`、`UI_EXPOSURE_AUDIT.md`、`INDEX.md`、`install.md`、`README.md`、`quickstart.json`、`APP_INTRO_COPY.md`（路由 27→34、测试数 73 py / 81 node、面板交互说明）。
+
+### Changed
+- core 路由 27→34：+ `firewall/control/{status,confirm,apply}`、`subrepos/{register,remove}`、`memory/{update,delete}`；契约数字同步到 `tests/test_core_profile.py`、`tests/test_llm_router.py`、`tests/test_product_kg.py`、`scripts/siqqis_release_preflight.py`、`engine/scripts/governance/product_invariants_probe.py`。
+- 桌宠 `scripts/verify.mjs` 增补防壁/项目/记忆/知识新路由顺序与 DOM/接线 needle；`test/ui_layout.check.mjs` 增 B5d（防壁改名/开合/确认条）；`package.json` 增 `test:panels`。
+
+### Fixed
+- 记忆列表渲染时处于请求忙碌态导致「编辑/删除」按钮永久置灰：改为仅当前编辑项禁用，命中由 handler 防重入。
+- 攻性防壁控制台当前档位显示与档位名称统一（拆除/部署/升档）。
+
+### 新增测试与门（`0.6.1`）
+- `tests/test_firewall_control.py`（本地 token/env、401/422、confirm→apply 六动作、409 失配/过期/复用）；`tests/test_repo_pulse.py` 增 register/remove；`tests/test_core_memory.py` 增 update/delete/34 路由；`tests/test_core_profile.py` 34 路由。
+- `test/embodiment_home_guard.test.js` 扩展归一/控制面；`test/embodiment_bridge.test.js` 增 register/remove/update/delete/getKgNode/关闭态；`test/home_guard_embodiment.check.mjs` 升交互真机门（19 PASS）。
+- 新增 `test/panel_lifecycle.check.mjs`（`npm run test:panels`，14 PASS：写闸门 403 + 项目登记移除 + 记忆编辑删除 + 知识节点详情/邻居跳转）。
+
 ## [0.6.0] - 2026-12-26
 
 ### Changed

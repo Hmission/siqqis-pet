@@ -199,7 +199,7 @@ def build_situation(root: Path = ROOT, runtime_state: Mapping[str, Any] | None =
         "layers_total": snapshot["total"],
         "live_on": sum(1 for item in snapshot["capabilities"].values() if item["effective_enabled"]),
         "emergency_state": _emergency_state(root),
-        "control": _control_status(),
+        "control": _control_status(root),
         "external_edge": {"status": "unknown", "reason": "nginx_frpc_not_observed_by_this_process"},
     }
 
@@ -215,22 +215,69 @@ def _emergency_state(root: Path) -> dict[str, Any]:
         return {"kill_signal_active": None, "data_quality": "error", "reason": f"{type(exc).__name__}:{exc}"}
 
 
-def _control_status() -> dict[str, Any]:
-    configured = bool(os.environ.get("SIQQIS_FIREWALL_ADMIN_TOKEN", "").strip())
+ADMIN_TOKEN_ENV = "SIQQIS_FIREWALL_ADMIN_TOKEN"
+LOCAL_TOKEN_REL = ("data", "runtime", "firewall_admin_token")
+
+
+def _request_root(request: Request) -> Path:
+    root = getattr(request.app.state, "firewall_root", None)
+    return Path(root) if root else ROOT
+
+
+def _local_admin_token_path(root: Path | None = None) -> Path:
+    base = Path(root) if root is not None else ROOT
+    return base.joinpath(*LOCAL_TOKEN_REL)
+
+
+def ensure_admin_token(root: Path | None = None) -> tuple[str, str]:
+    """管理员令牌来源：env 显式覆盖 → 本机 0600 令牌文件（首次按需生成）。
+
+    单用户本机产品的默认控制面：管理员令牌由本机 0600 文件承载（无非交互部署死锁），
+    仍需 Bearer 令牌 + 短时 confirm token 双闸；env `SIQQIS_FIREWALL_ADMIN_TOKEN` 优先。
+    """
+    env_token = os.environ.get(ADMIN_TOKEN_ENV, "").strip()
+    if env_token:
+        return env_token, "env"
+    path = _local_admin_token_path(root)
+    try:
+        if path.is_file():
+            token = path.read_text(encoding="utf-8").strip()
+            if token:
+                return token, "local_file"
+        token = secrets.token_urlsafe(32)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(str(path), os.O_CREAT | os.O_TRUNC | os.O_WRONLY, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(token + "\n")
+        try:
+            os.chmod(path, 0o600)
+        except OSError:
+            pass
+        return token, "local_file"
+    except OSError as exc:
+        return "", f"unavailable:{type(exc).__name__}"
+
+
+def _control_status(root: Path | None = None) -> dict[str, Any]:
+    token, source = ensure_admin_token(root)
+    available = bool(token)
     return {
-        "available": configured,
-        "reason": None if configured else "admin_token_not_configured",
-        "auth": "bearer_admin_token+short_lived_confirm_token",
+        "available": available,
+        "reason": None if available else f"admin_token_{source}",
+        "auth": "bearer_admin_token+short_lived_confirm_token" if source == "env" else "bearer_local_token+short_lived_confirm_token",
         "confirm_ttl_sec": 120,
+        "token_source": source if available else "unavailable",
     }
 
 
 def _authorize(request: Request) -> JSONResponse | None:
-    status = _control_status()
+    root = _request_root(request)
+    status = _control_status(root)
     if not status["available"]:
         return JSONResponse(status_code=503, content={"detail": status["reason"], "control": status})
+    token, _ = ensure_admin_token(root)
     supplied = request.headers.get("authorization", "")
-    expected = f"Bearer {os.environ['SIQQIS_FIREWALL_ADMIN_TOKEN'].strip()}"
+    expected = f"Bearer {token}"
     if not secrets.compare_digest(supplied, expected):
         return JSONResponse(status_code=401, content={"detail": "invalid_admin_token"})
     return None
@@ -265,8 +312,8 @@ def situation(request: Request):
 
 
 @router.get("/control/status")
-def control_status():
-    return _control_status()
+def control_status(request: Request):
+    return _control_status(_request_root(request))
 
 
 @router.post("/control/confirm")

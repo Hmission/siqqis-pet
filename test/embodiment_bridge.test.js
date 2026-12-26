@@ -400,3 +400,173 @@ test("getKnowledge 不可达 / PET_EMBODIMENT=off：诚实 unavailable/disabled"
   assert.equal(off.state, "disabled");
   assert.equal(off.reason, "embodiment_disabled");
 });
+
+test("registerProject / removeProject：POST /api/siqqis/subrepos/{register,remove}，错误码与原因透传", async () => {
+  const view = {
+    ok: true,
+    schema: "siqqis.subrepos.v1",
+    registry_ok: true,
+    registry_error: null,
+    mother_repo_id: "siqqis_core-mother",
+    pulse: { available: false, error: "pulse_missing" },
+    repos: [{ id: "demo", name: "Demo", role: "limb", pulse_state: "no_pulse" }],
+    counts: { total: 2, limbs: 1 },
+  };
+  const mock = await startMock((req, res, body) => {
+    if (req.method === "POST" && req.url === "/api/siqqis/subrepos/register") {
+      if (body && body.path === "bad") return json(res, 400, { ok: false, schema: "siqqis.subrepos.v1", code: "path_not_found", error: "项目目录不存在或不是目录: bad" });
+      return json(res, 200, { ...view, added: { id: "demo", path: body.path }, created_mother: false });
+    }
+    if (req.method === "POST" && req.url === "/api/siqqis/subrepos/remove") {
+      if (body && body.id === "siqqis_core-mother") return json(res, 400, { ok: false, schema: "siqqis.subrepos.v1", code: "cannot_remove_mother", error: "不能移除母仓（自身安装）" });
+      return json(res, 200, { ...view, removed: body.id });
+    }
+    json(res, 404, { ok: false });
+  });
+  try {
+    const env = { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` };
+    const added = await bridge.registerProject({ path: "D:/work/demo", id: "demo", name: "Demo", kind: "agent_light", tier: "light" }, { env });
+    assert.equal(added.ok, true);
+    assert.equal(added.schema, "siqqis.pet.projects.v1");
+    assert.equal(added.state, "connected");
+    assert.equal(added.repos.length, 1);
+    assert.equal(mock.calls[0].method, "POST");
+    assert.equal(mock.calls[0].url, "/api/siqqis/subrepos/register");
+    assert.equal(mock.calls[0].body.id, "demo");
+
+    const bad = await bridge.registerProject({ path: "bad" }, { env });
+    assert.equal(bad.ok, false);
+    assert.equal(bad.state, "unavailable");
+    assert.equal(bad.code, "path_not_found");
+    assert.match(bad.reason, /项目目录不存在/);
+    assert.match(bad.error, /项目目录不存在/);
+
+    const removed = await bridge.removeProject("demo", { env });
+    assert.equal(removed.ok, true);
+    assert.equal(mock.calls[2].url, "/api/siqqis/subrepos/remove");
+    assert.deepEqual(mock.calls[2].body, { id: "demo" });
+
+    const mother = await bridge.removeProject("siqqis_core-mother", { env });
+    assert.equal(mother.ok, false);
+    assert.equal(mother.code, "cannot_remove_mother");
+    assert.equal(mother.reason, "不能移除母仓（自身安装）");
+
+    const before = mock.calls.length;
+    const empty = await bridge.removeProject("", { env });
+    assert.equal(empty.ok, false);
+    assert.equal(empty.reason, "id_required");
+    assert.equal(mock.calls.length, before, "空 id 不得发请求");
+  } finally {
+    mock.server.close();
+  }
+});
+
+test("memoryUpdate / memoryDelete：update/delete 走 POST，缺 id 与业务失败诚实", async () => {
+  const mock = await startMock((req, res, body) => {
+    if (req.method === "POST" && req.url === "/api/siqqis/memory/update") {
+      if (body.id === "missing") return json(res, 404, { ok: false, schema: "siqqis.memory.v1", error: "memory_not_found" });
+      return json(res, 200, { ok: true, entry: { id: body.id, title: body.title, content: body.content, tags: body.tags || [] } });
+    }
+    if (req.method === "POST" && req.url === "/api/siqqis/memory/delete") {
+      return json(res, 200, { ok: true, id: body.id, hard: false, stats: { total: 0 } });
+    }
+    json(res, 404, { ok: false });
+  });
+  try {
+    const env = { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` };
+    const updated = await bridge.memoryUpdate({ id: "mem_1", title: "新标题", content: "新内容", tags: ["a", "b"] }, { env });
+    assert.equal(updated.ok, true);
+    assert.equal(updated.entry.title, "新标题");
+    assert.equal(mock.calls[0].method, "POST");
+    assert.equal(mock.calls[0].url, "/api/siqqis/memory/update");
+    assert.equal(mock.calls[0].body.id, "mem_1");
+
+    const missing = await bridge.memoryUpdate({ id: "missing", content: "x" }, { env });
+    assert.equal(missing.ok, false);
+    assert.equal(missing.state, "unavailable");
+    assert.equal(missing.reason, "memory_not_found");
+
+    const deleted = await bridge.memoryDelete("mem_1", { env });
+    assert.equal(deleted.ok, true);
+    assert.equal(deleted.result.id, "mem_1");
+    assert.equal(mock.calls[2].url, "/api/siqqis/memory/delete");
+
+    const before = mock.calls.length;
+    const noId = await bridge.memoryUpdate({ content: "x" }, { env });
+    assert.equal(noId.ok, false);
+    assert.equal(noId.reason, "id_required");
+    const noId2 = await bridge.memoryDelete("", { env });
+    assert.equal(noId2.ok, false);
+    assert.equal(noId2.reason, "id_required");
+    assert.equal(mock.calls.length, before, "缺 id 不得发请求");
+  } finally {
+    mock.server.close();
+  }
+});
+
+test("getKgNode：GET /api/siqqis/kg/node?id=，返回节点+入出边；失败/缺 id 诚实", async () => {
+  const detail = {
+    ok: true,
+    schema: "siqqis.kg_node.v1",
+    node: { id: "code:demo.py", type: "code_unit", label: "demo.py", module: "m", path: "engine/demo.py" },
+    out_edges: [{ relation: "belongs_to", neighbor: { id: "module:m", type: "module", label: "m" } }],
+    in_edges: [{ relation: "imports", neighbor: { id: "code:b.py", type: "code_unit", label: "b.py" } }],
+    counts: { out: 1, in: 1 },
+  };
+  const mock = await startMock((req, res) => {
+    if (req.url.startsWith("/api/siqqis/kg/node?id=")) {
+      if (req.url.includes("nope")) return json(res, 404, { ok: false, schema: "siqqis.kg_node.v1", error: "node_not_found", id: "nope" });
+      return json(res, 200, detail);
+    }
+    json(res, 404, { ok: false });
+  });
+  try {
+    const env = { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` };
+    const ok = await bridge.getKgNode("code:demo.py", { env });
+    assert.equal(ok.ok, true);
+    assert.equal(ok.schema, "siqqis.pet.kg_node.v1");
+    assert.equal(ok.state, "connected");
+    assert.equal(ok.node.label, "demo.py");
+    assert.equal(ok.out_edges.length, 1);
+    assert.equal(ok.in_edges.length, 1);
+    assert.equal(ok.counts.out, 1);
+    assert.match(mock.calls[0].url, /id=code%3Ademo\.py/);
+
+    const missing = await bridge.getKgNode("nope", { env });
+    assert.equal(missing.ok, false);
+    assert.equal(missing.state, "unavailable");
+    assert.equal(missing.reason, "node_not_found");
+    assert.equal(missing.node, null);
+    assert.deepEqual(missing.out_edges, []);
+
+    const before = mock.calls.length;
+    const noId = await bridge.getKgNode("", { env });
+    assert.equal(noId.ok, false);
+    assert.equal(noId.reason, "id_required");
+    assert.equal(mock.calls.length, before);
+  } finally {
+    mock.server.close();
+  }
+});
+
+test("具身写面 PET_EMBODIMENT=off：register/remove/memoryUpdate/memoryDelete/getKgNode 全 disabled 零请求", async () => {
+  const mock = await startMock((_req, res) => json(res, 200, { ok: true }));
+  try {
+    const env = { PET_EMBODIMENT: "off", SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` };
+    const outs = await Promise.all([
+      bridge.registerProject({ path: "D:/x" }, { env }),
+      bridge.removeProject("x", { env }),
+      bridge.memoryUpdate({ id: "m", content: "c" }, { env }),
+      bridge.memoryDelete("m", { env }),
+      bridge.getKgNode("n", { env }),
+    ]);
+    for (const out of outs) {
+      assert.equal(out.ok, false);
+      assert.equal(out.state, "disabled");
+      assert.equal(out.reason, "embodiment_disabled");
+    }
+    assert.equal(mock.calls.length, 0, "关闭态不得发请求");
+  } finally {
+    mock.server.close();
+  }
+});

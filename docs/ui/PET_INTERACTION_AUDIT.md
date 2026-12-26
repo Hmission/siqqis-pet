@@ -1,0 +1,64 @@
+# 桌宠前端交互与全生命周期盘点（PET_INTERACTION_AUDIT）
+
+> 状态：0.6.1 实施基线 · 2026-12-26
+> 触发：大王指出「家门→防壁 / 详情卡→攻性防壁」，并要求盘点「哪些能力被裁剪成不可交互的死功能，正常应可交互、可管理全生命周期」。
+> 范围：`apps/pet/public/index.html` 全部左栏入口/面板/托盘入口 × `apps/pet/main.js` 本机路由 × `embodiment_bridge.js` × 内嵌 core 控制面。
+
+## 0. 判定原则
+
+- **读面只读合理**：纯观测投影（成长摘要、状态胶囊、小宠事件卡）本身没有可写对象，不硬加按钮。
+- **有实体的能力必须可管**：项目（登记表）、记忆（条目）、知识图谱节点（派生图产物）、攻性防壁（武器/档位/核级开关）都必须能从桌宠完成「看 → 查 → 建/改/删/处置」闭环，而不是只留摘要逼用户回 CLI。
+- **安全写入三件套**：同源 + JSON + `x-pet-token` 写闸门；破坏性动作两次点击/二次确认；执行链写审计与不改项目仓文件。
+- **保留边界要写明**：确实不适合桌面直做的（如待办 apply 真实执行、彻底删除记忆），在面板/契约里写清去向，不算死功能。
+
+## 1. 本轮修复（0.6.1）
+
+| 能力 | 修复前（不合理裁剪） | 修复后（全生命周期） |
+|---|---|---|
+| **攻性防壁**（原名「家门防壁」） | 只有「结论 / 敲门记录 / 应急与边界」三块只读摘要；`control` 字段显示了却无入口；看不到 `arsenal` 武器/档位，无法部署或开关 | 左栏更名 **防壁**，详情卡更名 **攻性防壁**；新增 SVG 布防图谱（中心 `攻性防壁 x/y ON` + 兵器/伪装/技能反制三瓣 + 8 武器节点，点击开关）；档位步进（拆除 `teardown` / 部署 `deploy` / 升档 `deploy_full`）；核级开关（`master_off` / `clear_master_signal`）；每次动作走二次确认条 → `POST /api/pet/firewall/control` → core `confirm→apply` 双闸（Bearer + 120s 一次性 confirm token）→ 刷新态势；控制不可用/缺 arsenal 诚实降级 |
+| **项目 · 连仓** | 只读列表 + 刷新脉动；登记/移除必须手工跑 `repo_link.py`，面板成半死功能 | 新增登记表单（路径/id/显示名/kind/tier，Enter 可提交）；登记成功自动脉动；每行肢体「移除」两次点击确认（5 秒复位，母仓不可移除）；错误码与中文信息原样展示；CLI 保留给脚本化 |
+| **记忆 · 跨项目** | 能搜/导入/新增，但改不了、删不掉；写错只能去翻 SQLite/CLI | 每条记忆「编辑」预填表单（标题/内容/范围/项目/类型/标签）→「更新记忆」→ `POST /api/pet/memory/update`；「删除」两次点击确认 → `POST /api/pet/memory/delete`（默认软删）；编辑取消/关闭清态；CLI 保留 |
+| **知识图谱** | 只能搜和重建；节点列表是静态 div，看不到入/出边与相邻节点 | 结果行可点 → `GET /api/pet/kg/node?id=` 展示节点元信息 + 出边/入边（关系 + 邻居类型 + 标签 + 总数）；邻居可继续点击跳转；「关闭详情」/Esc 收起；重建成功自动收起旧详情；节点不存在/失败诚实显示原因 |
+
+同时修复：记忆列表渲染时因 `memoryBusy` 恒为真导致「编辑/删除」按钮永久置灰（改为仅当前编辑项禁用，命中由 handler 防重入）。
+
+## 2. 全量交互矩阵（0.6.1 盘点）
+
+| 入口/面板 | 读 | 管理/写 | 判定 | 后端真源 / 边界 |
+|---|---|---|---|---|
+| **防壁 · 攻性防壁** | 态势 / 探测器 / 敲门记录 / 应急与外沿 / arsenal 全量 | 单武器开关、档位 拆除/部署/升档、master_off、清除 signal | ✅ 全生命周期（本轮补齐） | `/api/pet/home-guard`、`POST /api/pet/firewall/control` → `/api/siqqis/firewall/{situation,control/{status,confirm,apply}}`；令牌 env 优先，否则本机 0600 文件自动生成；不改 YAML 旁路，只走 `arsenal_toggle` |
+| **项目 · 连仓** | 母仓/肢体身份、head/分支/脏数、脉动新鲜度 | 刷新脉动、表单登记、两次点击移除 | ✅ 全生命周期（本轮补齐） | `/api/pet/projects/{,pulse,add,remove}` → `/api/siqqis/subrepos/{,pulse,register,remove}`；只写注册表 + 只读 git 元数据，不动肢体仓文件 |
+| **记忆 · 跨项目** | 搜索/scope/统计、列表 | 新增、编辑、软删、宿主记忆只读导入 | ✅ 全生命周期（本轮补齐；彻底删除/恢复留 CLI/DB 防误删） | `/api/pet/memory/{,add,update,delete,ingest}` → `/api/siqqis/memory/{,add,update,delete,ingest}`；独立 `memories.db`，不写宿主 `MEMORY.md` |
+| **知识图谱** | 图规模/命中、搜索/类型筛选 | 查看节点详情 + 入出边 + 邻居跳转、重建图谱 | ✅ 全生命周期（本轮补齐；派生索引不提供手工编节点） | `/api/pet/kg`、`/api/pet/kg/node`、`POST /api/pet/kg/rebuild` → `/api/siqqis/kg/{search,node,rebuild}` |
+| **待办（演化待决策）** | pending 列表 + 摘要/建议 | 接受 / 拒绝（两段式确认） | ✅ 审批生命周期完整；`--apply` 保留 CLI | `/api/pet/todos`、`POST /api/pet/todos/decide` → core `evolution/{pending,accept,reject}`；`accept` 只记录审批不执行；真实执行需 `evolution_lineage.py --apply`（1 人审批铁律后人工触发，避免桌面误执行） |
+| **邮件（收件箱）** | inbox/archived、SSE 新信、详情 | 已读、恢复、批量已读（写闸门） | ✅ 收件箱语义完整；无「发信/删除」 | `/api/pet/inbox*` → core `outbox*`；定位是系统→用户的收件箱而非邮箱客户端，发信/删除不属于其生命周期；归档即从主列表退场，可恢复 |
+| **对话（硅炁）** | 历史会话 | 流式发送、停止、清空/续跑（原 chat_client） | ✅ 完整交互 | `/api/pet/chat/{stream,history}`；显式发送 + 成本告知 + 可中止 + 写闸门 |
+| **成长（摘要）** | 成长通道 / 技能树总分 / 思维活跃节点 | —（观测面） | ○ 只读合理 | `/api/pet/growth` → core observation growth 通道；数据由 IDE hook/core 调度产生，不应在桌面手改 |
+| **模型（模型配置）** | 已配置/来源/模型/地址（Key 掩码不回显） | 保存 / 清除配置（留空保持原 Key） | ✅ 配置生命周期完整；测试连接 = 可选增强 | `/api/pet/model-config` → `engine/data/model_config.json`（0600）；保存即生效；未配置时调用诚实返回 503，不是死功能 |
+| **形象 / 主题 / 声音** | 当前形象包/主题/静音与音量 | 切换形象/皮肤、切主题、开关提示音/弹音量 | ✅ 1.0 既有交互保留 | 本地配置；删除/离线导入形象走 `scripts/petpack_import.py` 防误删 |
+| **AI 工坊** | 工具链/能力检测/任务状态 | 按引导生成/导入新形象（能力门控） | ✅ 1.0 既有交互保留 | 工坊本地配置 + 外部工具链按需授权 |
+| **锁定 / 隐宠** | 锁定/隐宠状态 | 一键锁定（位置/尺寸/穿透）、隐宠显隐 | ✅ 完整；解锁走托盘右键（防误点，契约写明） | 本机窗口状态；`panel_bounds.js` / 托盘 |
+| **状态胶囊 / 小宠事件卡** | 治理分/失败数/心跳；平台小宠事件证据 | —（观测面） | ○ 只读合理 | 状态投影 + 本地 hook；无写对象 |
+| **托盘菜单** | 面板快捷入口/面板缩放/锁定/退出 | 打开各面板、重置缩放、显隐控制 | ✅ 与左栏同一组 open* 入口（防壁已更名同步） | `main.js` Tray |
+
+## 3. 保留的合理边界（不是死功能）
+
+1. **待办 apply**：接受只记录审批；`--apply` 会标记谱系已执行，需要明确执行记录与评估，保留 CLI 人工触发（契约已有说明与两段式确认）。
+2. **记忆彻底删除/恢复**：桌面只做软删，避免不可逆误删；`memory_cli.py delete --hard` 或 DB 运维处理。
+3. **邮件发信/删除**：产品收件箱只承载系统消息，不提供对外发信；归档+恢复覆盖「清出视野」需求。
+4. **成长只读**：证据投影，不接受手写；写入口在 IDE hook 与 core 调度。
+5. **形象包删除/离线导入**：走 `petpack_import.py`/文件管理并单独确认，避免工坊/桌面误删用户资产。
+6. **知识图谱手工编节点**：图谱是 `build_product_kg.py` 的派生索引，生命周期是重建而非逐节点编辑；详情/关系浏览已补齐。
+7. **模型测试连接**：当前保存即生效且调用失败诚实报错；如后续需要可作为独立小波增强（非本波必做）。
+
+## 4. 验收门（本轮实跑）
+
+| 门 | 命令 | 结果 |
+|---|---|---|
+| 核心单测（含防壁控制全生命周期） | `npm run test:core`（`python -m unittest discover -s tests -q`） | **73 OK**（含 `tests/test_firewall_control.py`：本地 token/env、401/422、confirm→apply 六动作、409 失配/过期/复用；`test_repo_pulse.py` register/remove；`test_core_memory.py` update/delete） |
+| 桥与前端单测 | `npm test` | **81 pass / 0 fail**（getHomeGuard 白名单、controlFirewall 双闸/本地令牌/失败、register/remove、memoryUpdate/Delete、getKgNode、关闭态零请求） |
+| 攻性防壁真机门 | `npm run test:home-guard` | **19 PASS**：改名、五块齐、控制不可用禁用、quiet 8 节点图谱、点节点→确认条→confirm→apply（Bearer + 一次性 token）→刷新节点、档位取消零请求、档位确认 teardown→刷新、不可达/关闭零请求 |
+| 面板生命周期真机门 | `npm run test:panels` | **14 PASS**：无令牌写闸门 403 不触达 core；项目登记/自动脉动/重复 id 错误/两次点击移除；记忆编辑预填/更新/两次点击删除/空态；知识节点详情/出边邻居跳转/关闭详情 |
+| 前端静态门 | `node scripts/lint_frontend.mjs` | PASS（DOM 157 / CSS 59 / JS $() 143，无死样式/死 $()/未加载脚本） |
+| 布局与静态接线 | `npm run test:ui` / `npm run verify` | B5d 防壁改名与开合通过；verify 含新路由顺序与 needle；详见本轮最终验证记录 |
+| 品牌中立 | `npm run purity` / `python scan_purity.py --include-engine` | 0 命中 |

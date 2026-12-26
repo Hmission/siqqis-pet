@@ -1,6 +1,6 @@
 {
   "schema": "siqqis.quickstart.v1",
-  "version": "0.5.0",
+  "version": "0.6.1",
   "license": {
     "shell": "MIT (see LICENSE)",
     "engine": "BUSL-1.1 (see engine/LICENSE)"
@@ -14,7 +14,7 @@
     "npm start (or double-click 硅炁桌宠.exe)",
     "open pet left rail panel 模型 -> fill API Key / model / base URL / provider (saved to engine/data/model_config.json; no key ships in the package)",
     "python scripts/hooks/install_hook.py --host qoder --json (optional: IDE activity evidence)",
-    "python engine/scripts/governance/repo_link.py add --path D:\\work\\my-project --id my-project (optional: link a project repo as a limb)"
+    "python engine/scripts/governance/repo_link.py add --path D:\\work\\my-project --id my-project (optional CLI; or register in pet 项目 panel)"
   ],
   "verify": {
     "installed": [
@@ -30,7 +30,7 @@
     "verified": [
       "npm test",
       "npm start",
-      "GET http://127.0.0.1:8899/healthz -> profile=siqqis-core, routes=27"
+      "GET http://127.0.0.1:8899/healthz -> profile=siqqis-core, routes=34"
     ]
   },
   "capabilities": [
@@ -38,7 +38,7 @@
       "id": "subrepos",
       "endpoint": "/api/siqqis/subrepos",
       "readiness": "ready",
-      "note": "registry + repo_pulse snapshot (limb project state; POST /api/siqqis/subrepos/pulse triggers a read-only probe)"
+      "note": "registry + repo_pulse snapshot (limb project state); POST /api/siqqis/subrepos/pulse triggers a read-only probe; /register + /remove manage limbs (also in pet 项目 panel with two-click confirm)"
     },
     {
       "id": "health",
@@ -63,7 +63,14 @@
     {
       "id": "firewall",
       "endpoint": "/api/siqqis/firewall/situation",
-      "readiness": "ready"
+      "readiness": "ready",
+      "note": "situation + interactive control (/control/status, /control/confirm, /control/apply): actions set_weapon/deploy/deploy_full/teardown/master_off/clear_master_signal; bearer token (env SIQQIS_FIREWALL_ADMIN_TOKEN or local 0600 engine/data/runtime/firewall_admin_token) + 120s one-time confirm token; pet 防壁 panel graph/stepper/confirmation"
+    },
+    {
+      "id": "firewall_control",
+      "endpoint": "/api/siqqis/firewall/control/status",
+      "readiness": "ready",
+      "note": "POST /confirm -> one-time confirm_token (120s) -> POST /apply; bearer admin token (env or local 0600 file); actions: set_weapon/deploy/deploy_full/teardown/master_off/clear_master_signal"
     },
     {
       "id": "evolution",
@@ -106,13 +113,13 @@
       "id": "memory_interface",
       "endpoint": "/api/siqqis/memory",
       "readiness": "ready",
-      "note": "local SQLite user/project memory; add /api/siqqis/memory/add; ingest /api/siqqis/memory/ingest; auto-injected into /api/llm/*"
+      "note": "local SQLite user/project memory; add /api/siqqis/memory/add; update /api/siqqis/memory/update; delete /api/siqqis/memory/delete (soft by default); ingest /api/siqqis/memory/ingest; auto-injected into /api/llm/*; pet 记忆 panel supports edit + two-click delete"
     },
     {
       "id": "knowledge_graph",
       "endpoint": "/api/siqqis/kg/search",
       "readiness": "ready",
-      "note": "local product KG (docs/repos/code/memory): summary/search/node/rebuild; build_product_kg.py; Wenpu query layer compatible"
+      "note": "local product KG (docs/repos/code/memory): summary/search/node/rebuild; pet 知识 panel node detail with in/out edges + neighbor navigation; build_product_kg.py; Wenpu query layer compatible"
     },
     {
       "id": "self_learning",

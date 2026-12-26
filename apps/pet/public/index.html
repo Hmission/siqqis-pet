@@ -2818,7 +2818,7 @@ body[data-theme="crimson"] {
       #model-status { min-height: 16px; font-size: 10.5px; color: var(--dim); line-height: 1.5; word-break: break-all; }
       #model-status[data-tone="error"] { color: var(--offline); }
       #model-status[data-tone="ok"] { color: var(--success); }
-      /* ══ 具身桥 W8 · 家门防壁（攻性防壁 · 家门态势，只读摘要）+ 状态胶囊 ══ */
+      /* ══ 具身桥 W8 · 攻性防壁（防壁态势 + 状态胶囊） ══ */
       .dw-capsule {
         position: fixed;
         left: 50%;
@@ -2926,6 +2926,79 @@ body[data-theme="crimson"] {
       #homeguard-body::-webkit-scrollbar-thumb { background: var(--edge); border-radius: 2px; }
       .homeguard-verdict { font-size: 16px; font-weight: 700; }
       .homeguard-verdict.is-warn { color: var(--warning); }
+      /* ══ 攻性防壁 · 交互控制页（图谱 + 档位步进 + 核级开关 + 二次确认） ══ */
+      .homeguard-card { width: min(500px, calc(100% - 20px)); }
+      .homeguard-status { padding: 0 14px 6px; font-size: 11px; color: var(--dim); min-height: 14px; word-break: break-word; }
+      .homeguard-status[data-tone="error"] { color: var(--offline); }
+      .homeguard-status[data-tone="ok"] { color: var(--success); }
+      .homeguard-confirm { margin: 0 14px 8px; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--warning) 55%, transparent); border-radius: 10px; background: var(--veil); display: flex; flex-direction: column; gap: 6px; }
+      .homeguard-confirm[hidden] { display: none !important; }
+      .homeguard-confirm-text { font-size: 11.5px; color: var(--fg); line-height: 1.5; }
+      .homeguard-confirm-actions { display: flex; justify-content: flex-end; gap: 6px; }
+      .homeguard-btn { border: 1px solid var(--edge); border-radius: var(--rounded-pill); background: var(--veil); color: var(--fg); font: 11px/1 var(--font-body); padding: 5px 10px; cursor: pointer; }
+      .homeguard-btn:hover:not(:disabled) { border-color: var(--focus); }
+      .homeguard-btn:disabled { opacity: .45; cursor: not-allowed; }
+      .homeguard-btn.is-primary { border-color: var(--success); color: var(--success); }
+      .homeguard-btn.is-danger { border-color: var(--offline); color: var(--offline); }
+      .homeguard-btn.is-armed { background: color-mix(in srgb, var(--offline) 16%, transparent); }
+      .homeguard-console { display: flex; flex-direction: column; gap: 8px; }
+      .homeguard-console-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+      .homeguard-console-title { font-weight: 600; font-size: 12px; }
+      .homeguard-console-chip { display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: var(--rounded-pill); border: 1px solid var(--edge); font-size: 10px; color: var(--dim); }
+      .homeguard-console-chip.is-on { color: var(--success); border-color: color-mix(in srgb, var(--success) 45%, transparent); }
+      .homeguard-console-chip.is-danger { color: var(--offline); border-color: color-mix(in srgb, var(--offline) 45%, transparent); }
+      .homeguard-levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      .homeguard-level { border: 1px solid var(--edge); border-radius: 10px; background: var(--veil); color: var(--fg); padding: 7px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; font: 11px/1.3 var(--font-body); }
+      .homeguard-level:hover:not(:disabled) { border-color: var(--focus); }
+      .homeguard-level:disabled { opacity: .5; cursor: not-allowed; }
+      .homeguard-level.is-active { border-color: var(--success); color: var(--success); background: color-mix(in srgb, var(--success) 10%, transparent); }
+      .homeguard-level.is-high.is-active { border-color: var(--offline); color: var(--offline); background: color-mix(in srgb, var(--offline) 10%, transparent); }
+      .homeguard-level-sub { font-size: 9.5px; color: var(--dim); }
+      .homeguard-core-ops { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px; border-top: 1px dashed color-mix(in srgb, var(--offline) 35%, transparent); }
+      .homeguard-core-label { width: 100%; font-size: 10.5px; color: var(--dim); }
+      .homeguard-graph-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11px; color: var(--dim); }
+      .homeguard-graph-title { font-weight: 600; font-size: 12px; color: var(--fg); }
+      .homeguard-graph-box { width: 100%; border: 1px solid var(--edge); border-radius: 10px; background: var(--veil); padding: 2px; box-sizing: border-box; }
+      .homeguard-graph-box svg { display: block; width: 100%; height: auto; }
+      .homeguard-graph-hint { font-size: 10px; color: var(--dim); }
+      .homeguard-notes { font-size: 10px; color: var(--dim); line-height: 1.5; }
+      /* ══ 项目 · 连仓全生命周期（登记/移除） ══ */
+      .projects-form { border: 1px solid var(--edge); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; background: var(--veil); }
+      .projects-form-head { font-size: 11px; color: var(--dim); }
+      .projects-inline { display: flex; gap: 6px; flex-wrap: wrap; }
+      .projects-input { flex: 1; min-width: 0; box-sizing: border-box; border: 1px solid var(--edge); border-radius: 8px; background: var(--surface-card, var(--plate)); color: var(--fg); font: 11px/1.4 var(--font-body); padding: 6px 8px; }
+      .projects-input:focus-visible, .projects-select:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+      .projects-select { border: 1px solid var(--edge); border-radius: 8px; background: var(--surface-card, var(--plate)); color: var(--fg); font: 11px/1.4 var(--font-body); padding: 6px; }
+      .projects-btn { border: 1px solid var(--edge); border-radius: var(--rounded-pill); background: var(--veil); color: var(--fg); font: 11px/1 var(--font-body); padding: 5px 10px; cursor: pointer; }
+      .projects-btn:disabled { opacity: .55; cursor: default; }
+      .projects-btn.is-danger { border-color: color-mix(in srgb, var(--offline) 45%, transparent); color: var(--offline); }
+      .projects-btn.is-armed { background: color-mix(in srgb, var(--offline) 16%, transparent); }
+      .projects-row-actions { display: flex; justify-content: flex-end; margin-top: 2px; }
+      .projects-hint { font-size: 10px; color: var(--dim); line-height: 1.5; }
+      /* ══ 记忆全生命周期（编辑/删除） ══ */
+      .memory-item-actions { display: flex; gap: 6px; justify-content: flex-end; margin-top: 2px; }
+      .memory-item-btn { border: 1px solid var(--edge); border-radius: var(--rounded-pill); background: var(--surface-card, var(--plate)); color: var(--fg); font: 10.5px/1 var(--font-body); padding: 4px 8px; cursor: pointer; }
+      .memory-item-btn:disabled { opacity: .55; cursor: default; }
+      .memory-item-btn.is-danger { border-color: color-mix(in srgb, var(--offline) 45%, transparent); color: var(--offline); }
+      .memory-item-btn.is-armed { background: color-mix(in srgb, var(--offline) 16%, transparent); }
+      .memory-edit-hint { font-size: 10.5px; color: var(--warning); }
+      .memory-edit-hint[hidden] { display: none !important; }
+      #memory-edit-cancel[hidden] { display: none !important; }
+      /* ══ 知识图谱节点详情（入/出边与邻居跳转） ══ */
+      .kg-item { cursor: pointer; text-align: left; font: inherit; color: inherit; }
+      .kg-item:hover { border-color: var(--focus); }
+      .kg-detail { border: 1px solid var(--edge); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; background: var(--veil); }
+      .kg-detail[hidden] { display: none !important; }
+      .kg-detail-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+      .kg-detail-title { font-weight: 600; }
+      .kg-detail-id { color: var(--dim); font-size: 10px; word-break: break-all; }
+      .kg-detail-kv { font-size: 11px; color: var(--fg); word-break: break-word; }
+      .kg-detail-kv .k { color: var(--dim); margin-right: 6px; }
+      .kg-detail-section { font-size: 10.5px; color: var(--dim); margin-top: 2px; }
+      .kg-edge-btn { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; border: 1px solid var(--edge); border-radius: 8px; background: var(--surface-card, var(--plate)); color: var(--fg); font: 11px/1.4 var(--font-body); padding: 5px 7px; cursor: pointer; }
+      .kg-edge-btn:hover { border-color: var(--focus); }
+      .kg-edge-rel { color: var(--dim); font-size: 10px; }
+      .kg-detail-close { margin-left: auto; border: 1px solid var(--edge); border-radius: var(--rounded-pill); background: var(--surface-card, var(--plate)); color: var(--fg); font: 10.5px/1 var(--font-body); padding: 4px 8px; cursor: pointer; }
     </style>
     <!-- 深海女仆工坊皮肤：图片资产直接复用 DSH 皮肤包 -->
     <link rel="stylesheet" href="/chat.css" />
@@ -2969,7 +3042,7 @@ body[data-theme="crimson"] {
       <button id="rail-todos" class="rail-btn" type="button" title="待办（演化待决策）" aria-pressed="false">待办<span id="rail-todos-badge" class="rail-todos-badge" hidden></span></button>
       <button id="rail-inbox" class="rail-btn" type="button" title="邮件（收件箱）" aria-pressed="false">邮件<span id="rail-inbox-badge" class="rail-inbox-badge" hidden></span></button>
       <button id="rail-chat" class="rail-btn" type="button" title="对话（硅炁）" aria-pressed="false">对话</button>
-      <button id="rail-homeguard" class="rail-btn" type="button" title="家门防壁（攻性防壁 · 家门态势）" aria-pressed="false">家门</button>
+      <button id="rail-homeguard" class="rail-btn" type="button" title="攻性防壁（防壁态势 · 部署与交互）" aria-pressed="false">防壁</button>
       <button id="rail-growth" class="rail-btn" type="button" title="成长（硅炁成长通道）" aria-pressed="false">成长</button>
       <button id="rail-projects" class="rail-btn" type="button" title="项目（连仓 · 母子仓脉动）" aria-pressed="false">项目</button>
       <button id="rail-memory" class="rail-btn" type="button" title="记忆（跨项目 · 用户/项目记忆库）" aria-pressed="false">记忆</button>
@@ -3054,12 +3127,20 @@ body[data-theme="crimson"] {
         </div>
       </div>
     </div>
-    <!-- 具身桥 W8：家门防壁（攻性防壁 · 家门态势，只读摘要） -->
-    <div id="homeguard-panel" role="dialog" aria-modal="true" aria-label="家门防壁（攻性防壁）" hidden>
+    <!-- 具身桥 W8：攻性防壁（防壁态势 + 图形化布防图谱 + 档位/武器/核级开关交互控制面） -->
+    <div id="homeguard-panel" role="dialog" aria-modal="true" aria-label="攻性防壁" hidden>
       <div class="homeguard-card">
         <div class="homeguard-head">
-          <h3><span aria-hidden="true">🛡</span> 家门防壁 <span id="homeguard-state-chip" class="homeguard-state-chip" data-state="unavailable">未连接</span></h3>
-          <button id="homeguard-close" type="button" title="关闭" aria-label="关闭家门防壁">×</button>
+          <h3><span aria-hidden="true">🛡</span> 攻性防壁 <span id="homeguard-state-chip" class="homeguard-state-chip" data-state="unavailable">未连接</span></h3>
+          <button id="homeguard-close" type="button" title="关闭" aria-label="关闭攻性防壁">×</button>
+        </div>
+        <div id="homeguard-status" class="homeguard-status" role="status"></div>
+        <div id="homeguard-confirm" class="homeguard-confirm" hidden>
+          <div id="homeguard-confirm-text" class="homeguard-confirm-text"></div>
+          <div class="homeguard-confirm-actions">
+            <button id="homeguard-confirm-cancel" class="homeguard-btn" type="button">取消</button>
+            <button id="homeguard-confirm-ok" class="homeguard-btn is-primary" type="button">确认执行</button>
+          </div>
         </div>
         <div id="homeguard-body"></div>
       </div>
@@ -3129,6 +3210,7 @@ body[data-theme="crimson"] {
             <button id="kg-rebuild" class="kg-btn" type="button">重建图谱</button>
             <span id="kg-status" class="kg-status" role="status"></span>
           </div>
+          <div id="kg-detail" class="kg-detail" hidden></div>
           <div id="kg-list" class="kg-list"></div>
         </div>
       </div>
@@ -3168,8 +3250,14 @@ body[data-theme="crimson"] {
               <input id="memory-add-project" class="memory-input" type="text" autocomplete="off" spellcheck="false" placeholder="项目 id（项目记忆必填，如连仓 id）" />
               <input id="memory-content" class="memory-input" type="text" autocomplete="off" spellcheck="false" placeholder="内容（必填）" />
             </div>
+            <div class="memory-inline">
+              <input id="memory-kind" class="memory-input" type="text" autocomplete="off" spellcheck="false" placeholder="类型（可选，默认 note）" />
+              <input id="memory-tags" class="memory-input" type="text" autocomplete="off" spellcheck="false" placeholder="标签（逗号分隔，可选）" />
+            </div>
+            <div id="memory-edit-hint" class="memory-edit-hint" hidden>正在编辑已有记忆（修改后点「更新记忆」保存）</div>
             <div class="memory-actions">
               <button id="memory-add" class="memory-btn" type="button">保存记忆</button>
+              <button id="memory-edit-cancel" class="memory-btn" type="button" hidden>取消编辑</button>
             </div>
           </div>
           <div id="memory-list" class="memory-list"></div>
@@ -3188,6 +3276,31 @@ body[data-theme="crimson"] {
           <div class="projects-actions">
             <button id="projects-refresh" type="button">刷新脉动</button>
             <span id="projects-status" class="projects-status" role="status"></span>
+          </div>
+          <div class="projects-form">
+            <div class="projects-form-head">登记新项目（肢体）</div>
+            <div class="projects-inline">
+              <input id="projects-path" class="projects-input" type="text" autocomplete="off" spellcheck="false" placeholder="项目目录绝对路径，如 D:\work\my-project" />
+              <button id="projects-add" class="projects-btn" type="button">登记</button>
+            </div>
+            <div class="projects-inline">
+              <input id="projects-id" class="projects-input" type="text" autocomplete="off" spellcheck="false" placeholder="id（可选，默认取目录名）" />
+              <input id="projects-display-name" class="projects-input" type="text" autocomplete="off" spellcheck="false" placeholder="显示名（可选）" />
+            </div>
+            <div class="projects-inline">
+              <select id="projects-kind" class="projects-select" aria-label="项目类型">
+                <option value="agent_light">agent_light</option>
+                <option value="agent_independent">agent_independent</option>
+                <option value="resource">resource</option>
+                <option value="artifact">artifact</option>
+              </select>
+              <select id="projects-tier" class="projects-select" aria-label="接入层级">
+                <option value="light">light</option>
+                <option value="full">full</option>
+                <option value="passive">passive</option>
+              </select>
+            </div>
+            <div class="projects-hint">登记只写连仓注册表并只读 git 元数据，不改项目文件；移除只删注册表条目（母仓不可移除）。登记后自动脉动一次。</div>
           </div>
           <div id="projects-list" class="projects-list"></div>
         </div>
@@ -5818,6 +5931,11 @@ body[data-theme="crimson"] {
             return;
           }
           if (homeguardPanelEl && homeguardPanelEl.classList.contains("open")) {
+            if (homeguardPending) {
+              clearFirewallPending();
+              setHomeguardStatus("已取消操作", "");
+              return;
+            }
             closeHomeGuard();
             return;
           }
@@ -5838,6 +5956,10 @@ body[data-theme="crimson"] {
             return;
           }
           if (kgPanelEl && kgPanelEl.classList.contains("open")) {
+            if (kgDetailEl && !kgDetailEl.hidden) {
+              hideKgDetail();
+              return;
+            }
             closeKg();
             return;
           }
@@ -6202,6 +6324,18 @@ body[data-theme="crimson"] {
             bad_base_url: "地址配置异常", empty_message: "消息为空", message_too_long: "消息过长", invalid_session_id: "会话标识不合法",
             invalid_action: "操作不合法", empty_ids: "未选择消息", empty_action_ids: "未选择条目", snapshot_error: "快照异常",
             admin_token_not_configured: "未配置管理员令牌", nginx_frpc_not_observed_by_this_process: "本进程未观测到外沿",
+            local_api_unreachable: "本机接口不可达", control_failed: "控制请求失败", add_failed: "登记失败", remove_failed: "移除失败",
+            delete_failed: "删除失败", update_failed: "更新失败", confirm_failed: "确认失败", local_api_error: "本机接口异常",
+            invalid_admin_token: "管理员令牌不匹配", confirm_token_missing_or_consumed: "确认已失效，请重试",
+            confirm_token_expired: "确认已超时，请重试", confirm_token_action_mismatch: "确认内容不一致，请重试",
+            unsupported_action: "不支持的操作", unknown_or_retired_weapon: "未知或已退役的武器",
+            firewall_admin_token_unavailable: "本机防壁令牌不可用", id_required: "缺少必填标识", weapon_required: "缺少武器标识",
+            path_required: "请填写项目目录路径", path_not_found: "项目目录不存在或不是目录", path_is_mother: "不能把硅炁自身登记为肢体",
+            id_invalid: "无法从目录名生成合法 id", id_exists: "标识已存在", path_exists: "该目录已登记", id_not_found: "未找到已登记仓",
+            kind_invalid: "项目类型不合法", tier_invalid: "接入层级不合法", cannot_remove_mother: "不能移除母仓",
+            registry_bom: "注册表编码异常（BOM）", registry_nul: "注册表编码异常（NUL）", registry_missing: "注册表缺失", registry_invalid: "注册表格式异常",
+            memory_not_found: "记忆不存在或已删除", content_required: "内容不能为空", project_id_required: "项目记忆需填写项目 id",
+            node_not_found: "节点不存在或图谱已变化", node_required: "缺少节点标识", apply_failed: "执行失败",
           },
           agent: { "nv-yao": "女妖", "hu-mei-ren": "狐美人", "zhuo-mu-niao": "啄木鸟", "lao-gui": "老龟", "hong-yan": "鸿雁", "hei-xiong-jing": "黑熊精", "qing-she-ya-tou": "青蛇丫头", "liu-yi-fei": "柳亦菲", "song-shi": "宋狮", "xian-he": "仙鹤", "yu-yan": "雨燕", "xie-zhi": "蝎子", "di-ting": "谛听" },
           source: { digest_scheduler: "每日播报", patrol: "巡检", patrol_git: "巡检·代码提交", patrol_chain_health: "巡检·链路健康", patrol_starmap_alignment: "巡检·星图对齐", patrol_execution_engine_health: "巡检·执行引擎", patrol_repo_registry: "巡检·子仓登记", patrol_model_usage: "巡检·模型用量", patrol_nine_chain_bridge: "巡检·九链桥", patrol_offsite_backup: "巡检·异盘备份", patrol_feedback_health: "巡检·反馈健康", repo_pulse: "子仓脉搏", governance_check: "治理检查", retrospective_scheduler: "复盘提醒", weekly_review: "周度复盘", guardian_daemon: "守护进程", homeostatic: "稳态", siqqis_core_feedback_aggregation: "反馈聚合", starmap_drift: "星图漂移", rule_drift: "规则漂移", king_daemon_governance: "守护治理", spot_check_trace: "代码抽检", spot_check_traces: "代码抽检", auto_queue_promote: "队列晋升", starmap_drift: "星图漂移", manual: "手动" },
@@ -6216,6 +6350,7 @@ body[data-theme="crimson"] {
           const s = String(reason);
           const m = /^http_(\d+)$/.exec(s);
           if (m) return `服务返回 ${m[1]}`;
+          if (s.startsWith("invalid_scope")) return "范围不合法（应为 user 或 project）";
           if (Object.prototype.hasOwnProperty.call(ZH_TEXT.reason, s)) return ZH_TEXT.reason[s];
           if (/[\u4e00-\u9fff]/.test(s)) return s;
           return "其他异常";
@@ -6527,8 +6662,18 @@ body[data-theme="crimson"] {
         const projectsListEl = $("projects-list");
         const projectsStatusEl = $("projects-status");
         const projectsRefreshEl = $("projects-refresh");
+        const projectsPathEl = $("projects-path");
+        const projectsIdEl = $("projects-id");
+        const projectsDisplayNameEl = $("projects-display-name");
+        const projectsKindEl = $("projects-kind");
+        const projectsTierEl = $("projects-tier");
+        const projectsAddEl = $("projects-add");
         const PROJECTS_STATE_LABEL = { connected: "已连接", unavailable: "未连接", disabled: "具身模式已关闭" };
         let projectsBusy = false;
+        let projectsWriting = false;
+        let projectsLastData = null;
+        let projectsPendingRemove = null;
+        let projectsPendingTimer = 0;
 
         function setProjectsChip(state) {
           if (!projectsStateChipEl) return;
@@ -6558,6 +6703,7 @@ body[data-theme="crimson"] {
         }
         function renderProjects(data) {
           const d = data && typeof data === "object" ? data : {};
+          projectsLastData = d;
           const connected = d.ok === true;
           setProjectsChip(connected ? "connected" : "unavailable");
           if (!projectsListEl) return;
@@ -6584,7 +6730,7 @@ body[data-theme="crimson"] {
           if (!repos.length) {
             const empty = document.createElement("div");
             empty.className = "projects-empty";
-            empty.textContent = "还没有登记任何项目仓。在安装目录执行下面命令，再点「刷新脉动」：";
+            empty.textContent = "还没有登记任何项目仓。可在上方表单直接登记（只写注册表，不改项目文件），或在安装目录执行下面命令后点「刷新脉动」：";
             const code = document.createElement("code");
             code.textContent = "python engine/scripts/governance/repo_link.py add --path <你的项目目录>";
             empty.append(code);
@@ -6620,7 +6766,112 @@ body[data-theme="crimson"] {
             pathEl.className = "projects-path";
             pathEl.textContent = r.path || "";
             row.append(head, meta, pathEl);
+            if (r.role !== "mother" && r.id) {
+              const actions = document.createElement("div");
+              actions.className = "projects-row-actions";
+              const removeBtn = document.createElement("button");
+              removeBtn.type = "button";
+              const armed = projectsPendingRemove === r.id;
+              removeBtn.className = "projects-btn is-danger" + (armed ? " is-armed" : "");
+              removeBtn.textContent = armed ? "再点确认移除" : "移除";
+              removeBtn.disabled = projectsWriting;
+              removeBtn.addEventListener("click", () => requestRemoveProject(r.id));
+              actions.append(removeBtn);
+              row.append(actions);
+            }
             projectsListEl.append(row);
+          }
+        }
+        function clearProjectsPendingRemove() {
+          projectsPendingRemove = null;
+          if (projectsPendingTimer) {
+            clearTimeout(projectsPendingTimer);
+            projectsPendingTimer = 0;
+          }
+        }
+        function requestRemoveProject(id) {
+          if (projectsWriting || !id) return;
+          if (projectsPendingRemove !== id) {
+            clearProjectsPendingRemove();
+            projectsPendingRemove = id;
+            setProjectsStatus(`再点一次「确认移除」将删除 ${id} 的连仓登记（不改项目文件）`, "");
+            if (projectsLastData) renderProjects(projectsLastData);
+            projectsPendingTimer = setTimeout(() => {
+              if (projectsPendingRemove === id) {
+                clearProjectsPendingRemove();
+                if (projectsLastData) renderProjects(projectsLastData);
+              }
+            }, 5000);
+            return;
+          }
+          performRemoveProject(id);
+        }
+        async function performRemoveProject(id) {
+          if (projectsWriting) return;
+          projectsWriting = true;
+          if (projectsAddEl) projectsAddEl.disabled = true;
+          try {
+            let res = null;
+            try {
+              res = await inboxWrite("/api/pet/projects/remove", { id });
+            } catch (err) {
+              res = { ok: false, error: (err && err.message) || "remove_failed" };
+            }
+            if (res && res.ok) {
+              clearProjectsPendingRemove();
+              notify({ kind: "system", tag: "项目", title: `已移除连仓：${id}`, key: "projects-remove-done", ttl: 2400 });
+              projectsWriting = false;
+              if (projectsAddEl) projectsAddEl.disabled = false;
+              await refreshProjects({ trigger: true });
+              return;
+            }
+            setProjectsStatus(`移除失败：${zhReason((res && (res.error || res.reason)) || "remove_failed")}`, "error");
+            clearProjectsPendingRemove();
+            if (projectsLastData) renderProjects(projectsLastData);
+          } finally {
+            projectsWriting = false;
+            if (projectsAddEl) projectsAddEl.disabled = false;
+          }
+        }
+        async function registerProjectFromPanel() {
+          if (projectsWriting) return;
+          const p = projectsPathEl ? projectsPathEl.value.trim() : "";
+          if (!p) {
+            setProjectsStatus("请填写项目目录路径", "error");
+            return;
+          }
+          const body = { path: p };
+          const rid = projectsIdEl ? projectsIdEl.value.trim() : "";
+          const name = projectsDisplayNameEl ? projectsDisplayNameEl.value.trim() : "";
+          if (rid) body.id = rid;
+          if (name) body.name = name;
+          if (projectsKindEl && projectsKindEl.value) body.kind = projectsKindEl.value;
+          if (projectsTierEl && projectsTierEl.value) body.tier = projectsTierEl.value;
+          projectsWriting = true;
+          if (projectsAddEl) projectsAddEl.disabled = true;
+          setProjectsStatus(`正在登记 ${p}…`, "");
+          try {
+            let res = null;
+            try {
+              res = await inboxWrite("/api/pet/projects/add", body);
+            } catch (err) {
+              res = { ok: false, error: (err && err.message) || "add_failed" };
+            }
+            if (res && res.ok) {
+              if (projectsPathEl) projectsPathEl.value = "";
+              if (projectsIdEl) projectsIdEl.value = "";
+              if (projectsDisplayNameEl) projectsDisplayNameEl.value = "";
+              clearProjectsPendingRemove();
+              notify({ kind: "system", tag: "项目", title: "项目已登记，正在脉动", key: "projects-add-done", ttl: 2400 });
+              projectsWriting = false;
+              if (projectsAddEl) projectsAddEl.disabled = false;
+              await refreshProjects({ trigger: true });
+              return;
+            }
+            setProjectsStatus(`登记失败：${zhReason((res && (res.error || res.reason)) || "add_failed")}`, "error");
+          } finally {
+            projectsWriting = false;
+            if (projectsAddEl) projectsAddEl.disabled = false;
           }
         }
         async function refreshProjects(opts) {
@@ -6653,6 +6904,7 @@ body[data-theme="crimson"] {
           refreshProjects();
         }
         function closeProjects() {
+          clearProjectsPendingRemove();
           projectsPanelEl.classList.remove("open");
           projectsPanelEl.hidden = true;
           if (railProjectsEl) {
@@ -6668,6 +6920,8 @@ body[data-theme="crimson"] {
         const projectsCloseEl = $("projects-close");
         if (projectsCloseEl) projectsCloseEl.addEventListener("click", () => closeProjects());
         if (projectsRefreshEl) projectsRefreshEl.addEventListener("click", () => refreshProjects({ trigger: true }));
+        if (projectsAddEl) projectsAddEl.addEventListener("click", () => registerProjectFromPanel());
+        if (projectsPathEl) projectsPathEl.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); registerProjectFromPanel(); } });
 
         // ══ 跨项目记忆（GET /api/pet/memory；POST /api/pet/memory/add；POST /api/pet/memory/ingest 写闸门） ══
         const memoryPanelEl = $("memory-panel");
@@ -6684,8 +6938,16 @@ body[data-theme="crimson"] {
         const memoryAddScopeEl = $("memory-add-scope");
         const memoryAddProjectEl = $("memory-add-project");
         const memoryAddEl = $("memory-add");
+        const memoryKindEl = $("memory-kind");
+        const memoryTagsEl = $("memory-tags");
+        const memoryEditHintEl = $("memory-edit-hint");
+        const memoryEditCancelEl = $("memory-edit-cancel");
         const MEMORY_STATE_LABEL = { connected: "已连接", unavailable: "未连接", disabled: "具身模式已关闭" };
         let memoryBusy = false;
+        let memoryLastData = null;
+        let memoryEditingId = null;
+        let memoryPendingDelete = null;
+        let memoryPendingTimer = 0;
 
         function setMemoryChip(state) {
           if (!memoryStateChipEl) return;
@@ -6700,6 +6962,7 @@ body[data-theme="crimson"] {
         }
         function renderMemory(data) {
           const d = data && typeof data === "object" ? data : {};
+          memoryLastData = d;
           const connected = d.ok === true;
           setMemoryChip(connected ? "connected" : "unavailable");
           if (!memoryListEl) return;
@@ -6747,6 +7010,26 @@ body[data-theme="crimson"] {
             if (m.source) bits.push(`来源 ${m.source}`);
             meta.textContent = bits.join(" · ");
             row.append(head, content, meta);
+            if (m.id) {
+              const actions = document.createElement("div");
+              actions.className = "memory-item-actions";
+              const editBtn = document.createElement("button");
+              editBtn.type = "button";
+              editBtn.className = "memory-item-btn";
+              const editing = memoryEditingId === m.id;
+              editBtn.textContent = editing ? "编辑中" : "编辑";
+              editBtn.disabled = editing;
+              editBtn.addEventListener("click", () => startEditMemory(m));
+              const delBtn = document.createElement("button");
+              delBtn.type = "button";
+              const armed = memoryPendingDelete === m.id;
+              delBtn.className = "memory-item-btn is-danger" + (armed ? " is-armed" : "");
+              delBtn.textContent = armed ? "再点确认删除" : "删除";
+              delBtn.disabled = editing;
+              delBtn.addEventListener("click", () => requestDeleteMemory(m.id));
+              actions.append(editBtn, delBtn);
+              row.append(actions);
+            }
             memoryListEl.append(row);
           }
         }
@@ -6802,11 +7085,96 @@ body[data-theme="crimson"] {
             if (memoryIngestEl) memoryIngestEl.disabled = false;
           }
         }
+        function clearMemoryForm() {
+          memoryEditingId = null;
+          if (memoryTitleEl) memoryTitleEl.value = "";
+          if (memoryContentEl) memoryContentEl.value = "";
+          if (memoryAddProjectEl) memoryAddProjectEl.value = "";
+          if (memoryKindEl) memoryKindEl.value = "";
+          if (memoryTagsEl) memoryTagsEl.value = "";
+          if (memoryAddScopeEl) memoryAddScopeEl.value = "user";
+          if (memoryAddEl) memoryAddEl.textContent = "保存记忆";
+          if (memoryEditHintEl) memoryEditHintEl.hidden = true;
+          if (memoryEditCancelEl) memoryEditCancelEl.hidden = true;
+        }
+        function startEditMemory(m) {
+          if (!m || !m.id) return;
+          memoryEditingId = m.id;
+          if (memoryTitleEl) memoryTitleEl.value = m.title || "";
+          if (memoryContentEl) memoryContentEl.value = m.content || "";
+          if (memoryAddScopeEl) memoryAddScopeEl.value = m.scope === "project" ? "project" : "user";
+          if (memoryAddProjectEl) memoryAddProjectEl.value = m.project_id || "";
+          if (memoryKindEl) memoryKindEl.value = m.kind || "";
+          if (memoryTagsEl) memoryTagsEl.value = Array.isArray(m.tags) ? m.tags.join(", ") : (m.tags || "");
+          if (memoryAddEl) memoryAddEl.textContent = "更新记忆";
+          if (memoryEditHintEl) memoryEditHintEl.hidden = false;
+          if (memoryEditCancelEl) memoryEditCancelEl.hidden = false;
+          setMemoryStatus(`正在编辑：${m.title || m.id}`, "");
+          if (memoryLastData) renderMemory(memoryLastData);
+        }
+        function cancelMemoryEdit() {
+          clearMemoryForm();
+          if (memoryLastData) renderMemory(memoryLastData);
+        }
+        function clearMemoryPendingDelete() {
+          memoryPendingDelete = null;
+          if (memoryPendingTimer) {
+            clearTimeout(memoryPendingTimer);
+            memoryPendingTimer = 0;
+          }
+        }
+        function requestDeleteMemory(id) {
+          if (memoryBusy || !id) return;
+          if (memoryPendingDelete !== id) {
+            clearMemoryPendingDelete();
+            memoryPendingDelete = id;
+            setMemoryStatus(`再点一次「确认删除」将删除记忆 ${id}`, "");
+            if (memoryLastData) renderMemory(memoryLastData);
+            memoryPendingTimer = setTimeout(() => {
+              if (memoryPendingDelete === id) {
+                clearMemoryPendingDelete();
+                if (memoryLastData) renderMemory(memoryLastData);
+              }
+            }, 5000);
+            return;
+          }
+          performDeleteMemory(id);
+        }
+        async function performDeleteMemory(id) {
+          if (memoryBusy) return;
+          memoryBusy = true;
+          try {
+            let res = null;
+            try {
+              res = await inboxWrite("/api/pet/memory/delete", { id });
+            } catch (err) {
+              res = { ok: false, reason: (err && err.message) || "delete_failed" };
+            }
+            if (res && res.ok) {
+              clearMemoryPendingDelete();
+              if (memoryEditingId === id) clearMemoryForm();
+              notify({ kind: "system", tag: "记忆", title: "记忆已删除", key: "memory-delete-done", ttl: 2400 });
+              memoryBusy = false;
+              await refreshMemory();
+              setMemoryStatus("记忆已删除", "");
+              return;
+            }
+            setMemoryStatus(`删除失败：${zhReason((res && (res.reason || res.error)) || "delete_failed")}`, "error");
+            clearMemoryPendingDelete();
+            if (memoryLastData) renderMemory(memoryLastData);
+          } finally {
+            memoryBusy = false;
+          }
+        }
         async function addMemoryFromPanel() {
           if (memoryBusy) return;
           const content = memoryContentEl ? memoryContentEl.value.trim() : "";
           const scope = memoryAddScopeEl ? memoryAddScopeEl.value : "user";
           const projectId = memoryAddProjectEl ? memoryAddProjectEl.value.trim() : "";
+          const title = memoryTitleEl ? memoryTitleEl.value.trim() : "";
+          const kind = memoryKindEl ? memoryKindEl.value.trim() : "";
+          const tagsRaw = memoryTagsEl ? memoryTagsEl.value.trim() : "";
+          const tags = tagsRaw ? tagsRaw.split(/[,，;；\s]+/).filter(Boolean) : [];
           if (!content) {
             setMemoryStatus("请填写记忆内容", "error");
             return;
@@ -6815,26 +7183,33 @@ body[data-theme="crimson"] {
             setMemoryStatus("项目记忆需要填写项目 id", "error");
             return;
           }
+          const editingId = memoryEditingId;
           memoryBusy = true;
           if (memoryAddEl) memoryAddEl.disabled = true;
           try {
-            const body = { scope, content, title: memoryTitleEl ? memoryTitleEl.value.trim() : "" };
+            const body = { scope, content, title };
             if (scope === "project") body.project_id = projectId;
+            if (kind) body.kind = kind;
+            if (editingId) {
+              body.id = editingId;
+              body.tags = tags;
+            } else if (tags.length) {
+              body.tags = tags;
+            }
             let res = null;
             try {
-              res = await inboxWrite("/api/pet/memory/add", body);
+              res = await inboxWrite(editingId ? "/api/pet/memory/update" : "/api/pet/memory/add", body);
             } catch (err) {
-              res = { ok: false, reason: (err && err.message) || "add_failed" };
+              res = { ok: false, reason: (err && err.message) || (editingId ? "update_failed" : "add_failed") };
             }
             if (res && res.ok) {
-              if (memoryTitleEl) memoryTitleEl.value = "";
-              if (memoryContentEl) memoryContentEl.value = "";
-              notify({ kind: "system", tag: "记忆", title: "记忆已保存", key: "memory-add-done", ttl: 2400 });
+              clearMemoryForm();
+              notify({ kind: "system", tag: "记忆", title: editingId ? "记忆已更新" : "记忆已保存", key: editingId ? "memory-update-done" : "memory-add-done", ttl: 2400 });
               memoryBusy = false;
               await refreshMemory();
               return;
             }
-            setMemoryStatus(`保存失败：${(res && (res.reason || res.error)) || "未知错误"}`, "error");
+            setMemoryStatus(`${editingId ? "更新" : "保存"}失败：${zhReason((res && (res.reason || res.error)) || (editingId ? "update_failed" : "add_failed"))}`, "error");
           } finally {
             memoryBusy = false;
             if (memoryAddEl) memoryAddEl.disabled = false;
@@ -6852,6 +7227,8 @@ body[data-theme="crimson"] {
           refreshMemory();
         }
         function closeMemory() {
+          clearMemoryPendingDelete();
+          clearMemoryForm();
           memoryPanelEl.classList.remove("open");
           memoryPanelEl.hidden = true;
           if (railMemoryEl) {
@@ -6871,6 +7248,7 @@ body[data-theme="crimson"] {
         if (memoryScopeEl) memoryScopeEl.addEventListener("change", () => refreshMemory());
         if (memoryIngestEl) memoryIngestEl.addEventListener("click", () => ingestHostMemory());
         if (memoryAddEl) memoryAddEl.addEventListener("click", () => addMemoryFromPanel());
+        if (memoryEditCancelEl) memoryEditCancelEl.addEventListener("click", () => { cancelMemoryEdit(); setMemoryStatus("已取消编辑", ""); });
 
         // ══ 知识图谱（GET /api/pet/kg 检索/概览；POST /api/pet/kg/rebuild 写闸门触发重建） ══
         const kgPanelEl = $("kg-panel");
@@ -6882,9 +7260,11 @@ body[data-theme="crimson"] {
         const kgRebuildEl = $("kg-rebuild");
         const kgStatusEl = $("kg-status");
         const kgListEl = $("kg-list");
+        const kgDetailEl = $("kg-detail");
         const KG_STATE_LABEL = { connected: "已连接", unavailable: "未连接", disabled: "具身模式已关闭" };
         const KG_TYPE_LABEL = { doc: "文档", code_unit: "代码", module: "模块", repo: "仓库", memory: "记忆" };
         let kgBusy = false;
+        let kgDetailBusy = false;
 
         function setKgChip(state) {
           if (!kgStateChipEl) return;
@@ -6924,8 +7304,11 @@ body[data-theme="crimson"] {
             return;
           }
           for (const item of items) {
-            const row = document.createElement("div");
+            const row = document.createElement("button");
+            row.type = "button";
             row.className = "kg-item";
+            row.title = "查看节点详情与入/出边关系";
+            row.addEventListener("click", () => loadKgNode(item.id));
             const head = document.createElement("div");
             head.className = "kg-item-head";
             const type = String(item.type || "");
@@ -6941,6 +7324,110 @@ body[data-theme="crimson"] {
             meta.textContent = [item.module, item.path].filter((x) => x).join(" · ");
             row.append(head, meta);
             kgListEl.append(row);
+          }
+        }
+        function hideKgDetail() {
+          if (!kgDetailEl) return;
+          kgDetailEl.replaceChildren();
+          kgDetailEl.hidden = true;
+        }
+        function kgEdgeRow(edge) {
+          const nbr = edge && edge.neighbor && typeof edge.neighbor === "object" ? edge.neighbor : {};
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "kg-edge-btn";
+          btn.disabled = !nbr.id;
+          const rel = document.createElement("span");
+          rel.className = "kg-edge-rel";
+          rel.textContent = edge && edge.relation ? edge.relation : "关系";
+          const nb = document.createElement("span");
+          const ntype = String(nbr.type || "");
+          nb.className = `kg-badge t-${ntype}`;
+          nb.textContent = KG_TYPE_LABEL[ntype] || ntype || "节点";
+          const label = document.createElement("span");
+          label.textContent = nbr.label || nbr.id || "?";
+          btn.append(rel, nb, label);
+          if (nbr.id) btn.addEventListener("click", () => loadKgNode(nbr.id));
+          return btn;
+        }
+        function renderKgNode(data) {
+          if (!kgDetailEl) return;
+          kgDetailEl.replaceChildren();
+          kgDetailEl.hidden = false;
+          if (!data || data.ok !== true || !data.node) {
+            const fail = document.createElement("div");
+            fail.className = "kg-empty";
+            fail.textContent = `节点详情不可用：${zhReason((data && (data.reason || data.error)) || "node_not_found")}`;
+            kgDetailEl.append(fail);
+            return;
+          }
+          const node = data.node;
+          const head = document.createElement("div");
+          head.className = "kg-detail-head";
+          const ntype = String(node.type || "");
+          const badge = document.createElement("span");
+          badge.className = `kg-badge t-${ntype}`;
+          badge.textContent = KG_TYPE_LABEL[ntype] || ntype || "节点";
+          const title = document.createElement("span");
+          title.className = "kg-detail-title";
+          title.textContent = node.label || node.id || "?";
+          const closeBtn = document.createElement("button");
+          closeBtn.type = "button";
+          closeBtn.className = "kg-detail-close";
+          closeBtn.textContent = "关闭详情";
+          closeBtn.addEventListener("click", () => hideKgDetail());
+          head.append(badge, title, closeBtn);
+          kgDetailEl.append(head);
+          const idEl = document.createElement("div");
+          idEl.className = "kg-detail-id";
+          idEl.textContent = `id：${node.id || ""}`;
+          kgDetailEl.append(idEl);
+          for (const [label, value] of [["模块", node.module], ["路径", node.path], ["置信度", node.confidence_level], ["说明", node.description || node.summary]]) {
+            if (value == null || value === "") continue;
+            const kv = document.createElement("div");
+            kv.className = "kg-detail-kv";
+            const k = document.createElement("span");
+            k.className = "k";
+            k.textContent = label;
+            kv.append(k, document.createTextNode(String(value)));
+            kgDetailEl.append(kv);
+          }
+          const out = Array.isArray(data.out_edges) ? data.out_edges : [];
+          const inn = Array.isArray(data.in_edges) ? data.in_edges : [];
+          const counts = data.counts && typeof data.counts === "object" ? data.counts : null;
+          const addSection = (titleText, edges, totalKey) => {
+            const sec = document.createElement("div");
+            sec.className = "kg-detail-section";
+            const total = counts && counts[totalKey] != null ? counts[totalKey] : edges.length;
+            sec.textContent = `${titleText}（${edges.length}${total !== edges.length ? ` / 共 ${total}` : ""}）`;
+            kgDetailEl.append(sec);
+            if (!edges.length) {
+              const none = document.createElement("div");
+              none.className = "kg-empty";
+              none.textContent = "无";
+              kgDetailEl.append(none);
+              return;
+            }
+            edges.slice(0, 20).forEach((e) => kgDetailEl.append(kgEdgeRow(e)));
+          };
+          addSection("出边", out, "out");
+          addSection("入边", inn, "in");
+        }
+        async function loadKgNode(nodeId) {
+          const id = String(nodeId || "").trim();
+          if (!id || kgDetailBusy) return;
+          kgDetailBusy = true;
+          try {
+            let data = null;
+            try {
+              data = await inboxApi(`/api/pet/kg/node?id=${encodeURIComponent(id)}`);
+            } catch (err) {
+              data = { ok: false, reason: (err && err.message) || "local_api_unreachable" };
+            }
+            renderKgNode(data);
+            if (data && data.ok === true) setKgStatus(`节点详情：${(data.node && (data.node.label || data.node.id)) || id}`, "");
+          } finally {
+            kgDetailBusy = false;
           }
         }
         async function refreshKnowledge() {
@@ -6982,6 +7469,7 @@ body[data-theme="crimson"] {
               const b = res.build || {};
               const c = b.counts || {};
               notify({ kind: "system", tag: "知识", title: `图谱已重建：${c.nodes ?? "?"} 节点`, key: "kg-rebuild-done", ttl: 2600 });
+              hideKgDetail();
               kgBusy = false;
               await refreshKnowledge();
               return;
@@ -6996,6 +7484,7 @@ body[data-theme="crimson"] {
         function openKg() {
           uiSound();
           closeOtherPanels("kg");
+          hideKgDetail();
           kgPanelEl.hidden = false;
           kgPanelEl.classList.add("open");
           if (railKgEl) {
@@ -7005,6 +7494,7 @@ body[data-theme="crimson"] {
           refreshKnowledge();
         }
         function closeKg() {
+          hideKgDetail();
           kgPanelEl.classList.remove("open");
           kgPanelEl.hidden = true;
           if (railKgEl) {
@@ -7267,45 +7757,253 @@ body[data-theme="crimson"] {
           }
         }
 
-        // ══ 具身桥 W8 · 家门防壁（攻性防壁 · 家门态势，只读摘要；契约 docs/ui/EMBODIMENT_HOME_GUARD_CONTRACT.md）
+        // ══ 具身桥 W8 · 攻性防壁（态势摘要 + 图形化布防图谱 + 档位/武器/核级开关交互控制面；契约 docs/ui/EMBODIMENT_HOME_GUARD_CONTRACT.md）
         const homeguardPanelEl = $("homeguard-panel");
         const homeguardBodyEl = $("homeguard-body");
         const homeguardStateChipEl = $("homeguard-state-chip");
+        const homeguardStatusEl = $("homeguard-status");
+        const homeguardConfirmEl = $("homeguard-confirm");
+        const homeguardConfirmTextEl = $("homeguard-confirm-text");
+        const homeguardConfirmOkEl = $("homeguard-confirm-ok");
+        const homeguardConfirmCancelEl = $("homeguard-confirm-cancel");
         const railHomeguardEl = $("rail-homeguard");
         const HOMEGUARD_STATE_LABEL = { connected: "已连硅炁", unavailable: "未连接硅炁", disabled: "具身模式已关闭" };
+        const FIREWALL_WEAPON_ZH = {
+          eggshell: "蛋壳边界", detector: "威胁检测", honeytrap: "蜜罐诱捕", deception: "欺骗伪装",
+          semantic_guard: "语义守卫", immune_learner: "免疫学习", control_plane: "控制中枢", observability: "观测面",
+        };
+        const FIREWALL_LEVELS = [
+          { id: "off", label: "拆除", icon: "⊘", sub: "全武器熄灯", action: "teardown", desc: "拆除全部武器：关闭 arsenal 配置中的全部能力。" },
+          { id: "std", label: "部署", icon: "◈", sub: "常规武器全启", action: "deploy", desc: "部署常规防壁能力：启用常规武器（不含需核级确认的扩展项）。" },
+          { id: "high", label: "升档", icon: "⚡", sub: "核反制全启", action: "deploy_full", desc: "升档到全员设防：启用全部主动反制能力。" },
+        ];
         let homeguardBusy = false;
+        let homeguardActing = false;
+        let homeguardLast = null;
+        let homeguardPending = null;
 
         function setHomeguardChip(state) {
           if (!homeguardStateChipEl) return;
           homeguardStateChipEl.dataset.state = state || "unavailable";
           homeguardStateChipEl.textContent = HOMEGUARD_STATE_LABEL[state] || "未连接";
         }
+        function setHomeguardStatus(text, tone) {
+          if (!homeguardStatusEl) return;
+          homeguardStatusEl.textContent = text || "";
+          if (tone) homeguardStatusEl.dataset.tone = tone;
+          else delete homeguardStatusEl.dataset.tone;
+        }
         function applyHomeguardSummary(hgCap) {
           if (!railHomeguardEl) return;
           if (hgCap && hgCap.available) {
-            railHomeguardEl.title = `家门防壁 · ${hgCap.summary || "状态未知"}`;
+            railHomeguardEl.title = `攻性防壁 · ${hgCap.summary || "状态未知"}`;
           } else {
-            railHomeguardEl.title = hgCap && hgCap.reason ? `家门防壁 · 不可用（${zhReason(hgCap.reason)}）` : "家门防壁（攻性防壁 · 家门态势）";
+            railHomeguardEl.title = hgCap && hgCap.reason ? `攻性防壁 · 不可用（${zhReason(hgCap.reason)}）` : "攻性防壁（防壁态势 · 部署与交互）";
           }
         }
         function yesNo(v) {
           return v === true ? "是" : v === false ? "否" : "未知";
         }
+        function clearFirewallPending() {
+          homeguardPending = null;
+          if (homeguardConfirmEl) homeguardConfirmEl.hidden = true;
+          if (homeguardConfirmTextEl) homeguardConfirmTextEl.textContent = "";
+        }
+        function requestFirewallAction(payload, label, desc) {
+          if (homeguardActing) return;
+          const ctrl = homeguardLast && homeguardLast.control;
+          if (!ctrl || ctrl.available !== true) {
+            setHomeguardStatus(`控制不可用：${zhReason((ctrl && ctrl.reason) || "admin_token_unavailable")}`, "error");
+            return;
+          }
+          homeguardPending = { payload, label, desc };
+          if (homeguardConfirmTextEl) homeguardConfirmTextEl.textContent = `将要执行：${label} —— ${desc} 确认后立即执行并写入审计记录。`;
+          if (homeguardConfirmOkEl) homeguardConfirmOkEl.disabled = false;
+          if (homeguardConfirmEl) homeguardConfirmEl.hidden = false;
+          if (homeguardConfirmOkEl && homeguardConfirmOkEl.focus) {
+            try { homeguardConfirmOkEl.focus(); } catch {}
+          }
+        }
+        async function confirmFirewallAction() {
+          if (!homeguardPending || homeguardActing) return;
+          const pending = homeguardPending;
+          homeguardActing = true;
+          if (homeguardConfirmOkEl) homeguardConfirmOkEl.disabled = true;
+          setHomeguardStatus(`正在执行：${pending.label}…`, "");
+          clearFirewallPending();
+          try {
+            let res = null;
+            try {
+              res = await inboxWrite("/api/pet/firewall/control", pending.payload);
+            } catch (err) {
+              res = { ok: false, reason: (err && err.message) || "control_failed" };
+            }
+            if (res && res.ok) {
+              setHomeguardStatus(`已执行：${pending.label}${res.message ? `（${res.message}）` : ""}`, "ok");
+              notify({ kind: "system", tag: "攻性防壁", title: `${pending.label} 已完成`, key: "firewall-control-done", ttl: 2400 });
+              homeguardActing = false;
+              await refreshHomeguard();
+              return;
+            }
+            setHomeguardStatus(`执行失败：${zhReason((res && (res.reason || res.error)) || "control_failed")}`, "error");
+            notify({ kind: "alert", tag: "攻性防壁", title: `${pending.label} 失败`, key: "firewall-control-error" });
+          } finally {
+            homeguardActing = false;
+            if (homeguardConfirmOkEl) homeguardConfirmOkEl.disabled = false;
+          }
+        }
+        function renderHomeguardGraph(arsenal, controlAvailable) {
+          const wrap = document.createElement("div");
+          wrap.className = "homeguard-console";
+          const head = document.createElement("div");
+          head.className = "homeguard-graph-head";
+          const title = document.createElement("span");
+          title.className = "homeguard-graph-title";
+          title.textContent = "攻性防壁布防图谱";
+          const count = document.createElement("span");
+          count.textContent = `${mindText(arsenal.layers_on)} / ${mindText(arsenal.layers_total)} ON${arsenal.live_on != null ? ` · 在线 ${arsenal.live_on}` : ""}`;
+          const posture = document.createElement("span");
+          posture.textContent = `· ${zhText(ZH_TEXT.posture, arsenal.posture, "未知")}`;
+          const hint = document.createElement("span");
+          hint.className = "homeguard-graph-hint";
+          hint.textContent = controlAvailable ? "点击节点 = 开/关该武器（需二次确认）· 悬停看说明" : "控制入口不可用：仅可查看布防图";
+          head.append(title, count, posture, hint);
+          wrap.append(head);
+
+          const box = document.createElement("div");
+          box.className = "homeguard-graph-box";
+          const NS = "http://www.w3.org/2000/svg";
+          const svg = document.createElementNS(NS, "svg");
+          svg.setAttribute("viewBox", "0 0 600 400");
+          svg.setAttribute("role", "img");
+          svg.setAttribute("aria-label", "攻性防壁布防图谱");
+          const E = (tag, attrs, text) => {
+            const el = document.createElementNS(NS, tag);
+            for (const k of Object.keys(attrs || {})) el.setAttribute(k, attrs[k]);
+            if (text != null) el.textContent = text;
+            return el;
+          };
+          const defs = E("defs");
+          const flt = E("filter", { id: "hgFwGlow", x: "-50%", y: "-50%", width: "200%", height: "200%" });
+          flt.appendChild(E("feGaussianBlur", { stdDeviation: "2.2", result: "b" }));
+          const mrg = E("feMerge");
+          mrg.appendChild(E("feMergeNode", { in: "b" }));
+          mrg.appendChild(E("feMergeNode", { in: "SourceGraphic" }));
+          flt.appendChild(mrg);
+          defs.appendChild(flt);
+          svg.appendChild(defs);
+
+          const cx = 300;
+          const cy = 228;
+          const cats = [
+            { key: "weapons", label: "兵器", color: "#22c55e", a0: -Math.PI / 2 },
+            { key: "deception", label: "伪装", color: "#f59e0b", a0: Math.PI / 6 },
+            { key: "skill_counterattack", label: "技能反制", color: "#a78bfa", a0: Math.PI * 5 / 6 },
+          ];
+          for (const cat of cats) {
+            const block = arsenal[cat.key] && typeof arsenal[cat.key] === "object" ? arsenal[cat.key] : {};
+            const items = block.items && typeof block.items === "object" ? block.items : {};
+            const names = Object.keys(items);
+            const petalDist = 132;
+            const pcx = cx + Math.cos(cat.a0) * petalDist;
+            const pcy = cy + Math.sin(cat.a0) * petalDist;
+            svg.appendChild(E("line", { x1: cx, y1: cy, x2: pcx, y2: pcy, stroke: cat.color, "stroke-width": "1.2", "stroke-opacity": "0.32", "stroke-dasharray": "4 3" }));
+            svg.appendChild(E("circle", { cx: pcx, cy: pcy, r: 22, fill: cat.color, "fill-opacity": "0.12", stroke: cat.color, "stroke-opacity": names.length ? "0.55" : "0.25" }));
+            svg.appendChild(E("text", { x: pcx, y: pcy + 4, "text-anchor": "middle", "font-size": "11", fill: cat.color, "font-weight": "600" }, `${cat.label} ${block.on != null ? block.on : 0}/${block.total != null ? block.total : names.length}`));
+            if (!names.length) continue;
+            const dual = names.length >= 5;
+            const spread = Math.min(Math.PI * 1.0, names.length * 0.36);
+            const step = names.length > 1 ? spread / (names.length - 1) : 0;
+            const start = cat.a0 - spread / 2;
+            names.forEach((name, idx) => {
+              const a = names.length > 1 ? start + step * idx : cat.a0;
+              const radius = dual ? (idx % 2 === 0 ? 58 : 86) : 56;
+              const nx = pcx + Math.cos(a) * radius;
+              const ny = pcy + Math.sin(a) * radius;
+              const lyr = items[name] && typeof items[name] === "object" ? items[name] : {};
+              const enabled = lyr.enabled === true;
+              const effective = lyr.effective_enabled === true;
+              const retired = lyr.state === "retired";
+              const clickable = controlAvailable && !retired && !homeguardActing;
+              const nodeColor = effective ? cat.color : (enabled ? "#6b7280" : "#3f3f46");
+              svg.appendChild(E("line", { x1: pcx, y1: pcy, x2: nx, y2: ny, stroke: nodeColor, "stroke-width": "1", "stroke-opacity": effective ? "0.65" : "0.25" }));
+              const g = E("g", { style: `cursor:${clickable ? "pointer" : "not-allowed"};`, "data-weapon": name, "data-enabled": enabled ? "1" : "0", "data-effective": effective ? "1" : "0", "data-state": lyr.state || "unknown" });
+              g.setAttribute("transform", `translate(${nx},${ny})`);
+              const outer = E("circle", { r: 8.5, fill: nodeColor, "fill-opacity": effective ? "0.85" : "0.22", stroke: cat.color, "stroke-opacity": effective ? "0.9" : "0.3", "stroke-width": "1.5" });
+              if (effective) outer.setAttribute("filter", "url(#hgFwGlow)");
+              g.appendChild(outer);
+              g.appendChild(E("text", { "text-anchor": "middle", y: 3, "font-size": "8.5", fill: effective ? "#0f172a" : "#9ca3af", "font-weight": "700" }, effective ? "●" : "○"));
+              const zhName = FIREWALL_WEAPON_ZH[name] || name;
+              const cosA = Math.cos(a);
+              const sinA = Math.sin(a);
+              let labelX = 0;
+              let labelY = 3;
+              let anchor = "middle";
+              if (cosA < -0.5) {
+                anchor = "end";
+                labelX = -(8.5 + 6);
+              } else if (cosA > 0.5) {
+                anchor = "start";
+                labelX = 8.5 + 6;
+              } else if (sinA < 0) {
+                labelY = -(8.5 + 6);
+              } else {
+                labelY = 8.5 + 6 + 10;
+              }
+              g.appendChild(E("text", { x: labelX, y: labelY, "text-anchor": anchor, "font-size": "10.5", fill: effective ? "#e9d5ff" : "#9ca3af", stroke: "rgba(15,23,42,0.85)", "stroke-width": "2.5", "paint-order": "stroke", "stroke-linejoin": "round" }, zhName));
+              const stateZh = retired ? "已退役" : effective ? "生效中" : enabled ? "已启用（未生效）" : "已关闭";
+              g.appendChild(E("title", {}, `${name} · ${zhName} · ${stateZh}${lyr.note ? ` · ${lyr.note}` : ""}`));
+              if (clickable) {
+                g.addEventListener("click", () => {
+                  requestFirewallAction(
+                    { action: "set_weapon", weapon: name, enabled: !enabled },
+                    `${enabled ? "关闭" : "启用"}武器：${zhName}`,
+                    `${zhName}（${name}）当前${stateZh}${lyr.note ? `；${lyr.note}` : ""}。`,
+                  );
+                });
+              }
+              svg.appendChild(g);
+            });
+          }
+          const coreOn = arsenal.layers_on != null ? arsenal.layers_on : 0;
+          const coreTotal = arsenal.layers_total != null ? arsenal.layers_total : 0;
+          const coreColor = coreOn > 0 ? "#22c55e" : "#6b7280";
+          svg.appendChild(E("circle", { cx, cy, r: 42, fill: "rgba(139,92,246,0.1)", stroke: coreColor, "stroke-width": "2", filter: "url(#hgFwGlow)" }));
+          svg.appendChild(E("text", { x: cx, y: cy - 3, "text-anchor": "middle", "font-size": "13", fill: "#e9d5ff", "font-weight": "700" }, "攻性防壁"));
+          svg.appendChild(E("text", { x: cx, y: cy + 15, "text-anchor": "middle", "font-size": "10", fill: "#a78bfa" }, `${coreOn} / ${coreTotal} ON`));
+          box.appendChild(svg);
+          wrap.append(box);
+          return wrap;
+        }
+        function tokenSourceLabel(ctrl) {
+          if (!ctrl) return "未知";
+          if (ctrl.token_source === "env") return "环境变量 SIQQIS_FIREWALL_ADMIN_TOKEN";
+          if (ctrl.token_source === "local_file") return "本机令牌文件（首次按需生成，0600）";
+          return "未知";
+        }
         function renderHomeguard(data) {
+          homeguardLast = data && data.ok === true ? data : null;
           homeguardBodyEl.replaceChildren();
           const state = (data && data.state) || "unavailable";
           setHomeguardChip(state);
           if (!data || data.ok !== true) {
+            clearFirewallPending();
             const reason = data && data.reason ? `（${zhReason(data.reason)}）` : "";
             const box = mindEl("div", "mind-block");
             const msg = state === "disabled"
-              ? "具身模式已关闭（PET_EMBODIMENT=off）。家门态势未知。"
-              : `未连上硅炁${reason}。家门态势未知，不做估算。`;
+              ? "具身模式已关闭（PET_EMBODIMENT=off）。防壁态势未知。"
+              : `未连上硅炁${reason}。防壁态势未知，不做估算。`;
             box.append(mindEl("div", "mind-empty", msg));
             homeguardBodyEl.append(box);
             return;
           }
           const calm = data.verdict === "quiet" || data.verdict === "safe";
+          const arsenal = data.arsenal && typeof data.arsenal === "object" ? data.arsenal : null;
+          const ctrl = data.control && typeof data.control === "object" ? data.control : null;
+          const controlAvailable = Boolean(ctrl && ctrl.available === true);
+          const em = data.emergency && typeof data.emergency === "object" ? data.emergency : {};
+          const killActive = em.kill_signal_active === true;
+
           const conclKids = [];
           conclKids.push(mindEl("div", "homeguard-verdict" + (calm ? "" : " is-warn"), zhText(ZH_TEXT.verdict, data.verdict, "未知")));
           if (data.summary) conclKids.push(mindEl("div", "mind-sub", data.summary));
@@ -7314,13 +8012,130 @@ body[data-theme="crimson"] {
           row1("设防等级", zhText(ZH_TEXT.posture, data.posture_level, "未知"));
           row1("设防层", `${mindText(data.layers_on)} / ${mindText(data.layers_total)}`);
           row1("在线层", mindText(data.live_on));
+          const det = data.detector && typeof data.detector === "object" ? data.detector : null;
+          if (det) {
+            const fresh = det.freshness ? ` · 新鲜度 ${zhText(ZH_TEXT.freshness, det.freshness.state)}` : "";
+            row1("探测器", `${zhText(ZH_TEXT.verdict, det.verdict, "未知")}${det.reason ? `（${zhReason(det.reason)}）` : ""}${fresh}`);
+          }
           conclKids.push(kv1);
           homeguardBodyEl.append(mindBlock("结论", conclKids));
+
+          if (arsenal && arsenal.loaded === true) {
+            homeguardBodyEl.append(mindBlock("攻性防壁布防图谱", [renderHomeguardGraph(arsenal, controlAvailable)]));
+          } else {
+            const q = arsenal ? zhText(ZH_TEXT.data_quality, arsenal.data_quality, arsenal.data_quality || "未知") : "缺失";
+            homeguardBodyEl.append(mindBlock("攻性防壁布防图谱", [mindEl("div", "mind-empty", `布防配置不可用（${q}）。不展示合成布防图。`)]));
+          }
+
+          const consoleKids = [];
+          const consoleWrap = document.createElement("div");
+          consoleWrap.className = "homeguard-console";
+          const cHead = document.createElement("div");
+          cHead.className = "homeguard-console-head";
+          const curLevel = FIREWALL_LEVELS.find((lv) => lv.id === data.posture_level);
+          const curZh = curLevel ? curLevel.label : zhText(ZH_TEXT.posture, data.posture_level, "未知");
+          const curChip = document.createElement("span");
+          curChip.className = "homeguard-console-chip" + (data.posture_level === "high" ? " is-on" : "");
+          curChip.textContent = `当前：${curZh} · ${mindText(data.layers_on)} / ${mindText(data.layers_total)} ON${data.live_on != null ? ` · 在线 ${data.live_on}` : ""}`;
+          cHead.append(curChip);
+          if (killActive) {
+            const killChip = document.createElement("span");
+            killChip.className = "homeguard-console-chip is-danger";
+            killChip.textContent = "🚨 master_off 信号已触发";
+            cHead.append(killChip);
+          }
+          consoleWrap.append(cHead);
+
+          const levels = document.createElement("div");
+          levels.className = "homeguard-levels";
+          levels.setAttribute("role", "radiogroup");
+          levels.setAttribute("aria-label", "攻性防壁布防档位");
+          for (const lv of FIREWALL_LEVELS) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.dataset.level = lv.id;
+            btn.dataset.method = lv.action;
+            const active = String(data.posture_level || "") === lv.id;
+            btn.className = "homeguard-level" + (active ? " is-active" : "") + (lv.id === "high" ? " is-high" : "");
+            btn.setAttribute("role", "radio");
+            btn.setAttribute("aria-checked", active ? "true" : "false");
+            btn.disabled = !controlAvailable || homeguardActing || active;
+            btn.title = lv.desc;
+            const icon = document.createElement("span");
+            icon.textContent = lv.icon;
+            const label = document.createElement("span");
+            label.textContent = lv.label + (active ? " ✓" : "");
+            const sub = document.createElement("span");
+            sub.className = "homeguard-level-sub";
+            sub.textContent = lv.sub;
+            btn.append(icon, label, sub);
+            btn.addEventListener("click", () => {
+              if (!controlAvailable) {
+                setHomeguardStatus(`控制不可用：${zhReason((ctrl && ctrl.reason) || "admin_token_unavailable")}`, "error");
+                return;
+              }
+              if (active) {
+                setHomeguardStatus(`已在「${lv.label}」档 · 无需重复`, "");
+                return;
+              }
+              requestFirewallAction({ action: lv.action }, `布防档位：${lv.label}`, lv.desc);
+            });
+            levels.append(btn);
+          }
+          consoleWrap.append(levels);
+
+          const coreOps = document.createElement("div");
+          coreOps.className = "homeguard-core-ops";
+          const coreLabel = document.createElement("div");
+          coreLabel.className = "homeguard-core-label";
+          coreLabel.textContent = "核级开关（与档位正交）· master_off 信号存在即全局熄灯 · 环境变量 SIQQIS_HONEY_TRAPS=off 优先级更高";
+          coreOps.append(coreLabel);
+          const masterBtn = document.createElement("button");
+          masterBtn.type = "button";
+          masterBtn.className = "homeguard-btn is-danger" + (killActive ? " is-armed" : "");
+          masterBtn.textContent = killActive ? "🚨 master_off 已触发" : "🚨 触发 master_off";
+          masterBtn.disabled = !controlAvailable || homeguardActing || killActive;
+          masterBtn.addEventListener("click", () => {
+            requestFirewallAction({ action: "master_off" }, "触发 master_off（全局熄灯）", "写入 master_off 信号并关闭全部武器；之后需清除信号才能恢复。");
+          });
+          const clearBtn = document.createElement("button");
+          clearBtn.type = "button";
+          clearBtn.className = "homeguard-btn";
+          clearBtn.textContent = killActive ? "♻ 清除 signal（恢复）" : "♻ 清除 signal（无信号）";
+          clearBtn.disabled = !controlAvailable || homeguardActing || !killActive;
+          clearBtn.addEventListener("click", () => {
+            requestFirewallAction({ action: "clear_master_signal" }, "清除 master_off 信号", "删除 master_off 信号文件，允许重新部署。");
+          });
+          coreOps.append(masterBtn, clearBtn);
+          if (killActive && em.signal_mtime) {
+            const mt = document.createElement("div");
+            mt.className = "homeguard-notes";
+            mt.textContent = `信号时间：${em.signal_mtime}`;
+            coreOps.append(mt);
+          }
+          consoleWrap.append(coreOps);
+
+          const ctrlNote = document.createElement("div");
+          ctrlNote.className = "homeguard-notes";
+          if (!controlAvailable) {
+            ctrlNote.textContent = `控制不可用：${zhReason((ctrl && ctrl.reason) || "admin_token_unavailable")}；仅可查看现行态势，不提供写操作。`;
+          } else {
+            const ttl = ctrl && ctrl.confirm_ttl_sec ? `${ctrl.confirm_ttl_sec} 秒内有效` : "短时有效";
+            ctrlNote.textContent = `控制入口：可用 · 令牌来源：${tokenSourceLabel(ctrl)} · 两段式确认：${ttl} · 点击后需在确认条二次确认，执行结果写审计日志。`;
+          }
+          consoleWrap.append(ctrlNote);
+          consoleKids.push(consoleWrap);
+          homeguardBodyEl.append(mindBlock("攻性防壁控制台", consoleKids));
 
           const knockKids = [];
           const kv2 = mindEl("div", "mind-kv");
           const row2 = (k, v) => kv2.append(mindEl("span", "k", k), mindEl("span", "", v));
           row2("近 24 小时触发", data.honey_triggered_24h == null ? "未知" : `${data.honey_triggered_24h} 次`);
+          const stranger = data.stranger && typeof data.stranger === "object" ? data.stranger : null;
+          if (stranger) {
+            row2("真实蜜罐命中", stranger.honey_triggered == null ? "未知" : `${stranger.honey_triggered} 次`);
+            if (stranger.synthetic_excluded != null) row2("已排除合成演练", `${stranger.synthetic_excluded} 条`);
+          }
           row2("数据质量", zhText(ZH_TEXT.data_quality, data.data_quality, "未知"));
           knockKids.push(kv2);
           homeguardBodyEl.append(mindBlock("敲门记录", knockKids));
@@ -7328,18 +8143,16 @@ body[data-theme="crimson"] {
           const edgeKids = [];
           const kv3 = mindEl("div", "mind-kv");
           const row3 = (k, v) => kv3.append(mindEl("span", "k", k), mindEl("span", "", v));
-          const em = data.emergency || {};
           row3("紧急关闭信号", yesNo(em.kill_signal_active));
           row3("环境总闸关闭", yesNo(em.env_master_off));
-          const ctrl = data.control;
-          row3("控制入口", ctrl ? (ctrl.available === true ? "可用" : `未开放（${zhReason(ctrl.reason)}）`) : "未知");
+          row3("控制入口", ctrl ? (ctrl.available === true ? `可用（${tokenSourceLabel(ctrl)}）` : `未开放（${zhReason(ctrl.reason)}）`) : "未知");
           const edge = data.external_edge;
           row3("外沿状态", edge ? `${zhText(ZH_TEXT.verdict, edge.status, "未知")}${edge.reason ? `（${zhReason(edge.reason)}）` : ""}` : "未知");
           edgeKids.push(kv3);
           homeguardBodyEl.append(mindBlock("应急与边界", edgeKids));
         }
         async function refreshHomeguard() {
-          if (homeguardBusy) return;
+          if (homeguardBusy || homeguardActing) return;
           homeguardBusy = true;
           try {
             let data = null;
@@ -7356,6 +8169,8 @@ body[data-theme="crimson"] {
         function openHomeGuard() {
           uiSound();
           closeOtherPanels("homeguard");
+          clearFirewallPending();
+          setHomeguardStatus("", "");
           homeguardPanelEl.hidden = false;
           homeguardPanelEl.classList.add("open");
           if (railHomeguardEl) {
@@ -7365,6 +8180,7 @@ body[data-theme="crimson"] {
           refreshHomeguard();
         }
         function closeHomeGuard() {
+          clearFirewallPending();
           homeguardPanelEl.classList.remove("open");
           homeguardPanelEl.hidden = true;
           if (railHomeguardEl) {
@@ -7379,6 +8195,11 @@ body[data-theme="crimson"] {
         if (railHomeguardEl) railHomeguardEl.addEventListener("click", () => toggleHomeGuard());
         const homeguardCloseEl = $("homeguard-close");
         if (homeguardCloseEl) homeguardCloseEl.addEventListener("click", () => closeHomeGuard());
+        if (homeguardConfirmOkEl) homeguardConfirmOkEl.addEventListener("click", () => confirmFirewallAction());
+        if (homeguardConfirmCancelEl) homeguardConfirmCancelEl.addEventListener("click", () => {
+          clearFirewallPending();
+          setHomeguardStatus("已取消操作", "");
+        });
 
         // ══ 具身桥 W1 · 收件箱 / 邮件：母仓真源 → /api/pet/inbox*（契约 docs/ui/EMBODIMENT_INBOX_CONTRACT.md）
         // 铁律：计数/正文全部来自母仓响应；连不上显示「未连接」+ 原因，不报 0 不造假。

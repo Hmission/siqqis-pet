@@ -1,6 +1,6 @@
 # 单软件核心运行时设计（siqqis-core）
 
-> 状态：0.4.1 实施基线 · 2026-12-25
+> 状态：0.6.1 实施基线 · 2026-12-26
 > 关联：[LIFE_SERVICE_RUNTIME.md](LIFE_SERVICE_RUNTIME.md) · [../BRAND_NEUTRALITY_CONTRACT.md](../BRAND_NEUTRALITY_CONTRACT.md) · [../SYNC_BASELINE_0.4.0.md](../SYNC_BASELINE_0.4.0.md)
 
 ## 1. 铁律
@@ -17,11 +17,11 @@
 | 剖面 | 入口 | 用途 |
 |---|---|---|
 | `full`（默认） | `python -m siqqis_core.api.serve serve` | 8888 身体窗口后端（全量路由） |
-| `siqqis-core` | `python -m siqqis_core.api.serve serve --profile siqqis-core --host 127.0.0.1 --port 8899` | 单软件核心（27 条：`/healthz` + 24 数据路由 + 2 条 core LLM 路由） |
+| `siqqis-core` | `python -m siqqis_core.api.serve serve --profile siqqis-core --host 127.0.0.1 --port 8899` | 单软件核心（34 条：`/healthz` + 31 数据路由 + 2 条 core LLM 路由） |
 
 core 路由由 `api/siqqis_core_router.py` **显式**构建（只导入 6 个子路由体 + observation/chat 投影），不加载全量 `siqqis_router`，也不加载 8 个 dev body（`mind_body`/`north_star_body`/`blocks_body`/`nodes_body`/`model_health_body`/`organization_health_body`/`life_chain_body`/`dashboard_snapshot`）。契约测试：`tests/test_core_profile.py`。
 
-core 27 路由：`/healthz`；数据 24 条 —— `/api/siqqis/observation`、`/api/siqqis/skyeye`、`/api/siqqis/vitals`、`/api/siqqis/firewall/situation`、`/api/siqqis/evolution/{pending,accept/{id},reject/{id}}`、`/api/siqqis/chat/{stream,history}`、`/api/siqqis/outbox`（含 `/{item_id}/ack`、`ack-all`、`ack-batch`、`restore-batch`、`stream`）、`/api/siqqis/subrepos`、`/api/siqqis/subrepos/pulse`、`/api/siqqis/memory`、`/api/siqqis/memory/add`、`/api/siqqis/memory/ingest`、`/api/siqqis/kg/summary`、`/api/siqqis/kg/search`、`/api/siqqis/kg/node`、`/api/siqqis/kg/rebuild`；core LLM 2 条 —— `POST /api/llm/ask`、`POST /api/llm/think-stream`（`chat*` 的推理后端；模型解析链见 §3，未配置返回 503/SSE error `model_not_configured`，不假装回答）。
+core 34 路由：`/healthz`；数据 31 条 —— `/api/siqqis/observation`、`/api/siqqis/skyeye`、`/api/siqqis/vitals`、`/api/siqqis/firewall/situation`、`/api/siqqis/firewall/control/{status,confirm,apply}`、`/api/siqqis/evolution/{pending,accept/{id},reject/{id}}`、`/api/siqqis/chat/{stream,history}`、`/api/siqqis/outbox`（含 `/{item_id}/ack`、`ack-all`、`ack-batch`、`restore-batch`、`stream`）、`/api/siqqis/subrepos`、`/api/siqqis/subrepos/{pulse,register,remove}`、`/api/siqqis/memory`、`/api/siqqis/memory/{add,ingest,update,delete}`、`/api/siqqis/kg/{summary,search,node,rebuild}`；core LLM 2 条 —— `POST /api/llm/ask`、`POST /api/llm/think-stream`（`chat*` 的推理后端；模型解析链见 §3，未配置返回 503/SSE error `model_not_configured`，不假装回答）。
 
 ### 2.1 core 内置 LLM 模型解析链（`siqqis_core.model_config`）
 
@@ -36,21 +36,29 @@ core 27 路由：`/healthz`；数据 24 条 —— `/api/siqqis/observation`、`
 
 - `GET /api/siqqis/subrepos`：只拼装 `engine/config/repo_registry.json` + 最近 `engine/data/runtime/repo_pulse.json`（不现采）→ `siqqis.subrepos.v1`（缺注册表/缺快照/过期/未入快照逐项指名原因）。
 - `POST /api/siqqis/subrepos/pulse`：显式运行 `engine/scripts/governance/repo_pulse.py --json`（只读探测注册表仓的 git 元数据，原子写 `repo_pulse.json`，schema `siqqis.repo_pulse.v1`）→ 返回视图 + `pulse_ran/pulse_rc/pulse_error`；失败 502 不补绿。
+- `POST /api/siqqis/subrepos/{register,remove}`：与 `repo_link.py add/remove` 同一实现（写 `repo_registry.json`，只读 git 元数据；不改肢体仓文件；母仓不可移除）；错误 400 `{ok:false, code, error}`；桌宠「项目」面板经写闸门 `/api/pet/projects/{add,remove,pulse}` 消费，登记/移除后自动脉动刷新。
 - `core_scheduler` 每周期追加 `repo_pulse.py --json`（`entry.repo_pulse` 记 `rc/probed_at/summary`；`executed` 含 `PATROL:repo_pulse (连仓脉动)`）。
 - 快照新鲜阈值 `SIQQIS_REPO_PULSE_STALE_S`（默认 21600=6h，最小 60）；注册表是用户清单，脉动只读不改写。
 
 ### 2.3 跨项目记忆（`memory_body.py`，契约 `docs/ui/EMBODIMENT_MEMORY_CONTRACT.md`）
 
 - 存储：`engine/database/bridges/memory_bridge.py` → 独立 SQLite `engine/data/agent_memory/memories.db`（WAL，`core_memories` 表）；不动 `siqqis_core.db`（哨兵镜像库）。
-- 路由：`GET /api/siqqis/memory`（检索/列表）、`POST /api/siqqis/memory/add`（新增）、`POST /api/siqqis/memory/ingest`（markdown 只读导入；user 缺省读宿主记忆目录）。
+- 路由：`GET /api/siqqis/memory`（检索/列表）、`POST /api/siqqis/memory/add`（新增）、`POST /api/siqqis/memory/ingest`（markdown 只读导入；user 缺省读宿主记忆目录）、`POST /api/siqqis/memory/update`（按 id 合并字段，未知/已删 404）、`POST /api/siqqis/memory/delete`（默认软删，`hard` 物理删）；桌宠「记忆」面板经写闸门 `/api/pet/memory/{add,update,delete,ingest}` 消费（编辑/两次确认删除）。
 - 对话注入：`api/llm_router.py` 的 `/api/llm/ask`（响应 `memory_used`）与 `/api/llm/think-stream`（`meta.memory_used`）按问题关键词取最多 3 条相关记忆（≤1200 字）作为 system 上下文；无命中不注入。
 - 调度 PATROL-33（due 6h）：`memory_cli.py ingest --scope user --json`（宿主记忆目录只读导入），结果记 `entry.memory_mirror`。
 
 ### 2.4 知识图谱（`kg_body.py`，契约 `docs/ui/EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md`）
 
 - 构建：`engine/scripts/search/build_product_kg.py`（stdlib-only，~0.3s）→ `engine/data/{knowledge_graph.json,kg_lite.json,kg_skeleton.json,doc_index.json,kg_slices/}` + `knowledge_graph/manifest.json`；与既有 Wenpu 查询层布局兼容；`kg_confidence.py` 提供置信画像（Wenpu hotspots/coupling 消费）；`kg_preflight.py` 为产品自包含预检。
-- 路由：`GET /api/siqqis/kg/summary`、`GET /api/siqqis/kg/search`、`GET /api/siqqis/kg/node?id=`、`POST /api/siqqis/kg/rebuild`（缺图诚实 `available=false`；重建失败 502）。
+- 路由：`GET /api/siqqis/kg/summary`、`GET /api/siqqis/kg/search`、`GET /api/siqqis/kg/node?id=`、`POST /api/siqqis/kg/rebuild`（缺图诚实 `available=false`；重建失败 502）；桌宠「知识」面板经 `GET /api/pet/kg` / `GET /api/pet/kg/node`（节点详情+入出边+邻居跳转）/`POST /api/pet/kg/rebuild` 消费。
 - 调度：每周期追加 `build_product_kg.py --json`（`entry.knowledge_graph` 记 `rc/built_at/counts`；`executed` 含 `PATROL:build_product_kg (知识图谱刷新)`）。
+
+### 2.5 攻性防壁控制面（`firewall_router.py`，契约 `docs/ui/EMBODIMENT_HOME_GUARD_CONTRACT.md`）
+
+- 读：`GET /api/siqqis/firewall/situation`（含 `arsenal` / `detector` / `stranger_attempts` / `emergency_state` / `control`）与桌宠 `GET /api/pet/home-guard`（白名单归一 `siqqis.pet.home_guard.v1`）。
+- 写：`POST /api/siqqis/firewall/control/confirm` → 一次性 `confirm_token`（120s，绑定完整动作，二次消费 409）→ `POST /api/siqqis/firewall/control/apply`；动作白名单 `set_weapon` / `deploy` / `deploy_full` / `teardown` / `master_off` / `clear_master_signal`；执行走 `scripts.firewall.arsenal_toggle` 审计路径。
+- 令牌：`SIQQIS_FIREWALL_ADMIN_TOKEN` 优先；未设则 core 在 `engine/data/runtime/firewall_admin_token` 按需生成 0600 本机令牌，`control.token_source` 如实报 `env` / `local_file` / `unavailable`；桌宠桥读同一来源并经写闸门 `POST /api/pet/firewall/control` 调用。
+- 桌宠面板：左栏「防壁」→「攻性防壁」详情卡（SVG 布防图谱 + 档位步进 拆除/部署/升档 + 核级 master_off/清除 signal + 单武器开关 + 二次确认条）；不可达/关闭/缺 arsenal 诚实降级不画合成图。
 
 ## 3. 环境变量（统一 `SIQQIS_*`）
 
@@ -72,7 +80,7 @@ core 27 路由：`/healthz`；数据 24 条 —— `/api/siqqis/observation`、`
 | `SIQQIS_PORT` | `8888` | 身体窗口端口（`launch.py`） |
 | `SIQQIS_HOME` | `engine/` | 数据根（身体窗口/调度共用；与 `engine/data` 运行数据一致） |
 | `SIQQIS_ACTIVITY_ROOT` | 本仓根 + `engine`（与 core 数据根同源） | 桌宠/活动 hook 读写的数据根（其下固定 `data/runtime/`） |
-| `SIQQIS_FIREWALL_ADMIN_TOKEN` | — | 防壁控制接口令牌（仅本机） |
+| `SIQQIS_FIREWALL_ADMIN_TOKEN` | —（未设则 `engine/data/runtime/firewall_admin_token` 按需生成 0600） | 防壁控制接口管理员令牌（仅本机；env 显式覆盖，`control.token_source` 报 `env`/`local_file`） |
 | `SIQQIS_MODEL_ENDPOINT` / `SIQQIS_MODEL_NAME` / `SIQQIS_MODEL_API_KEY` / `SIQQIS_MODEL_PROVIDER` | — | core 内置 LLM 的**显式覆盖**（最高优先级，开发/运维用） |
 | `SIQQIS_MODEL_CONFIG_FILE` | `<data_root>/model_config.json` | 本机用户模型配置路径（默认由桌宠「模型」面板写入 `engine/data/model_config.json`） |
 | `SIQQIS_MODEL_CONFIG_ID` | `config/sub_brain.py::SUB_BRAIN_CONFIG_ID` | 从 API 配置中心选定 LLM 模型卡（默认卡：`dashscope_1789791881836` / deepseek-v4.1-flash；母仓/开发态兼容） |
@@ -109,7 +117,7 @@ core 27 路由：`/healthz`；数据 24 条 —— `/api/siqqis/observation`、`
 | `disk_health` | 磁盘容量 | 数据盘可用 ≥ 512 MiB 且 ≥ 1% |
 | `state_file_split` | 状态文件单源 | DB/状态/锁/治理目录均在 `engine/data` 内；若设 `SIQQIS_HOME`/`SIQQIS_STORAGE_ROOT`/`SIQQIS_DATA_ROOT` 须解析到 `engine/` 或 `engine/data/` |
 | `declared_path_resolvable` | 声明路径可解析 | `siqqis.plugin.json` 声明的 `entry`/`ui_path`/`install`/`adapter_docs` 及核心运行时文件（serve/siqqis_core_router/supervisor/sentinel/brand/invariants/budget 配置）全部存在 |
-| `routes_subset` | 路由⊆能力注册 | core 剖面路由集合 == 契约 27 条（无缺、无多） |
+| `routes_subset` | 路由⊆能力注册 | core 剖面路由集合 == 契约 34 条（无缺、无多） |
 | `monitoring_blind_spots` | 可观测覆盖 | 调度 state 存在、≤24h、`cycles≥1`、`last_run.executed` 含 3 项核心步骤 + RSI 五相位、`rsi` 五键可读 |
 | `feedback_system` | 反馈回路健康 | `feedback_events` 可读且行数 > 0 且最新 `created_at` ≤ 30 天 |
 | `agent_sovereignty` | 主权与边界 | supervisor 默认监听回环（`--host default 127.0.0.1`）、单实例锁 owner alive、数据根无越界覆盖 |
@@ -150,6 +158,7 @@ core 27 路由：`/healthz`；数据 24 条 —— `/api/siqqis/observation`、`
 - `python scripts/verify_engine.py`、`python -m unittest discover -s tests -q`、`python scripts/release_check.py`（版本/测试/worktree/payload/purity/payload-audit/release）。
 - `python scripts/siqqis_release_preflight.py`（7 项：health / route_surface / store_sentinel / scheduler_freshness / single_instance / resource_budget / backup_restore）。
 - `python scripts/siqqis_release_acceptance.py`（8 项：core_loopback / pet_connected / forbidden_ports_closed / resource_budget / backup_restore / honest_failure / single_instance / scheduler_freshness）。
+- `npm test`（node:test 桥/契约单测）、`npm run test:home-guard`（防壁交互真机门）、`npm run test:panels`（项目/记忆/知识面板全生命周期真机门）、`npm run test:ui`（布局/改名/B5d）。
 - `scheduler_freshness` 在 0.4.1 起额外要求：`product_invariants_probe` 的 `invariants` 为 `pass` 且 `failed=0`。
 
 ## 9. 不做 / 边界

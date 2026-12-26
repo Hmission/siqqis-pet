@@ -789,6 +789,24 @@ function startServer() {
           );
         return;
       }
+      if (urlPath === "/api/pet/kg/node" && req.method === "GET") {
+        const nodeId = url.searchParams.get("id") || "";
+        EMBODIMENT.getKgNode(nodeId)
+          .then((data) => sendJson(res, 200, data))
+          .catch((err) =>
+            sendJson(res, 200, {
+              ok: false,
+              schema: EMBODIMENT.KG_NODE_SCHEMA,
+              state: "unavailable",
+              reason: String((err && err.message) || err),
+              node: null,
+              out_edges: [],
+              in_edges: [],
+              counts: null,
+            }),
+          );
+        return;
+      }
       if (urlPath === "/api/pet/kg/rebuild" && req.method === "POST") {
         if (!passLocalWriteGate(req, res)) return;
         EMBODIMENT.rebuildKnowledge()
@@ -840,6 +858,20 @@ function startServer() {
           .catch((err) => sendJson(res, 400, { ok: false, schema: EMBODIMENT.MEMORY_SCHEMA, state: "unavailable", reason: err.message }));
         return;
       }
+      if (urlPath === "/api/pet/memory/update" && req.method === "POST") {
+        if (!passLocalWriteGate(req, res)) return;
+        readJsonBody(req)
+          .then(async (body) => sendJson(res, 200, await EMBODIMENT.memoryUpdate(body && typeof body === "object" ? body : {})))
+          .catch((err) => sendJson(res, 400, { ok: false, schema: EMBODIMENT.MEMORY_SCHEMA, state: "unavailable", reason: err.message, entry: null }));
+        return;
+      }
+      if (urlPath === "/api/pet/memory/delete" && req.method === "POST") {
+        if (!passLocalWriteGate(req, res)) return;
+        readJsonBody(req)
+          .then(async (body) => sendJson(res, 200, await EMBODIMENT.memoryDelete(body && body.id)))
+          .catch((err) => sendJson(res, 400, { ok: false, schema: EMBODIMENT.MEMORY_SCHEMA, state: "unavailable", reason: err.message, entry: null }));
+        return;
+      }
       // 项目/连仓：GET 读注册表 + repo_pulse 快照；POST 写闸门触发一次只读脉动（不改项目文件）
       if (urlPath === "/api/pet/projects" && req.method === "GET") {
         EMBODIMENT.getProjects()
@@ -872,6 +904,20 @@ function startServer() {
               counts: null,
             }),
           );
+        return;
+      }
+      if (urlPath === "/api/pet/projects/add" && req.method === "POST") {
+        if (!passLocalWriteGate(req, res)) return;
+        readJsonBody(req)
+          .then(async (body) => sendJson(res, 200, await EMBODIMENT.registerProject(body && typeof body === "object" ? body : {})))
+          .catch((err) => sendJson(res, 400, { ok: false, schema: EMBODIMENT.PROJECTS_SCHEMA, state: "unavailable", reason: err.message, code: null, error: err.message, repos: [], counts: null }));
+        return;
+      }
+      if (urlPath === "/api/pet/projects/remove" && req.method === "POST") {
+        if (!passLocalWriteGate(req, res)) return;
+        readJsonBody(req)
+          .then(async (body) => sendJson(res, 200, await EMBODIMENT.removeProject(body && body.id)))
+          .catch((err) => sendJson(res, 400, { ok: false, schema: EMBODIMENT.PROJECTS_SCHEMA, state: "unavailable", reason: err.message, code: null, error: err.message, repos: [], counts: null }));
         return;
       }
       // 模型配置：读写产品数据根 <SIQQIS_CORE_HOME>/engine/data/model_config.json（密钥不回显；写走本机闸门）
@@ -911,8 +957,22 @@ function startServer() {
               emergency: null,
               control: null,
               external_edge: null,
+              detector: null,
+              arsenal: null,
+              stranger: null,
             }),
           );
+        return;
+      }
+      if (urlPath === "/api/pet/firewall/control" && req.method === "POST") {
+        if (!passLocalWriteGate(req, res)) return;
+        const coreHome = CORE_LIFECYCLE.resolveCoreConfig(process.env).home || "";
+        readJsonBody(req)
+          .then(async (body) => {
+            const out = await EMBODIMENT.controlFirewall(body && typeof body === "object" ? body : {}, { coreHome });
+            sendJson(res, out.ok ? 200 : (out.state === "disabled" ? 409 : 400), out);
+          })
+          .catch((err) => sendJson(res, 400, { ok: false, schema: EMBODIMENT.FIREWALL_CONTROL_SCHEMA, state: "unavailable", reason: String((err && err.message) || err), action: null, message: null }));
         return;
       }
       if (urlPath === "/api/pet/todos" && req.method === "GET") {
@@ -1557,7 +1617,7 @@ function createWindow(port) {
         },
 
         {
-          label: "家门防壁（攻性防壁）",
+          label: "攻性防壁（防壁态势 · 部署与交互）",
           click: () => {
             win.show();
             if (mouseMode === "auto") win.setIgnoreMouseEvents(false);

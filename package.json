@@ -1,6 +1,6 @@
 {
   "name": "siqqis-pet",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": false,
   "description": "Siqqis desktop pet + embedded siqqis core — single release package (Electron shell, local Node status core, embedded Python core engine, Mochi2D runtime; code MIT + engine BUSL-1.1; assets separately licensed)",
   "license": "MIT",
@@ -29,6 +29,7 @@
     "test:chat": "node test/chat_embodiment.check.mjs",
     "test:growth": "node test/growth_embodiment.check.mjs",
     "test:home-guard": "node test/home_guard_embodiment.check.mjs",
+    "test:panels": "node test/panel_lifecycle.check.mjs",
     "test:core": "python -m unittest discover -s tests -q",
     "verify:engine": "python scripts/verify_engine.py",
     "verify:core": "python scripts/verify_engine.py && python -m unittest discover -s tests -q && python scan_purity.py --include-engine",

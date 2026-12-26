@@ -1,6 +1,6 @@
-# 单发行包契约（0.5.0）· 一个包即全部服务
+# 单发行包契约（0.6.1）· 一个包即全部服务
 
-> 状态：0.5.0 实施基线 · 2026-12-26
+> 状态：0.6.1 实施基线 · 2026-12-26
 > 适用：`F:\SiqqisPet`（对外唯一发行仓 / 唯一发行形态：桌宠前端 + 内嵌硅炁核心）
 > 关联：[install.md](../../install.md) · [CORE_RUNTIME.md](CORE_RUNTIME.md) · [../BRAND_NEUTRALITY_CONTRACT.md](../BRAND_NEUTRALITY_CONTRACT.md) · [../ui/MODEL_CONFIG_CONTRACT.md](../ui/MODEL_CONFIG_CONTRACT.md)
 
@@ -15,13 +15,13 @@
 
 | 路径 | 角色 | 随发行包 | 随 git |
 |---|---|---|---|
-| `apps/pet/` | 桌宠壳（Electron 主进程 / 渲染端 / 状态投影 / 具身桥 / 模型面板） | ✅ | ✅ |
-| `engine/` | 硅炁核心：`siqqis_core`（core 8899，27 路由）、`scripts/`（supervisor、预检、验收、治理、连仓脉动、记忆 CLI、知识图谱构建）、`config/`、`requirements.txt` | ✅（代码与种子；运行数据除外） | ✅（`engine/data` 运行数据忽略） |
+| `apps/pet/` | 桌宠壳（Electron 主进程 / 渲染端 / 状态投影 / 具身桥 / 模型面板 / 交互式防壁·项目·记忆·知识面板） | ✅ | ✅ |
+| `engine/` | 硅炁核心：`siqqis_core`（core 8899，34 路由）、`scripts/`（supervisor、预检、验收、治理、连仓脉动、记忆 CLI、知识图谱构建、防壁控制面）、`config/`、`requirements.txt` | ✅（代码与种子；运行数据除外） | ✅（`engine/data` 运行数据忽略） |
 | `ui/`、`social/`、`adapters/` | 身体窗口 UI、共振客户端库、宿主适配器 | ✅ | ✅ |
 | `config/`（根） | 桌宠出厂配置（平台表 / 状态契约 / 工坊 / 形象导入） | ✅ | ✅ |
 | `tools/`、`vendor/`、`providers/`、`plugins/` | 工坊、启动器源码与二进制、Mochi2D 运行时、Provider 注册表、插件市场包 | ✅ | ✅ |
 | `scripts/` | 桌宠脚本 + 核心运维脚本（`payload_scope.py`、`release_check.py`、`verify_engine.py`、`siqqis_release_preflight.py`、`siqqis_release_acceptance.py` 等） | ✅ | ✅ |
-| `tests/` | 核心契约与单测（48+ 项） | ✅ | ✅ |
+| `tests/` | 核心契约与单测（73 项） | ✅ | ✅ |
 | `docs/` | 桌宠 + 核心设计/契约文档 | ✅ | ✅ |
 | `install.py`、`launch.py`、`scan_purity.py` | 核心安装/身体窗口启动/品牌中立扫描 | ✅ | ✅ |
 | `install.md`、`README.md`、`NOTICE`、`LICENSE`、`engine/LICENSE` | 用户安装引导与许可（壳 MIT + 引擎 BUSL-1.1） | ✅ | ✅ |
@@ -71,7 +71,7 @@ npm start
 启动后发生的事（自动，无需手工配置）：
 
 1. 桌宠主进程检查 `http://127.0.0.1:8899/healthz`；未起则拉起本仓 `engine/scripts/ops/siqqis_core_supervisor.py`（单实例锁 + 崩溃自动拉起）→ core `siqqis-core` 剖面监听 127.0.0.1:8899。
-2. 桌宠窗口打开，左栏「模型」「邮件/待办/对话/成长/家门」等入口按本仓 core 的数据诚实显示。
+2. 桌宠窗口打开，左栏「模型」「邮件/待办/对话/防壁/成长/项目/记忆/知识」等入口按本仓 core 的数据诚实显示；防壁面板可布防、项目可登记/移除、记忆可编辑/软删、知识可看节点详情。
 3. 退出桌宠时收尾自己拉起的 core（外部已存在的 core 不抢占、不杀害）。
 
 ### 5.1 填模型 Key（必须，否则对话/后台分类诚实返回 503）
@@ -104,7 +104,7 @@ python scripts/hooks/install_hook.py --host dsh --settings <path\to\hooks.json> 
 |---|---|---|
 | **installed** | `node --version`、`python --version`、`npm install`、`python -m pip install -r engine/requirements.txt`、`npm run doctor` | Node ≥ 20 / Python ≥ 3.10；`doctor` 无 FAIL（缺形象资产为 WARN）；目录含 `apps/` `engine/` `ui/` |
 | **loaded** | `npm run verify`；`python scripts/verify_engine.py`；`npm run verify:core`（= `verify_engine` + `python -m unittest discover -s tests -q` + `python scan_purity.py --include-engine`）；`npm run purity` | `[verify] RESULT PASS`；`engine ok`；unittest 全绿；品牌中立扫描 0 命中 |
-| **verified** | `npm test`；`npm start`（或 `硅炁桌宠.exe`）；`curl http://127.0.0.1:8899/healthz`；`npm run e2e:clean-boot`（可选） | `node:test` 全绿；窗口出现可交互；`/healthz` 200 且 `profile=siqqis-core`、`routes=27`；小宠按 hook 证据亮灭 |
+| **verified** | `npm test`；`npm start`（或 `硅炁桌宠.exe`）；`curl http://127.0.0.1:8899/healthz`；`npm run e2e:clean-boot`（可选） | `node:test` 全绿；窗口出现可交互；`/healthz` 200 且 `profile=siqqis-core`、`routes=34`；小宠按 hook 证据亮灭 |
 
 > 说明：`siqqis_release_preflight.py`（7 项）/ `siqqis_release_acceptance.py`（8 项）是发行前自检与实机验收门（要求 core 在线与调度状态落盘），维护者发版前跑；普通安装按上表三态即可。
 
@@ -126,13 +126,15 @@ python engine/scripts/governance/repo_link.py remove --id my-project
 
 登记后得到：项目身份（id / 路径 / kind / tier / lifecycle）+ 只读 git 证据（head / branch / commits / 探测时刻，供审计）；`check` 失败即报（重复 id、路径不存在、母仓缺失等）。肢体仓如需主动汇报状态，可自行导出 `SIQQIS_SUBSTATUS.json`（参考脚本 `engine/scripts/governance/export_siqqis_core_substatus.py`，复制进肢体仓运行；不强制）。
 
-**连仓脉动巡逻 + 桌宠「项目」面板（W3-a，已落地）**：`core_scheduler` 每周期跑 `repo_pulse.py --json`（只读探测注册表仓 git 元数据 → `engine/data/runtime/repo_pulse.json`）；core 新增 `GET /api/siqqis/subrepos`、`POST /api/siqqis/subrepos/pulse`；桌宠左栏「项目」面板经 `/api/pet/projects` 读视图、写闸门 `/api/pet/projects/pulse` 触发现采。契约：[EMBODIMENT_PROJECTS_CONTRACT.md](../ui/EMBODIMENT_PROJECTS_CONTRACT.md)。
+**连仓脉动巡逻 + 桌宠「项目」面板（W3-a，已落地；0.6.1 全生命周期）**：`core_scheduler` 每周期跑 `repo_pulse.py --json`（只读探测注册表仓 git 元数据 → `engine/data/runtime/repo_pulse.json`）；core `GET /api/siqqis/subrepos`、`POST /api/siqqis/subrepos/{pulse,register,remove}`；桌宠左栏「项目」面板经 `/api/pet/projects` 读视图、写闸门 `/api/pet/projects/{pulse,add,remove}` 完成脉动/表单登记/两次确认移除（登记后自动脉动）。契约：[EMBODIMENT_PROJECTS_CONTRACT.md](../ui/EMBODIMENT_PROJECTS_CONTRACT.md)。
 
-**跨项目记忆（W3-b，已落地）**：独立 SQLite `engine/data/agent_memory/memories.db`（用户/项目记忆）；`GET /api/siqqis/memory`、`POST /api/siqqis/memory/add`、`POST /api/siqqis/memory/ingest`；宿主记忆目录只读导入（PATROL-33 due 6h）；`/api/llm/*` 按关键词自动注入相关记忆（`memory_used`）；桌宠左栏「记忆」面板 + `memory_cli.py`。契约：[EMBODIMENT_MEMORY_CONTRACT.md](../ui/EMBODIMENT_MEMORY_CONTRACT.md)。
+**跨项目记忆（W3-b，已落地；0.6.1 全生命周期）**：独立 SQLite `engine/data/agent_memory/memories.db`（用户/项目记忆）；`GET /api/siqqis/memory`、`POST /api/siqqis/memory/{add,ingest,update,delete}`；宿主记忆目录只读导入（PATROL-33 due 6h）；`/api/llm/*` 按关键词自动注入相关记忆（`memory_used`）；桌宠左栏「记忆」面板支持搜索/新增/编辑/两次确认软删/导入 + `memory_cli.py`。契约：[EMBODIMENT_MEMORY_CONTRACT.md](../ui/EMBODIMENT_MEMORY_CONTRACT.md)。
 
-**知识图谱（W3-c，已落地）**：`build_product_kg.py`（docs/repos/code/memory → `engine/data/{knowledge_graph.json,kg_lite.json,kg_skeleton.json,doc_index.json,kg_slices/}`，Wenpu 查询层兼容）；`GET /api/siqqis/kg/{summary,search,node}` + `POST /api/siqqis/kg/rebuild`；`kg_preflight.py` 产品自包含；`kg_confidence.py` 置信画像；桌宠左栏「知识」面板 + `GET /api/pet/kg` + `POST /api/pet/kg/rebuild`。契约：[EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md](../ui/EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md)。
+**知识图谱（W3-c，已落地；0.6.1 节点详情）**：`build_product_kg.py`（docs/repos/code/memory → `engine/data/{knowledge_graph.json,kg_lite.json,kg_skeleton.json,doc_index.json,kg_slices/}`，Wenpu 查询层兼容）；`GET /api/siqqis/kg/{summary,search,node}` + `POST /api/siqqis/kg/rebuild`；`kg_preflight.py` 产品自包含；`kg_confidence.py` 置信画像；桌宠左栏「知识」面板 + `GET /api/pet/kg` + `GET /api/pet/kg/node`（详情+入出边+邻居跳转）+ `POST /api/pet/kg/rebuild`。契约：[EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md](../ui/EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md)。
 
-**诚实边界**：三支柱（连仓脉动/项目面板 · 跨项目记忆 · 知识图谱）均已落地为本机自包含能力；不做跨机同步、向量语义检索、AST 函数级调用图；`F:\siqqis` 旧独立核心仓已删除（bundle 备份保留）。后续演进见 `docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md`。
+**攻性防壁（0.6.1 交互控制面，已落地）**：左栏「防壁」→「攻性防壁」详情卡（SVG 布防图谱 + 档位步进 拆除/部署/升档 + 核级 master_off/清除 signal + 单武器开关 + 二次确认条）；core `GET /api/siqqis/firewall/situation`、`/api/siqqis/firewall/control/{status,confirm,apply}`（Bearer + 120s 一次性 confirm token；令牌 env 优先否则本机 0600 文件按需生成）；桌宠 `GET /api/pet/home-guard` + `POST /api/pet/firewall/control`（写闸门）。契约：[EMBODIMENT_HOME_GUARD_CONTRACT.md](../ui/EMBODIMENT_HOME_GUARD_CONTRACT.md)。
+
+**诚实边界**：三支柱 + 攻性防壁交互控制面均已落地为本机自包含能力；面板盘点与保留只读/CLI 边界见 [PET_INTERACTION_AUDIT.md](../ui/PET_INTERACTION_AUDIT.md)；不做跨机同步、向量语义检索、AST 函数级调用图；`F:\siqqis` 旧独立核心仓已删除（bundle 备份保留）。后续演进见 `docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md`。
 
 ## 8. 升级 / 回滚 / 卸载
 
@@ -144,21 +146,23 @@ python engine/scripts/governance/repo_link.py remove --id my-project
 
 - 发行包不含任何密钥：打包器断言 `model_config.json` / `.env*`（除 `.example`）/ `*.db` / `.bak` 不得入包；`.gitignore` 排除 `engine/data/` 运行数据。
 - 核心只监听 `127.0.0.1:8899`；桌宠本机 API 只监听回环，写操作校验同源 + JSON + 进程一次性令牌（`x-pet-token`）。
+- 攻性防壁控制走双闸：Bearer 管理员令牌（`SIQQIS_FIREWALL_ADMIN_TOKEN` 优先；否则 `engine/data/runtime/firewall_admin_token` 0600 按需生成）+ 120 秒一次性 `confirm_token`（动作绑定、用后即焚）+ 桌面二次确认条；`engine/data/runtime/` 随运行数据忽略不入包。
 - 活动 hook 只写白名单字段，stdin 摘要写日志前脱敏（Bearer / `sk-` 等）。
 - `repo_link.py` 只读写注册表与 git 元数据（只读），不读肢体仓文件内容、不执行肢体仓脚本。
 
 ## 10. 验收与证据（2026-12-26 实测）
 
-> 证据目录：上游运维备份 `backups/siqqis_sync_20261225/evidence/` 下 `single_release_0.5.0_{live,preflight,acceptance,tar_install_probe}.json`。
+> 证据目录：上游运维备份 `backups/siqqis_sync_20261225/evidence/` 下 `single_release_0.5.0_*`（历史基线）与 `single_release_0.6.1_{live,preflight,acceptance}.json`（本轮实测）。
 
 | 项 | 结果 | 说明 |
 |---|---|---|
-| 核心单测/契约 | ✅ `python -m unittest discover -s tests -q` → **52 OK** | 含 `test_core_profile`（18 路由）、`test_llm_router`、`test_product_invariants`、`test_install`、`test_repo_link`（新增） |
-| 桌宠单测 | ✅ `npm test` → **63 pass / 0 fail** | `core_lifecycle` 覆盖默认本仓根与降级；Electron harness 显式 `SIQQIS_CORE_AUTOSTART=off` |
+| 核心单测/契约 | ✅ `python -m unittest discover -s tests -q` → **73 OK**（0.6.1 实测） | 含 `test_core_profile`（34 路由）、`test_llm_router`、`test_product_invariants`、`test_install`、`test_repo_link`、`test_firewall_control`、`test_repo_pulse`（register/remove）、`test_core_memory`（update/delete） |
+| 桌宠单测 | ✅ `npm test` → **81 pass / 0 fail**（0.6.1 实测） | 桥契约覆盖防壁控制（env/本地 token/双闸/失败）、register/remove、memoryUpdate/Delete、getKgNode、关闭态零请求；`core_lifecycle` 覆盖默认本仓根与降级 |
+| 交互真机门 | ✅ `npm run test:home-guard`（19 PASS）· `npm run test:panels`（14 PASS） | 防壁改名/图谱节点开关/档位取消与确认/不可达关闭零请求；写闸门 403、项目登记移除、记忆编辑删除、知识节点详情与邻居跳转（0.6.1 实测） |
 | 静态/结构门 | ✅ `npm run verify` RESULT PASS；`verify_engine` engine ok；`scan_purity.py --include-engine` 与 `scan_purity.mjs` 0 命中 | 含单发行包接线门（`launcher.env` 无本机绝对路径、hook/main 活动根 = `<repo>/engine`） |
-| UI 布局门 | ✅ `node test/ui_layout.check.mjs` 全部通过 | 隔离 `--user-data-dir` |
-| 打包自检 | ✅ `package/siqqis-pet-0.5.0.tar.gz`（2313 文件 / 75.2 MiB，默认形象包）与 `siqqis-pet-0.5.0-no-assets.tar.gz`（61.5 MiB） | 必含核心/脚本/文档；拒绝运行期数据、密钥、备份、`node_modules` |
-| 干净解包探针 | ✅ 解包到临时目录：`verify_engine` rc0、unittest OK、purity 0 命中；隔离端口 18899 supervisor 拉起 core → `/healthz` 200 `routes=18`；全量必含件齐（含 `engine/LICENSE`） | 不依赖 git 元数据或外部 core 路径 |
-| 单仓实机 E2E | ✅ 停旧 `F:\siqqis` core/桌宠 → 数据迁至 `F:\SiqqisPet\engine\data` → 仅从本仓启动桌宠（无任何 `SIQQIS_*` env）：electron(3992) → supervisor(7084, `F:\SiqqisPet\engine\scripts\ops\...`) → core(16920, cwd `F:\SiqqisPet\engine`) 8899 | `/healthz` 200 `profile=siqqis-core routes=18`；`/api/pet/embodiment` `connected`；`/api/pet/capabilities` `hook_root=F:\SiqqisPet\engine`；`/api/pet/status` `activity=working`；调度 `cycles=9`、`invariants pass 8/0`、RSI 五相位 rc 全 0 |
+| UI 布局门 | ✅ `node test/ui_layout.check.mjs` 全部通过 | 隔离 `--user-data-dir`；B5 记忆/B5b 项目/B5c 知识/B5d 防壁（改名与开合） |
+| 打包自检（0.5.0 历史基线） | ✅ `package/siqqis-pet-0.5.0.tar.gz`（2313 文件 / 75.2 MiB，默认形象包）与 `siqqis-pet-0.5.0-no-assets.tar.gz`（61.5 MiB） | 0.5.0 打包实测留档；0.6.1 结构改动不触碰打包器，发布前可按 `npm run package` 重打新版本包 |
+| 干净解包探针（0.5.0 历史基线） | ✅ 解包到临时目录：`verify_engine` rc0、unittest OK、purity 0 命中；隔离端口 18899 supervisor 拉起 core → `/healthz` 200 `routes=18`；全量必含件齐（含 `engine/LICENSE`） | 0.5.0 打包实测留档，不依赖 git 元数据或外部 core 路径 |
+| 单仓实机 E2E（0.5.0 历史基线） | ✅ 停旧 `F:\siqqis` core/桌宠 → 数据迁至 `F:\SiqqisPet\engine\data` → 仅从本仓启动桌宠（无任何 `SIQQIS_*` env）：electron(3992) → supervisor(7084, `F:\SiqqisPet\engine\scripts\ops\...`) → core(16920, cwd `F:\SiqqisPet\engine`) 8899 | 0.5.0 实测留档：`/healthz` 200 `profile=siqqis-core routes=18`；`/api/pet/embodiment` `connected`；`/api/pet/status` `activity=working`；调度 `invariants pass 8/0`、RSI 五相位 rc 全 0 |
 | 发行前门 | ✅ preflight **7/7 PASS**；acceptance **8/8 PASS** | acceptance 首跑 `pet_connected` 因刚启动 warm-up 超 1.5s 记 fail，重跑 8/8，端点实测 0.08–0.13s（已如实记录） |
 | 发布门 | ✅ `python scripts/release_check.py` **7/7 PASS**（version / tests / worktree / payload-scope 1564 文件 / purity / payload-audit / release） | `release.py` 暂存改走 `payload_scope.iter_payload`（与 `install.py` 同一清单），不再夹带 `launcher.env` 等根文件 |

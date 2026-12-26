@@ -1,19 +1,62 @@
-# 具身桥 · 家门防壁 / 暴露面收口契约（W8）
+# 具身桥 · 攻性防壁（防壁）契约（W8 / 0.6.1 交互版）
 
-> 波次：W8（见 [EMBODIMENT_CAPABILITIES_ROADMAP](EMBODIMENT_CAPABILITIES_ROADMAP.md)）。
-> 依据：[UI_EXPOSURE_AUDIT](UI_EXPOSURE_AUDIT.md) §5（大王 2026-12-23 拍板执行）。
-> 目标：桌面具身面收口为大王该看的 5 个入口（待办 / 邮件 / 对话 / 家门防壁 / 成长精简）+ 状态胶囊一句话；**撤下记忆、复盘**（留 8899 控制台）；新增**家门防壁（攻性防壁态势）只读摘要**。
+> 状态：0.6.1 实施基线 · 2026-12-26
+> 波次：W8（入口/暴露面收口，见 [EMBODIMENT_CAPABILITIES_ROADMAP](EMBODIMENT_CAPABILITIES_ROADMAP.md)）+ 0.6.1 交互控制面补齐。
+> 关联：[CORE_RUNTIME.md](../design/CORE_RUNTIME.md) §2.5 · [SINGLE_RELEASE_PACKAGE.md](../design/SINGLE_RELEASE_PACKAGE.md) §7 · [PET_INTERACTION_AUDIT.md](PET_INTERACTION_AUDIT.md)
 
-## 1. 上游真源（只读）
+## 1. 定位与边界
 
-| 端点 | 用到的字段 |
-|---|---|
-| `GET /api/siqqis/firewall/situation` | `schema`（`siqqis_core.firewall.situation.v1` 必须为字符串）、`verdict`、`summary_cn`、`posture_level`、`layers_on`、`layers_total`、`live_on`、`stranger_attempts.honey_triggered_24h`、`stranger_attempts.data_quality`、`emergency_state.kill_signal_active`、`emergency_state.env_master_off`、`control.available`、`control.reason`、`external_edge.status`、`external_edge.reason` |
+- **命名**：左栏入口 = **防壁**；详情卡片标题 = **攻性防壁**。历史名「家门防壁」作废，不再出现在用户面。
+- **产品模型**：单用户本机产品（主人开自家门不是越权）——安全靠「写闸门 + Bearer 令牌 + 短时 confirm token 双闸 + 二次确认条 + 审计日志」，不套多租户威胁模型。
+- **完整交互**：只读态势 + 图形化布防图谱（中心 + 三类花瓣 + 武器节点）+ 档位步进（拆除/部署/升档）+ 核级开关（master_off / 清除 signal）+ 单武器开关；每个动作都是真控制，不是只读摘要。
+- **诚实边界**：缺 `arsenal` 配置/控制入口不可用/上游不可达时，面板如实降级（不画合成图、不补绿、不显示假 0）；环境变量 `SIQQIS_HONEY_TRAPS=off` 优先级高于面板控制，面板只展示不绕过。
 
-- 单路请求；缺测字段为 `null`，**不补 0**；缺 `schema`/非对象 → `unavailable + bad_payload`。
-- 只读：不控制防壁、不写开关、不搬 detector 细节。
+## 2. 上游真源
 
-## 2. 冻结响应 `siqqis.pet.home_guard.v1`
+### 2.1 态势（只读）
+
+`GET /api/siqqis/firewall/situation`（schema `siqqis_core.firewall.situation.v1`）：
+
+- 顶层：`verdict`、`summary_cn`、`posture`、`posture_level`（`off` / `std` / `high`）、`layers_on`、`layers_total`、`live_on`。
+- `detector`：`verdict` / `reason` / `data_quality` / `freshness{state, age_sec}`。
+- `stranger_attempts`：`honey_triggered` / `honey_triggered_24h` / `synthetic_excluded` / `data_quality` / `window`。
+- `emergency_state`：`kill_signal_active` / `env_master_off` / `signal_mtime` / `data_quality`。
+- `external_edge`：`status` / `reason`。
+- `control`：`{available, reason, auth, confirm_ttl_sec, token_source}`；`token_source` ∈ `env` / `local_file` / `unavailable`。
+- `arsenal`：`{loaded, data_quality, posture, layers_on, layers_total, live_on, weapons, deception, skill_counterattack}`；每个类别 `{on, total, items{name:{enabled, effective_enabled, state, note, impl}}}`。
+
+### 2.2 控制面（写；core 路由）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| `GET` | `/api/siqqis/firewall/control/status` | 控制入口状态：`{available, reason, auth, confirm_ttl_sec:120, token_source}` |
+| `POST` | `/api/siqqis/firewall/control/confirm` | 头部 `Authorization: Bearer <admin token>`；body `{action, ...}`；校验动作 → 返回一次性 `{confirm_token, expires_in:120, action}` |
+| `POST` | `/api/siqqis/firewall/control/apply` | 同头部；body `{action, ..., confirm_token}`；校验令牌（存在/未过期/动作完全一致/一次消费）→ 执行 → `{ok, message}` |
+
+动作白名单：
+
+| action | 参数 | 语义 |
+|---|---|---|
+| `set_weapon` | `weapon`（`eggshell` / `detector` / `honeytrap` / `semantic_guard` / `immune_learner` / `control_plane` / `observability` / `deception`），`enabled`（bool） | 单武器开/关（`arsenal.yaml` 的 `enabled`；退役槽位 422） |
+| `deploy` | — | 部署常规防壁（`apply_deploy(include_live_required=False)`） |
+| `deploy_full` | — | 升档全员设防（`apply_deploy_full`） |
+| `teardown` | — | 拆除全部武器（`apply_teardown`） |
+| `master_off` | — | 触发全局熄灯：写 `master_off.signal` 并关闭全部武器 |
+| `clear_master_signal` | — | 清除 `master_off.signal`（恢复可部署） |
+
+错误口径：无/错令牌 → 401 `invalid_admin_token`；非法动作/武器 → 422；确认令牌缺失/已消费/过期/动作不一致 → 409；控制入口不可用 → 503；执行失败 → 409 `{ok:false}`。
+
+### 2.3 管理员令牌来源（单用户本机产品）
+
+`firewall_router.ensure_admin_token(root)`：
+
+1. 环境变量 `SIQQIS_FIREWALL_ADMIN_TOKEN` 非空 → 优先使用，`token_source=env`；
+2. 否则读 `<core_home>/engine/data/runtime/firewall_admin_token`（不在则首次**按需生成** 0600 文件），`token_source=local_file`；
+3. 文件不可写/不可读 → `available=false`，`reason="admin_token_unavailable:<ErrType>"`。
+
+桌宠 `embodiment_bridge.controlFirewall()` 读取同一来源（env 优先，其次 `<coreHome>/engine/data/runtime/firewall_admin_token`），因此安装后默认即可控，无需手工配置；仍保持 Bearer + confirm token 双闸，桌面操作不绕过审计。
+
+## 3. 冻结响应 `siqqis.pet.home_guard.v1`
 
 `GET /api/pet/home-guard`（只读）：
 
@@ -24,56 +67,64 @@
   "state": "connected",
   "reason": null,
   "base_url": "http://127.0.0.1:8899",
-  "verdict": "unknown",
-  "summary": "攻性防壁 · 未知",
-  "posture_level": "off",
-  "layers_on": 0,
+  "verdict": "quiet",
+  "summary": "攻性防壁 · 安静",
+  "posture_level": "std",
+  "layers_on": 5,
   "layers_total": 8,
-  "live_on": 0,
-  "honey_triggered_24h": 0,
+  "live_on": 4,
+  "honey_triggered_24h": 3,
   "data_quality": "ok",
-  "emergency": { "kill_signal_active": false, "env_master_off": false },
-  "control": { "available": false, "reason": "admin_token_not_configured" },
-  "external_edge": { "status": "unknown", "reason": "nginx_frpc_not_observed_by_this_process" }
+  "detector": { "verdict": "quiet", "reason": null, "data_quality": "ok", "freshness": { "state": "fresh", "age_sec": 12 } },
+  "stranger": { "honey_triggered": 2, "honey_triggered_24h": 3, "synthetic_excluded": 1, "data_quality": "ok", "window": "sampled_tail_24h" },
+  "emergency": { "kill_signal_active": false, "env_master_off": false, "signal_mtime": null, "data_quality": "ok" },
+  "control": { "available": true, "reason": null, "auth": "bearer_local_token+short_lived_confirm_token", "confirm_ttl_sec": 120, "token_source": "local_file" },
+  "arsenal": {
+    "loaded": true, "data_quality": "ok", "posture": "partial",
+    "layers_on": 5, "layers_total": 8, "live_on": 4,
+    "weapons": { "on": 4, "total": 7, "items": { "eggshell": { "enabled": true, "effective_enabled": true, "state": "live", "note": "…", "impl": "…" } } },
+    "deception": { "on": 1, "total": 1, "items": {} },
+    "skill_counterattack": { "on": 0, "total": 0, "items": {} }
+  },
+  "external_edge": { "status": "quiet", "reason": null }
 }
 ```
 
-- 失败/关闭形态：`{ok:false, schema, state:"unavailable"|"disabled", reason, base_url, verdict:null, summary:null, ...其余全 null}`。
-- 错误 `reason` 与 W1–W7 同口径：`unreachable` / `timeout` / `http_<code>` / `invalid_json` / `bad_payload` / `embodiment_disabled`。
+- 只透传白名单字段（`slots`/未知字段不下发）；缺测字段为 `null`，**不补 0**；缺 `schema`/非对象 → `unavailable + bad_payload`。
+- 失败/关闭形态：`{ok:false, schema, state:"unavailable"|"disabled", reason, base_url, 其余全 null}`；错误 `reason` 同 W1–W7 口径。
 
-## 3. 聚合快照收口
+## 4. 控制写面（桌宠本机）
 
-`GET /api/pet/embodiment` 的 `capabilities` 固定为 5 项：`inbox` / `situation` / `todos` / `growth` / `home_guard`。
+| 路由 | 说明 |
+|---|---|
+| `POST /api/pet/firewall/control` | 写闸门（同源 + JSON + `x-pet-token`）→ `embodiment_bridge.controlFirewall(body, {coreHome})`：取令牌 → `POST /confirm` → 取一次性 `confirm_token` → `POST /apply` → 返回 `{ok, schema:"siqqis.pet.firewall_control.v1", state, reason, action, message}`；成功 200，关闭态 409，其余失败 400 |
 
-```json
-"home_guard": { "available": true, "reason": null, "verdict": "unknown", "summary": "攻性防壁 · 未知" }
-```
+聚合快照 `GET /api/pet/embodiment` 的 `capabilities` 仍为 5 项：`inbox` / `situation` / `todos` / `growth` / `home_guard`（`{available, reason, verdict, summary}`）。
 
-- **移除**：`capabilities.mind`、`capabilities.evolution`；桥导出 `getMind/getEvolution` 及 `MIND_SCHEMA/EVOLUTION_SCHEMA` 一并删除。
-- **退役端点**：`GET /api/pet/situation`、`GET /api/pet/mind`、`GET /api/pet/evolution` 均 404 `endpoint_not_found`（保留 `getSituation()` 仅供快照摘要）。
+## 5. 呈现与交互（`apps/pet/public/index.html`）
 
-## 4. 呈现与交互（`apps/pet/public/index.html`）
+- **左栏 rail**：待办 / 邮件 / 对话 / **防壁** / 成长 / 项目 / 记忆 / 知识 / 形象 / 主题 / 声音 / 模型 / AI 工坊 / 锁定+隐宠；托盘菜单同名「攻性防壁（防壁态势 · 部署与交互）」。
+- **面板 `#homeguard-panel`（标题「攻性防壁」）**：静态结构 `头部 + #homeguard-status + #homeguard-confirm（二次确认条） + #homeguard-body`；渲染五块：
+  1. **结论**：verdict 中文 + summary + 设防等级/层数/在线层 + 探测器（verdict/原因/新鲜度）。
+  2. **攻性防壁布防图谱**：SVG 星形（中心 `攻性防壁 x/y ON` + 兵器/伪装/技能反制三类花瓣 + 8 武器节点，双环布局）；节点可点=开/关该武器（点击只弹二次确认条，不直接发请求）；悬停 title 看 note；`arsenal.loaded !== true` 时显示「布防配置不可用（…）。不展示合成布防图。」。
+  3. **攻性防壁控制台**：当前档位 chip + master_off chip；档位步进器 3 键（拆除→`teardown` / 部署→`deploy` / 升档→`deploy_full`，当前档置灰高亮）；核级开关（触发 `master_off` / 清除 signal，仅 `kill_signal_active` 时可清除）；控制入口可用性 + 令牌来源 + confirm TTL 提示；控制不可用时全部写按钮禁用且明示原因。
+  4. **敲门记录**：近 24 小时触发、真实蜜罐命中、已排除合成演练、数据质量。
+  5. **应急与边界**：紧急关闭信号 / 环境总闸关闭 / 控制入口（可用（令牌来源） 或 未开放（中文原因））/ 外沿状态。
+- **二次确认条**：任何动作先写 `homeguardPending` → 展示「将要执行：… —— … 确认后立即执行并写入审计记录。」→ 「确认执行」发 `POST /api/pet/firewall/control`；「取消」/Esc 清空 pending 且不发请求；执行中禁用按钮；成功后 `refreshHomeguard()` 重拉态势并刷新图谱；失败显示中文原因且不补绿。
+- **诚实降级**：不可达写「未连上硅炁（reason）。防壁态势未知，不做估算。」；关闭写「具身模式已关闭（PET_EMBODIMENT=off）。防壁态势未知。」；未知态下档位全禁用、不画图谱。
+- **归属**：`#homeguard-panel` 纳入点击穿透交互区、Esc（先取消 pending 再关面板）、外点保持、`closeOtherPanels` 互斥；`window.siqqisPet.openHomeGuard()`。
 
-- **左栏 rail（具身 5 入口）**：待办 / 邮件 / 对话 / 家门 / 成长 + 1.0 六入口不变。
-- **状态胶囊 `#dw-capsule`**：一句话「硅炁 · 治理 {score} · 失败 {failed} · 心跳 {bpm} 次/分」；**顶部居中**（`left:50%` + `top:24px`，避开左上 rail 与顶部拖窗三点）；不可达/关闭隐藏；不可点击（`pointer-events:none`）。
-- **家门面板 `#homeguard-panel`**：三块
-  1. **结论**：`verdict` 中文（未知/安静/安全/警戒/拦截/注意）+ `summary_cn` + 设防等级（未设防/标准设防/全员设防）+ 设防层 x / y + 在线层。
-  2. **敲门记录**：近 24 小时触发 N 次 + 数据质量。
-  3. **应急与边界**：紧急关闭信号 / 环境总闸关闭 / 控制入口（可用 或 未开放（中文原因））/ 外沿状态。
-- **成长面板精简**：三块「成长摘要（通道状态/新鲜度/原因）/ 技能树（总分/数据可用）/ 思维框架（活跃状态/节点数）」；上下文增益、成长侧演化、共振不再展示。
-- **不可达/关闭**：家门写「未连上硅炁（reason）。家门态势未知，不做估算。」/「具身模式已关闭（PET_EMBODIMENT=off）。」；成长同口径。
-- **已撤下**：W2 态势大面板、W4 记忆面板、W5 复盘的 rail / 面板 DOM / JS / CSS / 轮询 / 托盘项全部移除（四件同删，非 `display:none`）。
-- **归属**：`#homeguard-panel` 纳入点击穿透交互区、Esc、外点保持、`closeOtherPanels` 互斥；`window.siqqisPet` 暴露 `openInbox/openTodos/openChat/openHomeGuard/openGrowth`。
-
-## 5. 验收门
+## 6. 验收门
 
 | 门 | 命令 | 覆盖 |
 |---|---|---|
-| 桥契约单测 | `node --test test/embodiment_home_guard.test.js` | 连通归一 / quiet 透传 / 缺测 null / bad_payload / http_500 / disabled 零请求 / snapshot 含 home_guard 且无 mind·evolution / 旧导出已删 |
-| 真机具身门 | `npm run test:home-guard` | Electron + mock：API 归一 + 快照 + rail 5 入口 + 旧面板全删 + 家门三分块中文标签 + quiet 态 + 不可达/关闭零请求 |
-| 回归 | `npm run verify` + `npm run test:ui` + `test:situation`（胶囊）/ `test:growth`（精简）/ `test:inbox|todos|chat` | 路由/DOM 入册 + 负向回潮守卫（旧 rail/panel 出现即红） |
-| 1.0 边界 | `PET_EMBODIMENT=off` | 各门关闭态用例：零上游请求、胶囊隐藏、面板诚实文案 |
+| 核心控制面单测 | `python -m unittest tests.test_firewall_control -q`（含在 `npm run test:core`） | 本地 token 自动生成 0600 / env 覆盖 / status / 401 / 422 / confirm→apply 全动作（set_weapon、deploy、deploy_full、teardown、master_off、clear_master_signal）/ 409 失配·过期·复用 / 隔离 root |
+| 桥契约单测 | `node --test test/embodiment_home_guard.test.js` | getHomeGuard 归一（含白名单裁剪）/ 缺测 null / quiet / bad_payload / http_500 / disabled 零请求 / snapshot 无 mind·evolution / controlFirewall env·本地文件·缺令牌·校验·关闭·失败 |
+| 真机具身门 | `npm run test:home-guard` | Electron mock：防壁改名、五块齐、控制不可用禁用、quiet 8 节点图谱、节点点击→确认条→confirm→apply（Bearer+ct）→刷新节点、档位取消不发请求、档位确认 teardown→刷新、不可达/关闭零请求 |
+| 面板生命周期门 | `npm run test:panels` | 写闸门 403 未触达 core；项目登记/移除；记忆编辑/删除；知识节点详情/邻居跳转 |
+| 回归 | `npm run verify` + `npm run test:ui` | 路由/DOM 入册 + catch-all 顺序 + 负向回潮守卫（旧 rail/panel 出现即红）+ B5d 防壁面板开合 |
 
-## 6. 回滚
+## 7. 回滚与不做
 
-`PET_EMBODIMENT=off` → 全部具身端点 `disabled` 零请求，1.0 六入口不变。W8 为前端入口级收口 + 桥新增 `getHomeGuard`，可从 git 恢复 W2/W4/W5 旧块回滚。
+- `PET_EMBODIMENT=off` → 全部具身端点 `disabled` 零请求；面板隐藏；1.0 六入口不变。控制面为独立路由，不启用具身面时不暴露桌宠写面（core 控制面仍仅回环 + 令牌双闸）。
+- 不做跨机/多租户；不做任意 YAML 编辑；不做退役武器启用；不绕过 `SIQQIS_HONEY_TRAPS=off`；不在桌面直接写 arsenal 文件（只经 `arsenal_toggle` 审计路径）。

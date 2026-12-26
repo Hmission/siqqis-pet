@@ -81,6 +81,47 @@ async def siqqis_memory_add(request: Request):
     return {"ok": True, "schema": SCHEMA, "generated_at": _now_iso(), "entry": entry}
 
 
+@router.post("/api/siqqis/memory/update")
+async def siqqis_memory_update(request: Request):
+    body = await request.json() if request.headers.get("content-length") else {}
+    body = body if isinstance(body, dict) else {}
+    memory_id = str(body.get("id") or "").strip()
+    if not memory_id:
+        return JSONResponse(status_code=400, content={"ok": False, "schema": SCHEMA, "error": "id_required"})
+    fields = {}
+    for key in ("title", "content", "kind", "description", "tags", "project_id", "scope"):
+        if key in body and body[key] is not None:
+            fields[key] = body[key]
+    if "scope" in fields:
+        sc = str(fields["scope"]).strip().lower()
+        if sc not in memory_bridge.SCOPES:
+            return JSONResponse(status_code=400, content={"ok": False, "schema": SCHEMA, "error": f"invalid_scope:{sc}"})
+        fields["scope"] = sc
+    if "content" in fields and not str(fields["content"]).strip():
+        return JSONResponse(status_code=400, content={"ok": False, "schema": SCHEMA, "error": "content_required"})
+    try:
+        entry = memory_bridge.update_memory(memory_id, **fields)
+    except ValueError as exc:
+        return JSONResponse(status_code=400, content={"ok": False, "schema": SCHEMA, "error": str(exc)})
+    if entry is None:
+        return JSONResponse(status_code=404, content={"ok": False, "schema": SCHEMA, "error": "memory_not_found"})
+    return {"ok": True, "schema": SCHEMA, "generated_at": _now_iso(), "entry": entry}
+
+
+@router.post("/api/siqqis/memory/delete")
+async def siqqis_memory_delete(request: Request):
+    body = await request.json() if request.headers.get("content-length") else {}
+    body = body if isinstance(body, dict) else {}
+    memory_id = str(body.get("id") or "").strip()
+    if not memory_id:
+        return JSONResponse(status_code=400, content={"ok": False, "schema": SCHEMA, "error": "id_required"})
+    hard = body.get("hard") is True
+    ok = memory_bridge.delete_memory(memory_id, hard=hard)
+    if not ok:
+        return JSONResponse(status_code=404, content={"ok": False, "schema": SCHEMA, "error": "memory_not_found"})
+    return {"ok": True, "schema": SCHEMA, "generated_at": _now_iso(), "id": memory_id, "hard": hard, "stats": memory_bridge.stats()}
+
+
 @router.post("/api/siqqis/memory/ingest")
 async def siqqis_memory_ingest(request: Request):
     body = await request.json() if request.headers.get("content-length") else {}

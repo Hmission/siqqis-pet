@@ -1,6 +1,6 @@
 {
   "schema": "siqqis.organ_manifest.v1",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "updated": "2026-12-26",
   "status_legend": {
     "live": "公开入口可用且 UI 实际调用",
@@ -23,7 +23,7 @@
         "docs/design/CORE_RUNTIME.md",
         "docs/design/LIFE_SERVICE_RUNTIME.md"
       ],
-      "notes": "单软件核心 8899；一个用户一个生命一个数据根；监督器保活/崩溃拉起；27 路由（/healthz + 24 数据 + 2 LLM）"
+      "notes": "单软件核心 8899；一个用户一个生命一个数据根；监督器保活/崩溃拉起；34 路由（/healthz + 31 数据 + 2 LLM）"
     },
     {
       "id": "body.window",
@@ -90,6 +90,22 @@
       "notes": "部分路由是 ops/ready；UI 实际调用见 audit_release.py"
     },
     {
+      "id": "defense.firewall",
+      "name": "攻性防壁（交互控制面）",
+      "status": "live",
+      "routes": [
+        "/api/siqqis/firewall/situation",
+        "/api/siqqis/firewall/control/status",
+        "/api/siqqis/firewall/control/confirm",
+        "/api/siqqis/firewall/control/apply"
+      ],
+      "docs": [
+        "docs/ui/EMBODIMENT_HOME_GUARD_CONTRACT.md",
+        "docs/ui/PET_INTERACTION_AUDIT.md"
+      ],
+      "notes": "态势 + 图形化布防图谱/档位步进/master_off 核级开关/单武器开关（桌宠「防壁」→「攻性防壁」）；Bearer + 120s 一次性 confirm token；本地 0600 令牌按需生成（env SIQQIS_FIREWALL_ADMIN_TOKEN 优先）"
+    },
+    {
       "id": "chat.m1",
       "name": "公共聊天 M1",
       "status": "live",
@@ -118,6 +134,22 @@
       "notes": "路由在，公开 UI 未调用；M2/M3 未承诺"
     },
     {
+      "id": "projects.linking",
+      "name": "项目连仓与脉动",
+      "status": "live",
+      "routes": [
+        "/api/siqqis/subrepos",
+        "/api/siqqis/subrepos/pulse",
+        "/api/siqqis/subrepos/register",
+        "/api/siqqis/subrepos/remove"
+      ],
+      "docs": [
+        "docs/ui/EMBODIMENT_PROJECTS_CONTRACT.md",
+        "docs/ui/PET_INTERACTION_AUDIT.md"
+      ],
+      "notes": "repo_registry.json + repo_pulse.json；core_scheduler 周期只读探测；桌宠「项目」面板登记/自动脉动/两次点击移除（不改肢体仓文件，母仓不可移除）"
+    },
+    {
       "id": "memory.continuity",
       "name": "跨项目记忆与连续自我",
       "status": "live",
@@ -125,13 +157,15 @@
         "/api/siqqis/chat/history",
         "/api/siqqis/memory",
         "/api/siqqis/memory/add",
-        "/api/siqqis/memory/ingest"
+        "/api/siqqis/memory/ingest",
+        "/api/siqqis/memory/update",
+        "/api/siqqis/memory/delete"
       ],
       "docs": [
         "docs/design/CYBER_LIFE_MODEL.md",
         "docs/ui/EMBODIMENT_MEMORY_CONTRACT.md"
       ],
-      "notes": "独立 SQLite memories.db（用户/项目 scopes）；宿主记忆目录只读导入（PATROL-33 6h）；/api/llm/* 自动注入最多 3 条（memory_used）；左栏「记忆」面板 + memory_cli"
+      "notes": "独立 SQLite memories.db（用户/项目 scopes）；宿主记忆目录只读导入（PATROL-33 6h）；/api/llm/* 自动注入最多 3 条（memory_used）；左栏「记忆」面板（搜索/新增/编辑/软删/导入）+ memory_cli"
     },
     {
       "id": "install.payload",
@@ -232,6 +266,13 @@
     "/api/siqqis/kg/node",
     "/api/siqqis/kg/rebuild",
     "/api/llm/ask",
-    "/api/llm/think-stream"
+    "/api/llm/think-stream",
+    "/api/siqqis/firewall/control/status",
+    "/api/siqqis/firewall/control/confirm",
+    "/api/siqqis/firewall/control/apply",
+    "/api/siqqis/subrepos/register",
+    "/api/siqqis/subrepos/remove",
+    "/api/siqqis/memory/update",
+    "/api/siqqis/memory/delete"
   ]
 }

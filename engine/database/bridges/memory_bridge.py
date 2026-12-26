@@ -328,15 +328,53 @@ def get_memory(memory_id: str, *, db: Path | str | None = None) -> Optional[Dict
         conn.close()
 
 
+def update_memory(
+    memory_id: str,
+    *,
+    title: Optional[str] = None,
+    content: Optional[str] = None,
+    kind: Optional[str] = None,
+    description: Optional[str] = None,
+    tags: Any = None,
+    project_id: Optional[str] = None,
+    scope: Optional[str] = None,
+    db: Path | str | None = None,
+) -> Optional[Dict[str, Any]]:
+    existing = get_memory(memory_id, db=db)
+    if not existing or existing.get("deleted_at"):
+        return None
+    new_scope = _norm_scope(scope if scope is not None else existing.get("scope"))
+    new_pid = str(project_id if project_id is not None else existing.get("project_id") or "").strip() if new_scope == "project" else ""
+    if new_scope == "project" and not new_pid:
+        raise ValueError("project_id_required")
+    res = upsert_memory(
+        scope=new_scope,
+        content=content if content is not None else existing.get("content", ""),
+        title=title if title is not None else existing.get("title", ""),
+        project_id=new_pid,
+        kind=kind if kind is not None else existing.get("kind", "note"),
+        description=description if description is not None else existing.get("description", ""),
+        tags=tags if tags is not None else existing.get("tags"),
+        source=existing.get("source") or "manual",
+        source_file=existing.get("source_file") or "",
+        stable_id=existing.get("stable_id") or "",
+        metadata=existing.get("metadata") or {},
+        db=db,
+    )
+    return res["entry"]
+
+
 def delete_memory(memory_id: str, *, hard: bool = False, db: Path | str | None = None) -> bool:
     conn = _connect(db)
     try:
-        row = conn.execute("SELECT id FROM core_memories WHERE id = ?", (str(memory_id),)).fetchone()
+        row = conn.execute("SELECT id, deleted_at FROM core_memories WHERE id = ?", (str(memory_id),)).fetchone()
         if row is None:
             return False
         if hard:
             conn.execute("DELETE FROM core_memories WHERE id = ?", (str(memory_id),))
         else:
+            if row["deleted_at"]:
+                return False
             conn.execute("UPDATE core_memories SET deleted_at = ?, updated_at = ? WHERE id = ?", (_now_iso(), _now_iso(), str(memory_id)))
         conn.commit()
         return True

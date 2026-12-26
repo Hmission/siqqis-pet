@@ -30,16 +30,17 @@
 | [AI_WORKSHOP_CONTRACT](ui/AI_WORKSHOP_CONTRACT.md) | AI 新形象工坊契约（一级 tab / 380px / 能力门控 / 部署提示词） |
 | [EMBODIMENT_INBOX_CONTRACT](ui/EMBODIMENT_INBOX_CONTRACT.md) | 具身桥 · 收件箱/邮件契约（W0 桥 + W1 收件箱 V1：端点 / 三态 / 交互 / 门 / 回滚） |
 | [EMBODIMENT_SITUATION_CONTRACT](ui/EMBODIMENT_SITUATION_CONTRACT.md) | 具身桥 · 体征/治理态势契约（W2：skyeye+vitals 只读快照 / 态势面板 / 三态 / 门） |
-| [EMBODIMENT_CAPABILITIES_ROADMAP](ui/EMBODIMENT_CAPABILITIES_ROADMAP.md) | 硅炁桌宠 = siqqis 具身 · 能力回归路线图（W0–W9 波次总表 + 交付模板 + 执行清单） |
+| [EMBODIMENT_CAPABILITIES_ROADMAP](ui/EMBODIMENT_CAPABILITIES_ROADMAP.md) | 硅炁桌宠 = siqqis 具身 · 能力回归路线图（W0–W10 波次总表 + 交付模板 + 执行清单） |
 | [EMBODIMENT_TODOS_CONTRACT](ui/EMBODIMENT_TODOS_CONTRACT.md) | 具身桥 · 待办/审批契约（W3：演化待决策 读取 + 两段式确认接受/拒绝） |
 | [EMBODIMENT_MIND_CONTRACT](ui/EMBODIMENT_MIND_CONTRACT.md) | 具身桥 · 记忆/会话契约（W4：今日会话记忆 + 心智态只读面板） |
 | [EMBODIMENT_EVOLUTION_CONTRACT](ui/EMBODIMENT_EVOLUTION_CONTRACT.md) | 具身桥 · 治理交互/复盘契约（W5：演化闭环九段 + 统计 + 时间线只读面板） |
 | [EMBODIMENT_CHAT_CONTRACT](ui/EMBODIMENT_CHAT_CONTRACT.md) | 具身桥 · 对话/指令契约（W6 + W9 修订：复用原 chat_client.js/chat.css，走 /api/pet/chat/* 写闸门 + 历史代理，compact SSE） |
 | [EMBODIMENT_GROWTH_CONTRACT](ui/EMBODIMENT_GROWTH_CONTRACT.md) | 具身桥 · 成长/共振契约（W7：observation growth 通道只读面板；共振如实标未就绪） |
-| [EMBODIMENT_HOME_GUARD_CONTRACT](ui/EMBODIMENT_HOME_GUARD_CONTRACT.md) | 具身桥 · 家门防壁/暴露面收口契约（W8：firewall/situation 摘要 + 5 入口收口 + 状态胶囊 + 撤下记忆/复盘） |
-| [EMBODIMENT_PROJECTS_CONTRACT](ui/EMBODIMENT_PROJECTS_CONTRACT.md) | 项目 · 连仓面板契约（W3-a：注册表 + repo_pulse 快照 + `/api/siqqis/subrepos[/pulse]` + 左栏「项目」面板） |
-| [EMBODIMENT_MEMORY_CONTRACT](ui/EMBODIMENT_MEMORY_CONTRACT.md) | 跨项目记忆契约（W3-b：用户/项目记忆库 + `/api/siqqis/memory*` + 宿主记忆只读导入 + 对话注入 + 左栏「记忆」面板） |
-| [EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT](ui/EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md) | 知识图谱契约（W3-c：docs/repos/code/memory 图谱 + `/api/siqqis/kg/*` + Wenpu 查询兼容 + 左栏「知识」面板） |
+| [EMBODIMENT_HOME_GUARD_CONTRACT](ui/EMBODIMENT_HOME_GUARD_CONTRACT.md) | 具身桥 · 攻性防壁契约（防壁）：W8 暴露面收口 + 0.6.1 图形化布防图谱/档位/核级开关/二次确认 + control 双闸与本地令牌 |
+| [EMBODIMENT_PROJECTS_CONTRACT](ui/EMBODIMENT_PROJECTS_CONTRACT.md) | 项目 · 连仓面板契约（W3-a：注册表 + repo_pulse 快照 + `/api/siqqis/subrepos[/pulse|register|remove]` + 左栏「项目」面板「登记/脉动/两次确认移除」） |
+| [EMBODIMENT_MEMORY_CONTRACT](ui/EMBODIMENT_MEMORY_CONTRACT.md) | 跨项目记忆契约（W3-b：用户/项目记忆库 + `/api/siqqis/memory*` 含 update/delete + 宿主记忆只读导入 + 对话注入 + 左栏「记忆」面板编辑/软删） |
+| [EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT](ui/EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md) | 知识图谱契约（W3-c：docs/repos/code/memory 图谱 + `/api/siqqis/kg/*` + `/api/pet/kg/node` 节点详情/邻居跳转 + Wenpu 查询兼容 + 左栏「知识」面板） |
+| [PET_INTERACTION_AUDIT](ui/PET_INTERACTION_AUDIT.md) | 桌宠前端交互与全生命周期盘点（0.6.1：防壁/项目/记忆/知识补齐 + 保留只读/CLI边界 + 验证门） |
 | [UI_EXPOSURE_AUDIT](ui/UI_EXPOSURE_AUDIT.md) | 前端 UI 暴露面审计（卡片清单 / 该看·不该看分级 / 能力映射矩阵 / 攻性防壁·星图未映射结论） |
 | [PANEL_SCALE_LOCK_CONTRACT](ui/PANEL_SCALE_LOCK_CONTRACT.md) | 面板缩放与锁定 |
 | [PET_SMALL_PET_SIZE_CONTRACT](ui/PET_SMALL_PET_SIZE_CONTRACT.md) | 小宠显示尺寸（234px） |
@@ -59,8 +60,8 @@
 
 | 文档 | 用途 |
 |---|---|
-| [design/CORE_RUNTIME](design/CORE_RUNTIME.md) | 核心运行时（siqqis-core 8899 / 18 路由 / 调度 / SQLite / 监督器 / 模型解析链） |
-| [design/SINGLE_RELEASE_PACKAGE](design/SINGLE_RELEASE_PACKAGE.md) | 单发行包契约（0.5.0：本仓即全部服务；安装/验证/连仓/升级回滚/边界） |
+| [design/CORE_RUNTIME](design/CORE_RUNTIME.md) | 核心运行时（siqqis-core 8899 / 34 路由 / 调度 / SQLite / 监督器 / 模型解析链） |
+| [design/SINGLE_RELEASE_PACKAGE](design/SINGLE_RELEASE_PACKAGE.md) | 单发行包契约（0.6.1：本仓即全部服务；安装/验证/连仓/交互面/升级回滚/边界） |
 | [BRAND_NEUTRALITY_CONTRACT](BRAND_NEUTRALITY_CONTRACT.md) | 品牌中立契约（三词禁用 + 扫描器口径） |
 | [design/LIFE_SERVICE_RUNTIME](design/LIFE_SERVICE_RUNTIME.md) | 运行时说明（0.4.x 期；core 8899 取代 8099 生命服务） |
 | [SYNC_BASELINE_0.4.0](SYNC_BASELINE_0.4.0.md) | 0.4.0 双仓同步基线（历史记录） |

@@ -1,4 +1,4 @@
-# install.md · 硅炁发行包安装与连仓契约（0.5.0）
+# install.md · 硅炁发行包安装与连仓契约（0.6.1）
 
 > 本文件是安装与接入的**唯一事实源**：读到它，按它做，就有确定结果。
 > 适用：本仓库（单发行包 = 桌宠前端 + 内嵌硅炁核心）· 桌宠壳代码 MIT · 引擎 BUSL-1.1（见 [engine/LICENSE](engine/LICENSE)）· 美术资产单独授权（[ASSETS_LICENSE](ASSETS_LICENSE)）·「siqqis / 硅炁」商标保留（[TRADEMARK](TRADEMARK)）。
@@ -78,8 +78,8 @@ npm start                                     # 或 Windows 双击 硅炁桌宠.
 
 启动自动完成：
 
-1. 桌宠主进程检查 `http://127.0.0.1:8899/healthz`；未起则拉起本仓 `engine/scripts/ops/siqqis_core_supervisor.py` → core 以 `siqqis-core` 剖面监听 `127.0.0.1:8899`（27 条路由，单实例锁 + 崩溃自动拉起）；
-2. 桌宠窗口出现；左栏「邮件 / 待办 / 对话 / 家门 / 成长 / 模型 / 形象 / 主题 / 声音」按本仓 core 数据工作；
+1. 桌宠主进程检查 `http://127.0.0.1:8899/healthz`；未起则拉起本仓 `engine/scripts/ops/siqqis_core_supervisor.py` → core 以 `siqqis-core` 剖面监听 `127.0.0.1:8899`（34 条路由，单实例锁 + 崩溃自动拉起）；
+2. 桌宠窗口出现；左栏「邮件 / 待办 / 对话 / 防壁 / 成长 / 项目 / 记忆 / 知识 / 模型 / 形象 / 主题 / 声音」按本仓 core 数据工作；攻性防壁控制/项目登记/记忆编辑删除/知识节点详情都可直接在面板操作；
 3. 无需任何环境变量或手工路径配置（`SIQQIS_CORE_HOME` 默认即本仓根）。
 
 **无模型/无显卡可启动**：没同步形象包时显示引导页而不是角色（不白屏、不假造）；没填模型 Key 时对话/后台分类诚实返回未配置（`model_not_configured`），不假装回答。
@@ -125,7 +125,7 @@ python scripts/hooks/install_hook.py --host qoder --json
 |---|---|---|
 | **installed** | `node --version`、`python --version`、`npm install`、`python -m pip install -r engine/requirements.txt`、`npm run doctor` | Node ≥ 20 / Python ≥ 3.10；`doctor` 无 FAIL（缺形象资产是 WARN，非 FAIL）；目录含 `apps/` `engine/` `ui/` |
 | **loaded** | `npm run verify`；`python scripts/verify_engine.py`；`npm run verify:core`；`npm run purity` | `[verify] RESULT PASS`；`engine ok`；核心 unittest 全绿；品牌中立扫描 0 命中 |
-| **verified** | `npm test`；`npm start`（或 `硅炁桌宠.exe`）；`curl http://127.0.0.1:8899/healthz` | `node:test` 全绿；窗口可交互、小宠按证据亮灭；`/healthz` 返回 `200` 且 `{"profile":"siqqis-core","routes":27}` |
+| **verified** | `npm test`；`npm run test:home-guard`；`npm run test:panels`；`npm start`（或 `硅炁桌宠.exe`）；`curl http://127.0.0.1:8899/healthz` | `node:test` 全绿；攻性防壁/项目/记忆/知识交互真机门 PASS；窗口可交互、小宠按证据亮灭；`/healthz` 返回 `200` 且 `{"profile":"siqqis-core","routes":34}` |
 
 `npm run verify:core` = `python scripts/verify_engine.py && python -m unittest discover -s tests -q && python scan_purity.py --include-engine`。
 
@@ -143,6 +143,7 @@ python scripts/hooks/install_hook.py --host qoder --json
 cd D:\siqqis
 
 # 登记一个项目仓（只读 git 元数据，不修改该项目任何文件；默认 id=目录名）
+# 也可在桌宠左栏「项目」面板表单登记（登记成功自动脉动）
 python engine/scripts/governance/repo_link.py add --path D:\work\my-project --id my-project
 
 # 可选项：--name "显示名" --kind agent_light|agent_independent|resource|artifact --tier light|full|passive
@@ -156,7 +157,7 @@ python engine/scripts/governance/repo_link.py remove --id my-project
 - `add` 自动确保母仓条目存在，写入肢体条目（id / 路径 / kind / tier / lifecycle + 只读 git 证据 head/branch/commits/探测时刻）；
 - `check` 不通过直接非零退出并列出原因（重复 id、目录不存在、母仓缺失等），不假报成功；
 - 多项目共用同一个安装目录：先装好系统（03），再对你关心的项目逐个 `add`；
-- 登记后：核心调度每周期做**连仓脉动**（只读探测各仓 git 元数据 → `engine/data/runtime/repo_pulse.json`）；桌宠左栏「项目」面板可看母仓/肢体身份、head/分支/未提交改动与脉动新鲜度，点「刷新脉动」立即现采（写闸门）；
+- 登记后：核心调度每周期做**连仓脉动**（只读探测各仓 git 元数据 → `engine/data/runtime/repo_pulse.json`）；桌宠左栏「项目」面板可看母仓/肢体身份、head/分支/未提交改动与脉动新鲜度，表单可登记新肢体、每行两次点击可移除（母仓不可移除），点「刷新脉动」立即现采（写闸门）；
 - 肢体仓可选自行导出 `SIQQIS_SUBSTATUS.json`（参考 `engine/scripts/governance/export_siqqis_core_substatus.py`，复制进肢体仓运行），母仓只读该文件。
 
 **诚实边界**：连仓当前 = 登记 + 身份/证据 + 自动脉动巡逻 + 桌宠「项目」面板 + 宿主级活动 hook；跨项目记忆与知识图谱见 §05.1 / §05.2 与 [docs/design/SINGLE_RELEASE_PACKAGE.md](docs/design/SINGLE_RELEASE_PACKAGE.md) §7。
@@ -166,7 +167,7 @@ python engine/scripts/governance/repo_link.py remove --id my-project
 ## 05.1 跨项目记忆（用户记忆 / 项目记忆）
 
 - 存储：本机独立 SQLite `engine/data/agent_memory/memories.db`（不进 git、不进包；不改宿主 `MEMORY.md`）。
-- 桌宠左栏「记忆」面板：搜索 / 导入宿主记忆（只读读取宿主记忆目录）/ 记一条新记忆（用户或项目，项目填连仓 id）；对话（`/api/llm/*`）会按关键词自动参考最多 3 条相关记忆。
+- 桌宠左栏「记忆」面板：搜索 / 导入宿主记忆（只读读取宿主记忆目录）/ 记一条新记忆（用户或项目，项目填连仓 id）/ 每条可「编辑」（预填表单→更新）与「删除」（两次点击确认，默认软删）；对话（`/api/llm/*`）会按关键词自动参考最多 3 条相关记忆。
 - CLI（安装目录执行）：
 
 ```powershell
@@ -183,7 +184,7 @@ python engine/scripts/agent/memory_cli.py search pytest --json
 
 ## 05.2 知识图谱（仓/模块/文档/代码/记忆）
 
-- 桌宠左栏「知识」面板：搜索（类型筛选：文档/代码/模块/仓库/记忆）+「重建图谱」（写闸门，只读扫描本机文件/记忆）。
+- 桌宠左栏「知识」面板：搜索（类型筛选：文档/代码/模块/仓库/记忆）+ 点击节点查看详情（模块/路径 + 出边/入边 + 邻居连续跳转）+「重建图谱」（写闸门，只读扫描本机文件/记忆）。
 - CLI（安装目录执行）：
 
 ```powershell
@@ -196,6 +197,16 @@ python engine/scripts/search/kg_preflight.py "连仓脉动" --json
 
 - 产物落 `engine/data/`（运行数据，不进 git/包）：`knowledge_graph.json`、`kg_lite.json`、`kg_skeleton.json`、`doc_index.json`、`kg_slices/`、`knowledge_graph/manifest.json`；核心调度每周期自动刷新。
 - 契约见 [docs/ui/EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md](docs/ui/EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md)。
+
+---
+
+## 05.3 攻性防壁（防壁 · 可部署可交互）
+
+- 桌宠左栏「防壁」→「攻性防壁」详情卡：SVG 布防图谱（中心 `x/y ON` + 兵器/伪装/技能反制三瓣 + 8 武器节点，点击开关）；档位步进「拆除 / 部署 / 升档」（`teardown` / `deploy` / `deploy_full`）；核级开关「触发 master_off / 清除 signal」；每次动作需在二次确认条确认。
+- 控制双闸：桌宠写闸门（同源 + JSON + `x-pet-token`）→ core `POST /api/siqqis/firewall/control/confirm` 取 120 秒一次性 `confirm_token` → `POST /api/siqqis/firewall/control/apply`（Bearer 管理员令牌 + 动作绑定 + 用后即焚）。
+- 管理员令牌无需手工配置：优先读 env `SIQQIS_FIREWALL_ADMIN_TOKEN`；未设时 core 在 `<安装目录>/engine/data/runtime/firewall_admin_token` 按需生成（0600），`control.token_source` 如实报 `env` / `local_file`。
+- 诚实降级：控制不可用/缺 arsenal 配置/上游不可达时面板明示原因，档位禁用且不画合成图；`SIQQIS_HONEY_TRAPS=off` 优先级高于面板。
+- 契约见 [docs/ui/EMBODIMENT_HOME_GUARD_CONTRACT.md](docs/ui/EMBODIMENT_HOME_GUARD_CONTRACT.md)；全量交互盘点见 [docs/ui/PET_INTERACTION_AUDIT.md](docs/ui/PET_INTERACTION_AUDIT.md)。
 
 ---
 
@@ -259,8 +270,8 @@ npm test
 
 | 项 | 位置 / 值 |
 |---|---|
-| core 监听 | `127.0.0.1:8899`（`siqqis-core` 剖面，27 路由；仅回环） |
-| 健康检查 | `GET http://127.0.0.1:8899/healthz` → `profile=siqqis-core`、`routes=27` |
+| core 监听 | `127.0.0.1:8899`（`siqqis-core` 剖面，34 路由；仅回环） |
+| 健康检查 | `GET http://127.0.0.1:8899/healthz` → `profile=siqqis-core`、`routes=34` |
 | 核心调度 | 进程内 `core_scheduler`（8 条产品硬不变量 + PATROL-7/33/40 + RSI 五相位）；状态 `engine/data/runtime/siqqis_core_scheduler_state.json` |
 | 数据根 | `engine/data/`（SQLite 单库 `siqqis_core.db`、`runtime/`、`logs/`、`model_config.json`） |
 | 监督器 | `engine/scripts/ops/siqqis_core_supervisor.py`（单实例锁 `engine/data/runtime/siqqis_core_supervisor.lock`；日志 `siqqis_core_supervisor.log`） |
@@ -273,5 +284,5 @@ npm test
 
 ## 10 一句话摘要（给 Agent 的执行提示）
 
-> 先确认用户明确说了「装」→ 核 Node ≥20 / Python ≥3.10 → 解包/克隆到 `D:\siqqis` → `npm install` + `pip install -r engine/requirements.txt` → 报 installed → `npm run verify` + `python scripts/verify_engine.py` + `npm run verify:core` → 报 loaded → `npm test` + 启动 + `curl http://127.0.0.1:8899/healthz` → 报 verified → 引导桌宠「模型」面板填 Key → 需要时 `install_hook.py` 接 IDE → 需要时 `repo_link.py add --path <项目>` 连仓。三档逐条报，缺一档就是没装完。
+> 先确认用户明确说了「装」→ 核 Node ≥20 / Python ≥3.10 → 解包/克隆到 `D:\siqqis` → `npm install` + `pip install -r engine/requirements.txt` → 报 installed → `npm run verify` + `python scripts/verify_engine.py` + `npm run verify:core` → 报 loaded → `npm test` + 启动 + `curl http://127.0.0.1:8899/healthz` → 报 verified → 引导桌宠「模型」面板填 Key → 需要时 `install_hook.py` 接 IDE → 需要时在桌宠「项目」面板登记连仓（或 `repo_link.py add`）。三档逐条报，缺一档就是没装完。
 > 要「接 IDE」走 `HOOK_INSTALL_CONTRACT.md`；要「装形象」走 `ASSET_IMPORT_CONTRACT.md`；要「生成形象」走 `TOOLCHAIN_CONTRACT.md`。**缺件就报缺什么，不假报可用。**

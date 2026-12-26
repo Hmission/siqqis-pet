@@ -14,10 +14,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 ENGINE = Path(__file__).resolve().parents[5]
+_GOV_DIR = ENGINE / "scripts" / "governance"
+if str(_GOV_DIR) not in sys.path:
+    sys.path.insert(0, str(_GOV_DIR))
+import repo_link  # noqa: E402
 REGISTRY = ENGINE / "config" / "repo_registry.json"
 PULSE_FILE = ENGINE / "data" / "runtime" / "repo_pulse.json"
 PULSE_SCRIPT = ENGINE / "scripts" / "governance" / "repo_pulse.py"
@@ -205,3 +209,43 @@ def siqqis_subrepos_pulse():
     view = build_subrepos_view()
     view.update(ran)
     return JSONResponse(status_code=200 if ran.get("pulse_ran") else 502, content=view)
+
+
+@router.post("/api/siqqis/subrepos/register")
+async def siqqis_subrepos_register(request: Request):
+    body = await request.json() if request.headers.get("content-length") else {}
+    body = body if isinstance(body, dict) else {}
+    path = str(body.get("path") or "").strip()
+    if not path:
+        return JSONResponse(status_code=400, content={"ok": False, "schema": SCHEMA, "code": "path_required", "error": "请填写项目目录路径"})
+    try:
+        out = repo_link.add_repo(
+            REGISTRY, path,
+            repo_id=str(body.get("id") or "").strip() or None,
+            name=str(body.get("name") or "").strip() or None,
+            kind=str(body.get("kind") or "agent_light").strip() or "agent_light",
+            tier=str(body.get("tier") or "light").strip() or "light",
+            root=ENGINE.parent,
+        )
+    except repo_link.RepoLinkError as exc:
+        return JSONResponse(status_code=400, content={"ok": False, "schema": SCHEMA, "code": exc.code, "error": exc.message})
+    view = build_subrepos_view()
+    view["added"] = out.get("entry")
+    view["created_mother"] = bool(out.get("created_mother"))
+    return view
+
+
+@router.post("/api/siqqis/subrepos/remove")
+async def siqqis_subrepos_remove(request: Request):
+    body = await request.json() if request.headers.get("content-length") else {}
+    body = body if isinstance(body, dict) else {}
+    rid = str(body.get("id") or "").strip()
+    if not rid:
+        return JSONResponse(status_code=400, content={"ok": False, "schema": SCHEMA, "code": "id_required", "error": "缺少要移除的项目 id"})
+    try:
+        repo_link.remove_repo(REGISTRY, rid)
+    except repo_link.RepoLinkError as exc:
+        return JSONResponse(status_code=400, content={"ok": False, "schema": SCHEMA, "code": exc.code, "error": exc.message})
+    view = build_subrepos_view()
+    view["removed"] = rid
+    return view

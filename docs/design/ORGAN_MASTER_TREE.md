@@ -3,7 +3,7 @@
 > 状态：active · v1.0 · 2026-11-26
 > 定位：发布仓的树状能力总账。它回答“有哪些器官、从哪里进、现在是否真的通”，不替代各专题 SSOT。
 >
-> **0.6.0 现役口径**：单发行包 = 桌宠具身 + 内嵌 `siqqis-core`（本机 8899，**27 路由**）；不再拉起 8099 守护进程；身体窗口 8888 为可选解剖视图（`launch.py`）；项目连仓 / 跨项目记忆 / 知识图谱已随包（`/api/siqqis/subrepos*`、`/api/siqqis/memory*`、`/api/siqqis/kg/*`）。下文 0.x 条目中出现的「8099 / 40 条公开路由 / limb registry 缺测」为当时快照；现役以 [CORE_RUNTIME.md](CORE_RUNTIME.md) 与 [SINGLE_RELEASE_PACKAGE.md](SINGLE_RELEASE_PACKAGE.md) 为准。
+> **0.6.1 现役口径**：单发行包 = 桌宠具身 + 内嵌 `siqqis-core`（本机 8899，**34 路由**）；不再拉起 8099 守护进程；身体窗口 8888 为可选解剖视图（`launch.py`）；项目连仓 / 跨项目记忆 / 知识图谱 / 攻性防壁交互控制面已随包（`/api/siqqis/subrepos*`、`/api/siqqis/memory*`、`/api/siqqis/kg/*`、`/api/siqqis/firewall/control/*`）。下文 0.x 条目中出现的「8099 / 40 条公开路由 / limb registry 缺测」为当时快照；现役以 [CORE_RUNTIME.md](CORE_RUNTIME.md) 与 [SINGLE_RELEASE_PACKAGE.md](SINGLE_RELEASE_PACKAGE.md) 为准。
 
 ## 0. 状态图例
 
@@ -163,7 +163,7 @@
 
 | 器官 | 状态 | 入口/数据 | 说明 |
 |---|---|---|---|
-| 攻性防壁 | `PARTIAL` | `/api/siqqis/firewall/situation` | 依赖 engine 防火墙数据 |
+| 攻性防壁 | `LIVE` | `/api/siqqis/firewall/situation` + `/api/siqqis/firewall/control/{status,confirm,apply}` | 态势 + 图形化布防图谱/档位步进/master_off 核级开关（桌宠「防壁」面板可交互）；令牌 env 优先或本机 0600 自动生成 |
 | 蛋壳防壁 | `PARTIAL` | `scripts/firewall/eggshell` | SSE 回放已修；公开 engine 使用 |
 | 24h 守护 | `PARTIAL` | `scripts/guardian` | engine 带部分守护代码 |
 | 自愈 | `INTERNAL` | self-heal/guardian | 无独立公开页 |
@@ -175,7 +175,7 @@
 |---|---|---|---|
 | 公共 engine | `LIVE` | `engine/` | 生命服务 + 公开 API |
 | 公共 UI | `LIVE` | `ui/` | 身体页/聊天/卡片/胶囊 |
-| 公开 API | `LIVE` | `siqqis-core` 27 路由（`/healthz` + 24 数据 + 2 LLM） | core 剖面精确契约；旧 40 条为历史 full 面 |
+| 公开 API | `LIVE` | `siqqis-core` 34 路由（`/healthz` + 31 数据 + 2 LLM） | core 剖面精确契约；旧 40 条为历史 full 面 |
 | plugin manifest | `READY` | `siqqis.plugin.json` | 已补 chat/growth/live/health |
 | quickstart | `READY` | `quickstart.json` | 能力状态已分层 |
 | install.py | `LIVE/PARTIAL` | `install.py` | 真实复制 payload、回执、升级保留数据；宿主扩展注册未验证 |

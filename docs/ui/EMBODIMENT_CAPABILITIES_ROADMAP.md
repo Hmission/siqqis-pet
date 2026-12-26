@@ -2,7 +2,7 @@
 
 > 定位：桌宠是 siqqis 的**具身**（身体/窗口），能力真源在本仓 `engine/`（单发行包 0.5.x 起；原「母仓」为历史语境）。
 >
-> **0.6.0 现役口径**：单发行包（桌宠壳 + 内嵌 `siqqis-core` 8899，27 路由）；W0–W9 中提到的 8099 思考链/母仓真源为当时快照；0.5.x 新增 W3-a/b/c 三支柱——[项目 · 连仓](EMBODIMENT_PROJECTS_CONTRACT.md)、[跨项目记忆](EMBODIMENT_MEMORY_CONTRACT.md)、[知识图谱](EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md)。
+> **0.6.1 现役口径**：单发行包（桌宠壳 + 内嵌 `siqqis-core` 8899，34 路由）；W0–W9 中提到的 8099 思考链/母仓真源为当时快照；0.5.x 新增 W3-a/b/c 三支柱——[项目 · 连仓](EMBODIMENT_PROJECTS_CONTRACT.md)、[跨项目记忆](EMBODIMENT_MEMORY_CONTRACT.md)、[知识图谱](EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md)；0.6.1 起三支柱 + 攻性防壁均支持完整交互生命周期，盘点见 [PET_INTERACTION_AUDIT](PET_INTERACTION_AUDIT.md)。
 > 1.0 为发行瘦身回滚的能力，按本路线图**一波一冻结契约、V1 一次成型**依次接回；每波独立验收门，可单独回滚。
 > 总原则：**不复制真源**（不在桌宠建第二收件箱/第二记忆/第二任务表）、**三态诚实**（connected / unavailable / disabled，未知为 null 不报 0）、**可选连接**（`PET_EMBODIMENT=off` 时行为=1.0，离线三能力零回归）。
 
@@ -30,8 +30,9 @@
 | **W5** | **治理交互 · 复盘（演化闭环，只读）** | `/api/siqqis/evolution/loop-status` + `/evolution/stats` + `/evolution-timeline` | **W8 撤下**（治理记账，留 8899 控制台）：rail/面板/路由/桥函数四件同删 | ⛔ W8 撤回 · [契约](EMBODIMENT_EVOLUTION_CONTRACT.md) |
 | **W6** | **对话 / 指令（受控）** | `POST /api/siqqis/chat/stream`（compact SSE，经 core 思考链；原 8099 为历史） | 左栏「对话」+ 面板（流式回复/状态行/停止/成本告知） | ✅ 本轮落地 · [契约](EMBODIMENT_CHAT_CONTRACT.md) |
 | **W7** | **成长（只读）/ 共振（未就绪）** | 成长：`/api/siqqis/observation` 的 `growth` 通道（`/api/siqqis/growth` 已退役）；共振：siqqis 侧无 HTTP 真源 | **W8 精简**：只留成长摘要 / 技能树总分 / 思维节点；上下文增益·演化·共振不再展示 | ✅ 已落地 → W8 精简 · [契约](EMBODIMENT_GROWTH_CONTRACT.md) |
-| **W8** | **暴露面收口 + 家门防壁** | `GET /api/siqqis/firewall/situation`（`siqqis_core.firewall.situation.v1`） | 具身 5 入口（待办/邮件/对话/家门/成长精简）+ 状态胶囊；撤下记忆/复盘/态势大面板 | ✅ 本轮落地 · [契约](EMBODIMENT_HOME_GUARD_CONTRACT.md) |
+| **W8** | **暴露面收口 + 攻性防壁**（原「家门防壁」） | `GET /api/siqqis/firewall/situation`（`siqqis_core.firewall.situation.v1`） | 具身 5 入口（待办/邮件/对话/防壁/成长精简）+ 状态胶囊；撤下记忆/复盘/态势大面板 | ✅ W8 落地 → 0.6.1 升交互版 · [契约](EMBODIMENT_HOME_GUARD_CONTRACT.md) |
 | **W9** | **品牌统一 + 中文映射 + 复用原聊天客户端** | 同 W1–W8 + `GET /api/chat/history` | 可见品牌统一「硅炁」；待办摘要等英文词前端中文化；对话恢复原 `chat_client.js/chat.css`（单层卡片，修皮肤旧规则双层） | ✅ 本轮落地 · [契约](EMBODIMENT_CHAT_CONTRACT.md) |
+| **W10** | **攻性防壁交互控制面 + 面板全生命周期 + 交互盘点**（0.6.1） | `/api/siqqis/firewall/control/{status,confirm,apply}`、`/api/siqqis/subrepos/{register,remove}`、`/api/siqqis/memory/{update,delete}`、`/api/siqqis/kg/node` | 左栏「家门」→「防壁」、详情卡→「攻性防壁」；SVG 布防图谱/档位/核级开关/二次确认；项目登记+移除；记忆编辑+软删；知识节点详情+邻居跳转 | ✅ 0.6.1 本轮落地 · [防壁契约](EMBODIMENT_HOME_GUARD_CONTRACT.md) · [盘点](PET_INTERACTION_AUDIT.md) |
 
 ## 2. 每波交付模板（缺一不算完成）
 
@@ -41,6 +42,14 @@
 4. **渲染层**：显式消费入口（rail / 托盘）+ 面板/气泡 + 交互；未知/不可达必须有诚实文案。
 5. **门**：`node --test` 契约单测 + `npm run verify` + Electron 真机门（mock 母仓）+ `npm run test:ui` 不回归。
 6. **治理收尾**：精确路径提交；母仓若因本波引入写者/新产物，必须登记 `SHARED_ARTIFACT_SINKS` 等治理清单。
+
+### 3.9 第十一波（0.6.1）：攻性防壁交互 + 面板全生命周期 + 交互盘点（2026-12-26）
+
+- [x] 核心控制面：`firewall_router` 令牌本地 0600 按需生成（env `SIQQIS_FIREWALL_ADMIN_TOKEN` 优先）+ `ensure_admin_token/_control_status`；`tests/test_firewall_control.py` 全动作/双闸/401/422/409 隔离测试
+- [x] 数据面补齐：`/api/siqqis/subrepos/{register,remove}`、`/api/siqqis/memory/{update,delete}`、桥 `registerProject/removeProject/memoryUpdate/memoryDelete/getKgNode/controlFirewall`，core 路由 27→34
+- [x] 桌宠主进程：写闸门新增 `/api/pet/firewall/control`、`/api/pet/projects/{add,remove}`、`/api/pet/memory/{update,delete}`、`/api/pet/kg/node`（全部排在 `/api/` catch-all 之前）
+- [x] 前端：家门→防壁 / 详情卡→攻性防壁；攻性防壁面板重做为 SVG 布防图谱 + 档位步进 + 核级开关 + 二次确认条 + 状态行；项目表单登记/两次点击移除；记忆编辑预填/更新/两次点击删除；知识节点详情/入出边/邻居跳转；修复记忆操作按钮恒灰
+- [x] 文档与门：`PET_INTERACTION_AUDIT.md` 全量盘点；四份契约 + CORE_RUNTIME + SINGLE_RELEASE_PACKAGE + install/README/quickstart + organ_manifest 同步；`test:panels` 真机门 + `test:home-guard` 升交互版 + `test:ui` B5d + verify 新路由/needle
 
 ### 3.8 第十波：W9 品牌统一 + 中文映射 + 复用原聊天客户端（2026-12-23）
 
@@ -52,13 +61,13 @@
 - [x] 真机截图核对：聊天卡单层（无背景伪窗）、待办显示「代码抽检：跳过，置信度高，涉及 1 个文件」
 - [x] 全门回归 + 精确提交 + 9D 记忆 + `agent_router return` 闭环
 
-### 3.7 第九波：W8 暴露面收口 + 家门防壁（2026-12-23）
+### 3.7 第九波：W8 暴露面收口 + 攻性防壁（2026-12-23）
 
-- [x] 依据 `UI_EXPOSURE_AUDIT.md` §5 执行：具身入口收口为 **待办 / 邮件 / 对话 / 家门防壁 / 成长（精简）**，态势压成状态胶囊一句话
+- [x] 依据 `UI_EXPOSURE_AUDIT.md` §5 执行：具身入口收口为 **待办 / 邮件 / 对话 / 攻性防壁（0.6.1 更名防壁）/ 成长（精简）**，态势压成状态胶囊一句话
 - [x] 新写 `EMBODIMENT_HOME_GUARD_CONTRACT.md`（`siqqis.pet.home_guard.v1` + 空/缺测/null 不补 0 + 回滚），路线图 / 审计 / INDEX / CHANGELOG 同步
 - [x] `embodiment_bridge.js`：新增 `getHomeGuard()` + `HOME_GUARD_SCHEMA`；`getSnapshot().capabilities` = inbox/situation/todos/growth/home_guard；删 `getMind/getEvolution` 及 schema
-- [x] `main.js`：新增 `GET /api/pet/home-guard`；删 `GET /api/pet/{situation,mind,evolution}`；托盘删三项加「家门防壁」；`interactiveSelector` 更新
-- [x] `index.html`：rail 重排为 待办/邮件/对话/家门/成长；新增 `#dw-capsule` 状态胶囊 + `#homeguard-panel` 三块；撤下 W2 大面板/W4 记忆/W5 复盘（DOM+CSS+JS+托盘四件同删）；成长精简为 3 块；`ZH_TEXT` 补 `posture/data_quality/verdict/reason`
+- [x] `main.js`：新增 `GET /api/pet/home-guard`；删 `GET /api/pet/{situation,mind,evolution}`；托盘删三项加「攻性防壁」（0.6.1 更名）；`interactiveSelector` 更新
+- [x] `index.html`：rail 重排为 待办/邮件/对话/防壁/成长；新增 `#dw-capsule` 状态胶囊 + `#homeguard-panel` 三块（0.6.1 升交互版）；撤下 W2 大面板/W4 记忆/W5 复盘（DOM+CSS+JS+托盘四件同删）；成长精简为 3 块；`ZH_TEXT` 补 `posture/data_quality/verdict/reason`
 - [x] 门：`test/embodiment_home_guard.test.js` + `test/home_guard_embodiment.check.mjs`；重写 `test/situation_embodiment.check.mjs`（胶囊收口）；更新 `test/growth_embodiment.check.mjs`（三分块）；删 4 个旧测试；`scripts/verify.mjs` 加负向回潮守卫（旧 rail/panel 出现即红）
 - [x] 真机/全门回归 + 精确提交 + 9D 记忆 + `agent_router return` 闭环
 

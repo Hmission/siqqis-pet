@@ -193,7 +193,7 @@ class MemoryApiTests(unittest.TestCase):
         paths = {str(getattr(rt, "path", "")) for rt in self.app.routes}
         for p in ("/api/siqqis/memory", "/api/siqqis/memory/add", "/api/siqqis/memory/ingest"):
             self.assertIn(p, paths)
-        self.assertEqual(len(paths), 27)
+        self.assertEqual(len(paths), 34)
 
         r = self.client.get("/api/siqqis/memory")
         self.assertEqual(r.status_code, 200)
@@ -206,10 +206,25 @@ class MemoryApiTests(unittest.TestCase):
         entry = r.json()["entry"]
         self.assertEqual(entry["project_id"], "proj-a")
 
+        r = self.client.post("/api/siqqis/memory/update", json={"id": entry["id"], "title": "构建（改）", "content": "项目用 pytest + uv 跑测试", "tags": ["构建"]})
+        self.assertEqual(r.status_code, 200, r.text)
+        upd = r.json()["entry"]
+        self.assertEqual(upd["id"], entry["id"])
+        self.assertEqual(upd["title"], "构建（改）")
+        self.assertEqual(upd["tags"], ["构建"])
+        self.assertEqual(self.client.post("/api/siqqis/memory/update", json={"id": "missing-id", "title": "x"}).status_code, 404)
+        self.assertEqual(self.client.post("/api/siqqis/memory/update", json={"content": "x"}).status_code, 400)
+
         r = self.client.get("/api/siqqis/memory", params={"q": "pytest", "scope": "project", "project_id": "proj-a"})
         body = r.json()
         self.assertEqual(body["count"], 1)
-        self.assertEqual(body["items"][0]["title"], "构建")
+        self.assertEqual(body["items"][0]["title"], "构建（改）")
+
+        r = self.client.post("/api/siqqis/memory/delete", json={"id": entry["id"]})
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertTrue(r.json()["ok"])
+        self.assertEqual(self.client.get("/api/siqqis/memory", params={"q": "pytest", "scope": "project"}).json()["count"], 0)
+        self.assertEqual(self.client.post("/api/siqqis/memory/delete", json={"id": entry["id"]}).status_code, 404)
         self.assertEqual(body["stats"]["by_project"], {"proj-a": 1})
 
         self.assertEqual(self.client.get("/api/siqqis/memory", params={"scope": "bogus"}).status_code, 400)

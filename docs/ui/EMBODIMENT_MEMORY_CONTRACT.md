@@ -17,7 +17,7 @@
 - 路径覆盖：`SIQQIS_MEMORY_DB`；宿主记忆候选目录覆盖：`SIQQIS_HOST_MEMORY_DIRS`（os.pathsep 分隔）。
 - `upsert_memory(stable_id)`：同 stable_id 同内容 → `unchanged`；内容/标题/标签等变化 → `updated`；新 → `inserted`。
 - 检索：`search_memories(q, scope, project_id, kind, limit)`；关键词切分 = ASCII 词 + 中文整词（≤4 字）或二元组（>4 字），大小写不敏感 LIKE；按 `updated_at` 倒序；`limit` 1..200。
-- 删除：默认软删（`deleted_at`），`hard=True` 物理删；CLI 暴露。
+- 更新：`update_memory(memory_id, ...)` 合并字段后走 `upsert_memory(stable_id=...)`；不存在/已软删返回 None；project 缺 id 抛 `ValueError`；`delete_memory` 对已软删条目返回 False（404），`hard=True` 物理删。
 - 统计：`stats()` → `{total, deleted, by_scope, by_kind, by_project, db}`。
 
 ## 3. 导入（`ingest_markdown`）
@@ -28,13 +28,15 @@
 - stable_id：显式 root → `file:<scope>:<project_id>:<relpath>`；宿主默认目录 → `host_memory:<root名>:<stem>`；重复导入幂等。
 - 返回：`{ok, scope, project_id, roots, files_scanned, inserted, updated, unchanged, skipped, errors, note?}`。
 
-## 4. 核心路由（siqqis-core 剖面，23 条）
+## 4. 核心路由（siqqis-core 剖面，34 条）
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | `GET` | `/api/siqqis/memory?scope=&project_id=&q=&kind=&limit=` | 检索/列表 → `siqqis.memory.v1`：`{ok, schema, generated_at, query, items, count, stats}`；非法 scope → 400 |
 | `POST` | `/api/siqqis/memory/add` | body `{scope, project_id?, title?, content, kind?, description?, tags?}` → `{ok, schema, entry}`；缺 content / 非法 scope / project 缺 id → 400 |
 | `POST` | `/api/siqqis/memory/ingest` | body `{scope, root?, project_id?}` → 导入摘要（同 §3）；`ok=false` → 400 |
+| `POST` | `/api/siqqis/memory/update` | body `{id, ...fields}`（title/content/kind/description/tags/project_id/scope 任意组合）→ `{ok, schema, entry}`；缺 id 400 `id_required`；非法 scope/缺内容 400；不存在/已删 404 `memory_not_found` |
+| `POST` | `/api/siqqis/memory/delete` | body `{id, hard?}` → `{ok, id, hard, stats}`（默认软删）；缺 id 400；不存在/已删 404 `memory_not_found` |
 
 ## 5. 对话注入（`api/llm_router.py`）
 
@@ -66,17 +68,23 @@ python engine/scripts/agent/memory_cli.py stats [--json]
 | `GET /api/pet/memory?scope=&q=&project_id=&limit=` | 经 `embodiment_bridge.getMemory()` 读 core；失败/关闭态诚实 `unavailable/disabled` + `reason`，`items:[]`、`stats:null` |
 | `POST /api/pet/memory/add` | 写闸门（同源 + JSON + `x-pet-token`）→ `addMemory()` → core `/api/siqqis/memory/add` |
 | `POST /api/pet/memory/ingest` | 写闸门 → `ingestMemory()` → core `/api/siqqis/memory/ingest`（前端等待上限 ≥60s） |
+| `POST /api/pet/memory/update` | 写闸门 → `memoryUpdate()` → core `/api/siqqis/memory/update`；缺 id 直接失败 `id_required` |
+| `POST /api/pet/memory/delete` | 写闸门 → `memoryDelete(id)` → core `/api/siqqis/memory/delete` |
 
-UI：左栏「记忆」→ `#memory-panel`：搜索框 + 范围（全部/用户/项目）+ 搜索；「导入宿主记忆」；记一条新记忆（标题 / 内容 / 用户或项目 + 项目 id）；列表显示条目标题、scope/项目徽标、kind、内容预览、标签/更新时间/来源；状态行显示命中数/库统计或失败原因。空态给出导入与新增指引。
+UI：左栏「记忆」→ `#memory-panel`：搜索框 + 范围（全部/用户/项目）+ 搜索；「导入宿主记忆」；记忆表单（标题 / 范围 / 项目 id / 内容 / 类型 / 标签）；列表显示条目标题、scope/项目徽标、kind、内容预览、标签/更新时间/来源，并为每条提供「编辑」「删除」：
+- **编辑**：点击后预填表单（标题/内容/类型/标签/范围/项目 id），按钮切「更新记忆」+ 编辑提示 +「取消编辑」；保存 → `POST /api/pet/memory/update`（`id` + 字段，tags 以数组回写）；成功后清空编辑态并刷新；
+- **删除**：两次点击确认（首次→「再点确认删除」，5 秒未确认复位且不发请求；再次点击 → `POST /api/pet/memory/delete`，默认软删）；删掉正在编辑的条目会同步清空编辑态；
+- 状态行显示命中数/库统计或中文失败原因；空态给出导入与新增指引。
 
 ## 9. 验收门
 
-- `tests/test_core_memory.py`：往返 CRUD/scope 隔离/检索/软硬删除/stable_id 幂等/导入幂等/宿主目录缺省/注入/23 路由/API。
-- `tests/test_core_profile.py`（23 路由精确集合）、`product_invariants_probe.routes_subset`、`siqqis_release_preflight.route_surface`。
-- `test/embodiment_bridge.test.js`（getMemory/addMemory/ingestMemory）、`scripts/verify.mjs` 静态门、`lint_frontend.mjs`。
+- `tests/test_core_memory.py`：往返 CRUD/scope 隔离/检索/软硬删除/stable_id 幂等/导入幂等/宿主目录缺省/注入/34 路由/API（含 update 改标题与重复 delete 404）。
+- `tests/test_core_profile.py`（34 路由精确集合）、`product_invariants_probe.routes_subset`、`siqqis_release_preflight.route_surface`。
+- `test/embodiment_bridge.test.js`（getMemory/addMemory/ingestMemory/memoryUpdate/memoryDelete）、`npm run test:panels`（Electron：编辑预填→更新→两次点击删除→空态）、`scripts/verify.mjs` 静态门、`lint_frontend.mjs`。
 
 ## 10. 不做
 
 - 不把记忆写回宿主 `MEMORY.md` / 宿主索引（宿主文件只读）。
 - 不做向量嵌入/语义检索（当前为关键词 LIKE；避免引入模型/服务依赖）。
 - 不做跨机器同步；不做项目权限分级（本机单用户产品模型）。
+- 桌面删除默认软删（`deleted_at`），不暴露「彻底删除 / 回收站恢复」；需要硬删/恢复走 `memory_cli.py delete --hard` 或数据库运维（避免桌面误删不可逆）。

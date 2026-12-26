@@ -163,6 +163,38 @@ class RepoPulseTests(unittest.TestCase):
         self.assertTrue(view_stale["pulse"]["stale"])
         self.assertGreater(view_stale["pulse"]["age_seconds"], 3600)
 
+    def test_core_register_remove_routes(self):
+        from fastapi.testclient import TestClient
+        from unittest import mock
+        from siqqis_core.api.serve import create_standalone_app
+
+        app = create_standalone_app(profile="siqqis-core")
+        client = TestClient(app)
+        with mock.patch.object(projects_body, "REGISTRY", self.registry), \
+             mock.patch.object(projects_body, "PULSE_FILE", self.out):
+            r = client.post("/api/siqqis/subrepos/register", json={"path": str(self.repo_a), "id": "api-limb", "name": "API Limb", "kind": "agent_light", "tier": "light"})
+            self.assertEqual(r.status_code, 200, r.text)
+            view = r.json()
+            self.assertEqual(view["schema"], "siqqis.subrepos.v1")
+            self.assertEqual((view.get("added") or {}).get("id"), "api-limb")
+            self.assertIn("api-limb", [x["id"] for x in view["repos"]])
+
+            dup = client.post("/api/siqqis/subrepos/register", json={"path": str(self.repo_a), "id": "api-limb"})
+            self.assertEqual(dup.status_code, 400)
+            self.assertEqual(dup.json()["code"], "id_exists")
+            missing = client.post("/api/siqqis/subrepos/register", json={"path": str(self.tmp / "nope")})
+            self.assertEqual(missing.status_code, 400)
+            self.assertEqual(missing.json()["code"], "path_not_found")
+            self.assertEqual(client.post("/api/siqqis/subrepos/register", json={}).status_code, 400)
+
+            rm = client.post("/api/siqqis/subrepos/remove", json={"id": "api-limb"})
+            self.assertEqual(rm.status_code, 200, rm.text)
+            self.assertEqual(rm.json().get("removed"), "api-limb")
+            self.assertNotIn("api-limb", [x["id"] for x in rm.json()["repos"]])
+            mid = rm.json()["mother_repo_id"]
+            self.assertEqual(client.post("/api/siqqis/subrepos/remove", json={"id": mid}).json()["code"], "cannot_remove_mother")
+            self.assertEqual(client.post("/api/siqqis/subrepos/remove", json={}).status_code, 400)
+
     def test_scheduler_runs_repo_pulse_each_cycle(self):
         calls = []
 

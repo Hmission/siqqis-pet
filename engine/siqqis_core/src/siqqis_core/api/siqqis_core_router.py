@@ -27,6 +27,13 @@ CORE_EXACT_PATHS = frozenset({
     "/api/siqqis/kg/search",
     "/api/siqqis/kg/node",
     "/api/siqqis/kg/rebuild",
+    "/api/siqqis/firewall/control/status",
+    "/api/siqqis/firewall/control/confirm",
+    "/api/siqqis/firewall/control/apply",
+    "/api/siqqis/subrepos/register",
+    "/api/siqqis/subrepos/remove",
+    "/api/siqqis/memory/update",
+    "/api/siqqis/memory/delete",
 })
 CORE_PREFIXES = ("/api/siqqis/outbox",)
 

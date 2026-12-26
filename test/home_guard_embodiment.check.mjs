@@ -1,6 +1,7 @@
-// 具身桥 W8 真机门：mock siqqis firewall/situation → 真启 Electron 桌宠 → 家门防壁面板 + 暴露面收口。
-// 断言：/api/pet/home-guard 归一；快照 capabilities.home_guard；rail 仅 5 个具身入口（待办/邮件/对话/家门/成长）；
-// 态势/记忆/复盘 rail 与面板 DOM 已移除；家门面板结论/敲门/边界 + 中文标签；quiet 态；不可达/关闭诚实、零请求。
+// 具身桥 W8 真机门：mock siqqis firewall/situation → 真启 Electron 桌宠 → 攻性防壁面板 + 暴露面收口。
+// 断言：/api/pet/home-guard 归一；快照 capabilities.home_guard；rail 仅 5 个具身入口（待办/邮件/对话/防壁/成长）；
+// 态势/记忆/复盘 rail 与面板 DOM 已移除；攻性防壁面板结论/图谱/控制台/敲门/边界 + 中文标签；quiet 态；
+// 图形化布防图谱点击→确认条→确认→执行→刷新；档位步进取消/确认；不可达/关闭诚实、零请求。
 import fs from "node:fs";
 import http from "node:http";
 import net from "node:net";
@@ -130,40 +131,94 @@ const FIREWALL_QUIET = {
   layers_on: 8,
   layers_total: 8,
   live_on: 6,
-  stranger_attempts: { honey_triggered_24h: 3, data_quality: "ok" },
-  emergency_state: { kill_signal_active: false, env_master_off: false },
-  control: { available: true, reason: null },
+  detector: { verdict: "quiet", reason: null, data_quality: "ok", freshness: { state: "fresh", age_sec: 5 } },
+  stranger_attempts: { honey_triggered: 3, honey_triggered_24h: 3, synthetic_excluded: 1, data_quality: "ok", window: "sampled_tail_24h" },
+  emergency_state: { kill_signal_active: false, env_master_off: false, signal_mtime: null, data_quality: "ok" },
+  control: { available: true, reason: null, auth: "bearer_admin_token+short_lived_confirm_token", confirm_ttl_sec: 120, token_source: "env" },
   external_edge: { status: "quiet", reason: null },
+  arsenal: {
+    loaded: true,
+    data_quality: "ok",
+    posture: "full",
+    layers_on: 8,
+    layers_total: 8,
+    live_on: 6,
+    weapons: {
+      on: 7,
+      total: 7,
+      items: {
+        eggshell: { enabled: true, effective_enabled: true, state: "live", note: "边界防护", impl: "i.py" },
+        detector: { enabled: true, effective_enabled: true, state: "live", note: "威胁检测", impl: "i.py" },
+        honeytrap: { enabled: true, effective_enabled: true, state: "live", note: "蜜罐", impl: "i.py" },
+        semantic_guard: { enabled: true, effective_enabled: true, state: "live", note: "语义守卫", impl: "i.py" },
+        immune_learner: { enabled: true, effective_enabled: true, state: "live", note: "免疫学习", impl: "i.py" },
+        control_plane: { enabled: true, effective_enabled: true, state: "live", note: "控制中枢", impl: "i.py" },
+        observability: { enabled: true, effective_enabled: true, state: "live", note: "观测面", impl: "i.py" },
+      },
+    },
+    deception: { on: 1, total: 1, items: { deception: { enabled: true, effective_enabled: true, state: "live", note: "伪装", impl: "i.py" } } },
+    skill_counterattack: { on: 0, total: 0, items: {} },
+  },
 };
 
 function startMock() {
-  const state = { calls: [], firewall: FIREWALL_UNKNOWN };
+  const state = { calls: [], firewall: FIREWALL_UNKNOWN, controlCalls: [] };
   const server = http.createServer((req, res) => {
-    state.calls.push(req.url);
-    const send = (code, payload) => {
-      const buf = Buffer.from(JSON.stringify(payload), "utf8");
-      res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Content-Length": buf.length });
-      res.end(buf);
-    };
-    const url = req.url.split("?")[0];
-    if (url === "/api/siqqis/firewall/situation") return send(200, state.firewall);
-    if (url === "/api/siqqis/skyeye") {
-      return send(200, { governance: { score: 95, passed: 46, failed: 1, total: 55 }, nine_chains: { intelligence: { score: 98, blind: false } }, bridges: { healthy: 5, total: 6 }, daemon: { status: "running" }, inbox_pending: 6, hotspots: [] });
-    }
-    if (url === "/api/siqqis/vitals") return send(200, { ecg: { bpm: 65, rhythm: "normal", source_age_sec: 10 }, freshness: { freshness_tier: "fresh" } });
-    if (url.startsWith("/api/siqqis/outbox?")) {
-      return send(200, { ok: true, view: "inbox", items: [], counts: { raw_unread: 0, visible_unread: 0, archived_unread: 0 }, config_enabled: false });
-    }
-    if (url === "/api/siqqis/outbox/stream") {
-      res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8" });
-      res.write('data: {"event":"ping"}\n\n');
-      return;
-    }
-    if (url === "/api/siqqis/evolution/pending") return send(200, { ok: true, pending_count: 0, pending: [] });
-    if (url === "/api/siqqis/observation") {
-      return send(200, { channels: [{ id: "growth", status: "measured", value: { skill_tree: { total_score: 41.5, data_available: true }, thinking: { verdict: "active", nodes_total: 18 } } }] });
-    }
-    send(404, { ok: false });
+    let raw = "";
+    req.on("data", (c) => (raw += c));
+    req.on("end", () => {
+      state.calls.push(req.url);
+      let body = null;
+      try { body = raw ? JSON.parse(raw) : null; } catch {}
+      const send = (code, payload) => {
+        const buf = Buffer.from(JSON.stringify(payload), "utf8");
+        res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Content-Length": buf.length });
+        res.end(buf);
+      };
+      const url = req.url.split("?")[0];
+      if (url === "/api/siqqis/firewall/situation") return send(200, state.firewall);
+      if (url === "/api/siqqis/firewall/control/confirm" || url === "/api/siqqis/firewall/control/apply") {
+        state.controlCalls.push({ url, body, authorization: req.headers.authorization || "" });
+        if (req.headers.authorization !== "Bearer test-fw-token") return send(401, { detail: "invalid_admin_token" });
+        if (url.endsWith("/confirm")) return send(200, { confirm_token: `ct-${state.controlCalls.length}`, expires_in: 120, action: body });
+        const fw = state.firewall;
+        const arsenal = fw.arsenal || {};
+        if (body && body.action === "set_weapon" && body.weapon && arsenal.weapons && arsenal.weapons.items && arsenal.weapons.items[body.weapon]) {
+          const it = arsenal.weapons.items[body.weapon];
+          it.enabled = body.enabled === true;
+          it.effective_enabled = it.enabled;
+          it.state = it.enabled ? "live" : "disabled";
+          if (it.enabled) { fw.layers_on = 8; fw.live_on = 6; arsenal.layers_on = 8; arsenal.live_on = 6; arsenal.weapons.on = 7; fw.posture_level = "high"; }
+          else { fw.layers_on = Math.max(0, (fw.layers_on || 1) - 1); fw.live_on = Math.max(0, (fw.live_on || 1) - 1); arsenal.layers_on = fw.layers_on; arsenal.live_on = fw.live_on; arsenal.weapons.on = Math.max(0, (arsenal.weapons.on || 1) - 1); fw.posture_level = "std"; }
+          return send(200, { ok: true, message: `${it.enabled ? "enabled" : "disabled"} ${body.weapon}` });
+        }
+        if (body && body.action === "teardown") {
+          if (arsenal.weapons) for (const it of Object.values(arsenal.weapons.items || {})) { it.enabled = false; it.effective_enabled = false; it.state = "disabled"; }
+          if (arsenal.deception) for (const it of Object.values(arsenal.deception.items || {})) { it.enabled = false; it.effective_enabled = false; it.state = "disabled"; }
+          fw.posture_level = "off"; fw.layers_on = 0; fw.live_on = 0;
+          if (arsenal) { arsenal.posture = "all_disabled"; arsenal.layers_on = 0; arsenal.layers_total = 8; arsenal.live_on = 0; if (arsenal.weapons) arsenal.weapons.on = 0; if (arsenal.deception) arsenal.deception.on = 0; }
+          return send(200, { ok: true, message: "disabled 8 weapons" });
+        }
+        return send(200, { ok: true, message: `${body && body.action ? body.action : "ok"} accepted` });
+      }
+      if (url === "/api/siqqis/skyeye") {
+        return send(200, { governance: { score: 95, passed: 46, failed: 1, total: 55 }, nine_chains: { intelligence: { score: 98, blind: false } }, bridges: { healthy: 5, total: 6 }, daemon: { status: "running" }, inbox_pending: 6, hotspots: [] });
+      }
+      if (url === "/api/siqqis/vitals") return send(200, { ecg: { bpm: 65, rhythm: "normal", source_age_sec: 10 }, freshness: { freshness_tier: "fresh" } });
+      if (url.startsWith("/api/siqqis/outbox?")) {
+        return send(200, { ok: true, view: "inbox", items: [], counts: { raw_unread: 0, visible_unread: 0, archived_unread: 0 }, config_enabled: false });
+      }
+      if (url === "/api/siqqis/outbox/stream") {
+        res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8" });
+        res.write('data: {"event":"ping"}\n\n');
+        return;
+      }
+      if (url === "/api/siqqis/evolution/pending") return send(200, { ok: true, pending_count: 0, pending: [] });
+      if (url === "/api/siqqis/observation") {
+        return send(200, { channels: [{ id: "growth", status: "measured", value: { skill_tree: { total_score: 41.5, data_available: true }, thinking: { verdict: "active", nodes_total: 18 } } }] });
+      }
+      send(404, { ok: false });
+    });
   });
   return new Promise((resolve) => {
     server.listen(0, "127.0.0.1", () => resolve({ server, port: server.address().port, state }));
@@ -195,6 +250,7 @@ async function launch({ siqqisUrl, embodiment = "on" }) {
     SIQQIS_CORE_AUTOSTART: "off",
     PET_EMBODIMENT: embodiment,
     SIQQIS_CORE_URL: siqqisUrl,
+    SIQQIS_FIREWALL_ADMIN_TOKEN: "test-fw-token",
     PET_EMBODIMENT_TIMEOUT_MS: "1200",
     PET_WORKSHOP_LOCAL_CONFIG: path.join(WORK, "missing-workshop.local.json"),
   };
@@ -242,7 +298,7 @@ async function main() {
       data.verdict === "unknown" && data.summary === "攻性防壁 · 未知" &&
       data.posture_level === "off" && data.layers_on === 0 && data.layers_total === 8 &&
       data.honey_triggered_24h === 0 && data.control && data.control.available === false &&
-      data.control.reason === "admin_token_not_configured"
+      data.control.reason === "admin_token_not_configured" && data.arsenal === null && data.detector === null
     ) {
       ok("A 连通：/api/pet/home-guard 归一（未设防 0/8 · 敲门 0 · 控制未开放）");
     } else bad("A /api/pet/home-guard 不符", JSON.stringify(data).slice(0, 300));
@@ -255,7 +311,7 @@ async function main() {
     if (!("mind" in caps) && !("evolution" in caps)) ok("A 快照：已撤下的 mind/evolution 不再出现");
     else bad("A 快照仍含已撤下能力", Object.keys(caps).join(","));
 
-    // ── B：DOM 收口 + 家门面板 ──
+    // ── B：DOM 收口 + 攻性防壁面板（未知态：只读诚实 + 控制不可用） ──
     const cdp = await attachCdp(first.PORT, first.DBG);
     const dom = await cdp.evaluate(`(() => ({
       hasTodos: !!document.getElementById('rail-todos'), hasInbox: !!document.getElementById('rail-inbox'),
@@ -263,13 +319,20 @@ async function main() {
       hasGrowth: !!document.getElementById('rail-growth'),
       hasOld: !!document.getElementById('rail-situation') || !!document.getElementById('rail-mind') || !!document.getElementById('rail-evolution'),
       hasOldPanels: !!document.getElementById('situation-panel') || !!document.getElementById('mind-panel') || !!document.getElementById('evolution-panel'),
+      railGuardText: ((document.getElementById('rail-homeguard') || {}).textContent || '').trim(),
+      railGuardTitle: (document.getElementById('rail-homeguard') || {}).title || '',
+      guardAria: document.getElementById('homeguard-panel') ? document.getElementById('homeguard-panel').getAttribute('aria-label') : '',
+      guardHead: ((document.querySelector('#homeguard-panel .homeguard-head h3') || {}).textContent || ''),
     }))()`);
     if (dom.hasTodos && dom.hasInbox && dom.hasChat && dom.hasGuard && dom.hasGrowth && !dom.hasOld && !dom.hasOldPanels) {
-      ok("B 收口：具身入口=待办/邮件/对话/家门/成长；态势/记忆/复盘入口与面板已全删");
+      ok("B 收口：具身入口=待办/邮件/对话/防壁/成长；态势/记忆/复盘入口与面板已全删");
     } else bad("B 收口 DOM 不符", JSON.stringify(dom));
+    if (dom.railGuardText === "防壁" && dom.railGuardTitle.includes("攻性防壁") && dom.guardAria === "攻性防壁" && dom.guardHead.includes("攻性防壁")) {
+      ok("B 改名：左栏=防壁 · 面板/标题=攻性防壁");
+    } else bad("B 改名不符", JSON.stringify({ rail: dom.railGuardText, title: dom.railGuardTitle, aria: dom.guardAria, head: dom.guardHead }));
 
     await cdp.evaluate("document.getElementById('rail-homeguard').click(); true");
-    await waitFor(() => cdp.evaluate("document.getElementById('homeguard-panel').classList.contains('open')"), 8000, "家门面板打开");
+    await waitFor(() => cdp.evaluate("document.getElementById('homeguard-panel').classList.contains('open')"), 8000, "攻性防壁面板打开");
     const panel = await waitFor(
       () =>
         cdp.evaluate(`(() => {
@@ -277,37 +340,171 @@ async function main() {
           if (!body) return null;
           const text = body.textContent || '';
           const blocks = [...body.querySelectorAll('.mind-block-title')].map((e) => e.textContent);
-          return text.includes('攻性防壁 · 未知') && text.includes('未设防') ? { text, blocks } : null;
+          const levels = [...body.querySelectorAll('.homeguard-level')];
+          const nodes = [...body.querySelectorAll('svg g[data-weapon]')];
+          return text.includes('攻性防壁 · 未知') && text.includes('未设防')
+            ? { text, blocks, levels: levels.length, disabledLevels: levels.filter((b) => b.disabled).length, nodes: nodes.length }
+            : null;
         })()`),
       10000,
-      "家门面板内容渲染",
+      "攻性防壁面板内容渲染",
     );
-    const need = ["结论", "敲门记录", "应急与边界"];
+    const need = ["结论", "攻性防壁布防图谱", "攻性防壁控制台", "敲门记录", "应急与边界"];
     if (
       need.every((b) => panel.blocks.includes(b)) &&
       panel.text.includes("0 / 8") && panel.text.includes("0 次") &&
-      panel.text.includes("未配置管理员令牌") && panel.text.includes("本进程未观测到外沿")
+      panel.text.includes("未配置管理员令牌") && panel.text.includes("本进程未观测到外沿") &&
+      panel.text.includes("布防配置不可用") &&
+      panel.levels === 3 && panel.disabledLevels === 3 && panel.nodes === 0
     ) {
-      ok("B 渲染：三分块齐 + 中文标签（未知/未设防/0-8/0 次/未配置管理员令牌）");
-    } else bad("B 面板内容不符", JSON.stringify({ blocks: panel.blocks, sample: panel.text.slice(0, 200) }));
+      ok("B 渲染：五块齐（结论/图谱/控制台/敲门/边界）+ 中文标签 + 控制不可用时档位全禁用、不画合成图");
+    } else bad("B 面板内容不符", JSON.stringify({ blocks: panel.blocks, levels: panel.levels, disabledLevels: panel.disabledLevels, nodes: panel.nodes, sample: panel.text.slice(0, 260) }));
 
-    // ── C：quiet 态 ──
+    // ── C：quiet 态 + 图形化交互全生命周期（节点开关 → 确认 → 执行 → 刷新；档位取消/确认） ──
     mock.state.firewall = FIREWALL_QUIET;
+    mock.state.controlCalls = [];
     await cdp.evaluate("document.getElementById('rail-homeguard').click(); true");
-    await waitFor(() => cdp.evaluate("!document.getElementById('homeguard-panel').classList.contains('open')"), 4000, "关闭家门面板");
+    await waitFor(() => cdp.evaluate("!document.getElementById('homeguard-panel').classList.contains('open')"), 4000, "关闭攻性防壁面板");
     await cdp.evaluate("document.getElementById('rail-homeguard').click(); true");
     const quiet = await waitFor(
       () =>
         cdp.evaluate(`(() => {
-          const t = (document.getElementById('homeguard-body') || {}).textContent || '';
-          return t.includes('安静') && t.includes('全员设防') ? t : null;
+          const body = document.getElementById('homeguard-body');
+          if (!body) return null;
+          const t = body.textContent || '';
+          const nodes = body.querySelectorAll('svg g[data-weapon]').length;
+          return t.includes('安静') && t.includes('全员设防') && nodes === 8 ? { text: t, nodes, svg: !!body.querySelector('svg'), levels: body.querySelectorAll('.homeguard-level').length } : null;
+        })()`),
+      10000,
+      "quiet 态图谱渲染",
+    );
+    if (quiet.text.includes("8 / 8") && quiet.text.includes("3 次") && quiet.text.includes("环境变量 SIQQIS_FIREWALL_ADMIN_TOKEN") && quiet.svg && quiet.levels === 3) {
+      ok("C quiet：安静 / 全员设防 / 8 / 8 / 3 次 / 8 节点图谱 / 3 档 / 令牌来源可见");
+    } else bad("C quiet 渲染不符", JSON.stringify({ nodes: quiet.nodes, levels: quiet.levels, sample: quiet.text.slice(0, 220) }));
+
+    const clickedNode = await cdp.evaluate(`(() => {
+      const g = document.querySelector('#homeguard-body svg g[data-weapon="detector"]');
+      if (!g) return false;
+      g.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      return true;
+    })()`);
+    if (!clickedNode) bad("C 节点点击：未找到 detector 节点");
+    const confirmOpen = await waitFor(
+      () =>
+        cdp.evaluate(`(() => {
+          const bar = document.getElementById('homeguard-confirm');
+          const txt = (document.getElementById('homeguard-confirm-text') || {}).textContent || '';
+          return bar && !bar.hidden && txt.includes('关闭武器：威胁检测') ? txt : null;
+        })()`),
+      6000,
+      "节点点击后确认条出现",
+    );
+    if (confirmOpen.includes("威胁检测") && confirmOpen.includes("确认后立即执行")) ok("C 节点点击：出现两段式确认条（关闭武器：威胁检测）");
+    else bad("C 确认条文案不符", confirmOpen.slice(0, 160));
+
+    if (mock.state.controlCalls.length !== 0) bad("C 确认前不应发控制请求", JSON.stringify(mock.state.controlCalls));
+    await cdp.evaluate("document.getElementById('homeguard-confirm-ok').click(); true");
+    const doneStatus = await waitFor(
+      () =>
+        cdp.evaluate(`(() => {
+          const s = (document.getElementById('homeguard-status') || {}).textContent || '';
+          return s.includes('已执行：关闭武器：威胁检测') ? s : null;
         })()`),
       8000,
-      "quiet 态渲染",
+      "节点开关执行状态",
     );
-    if (quiet.includes("8 / 8") && quiet.includes("3 次")) ok("C quiet：安静 / 全员设防 / 8 / 8 / 3 次");
-    else bad("C quiet 渲染不符", quiet.slice(0, 160));
+    if (doneStatus.includes("disabled detector")) ok("C 节点执行：状态显示已执行 + 上游 message");
+    else bad("C 节点执行状态缺 message", doneStatus.slice(0, 160));
+
+    const cc = mock.state.controlCalls;
+    const c0 = cc[0] || {};
+    const c1 = cc[1] || {};
+    if (
+      cc.length === 2 &&
+      c0.url === "/api/siqqis/firewall/control/confirm" && c1.url === "/api/siqqis/firewall/control/apply" &&
+      c0.authorization === "Bearer test-fw-token" && c1.authorization === "Bearer test-fw-token" &&
+      c0.body && c0.body.action === "set_weapon" && c0.body.weapon === "detector" && c0.body.enabled === false &&
+      c1.body && c1.body.confirm_token === "ct-1" && c1.body.action === "set_weapon" && c1.body.weapon === "detector" && c1.body.enabled === false
+    ) {
+      ok("C 控制链路：confirm→apply 两段式 + Bearer 令牌 + 一次性 confirm_token 正确");
+    } else bad("C 控制链路请求不符", JSON.stringify(cc));
+
+    const refreshedNode = await waitFor(
+      () =>
+        cdp.evaluate(`(() => {
+          const g = document.querySelector('#homeguard-body svg g[data-weapon="detector"]');
+          return g && g.dataset.enabled === '0' && g.dataset.effective === '0' ? { enabled: g.dataset.enabled, effective: g.dataset.effective } : null;
+        })()`),
+      8000,
+      "执行后图谱刷新",
+    );
+    if (refreshedNode.enabled === "0" && refreshedNode.effective === "0") ok("C 执行后刷新：detector 节点变为关闭/未生效");
+    else bad("C 刷新节点状态不符", JSON.stringify(refreshedNode));
+
+    // 档位步进：取消不发请求；确认后 teardown 生效
+    const beforeStepper = mock.state.controlCalls.length;
+    await cdp.evaluate(`(() => {
+      const btn = document.querySelector('#homeguard-body .homeguard-level[data-level="off"]');
+      if (btn) btn.click();
+      return !!btn;
+    })()`);
+    const stepConfirm = await waitFor(
+      () =>
+        cdp.evaluate(`(() => {
+          const bar = document.getElementById('homeguard-confirm');
+          const txt = (document.getElementById('homeguard-confirm-text') || {}).textContent || '';
+          return bar && !bar.hidden && txt.includes('布防档位：拆除') ? txt : null;
+        })()`),
+      6000,
+      "档位拆除确认条",
+    );
+    if (stepConfirm.includes("拆除全部武器")) ok("C 档位：点击「拆除」出现二次确认条");
+    else bad("C 档位确认文案不符", stepConfirm.slice(0, 160));
+    await cdp.evaluate("document.getElementById('homeguard-confirm-cancel').click(); true");
+    await waitFor(() => cdp.evaluate("document.getElementById('homeguard-confirm').hidden === true"), 4000, "取消确认条关闭");
+    if (mock.state.controlCalls.length === beforeStepper) ok("C 档位取消：不发控制请求");
+    else bad("C 档位取消仍发请求", `delta=${mock.state.controlCalls.length - beforeStepper}`);
+
+    await cdp.evaluate(`(() => {
+      const btn = document.querySelector('#homeguard-body .homeguard-level[data-level="off"]');
+      if (btn) btn.click();
+      return !!btn;
+    })()`);
+    await waitFor(() => cdp.evaluate("!document.getElementById('homeguard-confirm').hidden"), 4000, "档位拆除确认条再次出现");
+    await cdp.evaluate("document.getElementById('homeguard-confirm-ok').click(); true");
+    await waitFor(
+      () =>
+        cdp.evaluate(`(() => {
+          const s = (document.getElementById('homeguard-status') || {}).textContent || '';
+          return s.includes('已执行：布防档位：拆除') ? s : null;
+        })()`),
+      8000,
+      "档位拆除执行状态",
+    );
+    const stepperCalls = mock.state.controlCalls;
+    const s0 = stepperCalls[2] || {};
+    const s1 = stepperCalls[3] || {};
+    if (
+      stepperCalls.length === 4 &&
+      s0.url === "/api/siqqis/firewall/control/confirm" && s0.body && s0.body.action === "teardown" &&
+      s1.url === "/api/siqqis/firewall/control/apply" && s1.body && s1.body.action === "teardown" && s1.body.confirm_token === "ct-3"
+    ) {
+      ok("C 档位确认：teardown 经 confirm→apply 生效（confirm_token=ct-3）");
+    } else bad("C 档位 teardown 请求不符", JSON.stringify(stepperCalls));
+    const offState = await waitFor(
+      () =>
+        cdp.evaluate(`(() => {
+          const t = (document.getElementById('homeguard-body') || {}).textContent || '';
+          return t.includes('当前：拆除') ? t : null;
+        })()`),
+      8000,
+      "拆除后档位刷新",
+    );
+    if (offState.includes("当前：拆除")) ok("C 档位执行后刷新：控制台显示当前拆除");
+    else bad("C 拆除后状态不符", offState.slice(0, 160));
+
     mock.state.firewall = FIREWALL_UNKNOWN;
+    mock.state.controlCalls = [];
 
     stopApp();
 
@@ -330,7 +527,7 @@ async function main() {
       8000,
       "不可达态诚实文案",
     );
-    if (empty2.includes("家门态势未知")) ok("D 渲染：面板写「未连上硅炁 / 家门态势未知」");
+    if (empty2.includes("防壁态势未知")) ok("D 渲染：面板写「未连上硅炁 / 防壁态势未知」");
     else bad("D 空态文案不诚实", empty2.slice(0, 160));
     stopApp();
 

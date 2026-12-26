@@ -1,4 +1,6 @@
 "use strict";
+const fs = require("fs");
+const path = require("path");
 // 具身桥 v1（W0）：桌宠 = siqqis 具身，经本机回环 HTTP 消费母仓能力。
 // 真源在母仓（siqqis / SIQQIS_CORE），壳内不复制第二份；连不上就诚实报 unavailable，不报 0。
 // 契约见 docs/ui/EMBODIMENT_INBOX_CONTRACT.md（siqqis.pet.embodiment.v1 / siqqis.pet.inbox.v1）。
@@ -15,6 +17,8 @@ const HOME_GUARD_SCHEMA = "siqqis.pet.home_guard.v1";
 const PROJECTS_SCHEMA = "siqqis.pet.projects.v1";
 const MEMORY_SCHEMA = "siqqis.pet.memory.v1";
 const KG_SCHEMA = "siqqis.pet.knowledge.v1";
+const KG_NODE_SCHEMA = "siqqis.pet.kg_node.v1";
+const FIREWALL_CONTROL_SCHEMA = "siqqis.pet.firewall_control.v1";
 const SUGGESTION_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const DEFAULT_BASE_URL = "http://127.0.0.1:8899";
 const DEFAULT_TIMEOUT_MS = 1500;
@@ -42,15 +46,18 @@ function _reasonOf(err) {
   return "request_failed";
 }
 
-async function _requestJson(config, urlPath, { method = "GET", body = null, timeoutMs } = {}) {
+async function _requestJson(config, urlPath, { method = "GET", body = null, timeoutMs, headers = null } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs || config.timeoutMs || DEFAULT_TIMEOUT_MS);
   try {
+    const reqHeaders = {};
+    if (body) reqHeaders["Content-Type"] = "application/json";
+    if (headers && typeof headers === "object") Object.assign(reqHeaders, headers);
     let res;
     try {
       res = await fetch(`${config.baseUrl}${urlPath}`, {
         method,
-        headers: body ? { "Content-Type": "application/json" } : undefined,
+        headers: Object.keys(reqHeaders).length ? reqHeaders : undefined,
         body: body ? JSON.stringify(body) : undefined,
         signal: controller.signal,
       });
@@ -78,6 +85,102 @@ async function _requestJson(config, urlPath, { method = "GET", body = null, time
     return data;
   } finally {
     clearTimeout(timer);
+  }
+}
+
+async function _jsonWithStatus(config, urlPath, { method = "GET", body = null, timeoutMs, headers = null } = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs || config.timeoutMs || DEFAULT_TIMEOUT_MS);
+  try {
+    const reqHeaders = {};
+    if (body) reqHeaders["Content-Type"] = "application/json";
+    if (headers && typeof headers === "object") Object.assign(reqHeaders, headers);
+    let res;
+    try {
+      res = await fetch(`${config.baseUrl}${urlPath}`, {
+        method,
+        headers: Object.keys(reqHeaders).length ? reqHeaders : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+        signal: controller.signal,
+      });
+    } catch (err) {
+      err.reason = _reasonOf(err);
+      throw err;
+    }
+    const text = await res.text();
+    let data = null;
+    if (text) {
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = null;
+      }
+    }
+    return { ok: res.ok, status: res.status, data, text: text.slice(0, 2000) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function _detailOf(r) {
+  const d = r && r.data;
+  if (d && typeof d === "object") {
+    const v = d.detail !== undefined ? d.detail : (d.error !== undefined ? d.error : d.message);
+    if (typeof v === "string" && v.trim()) return v.trim();
+  }
+  return "";
+}
+
+function resolveFirewallAdminToken(env = process.env, coreHome = "") {
+  const envTok = String((env && env.SIQQIS_FIREWALL_ADMIN_TOKEN) || "").trim();
+  if (envTok) return envTok;
+  const home = String(coreHome || (env && env.SIQQIS_CORE_HOME) || "").trim();
+  if (!home) return "";
+  try {
+    return String(fs.readFileSync(path.join(home, "engine", "data", "runtime", "firewall_admin_token"), "utf8")).trim();
+  } catch {
+    return "";
+  }
+}
+
+const FIREWALL_ACTIONS = new Set(["set_weapon", "deploy", "deploy_full", "teardown", "master_off", "clear_master_signal"]);
+
+async function controlFirewall(input = {}, { env = process.env, coreHome = "", timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  const base = { ok: false, schema: FIREWALL_CONTROL_SCHEMA, state: "unavailable", reason: null, action: null, message: null };
+  if (!config.enabled) return { ...base, state: "disabled", reason: "embodiment_disabled" };
+  const action = String((input && input.action) || "").trim();
+  if (!FIREWALL_ACTIONS.has(action)) return { ...base, action: action || null, reason: "unsupported_action" };
+  const payload = { action };
+  if (action === "set_weapon") {
+    const weapon = String((input && input.weapon) || "").trim();
+    if (!weapon) return { ...base, action, reason: "weapon_required" };
+    payload.weapon = weapon;
+    payload.enabled = input.enabled === true;
+  }
+  const token = resolveFirewallAdminToken(env, coreHome);
+  if (!token) return { ...base, action, reason: "firewall_admin_token_unavailable" };
+  const auth = { Authorization: `Bearer ${token}` };
+  const waitMs = Math.max(Number(timeoutMs) || 0, 30000);
+  try {
+    const c = await _jsonWithStatus(config, "/api/siqqis/firewall/control/confirm", { method: "POST", body: payload, headers: auth, timeoutMs: waitMs });
+    if (!c.ok) return { ...base, action, reason: _detailOf(c) || `http_${c.status}` };
+    const confirmToken = c.data && typeof c.data === "object" && c.data.confirm_token ? String(c.data.confirm_token) : "";
+    if (!confirmToken) return { ...base, action, reason: "confirm_token_missing" };
+    const applyBody = { ...payload, confirm_token: confirmToken };
+    const a = await _jsonWithStatus(config, "/api/siqqis/firewall/control/apply", { method: "POST", body: applyBody, headers: auth, timeoutMs: waitMs });
+    if (!a.ok) return { ...base, action, reason: _detailOf(a) || `http_${a.status}` };
+    const ok = Boolean(a.data && a.data.ok === true);
+    return {
+      ok,
+      schema: FIREWALL_CONTROL_SCHEMA,
+      state: ok ? "connected" : "unavailable",
+      reason: ok ? null : ((a.data && (a.data.message || a.data.detail)) || "apply_failed"),
+      action,
+      message: (a.data && a.data.message) || "",
+    };
+  } catch (err) {
+    return { ...base, action, reason: _reasonOf(err) };
   }
 }
 
@@ -464,7 +567,42 @@ function _homeGuardFail(config, state, reason) {
     emergency: null,
     control: null,
     external_edge: null,
+    detector: null,
+    arsenal: null,
+    stranger: null,
   };
+}
+
+function _safeArsenal(a) {
+  const out = {
+    loaded: a.loaded === true,
+    data_quality: _strOrNull(a.data_quality),
+    posture: _strOrNull(a.posture),
+    layers_on: _numOrNull(a.layers_on),
+    layers_total: _numOrNull(a.layers_total),
+    live_on: _numOrNull(a.live_on),
+    weapons: null,
+    deception: null,
+    skill_counterattack: null,
+  };
+  for (const key of ["weapons", "deception", "skill_counterattack"]) {
+    const blk = a[key] && typeof a[key] === "object" ? a[key] : null;
+    if (!blk) continue;
+    const items = {};
+    const src = blk.items && typeof blk.items === "object" ? blk.items : {};
+    for (const [name, it] of Object.entries(src)) {
+      if (!it || typeof it !== "object") continue;
+      items[name] = {
+        enabled: it.enabled === true,
+        effective_enabled: it.effective_enabled === true,
+        state: _strOrNull(it.state) || "unknown",
+        note: _strOrNull(it.note) || "",
+        impl: _strOrNull(it.impl) || "",
+      };
+    }
+    out[key] = { on: _numOrNull(blk.on), total: _numOrNull(blk.total), items };
+  }
+  return out;
 }
 
 async function getHomeGuard({ env = process.env, timeoutMs } = {}) {
@@ -491,14 +629,44 @@ async function getHomeGuard({ env = process.env, timeoutMs } = {}) {
       ? {
           kill_signal_active: typeof em.kill_signal_active === "boolean" ? em.kill_signal_active : null,
           env_master_off: typeof em.env_master_off === "boolean" ? em.env_master_off : null,
+          signal_mtime: em.signal_mtime == null ? null : em.signal_mtime,
+          data_quality: _strOrNull(em.data_quality),
         }
       : null;
     const ctl = raw.control && typeof raw.control === "object" ? raw.control : null;
     res.control = ctl
-      ? { available: typeof ctl.available === "boolean" ? ctl.available : null, reason: _strOrNull(ctl.reason) }
+      ? {
+          available: typeof ctl.available === "boolean" ? ctl.available : null,
+          reason: _strOrNull(ctl.reason),
+          auth: _strOrNull(ctl.auth),
+          confirm_ttl_sec: _numOrNull(ctl.confirm_ttl_sec),
+          token_source: _strOrNull(ctl.token_source),
+        }
       : null;
     const edge = raw.external_edge && typeof raw.external_edge === "object" ? raw.external_edge : null;
     res.external_edge = edge ? { status: _strOrNull(edge.status), reason: _strOrNull(edge.reason) } : null;
+    const det = raw.detector && typeof raw.detector === "object" ? raw.detector : null;
+    res.detector = det
+      ? {
+          verdict: _strOrNull(det.verdict),
+          reason: _strOrNull(det.reason),
+          data_quality: _strOrNull(det.data_quality),
+          freshness: det.freshness && typeof det.freshness === "object"
+            ? { state: _strOrNull(det.freshness.state), age_sec: _numOrNull(det.freshness.age_sec) }
+            : null,
+        }
+      : null;
+    res.arsenal = raw.arsenal && typeof raw.arsenal === "object" ? _safeArsenal(raw.arsenal) : null;
+    const saRaw = raw.stranger_attempts && typeof raw.stranger_attempts === "object" ? raw.stranger_attempts : null;
+    res.stranger = saRaw
+      ? {
+          honey_triggered: _numOrNull(saRaw.honey_triggered),
+          honey_triggered_24h: _numOrNull(saRaw.honey_triggered_24h),
+          synthetic_excluded: _numOrNull(saRaw.synthetic_excluded),
+          data_quality: _strOrNull(saRaw.data_quality),
+          window: _strOrNull(saRaw.window),
+        }
+      : null;
     return res;
   } catch (err) {
     return _homeGuardFail(config, "unavailable", _reasonOf(err));
@@ -608,19 +776,35 @@ async function getMemory({ scope = "", q = "", project_id = "", limit = 50, env 
   }
 }
 
-async function addMemory(input = {}, { env = process.env, timeoutMs } = {}) {
+async function _memoryWrite(urlPath, body, { env = process.env, timeoutMs } = {}) {
   const config = resolveConfig(env);
-  if (!config.enabled) return { ok: false, schema: MEMORY_SCHEMA, state: "disabled", reason: "embodiment_disabled", entry: null };
+  const failShape = { ok: false, schema: MEMORY_SCHEMA, state: "unavailable", reason: null, entry: null, result: null };
+  if (!config.enabled) return { ...failShape, state: "disabled", reason: "embodiment_disabled" };
   try {
-    const body = input && typeof input === "object" ? input : {};
-    const data = await _requestJson(config, "/api/siqqis/memory/add", { method: "POST", body, timeoutMs });
-    if (!data || typeof data !== "object" || data.ok !== true || !data.entry) {
-      return { ok: false, schema: MEMORY_SCHEMA, state: "unavailable", reason: (data && data.error) || "add_failed", entry: null };
+    const r = await _jsonWithStatus(config, urlPath, { method: "POST", body: body && typeof body === "object" ? body : {}, timeoutMs });
+    if (r.ok && r.data && typeof r.data === "object" && r.data.ok === true) {
+      return { ok: true, schema: MEMORY_SCHEMA, state: "connected", reason: null, entry: r.data.entry || null, result: r.data };
     }
-    return { ok: true, schema: MEMORY_SCHEMA, state: "connected", reason: null, entry: data.entry };
+    return { ...failShape, reason: _detailOf(r) || `http_${r.status}`, result: r.data && typeof r.data === "object" ? r.data : null };
   } catch (err) {
-    return { ok: false, schema: MEMORY_SCHEMA, state: "unavailable", reason: _reasonOf(err), entry: null };
+    return { ...failShape, reason: _reasonOf(err) };
   }
+}
+
+async function addMemory(input = {}, { env = process.env, timeoutMs } = {}) {
+  return _memoryWrite("/api/siqqis/memory/add", input, { env, timeoutMs });
+}
+
+async function memoryUpdate(input = {}, { env = process.env, timeoutMs } = {}) {
+  const id = String((input && input.id) || "").trim();
+  if (!id) return { ok: false, schema: MEMORY_SCHEMA, state: "unavailable", reason: "id_required", entry: null, result: null };
+  return _memoryWrite("/api/siqqis/memory/update", { ...input, id }, { env, timeoutMs });
+}
+
+async function memoryDelete(id, { env = process.env, timeoutMs } = {}) {
+  const mid = String(id || "").trim();
+  if (!mid) return { ok: false, schema: MEMORY_SCHEMA, state: "unavailable", reason: "id_required", entry: null, result: null };
+  return _memoryWrite("/api/siqqis/memory/delete", { id: mid }, { env, timeoutMs });
 }
 
 async function ingestMemory(input = {}, { env = process.env, timeoutMs } = {}) {
@@ -644,6 +828,8 @@ function _projectsFail(config, state, reason) {
     schema: PROJECTS_SCHEMA,
     state,
     reason: reason || null,
+    code: null,
+    error: null,
     generated_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
     base_url: config.baseUrl,
     registry_ok: null,
@@ -653,6 +839,33 @@ function _projectsFail(config, state, reason) {
     repos: [],
     counts: null,
   };
+}
+
+async function _projectsWrite(urlPath, body, { env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return _projectsFail(config, "disabled", "embodiment_disabled");
+  try {
+    const r = await _jsonWithStatus(config, urlPath, { method: "POST", body: body && typeof body === "object" ? body : {}, timeoutMs });
+    if (r.ok && r.data && typeof r.data === "object" && r.data.ok === true) {
+      return _projectsFromData(config, r.data);
+    }
+    const fail = _projectsFail(config, "unavailable", _detailOf(r) || `http_${r.status}`);
+    fail.code = _strOrNull((r.data && r.data.code) || "");
+    fail.error = _strOrNull((r.data && r.data.error) || _detailOf(r) || "");
+    return fail;
+  } catch (err) {
+    return _projectsFail(config, "unavailable", _reasonOf(err));
+  }
+}
+
+async function registerProject(input = {}, { env = process.env, timeoutMs } = {}) {
+  return _projectsWrite("/api/siqqis/subrepos/register", input, { env, timeoutMs });
+}
+
+async function removeProject(id, { env = process.env, timeoutMs } = {}) {
+  const rid = String(id || "").trim();
+  if (!rid) return _projectsFail(resolveConfig(env), "unavailable", "id_required");
+  return _projectsWrite("/api/siqqis/subrepos/remove", { id: rid }, { env, timeoutMs });
 }
 
 function _projectsFromData(config, data) {
@@ -696,6 +909,33 @@ async function pulseProjects({ env = process.env, timeoutMs } = {}) {
     return _projectsFromData(config, data);
   } catch (err) {
     return _projectsFail(config, "unavailable", _reasonOf(err));
+  }
+}
+
+async function getKgNode(id, { env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  const fail = (state, reason) => ({ ok: false, schema: KG_NODE_SCHEMA, state, reason: reason || null, node: null, out_edges: [], in_edges: [], counts: null });
+  if (!config.enabled) return fail("disabled", "embodiment_disabled");
+  const nodeId = String(id || "").trim();
+  if (!nodeId) return fail("unavailable", "id_required");
+  try {
+    const r = await _jsonWithStatus(config, `/api/siqqis/kg/node?id=${encodeURIComponent(nodeId)}`, { timeoutMs });
+    if (!r.ok || !r.data || typeof r.data !== "object" || r.data.ok !== true) {
+      return fail("unavailable", _detailOf(r) || `http_${r.status}`);
+    }
+    const d = r.data;
+    return {
+      ok: true,
+      schema: KG_NODE_SCHEMA,
+      state: "connected",
+      reason: null,
+      node: d.node && typeof d.node === "object" ? d.node : null,
+      out_edges: Array.isArray(d.out_edges) ? d.out_edges : [],
+      in_edges: Array.isArray(d.in_edges) ? d.in_edges : [],
+      counts: d.counts && typeof d.counts === "object" ? d.counts : null,
+    };
+  } catch (err) {
+    return fail("unavailable", _reasonOf(err));
   }
 }
 
@@ -794,6 +1034,8 @@ module.exports = {
   PROJECTS_SCHEMA,
   MEMORY_SCHEMA,
   KG_SCHEMA,
+  KG_NODE_SCHEMA,
+  FIREWALL_CONTROL_SCHEMA,
   CHAT_MAX_MESSAGE_CHARS,
   CHAT_MAX_HISTORY,
   DEFAULT_BASE_URL,
@@ -809,11 +1051,18 @@ module.exports = {
   getHomeGuard,
   getProjects,
   pulseProjects,
+  registerProject,
+  removeProject,
   getMemory,
   addMemory,
+  memoryUpdate,
+  memoryDelete,
   ingestMemory,
   getKnowledge,
+  getKgNode,
   rebuildKnowledge,
+  controlFirewall,
+  resolveFirewallAdminToken,
   buildChatPayload,
   getSnapshot,
 };

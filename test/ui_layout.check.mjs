@@ -1006,6 +1006,36 @@ async function main() {
     })()`);
     assert(kgClosed, "B5c 知识面板可关闭", "B5c 知识面板关闭失败");
 
+    // ---- B5d 攻性防壁面板（改名/可开可关/二次确认条与图谱容器就位）----
+    const guardPresence = await cdp.evaluate(`(() => ({
+      rail: Boolean(document.getElementById('rail-homeguard')),
+      panel: Boolean(document.getElementById('homeguard-panel')),
+      railText: ((document.getElementById('rail-homeguard') || {}).textContent || '').trim(),
+      headText: ((document.querySelector('#homeguard-panel .homeguard-head h3') || {}).textContent || ''),
+      confirmBar: Boolean(document.getElementById('homeguard-confirm')),
+      statusLine: Boolean(document.getElementById('homeguard-status')),
+    }))()`);
+    assert(guardPresence.rail && guardPresence.panel && guardPresence.confirmBar && guardPresence.statusLine, "B5d 攻性防壁入口/面板/确认条/状态行就位", `B5d 攻性防壁结构缺失：${JSON.stringify(guardPresence)}`);
+    assert(guardPresence.railText === '防壁' && guardPresence.headText.includes('攻性防壁'), "B5d 改名：左栏=防壁 · 标题=攻性防壁", `B5d 改名不符：${JSON.stringify({ rail: guardPresence.railText, head: guardPresence.headText })}`);
+    await cdp.evaluate("document.getElementById('rail-homeguard').click(); true");
+    await new Promise((r) => setTimeout(r, 300));
+    const guardOpen = await cdp.evaluate(`(() => {
+      const panel = document.getElementById('homeguard-panel');
+      return {
+        open: Boolean(panel && panel.classList.contains('open') && !panel.hidden),
+        railActive: Boolean(document.getElementById('rail-homeguard') && document.getElementById('rail-homeguard').classList.contains('active')),
+        style: panel ? getComputedStyle(panel).display : ''
+      };
+    })()`);
+    assert(guardOpen.open && guardOpen.railActive && guardOpen.style !== 'none', "B5d 攻性防壁面板可打开", `B5d 攻性防壁面板打开失败：${JSON.stringify(guardOpen)}`);
+    await cdp.evaluate("document.getElementById('homeguard-close').click(); true");
+    await new Promise((r) => setTimeout(r, 150));
+    const guardClosed = await cdp.evaluate(`(() => {
+      const panel = document.getElementById('homeguard-panel');
+      return Boolean(panel && !panel.classList.contains('open') && panel.hidden);
+    })()`);
+    assert(guardClosed, "B5d 攻性防壁面板可关闭", "B5d 攻性防壁面板关闭失败");
+
     // ---- A9 音效总线 ----
     const sfx = await cdp.evaluate(`(() => {
       const s = window.siqqisSfx;

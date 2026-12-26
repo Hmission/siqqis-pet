@@ -31,7 +31,7 @@
 1. 待办/待你确认 —— 要大王拍板的事；两段式确认保留。
 2. 邮件/收件箱 —— 大王信件与需留意告警。
 3. 对话 —— 直接问/指令。
-4. **家门态势（攻性防壁）** —— 谁在敲门/当前是否设防（**当前未映射，建议补**）。
+4. **攻性防壁（防壁）** —— 谁在敲门/当前是否设防（W8 已映射；0.6.1 补齐图形化布防/档位/核级开关交互）。
 5. 状态浓缩（态势/体征一句话）—— 只显示「健康 / N 项异常 / 心跳 X 次/分」结论，点开看控制台。
 
 **B. 治理面不该在桌宠展开（建议收起，留 8899 控制台 / 观测六面）**
@@ -51,7 +51,7 @@
 | 演化复盘（闭环/统计/时间线） | `evolution/loop-status` + `stats` + `timeline` | ✅ W5（过度） | 建议撤下 |
 | 对话 | `siqqis/chat/stream` | ✅ W6（受控） | 保留（成本告知+可中止） |
 | 成长（技能树/思维/上下文/演化） | `siqqis/observation` growth 通道（`/api/siqqis/growth` 已退役） | ✅ W7 | 只留技能树总分/成长活跃摘要 |
-| **攻性防壁（家门态势）** | `GET /api/siqqis/firewall/situation`（`schema: siqqis_core.firewall.situation.v1`：`summary_cn`「攻性防壁 · 未知」、`security_verdict`、`posture_level`、`layers_on/layers_total`、`stranger_attempts.honey_triggered_24h`） | ❌ **未映射** | **建议补**：摘要级（结论一句话 + 24h 敲门次数 + 设防层数 x/y），不搬 detector 细节 |
+| **攻性防壁（防壁）** | `firewall/situation` + `firewall/control/{status,confirm,apply}`（arsenal/detector/stranger/emergency/control） | ✅ W8 摘要 → 0.6.1 全交互（图谱/档位/核级开关/二次确认） | 已落地：[防壁契约](EMBODIMENT_HOME_GUARD_CONTRACT.md) · [交互盘点](PET_INTERACTION_AUDIT.md) |
 | **星图（思考框架星图·联想脉搏）** | `GET /api/siqqis/thinking_framework/status`（已实测：`summary_cn`「联想脉搏 · 18 节点在位 · 22 条边 · 5369 条使用记录」） | ❌ 未映射 | 若接：只放一行摘要（归入态势或成长），不做大面板 |
 | 星图（知识星图/星图对齐） | `data/starmap/*` + `starmap_query.py`（**无 HTTP 端点**）；对齐漂移告警已在收件箱（`patrol_starmap_alignment`）；`/api/siqqis/skyeye/chains|bridges|diagnostics` 为近亲 | ❌ 未映射（有告警消息，无面板端点） | 不做面板；如需面板先由母仓加 HTTP 投影 |
 | 北极星 | `/api/siqqis/north-star` | ❌ 未映射 | 治理/方向面，留控制台 |
@@ -66,13 +66,14 @@
 
 ## 5. 建议动作（待大王点头）
 
-1. **桌面具身面收口为 4 个大王入口**：待办 / 邮件 / 对话 / 家门防壁（新增摘要级）；态势压成「状态胶囊」一句话（治理分/失败数/心跳），无大面板。
+1. **桌面具身面收口为 4 个大王入口**：待办 / 邮件 / 对话 / 攻性防壁（W8 摘要，0.6.1 升交互）；态势压成「状态胶囊」一句话（治理分/失败数/心跳），无大面板。
 2. **撤下（默认不露，留 8899 控制台）**：记忆、复盘；成长只留「技能树总分 / 思维活跃」摘要（可选留）。
 3. **补映射**：攻性防壁摘要（`firewall/situation`）；思考框架星图只做 `summary_cn` 一行（并入态势/成长）。
 4. 保留 1.0 六入口与 `PET_EMBODIMENT=off` 回 1.0 行为不变。
 
 > **执行状态（2026-12-23，大王点头）**：§5 第 1/2/3（攻性防壁摘要）/4 项已落地为 W8，详见 [EMBODIMENT_HOME_GUARD_CONTRACT](EMBODIMENT_HOME_GUARD_CONTRACT.md)。
-> - 已收口：rail = 待办 / 邮件 / 对话 / 家门 / 成长（精简三分块）+ 状态胶囊一句话（治理分/失败数/心跳）；态势/记忆/复盘 rail·面板·路由·桥函数·托盘四件同删。
+> - 已收口：rail = 待办 / 邮件 / 对话 / 防壁（0.6.1 更名）/ 成长（精简三分块）+ 状态胶囊一句话（治理分/失败数/心跳）；态势/记忆/复盘 rail·面板·路由·桥函数·托盘四件同删。
 > - 已补映射：攻性防壁摘要（`/api/pet/home-guard` ← `/api/siqqis/firewall/situation`）；星图（思考框架 `thinking_framework/status`）一行摘要未做（可选，留后续）。
 > - 1.0 六入口与 `PET_EMBODIMENT=off` 行为不变（各真机门关闭态用例覆盖）。
 > - **W9 补记**：可见品牌统一「硅炁」（无 siqqis/硅炁）；待办摘要/来源英文词前端中文化（代码抽检/跳过/置信度高 等）；聊天窗恢复桌宠原 `chat_client.js/chat.css` 并改接 `/api/pet/chat/stream` + `/api/pet/chat/history`（修女仆皮肤旧 `#chat-panel` 规则双层 UI）；治理分状态胶囊移到顶部居中（`top:24px`）。
+> - **0.6.1 补记**：按大王指示「家门→防壁 / 详情卡→攻性防壁」，攻性防壁从只读摘要升级为图形化可部署可交互（图谱节点开关/档位步进/核级 master_off/二次确认条）；同时盘点并补齐项目登记+移除、记忆编辑+删除、知识节点详情+邻居跳转，全量矩阵与保留边界见 [PET_INTERACTION_AUDIT](PET_INTERACTION_AUDIT.md)。

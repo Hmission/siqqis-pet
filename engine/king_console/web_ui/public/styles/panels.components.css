@@ -1,0 +1,741 @@
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 8px;
+  font-size: 0.82rem;
+  color: var(--text-sub);
+}
+.distill-filter-select {
+  min-width: 140px;
+  font-size: 0.82rem;
+}
+.distill-batch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 0.82rem;
+}
+.distill-batch-hint {
+  color: var(--text-sub);
+  font-size: 0.78rem;
+}
+.distill-table-v2 .distill-th-check,
+.distill-table-v2 .distill-td-check {
+  width: 36px;
+  text-align: center;
+  vertical-align: middle;
+}
+.distill-td-cat {
+  max-width: 200px;
+}
+.distill-cat-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  background: rgba(99, 102, 241, 0.2);
+  color: var(--primary);
+  margin-right: 6px;
+}
+.distill-pill-warn {
+  display: inline-block;
+  font-size: 0.68rem;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(251, 191, 36, 0.15);
+  color: var(--amber);
+  margin-left: 4px;
+}
+.distill-tech-file {
+  margin-top: 6px;
+  font-size: 0.72rem;
+  word-break: break-all;
+}
+.distill-tech-file code {
+  color: var(--text-sub);
+}
+.distill-pattern-kind {
+  font-size: 0.68rem;
+  color: var(--text-sub);
+  margin-top: 4px;
+}
+.distill-td-situation {
+  max-width: 340px;
+}
+.distill-title-line {
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 6px;
+  font-size: 0.84rem;
+}
+.distill-situation {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-sub);
+}
+.distill-td-guide {
+  max-width: 280px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-sub);
+}
+.distill-preview-caption {
+  font-size: 0.76rem;
+  color: var(--text-sub);
+  margin-bottom: 6px;
+}
+
+.distill-batch-group-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-sub);
+  letter-spacing: 0.04em;
+  margin-right: 6px;
+}
+.distill-batch-bar-primary {
+  padding: 8px 0 8px 12px;
+  border-left: 3px solid var(--primary);
+  margin-left: 2px;
+}
+.distill-batch-bar-danger {
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  margin-top: 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  background: rgba(69, 10, 10, 0.25);
+}
+.distill-btn-approve-all {
+  background: rgba(22, 101, 52, 0.35) !important;
+  color: #bbf7d0 !important;
+  border-color: rgba(34, 197, 94, 0.45) !important;
+}
+.distill-btn-reject-all {
+  background: rgba(127, 29, 29, 0.35) !important;
+  color: #fecaca !important;
+  border-color: rgba(248, 113, 113, 0.45) !important;
+}
+
+/* 设置 · 高级主控 / 运行策略：卡片分区 */
+.settings-console-root {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.settings-console-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.settings-console-card-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-sub);
+  letter-spacing: 0.03em;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.settings-console-card-ops .control-surface-head {
+  margin-top: 0;
+}
+.settings-console-card-snap .control-surface-grid {
+  margin-top: 0;
+}
+.settings-console-card-panels .control-surface-panels {
+  margin-top: 0;
+}
+.control-surface-settings .control-surface-panels {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.control-surface-settings .control-panel {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+}
+.control-surface-settings .control-panel-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-sub);
+  margin-bottom: 10px;
+}
+.control-surface-settings .control-guardrail-warnings {
+  margin: 10px 0;
+}
+.control-surface-settings .control-host-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+.control-surface-settings .control-host-card {
+  background: var(--card-bg-soft);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+}
+.control-surface-settings .control-agent-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+}
+.control-surface-settings .control-agent-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+}
+.control-surface-settings .control-agent-card.is-active {
+  border-color: var(--primary-light);
+  box-shadow: 0 0 0 1px var(--primary-light);
+}
+.control-surface-settings .control-transition-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.control-surface-settings .control-transition-item {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--card-bg-soft);
+  border: 1px solid var(--border);
+}
+.control-surface-settings .control-chip {
+  display: inline-block;
+  font-size: 0.68rem;
+  padding: 2px 6px;
+  margin: 2px 4px 0 0;
+  border-radius: 4px;
+  background: var(--card-bg-soft);
+  color: var(--text-sub);
+}
+.control-surface-settings .control-surface-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+.control-surface-settings .control-stat-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+  min-height: 72px;
+}
+.control-surface-settings .control-stat-label {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-sub);
+  margin-bottom: 4px;
+}
+.control-surface-settings .control-stat-card strong {
+  display: block;
+  color: var(--text);
+  font-size: 0.88rem;
+  word-break: break-word;
+}
+.control-surface-settings .control-stat-card span {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-sub);
+  margin-top: 4px;
+}
+
+.settings-runtime-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.settings-runtime-hero .settings-runtime-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.settings-runtime-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+}
+.settings-runtime-card-kicker {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-sub);
+  margin-bottom: 4px;
+}
+.settings-runtime-card-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.settings-runtime-card-lead {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--primary);
+  margin: 0 0 6px;
+}
+.settings-runtime-card-body {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-sub);
+  margin: 0;
+}
+.settings-runtime-section .cfg-row {
+  margin-top: 8px;
+}
+.settings-note-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.settings-note-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+}
+.settings-note-card-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 6px;
+}
+.settings-note-card p {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-sub);
+}
+
+/* 设置 · 概览数据表（与 distill-table 同系，略强调留白） */
+.settings-overview-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.settings-table-lead {
+  margin: 0 0 4px;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--text-sub, #94a3b8);
+}
+.settings-table-lead strong {
+  color: var(--text, #e2e8f0);
+}
+.settings-table-section-title {
+  margin: 8px 0 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-sub);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+.settings-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border, #334155);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.settings-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+.settings-data-table thead {
+  background: var(--bg);
+}
+.settings-data-table th,
+.settings-data-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  color: var(--text);
+}
+.settings-data-table th {
+  font-weight: 600;
+  color: var(--text-sub);
+  white-space: nowrap;
+}
+.settings-data-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.settings-data-table-compact th,
+.settings-data-table-compact td {
+  padding: 7px 10px;
+}
+.settings-td-muted {
+  color: var(--text-sub);
+  font-size: 0.8rem;
+}
+.settings-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  color: var(--primary);
+  word-break: break-all;
+}
+.settings-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+.settings-pill-ok {
+  background: rgba(34, 197, 94, 0.15);
+  border-color: rgba(34, 197, 94, 0.45);
+  color: var(--green);
+}
+.settings-pill-warn {
+  background: rgba(251, 191, 36, 0.12);
+  border-color: rgba(251, 191, 36, 0.45);
+  color: var(--amber);
+}
+
+.inbox-empty-pending {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.inbox-empty-hint {
+  max-width: 420px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-sub);
+}
+.inbox-refresh-btn {
+  margin-top: 4px;
+}
+
+/* 收件箱结构化正文 */
+.inbox-structured-body {
+  margin-top: 6px;
+}
+.inbox-summary-line {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.inbox-hint-line {
+  font-size: 0.78rem;
+  color: var(--text-sub);
+  margin-bottom: 8px;
+  line-height: 1.4;
+}
+.inbox-hint-line code {
+  font-size: 0.76rem;
+  color: var(--primary);
+}
+.inbox-plain-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.dc-btn-xs {
+  padding: 4px 10px;
+  font-size: 11px;
+  border-radius: 6px;
+}
+
+/* 深色弹窗内：收件箱操作按钮强制高对比（避免字色与底融在一起） */
+.modal-console .inbox-pane .inbox-action-btn,
+.modal-console .inbox-pane .gg-toolbar .dc-btn {
+  color: var(--text) !important;
+  background: var(--card-bg-soft) !important;
+  border: 1px solid var(--border) !important;
+}
+.modal-console .inbox-pane .inbox-action-btn:hover,
+.modal-console .inbox-pane .gg-toolbar .dc-btn:hover:not(:disabled) {
+  color: var(--text) !important;
+  background: var(--field-bg-hover) !important;
+  border-color: var(--primary) !important;
+}
+.modal-console .inbox-pane .inbox-action-btn:disabled {
+  opacity: 0.45;
+}
+.modal-console .inbox-pane .msg-type {
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 13px;
+}
+.modal-console .inbox-pane .msg-time {
+  color: var(--text-sub);
+  font-size: 12px;
+}
+.modal-console .inbox-pane .msg-head {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+}
+.inbox-kv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  margin-bottom: 8px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.inbox-kv-table th {
+  width: 140px;
+  padding: 6px 10px;
+  vertical-align: top;
+  text-align: left;
+  color: var(--primary);
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+}
+.inbox-kv-table td {
+  padding: 6px 10px;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  word-break: break-word;
+}
+.inbox-nested-pre {
+  margin: 0;
+  font-size: 0.72rem;
+  max-height: 200px;
+  overflow: auto;
+  color: var(--card-bg);
+  background: #e2e8f0;
+  padding: 6px;
+  border-radius: 4px;
+}
+.inbox-plain-pre {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--card-bg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 10px;
+  border-radius: 8px;
+  max-height: 320px;
+  overflow: auto;
+}
+
+/* Git 治理收件箱专用（表格 + 审计区） */
+.inbox-structured-git-gov {
+  margin-top: 4px;
+}
+.gg-inbox-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.gg-inbox-lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+.gg-inbox-lead-text {
+  color: var(--text);
+  flex: 1;
+  min-width: 0;
+}
+.gg-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.gg-badge-ok {
+  background: var(--green-light);
+  color: var(--green);
+  border: 1px solid var(--green);
+}
+.gg-badge-bad {
+  background: var(--red-light);
+  color: var(--red-light);
+  border: 1px solid var(--red);
+}
+.gg-inbox-hint {
+  font-size: 0.76rem;
+  color: var(--text-sub);
+  line-height: 1.4;
+}
+.gg-code,
+.gg-code-sm {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.76rem;
+  color: var(--primary);
+}
+.gg-code-sm {
+  font-size: 0.7rem;
+  color: var(--text-sub);
+}
+.gg-mono-path {
+  font-size: 0.76rem;
+  color: var(--text);
+  word-break: break-all;
+}
+.gg-kv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.gg-kv-table th {
+  width: 118px;
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+  color: var(--primary);
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  background: var(--bg);
+}
+.gg-kv-table td {
+  padding: 8px 10px;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.gg-kv-table tr:last-child th,
+.gg-kv-table tr:last-child td {
+  border-bottom: none;
+}
+.gg-cell-error {
+  color: var(--red-light);
+}
+.gg-inline-btn {
+  margin-left: 8px;
+}
+.gg-section-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-sub);
+  margin-bottom: 6px;
+}
+.gg-steps-block {
+  margin-top: 4px;
+}
+.gg-steps-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.76rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.gg-steps-table thead {
+  background: var(--bg);
+}
+.gg-steps-table th,
+.gg-steps-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.gg-steps-table th {
+  color: var(--text-sub);
+  font-weight: 600;
+}
+.gg-steps-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.gg-step-name {
+  display: block;
+  color: var(--text);
+  font-weight: 500;
+}
+.gg-step-key {
+  display: block;
+  font-size: 0.68rem;
+  color: var(--text-sub);
+  font-family: ui-monospace, monospace;
+}
+.gg-step-pill {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+}
+.gg-tone-ok {
+  background: rgba(34, 197, 94, 0.12);
+  color: var(--green);
+}
+.gg-tone-bad {
+  background: rgba(248, 113, 113, 0.12);
+  color: var(--red-light);
+}
+.gg-tone-skip {
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text-sub);
+}
+.gg-tone-neutral {
+  color: var(--text);
+}
+.gg-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.gg-raw-details {
+  font-size: 0.78rem;
+  color: var(--text-sub);
+}
+.gg-raw-details summary {
+  cursor: pointer;
+  color: var(--primary);
+  margin-bottom: 6px;
+}
+.gg-raw-pre {
+  margin: 0;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  max-height: 240px;
+  overflow: auto;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  color: var(--text-sub);
+}
+
+.pending-item-body {
+  margin-top: 6px;
+}
+.pending-item-title {
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.msg-body-readable {
+  color: #e2e8f0 !important;
+  font-size: 0.85rem;
+}
+.msg-list-inbox {
+  max-height: min(60vh, 520px);
+}

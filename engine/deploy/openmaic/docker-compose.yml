@@ -1,0 +1,60 @@
+# OpenMAIC（THU-MAIC · AGPL-3.0）独立栈 —— 与仓库根 docker-compose.yaml 解耦。
+#
+# 一键启动：
+#   cp deploy/openmaic/openmaic.env.example deploy/openmaic/openmaic.env
+#   # 编辑 openmaic.env，至少填入 OPENMAIC_GATEWAY_KEY / OPENAI_API_KEY
+#   docker compose -f deploy/openmaic/docker-compose.yml --env-file deploy/openmaic/openmaic.env up -d
+#
+# 启动后：
+#   curl -fsS http://127.0.0.1:${OPENMAIC_PORT:-18080}/  # 页面探活
+# 在 OneTake 侧配置：
+#   export MEIYU_CLASSROOM_BACKEND=openmaic
+#   export OPENMAIC_BASE_URL=http://127.0.0.1:${OPENMAIC_PORT:-18080}
+#   export OPENMAIC_CHAT_PATH=/api/chat
+#   export OPENMAIC_GATEWAY_KEY=<与容器 OPENAI_API_KEY 同值>
+#   export MEIYU_EDU_POLICY_REF=edu.cn-only.v1
+#
+# 若 ghcr 镜像不可用，改为本地构建：
+#   1) git clone https://github.com/THU-MAIC/OpenMAIC ./deploy/openmaic/OpenMAIC
+#   2) 取消下方 build 注释，注释 image 行
+
+services:
+  openmaic:
+    image: ${OPENMAIC_IMAGE:-ghcr.io/thu-maic/openmaic:latest}
+    # build:
+    #   context: ./OpenMAIC
+    #   dockerfile: Dockerfile
+    container_name: onetake-openmaic
+    restart: unless-stopped
+    ports:
+      - "${OPENMAIC_PORT:-18080}:3000"
+    env_file:
+      - ./openmaic.env
+    networks:
+      - openmaic_net
+    # 资源上限（防止对宿主 OneTake 产生抢占）
+    deploy:
+      resources:
+        limits:
+          cpus: "${OPENMAIC_CPU_LIMIT:-2.0}"
+          memory: ${OPENMAIC_MEM_LIMIT:-3g}
+    healthcheck:
+      # 镜像里只有 node：不依赖 curl/wget，避免 CMD 失败误报
+      test: ["CMD-SHELL", "node -e \"require('http').get('http://127.0.0.1:3000/',r=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 8s
+      retries: 5
+      start_period: 90s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    labels:
+      - com.onetake.service=openmaic
+      - com.onetake.compliance=edu.cn-only.v1
+
+networks:
+  openmaic_net:
+    driver: bridge
+    name: onetake_openmaic_net

@@ -1,0 +1,5 @@
+# ⚠️ 本文件已废弃 — SSOT 已迁移回 frp/frpc.toml
+# ADR-0058: 多代理配置见 frp/frpc.toml
+# 一键启动.bat 读取路径: frp/frpc.toml
+#
+# 请勿编辑此文件。

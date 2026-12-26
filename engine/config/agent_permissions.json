@@ -1,0 +1,48 @@
+{
+  "roles": {
+    "admin": {
+      "description": "管理员：全部权限",
+      "allowed_actions": ["*"],
+      "allowed_api_prefixes": ["*"]
+    },
+    "editor": {
+      "description": "编辑者：导演执行、调度台操作",
+      "allowed_actions": [
+        "trigger_retry",
+        "trigger_rollback",
+        "dispatch_task",
+        "create_ticket",
+        "update_ticket",
+        "query_pipeline_status",
+        "query_step_log"
+      ],
+      "allowed_api_prefixes": [
+        "/api/director/",
+        "/api/dispatch/",
+        "/api/pipeline/",
+        "/api/dazhi/chat",
+        "/api/monitor/"
+      ]
+    },
+    "viewer": {
+      "description": "查看者：大致陪聊、只读查询",
+      "allowed_actions": [
+        "query_pipeline_status",
+        "query_step_log",
+        "chat"
+      ],
+      "allowed_api_prefixes": [
+        "/api/dazhi/chat",
+        "/api/monitor/",
+        "/api/pipeline/executions"
+      ]
+    }
+  },
+  "execution_apis": [
+    "/api/director/chat",
+    "/api/dispatch/trigger-repair",
+    "/api/dispatch/control",
+    "/api/dispatch/report-failure",
+    "/api/dispatch/update-status"
+  ]
+}

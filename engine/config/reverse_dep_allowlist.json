@@ -1,0 +1,84 @@
+{
+  "_doc": "反向依赖 allowlist — services/ 已知对 api/ 的反向依赖，过渡期豁免。status: transition=过渡期容忍, resolved=已收口",
+  "updated_at": "2026-06-22",
+  "updated_by": "governance-closure",
+  "entries": [
+    {
+      "file": "services/creative_quality_gate.py",
+      "targets": ["api.creative_segment_ops"],
+      "category": "transition",
+      "reason": "质检门需要从创作段操作接口检测Markdown污染，目标态迁移到 contract+facade",
+      "status": "transition"
+    },
+    {
+      "file": "services/creative_task_card_patch_parser.py",
+      "targets": ["api.creative_segment_ops"],
+      "category": "transition",
+      "reason": "卡片补丁解析器引用上游API的shot表提取，目标态抽到shared/creative_utils",
+      "status": "transition"
+    },
+    {
+      "file": "services/domain_app_factory.py",
+      "targets": [
+        "api.api_latency_middleware",
+        "api.gateway_auth_middleware",
+        "api.slow_request_timing_middleware",
+        "api.admin_service_router",
+        "api.middleware.eggshell_middleware",
+        "api.settings_app"
+      ],
+      "category": "transition",
+      "reason": "域应用工厂需要注册API中间件和路由，目标态由API层统一注册",
+      "status": "transition"
+    },
+    {
+      "file": "services/editing_preview_resolution_profile.py",
+      "targets": ["api.review_editing_endpoints_impl._review_editing_media_probe"],
+      "category": "transition",
+      "reason": "剪辑预览解析需要媒体探测，目标态转为contract+facade",
+      "status": "transition"
+    },
+    {
+      "file": "services/meiyu_notify_center.py",
+      "targets": ["api.notifications_endpoints"],
+      "category": "transition",
+      "reason": "美育通知中心调用创建通知API，目标态转为service内通知facade",
+      "status": "transition"
+    },
+    {
+      "file": "services/server_pulse_aggregator.py",
+      "targets": ["api.rate_limit_middleware"],
+      "category": "transition",
+      "reason": "服务脉冲聚合器读取限流层级配置，目标态将配置抽到config/",
+      "status": "transition"
+    },
+    {
+      "file": "services/archive_engine/assistant_chat.py",
+      "targets": ["api.archive_impl.batch_router"],
+      "category": "transition",
+      "reason": "归档引擎辅助聊天需要用增强方法，目标态迁移到contract+facade",
+      "status": "transition"
+    },
+    {
+      "file": "services/node_executors/disease_pre_annotate_executor.py",
+      "targets": ["api.archive_impl.disease_annotation_router"],
+      "category": "transition",
+      "reason": "疾病预标注执行器引用归档路由中的标注工具，目标态抽到shared/",
+      "status": "transition"
+    },
+    {
+      "file": "services/review_editing_entry_service_impl/_body.py",
+      "targets": ["api.review_editing_endpoints_impl._review_editing_media_probe"],
+      "category": "transition",
+      "reason": "剪辑入口服务体需要媒体探测，目标态转为contract+facade",
+      "status": "transition"
+    },
+    {
+      "file": "services/_catalog_parts/_payment_ops.py",
+      "targets": ["api.king_outbox"],
+      "category": "transition",
+      "reason": "支付操作模块调用王箱出站，目标态转为service内outbox facade",
+      "status": "transition"
+    }
+  ]
+}

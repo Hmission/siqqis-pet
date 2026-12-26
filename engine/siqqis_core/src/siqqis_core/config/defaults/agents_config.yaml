@@ -1,0 +1,46 @@
+# SIQQIS_CORE 默认智能体配置
+agents:
+  lao-gui:
+    enabled: true
+    display_name: "老龟"
+    role: "文档治理专家"
+  xie-zhi:
+    enabled: true
+    display_name: "獬豸"
+    role: "代码审计专家"
+  di-ting:
+    enabled: true
+    display_name: "谛听"
+    role: "对话引擎"
+  hong-yan:
+    enabled: true
+    display_name: "鸿雁"
+    role: "规划专家"
+  chuan-shan-jia:
+    enabled: true
+    display_name: "穿山甲"
+    role: "配置网关专家"
+  liu-yi-fei:
+    enabled: true
+    display_name: "蛛四妹"
+    role: "画布前端专家"
+  hei-xiong-jing:
+    enabled: true
+    display_name: "黑熊精"
+    role: "后端开发专家"
+  hu-mei-ren:
+    enabled: true
+    display_name: "狐美人"
+    role: "UI/UX 设计专家"
+  zhuo-mu-niao:
+    enabled: true
+    display_name: "啄木鸟"
+    role: "Debug 专家"
+  ye-xiao:
+    enabled: true
+    display_name: "夜枭"
+    role: "测试专家"
+  nv-yao:
+    enabled: true
+    display_name: "女妖"
+    role: "语音/TTS 专家"

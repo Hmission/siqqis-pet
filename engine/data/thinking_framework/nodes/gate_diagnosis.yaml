@@ -1,0 +1,30 @@
+id: gate_diagnosis
+name: 程序化门禁诊断
+tier: L2
+origin: 我们自己的 programmatic gate 机制 + 九链低分治理 SOP
+one_line: 遇到"红灯"不直接修 · 先问"哪个门禁报的警 · 它在检测什么 · 它想要什么"
+when_to_use:
+  - pre-commit 或 CI 报错
+  - 某项指标突然跌破阈值
+  - 规则 / 铁律触发 · 但我第一反应是"绕过"
+  - 任何"红灯闪 · 但不理解为什么闪"
+when_not_to_use:
+  - 问题明显不是门禁问题 (例如语法错 · 直接修)
+  - 门禁设计本身被确认有 bug (那去修门禁 · 不是被门禁诊断)
+action_template: |
+  1. 定位: 是哪条门禁报的警? (哪个 rule / 哪个脚本 / 哪个检测器)
+  2. 读原文: 打开门禁定义 · 读它**到底要什么** · 不凭记忆
+  3. 问两步:
+     - 它担心的是什么? (Why)
+     - 我的改动有没有碰到它担心的? (What)
+  4. 三种可能:
+     (a) 它报对了 · 我要改代码
+     (b) 它报对了 · 但本次是合理例外 · 走白名单流程
+     (c) 它报错了 · 修门禁本身 · 写 pitfall
+  5. 严禁在不读门禁定义的前提下"绕过 / 加白名单"
+anti_pattern:
+  - 直接加 # noqa / # type: ignore 不读为什么
+  - 把警告当噪音屏蔽
+  - 修门禁让它"永远不报" (阉割)
+linked_nodes: [funnel_slicing, first_principles, inversion]
+lineage_tag: gate-diagnosis

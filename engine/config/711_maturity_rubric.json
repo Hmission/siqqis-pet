@@ -1,0 +1,117 @@
+{
+  "doc_id": "711_MATURITY_RUBRIC",
+  "version": "1.0",
+  "description": "711 成熟度评分规则：每个维度 0-5 分，bonus 维度 0-3 分",
+  "dimensions": {
+    "self_describe": {
+      "name": "自描述",
+      "max_score": 5,
+      "rules": [
+        {"score": 5, "condition": "True + has ai_hints + has purpose", "description": "完整自描述：声明+目的+AI导航"},
+        {"score": 3, "condition": "True only", "description": "基础自描述：仅声明为True"},
+        {"score": 0, "condition": "False", "description": "无自描述能力"}
+      ]
+    },
+    "self_verify": {
+      "name": "自验证",
+      "max_score": 5,
+      "rules": [
+        {"score": 5, "condition": "True + test_coverage > 30%", "description": "完整自验证：有测试且覆盖率达标"},
+        {"score": 3, "condition": "True only", "description": "基础自验证：声明有但覆盖率不足"},
+        {"score": 0, "condition": "False", "description": "无自验证能力"}
+      ]
+    },
+    "self_diagnose": {
+      "name": "自诊断",
+      "max_score": 5,
+      "rules": [
+        {"score": 5, "condition": "True + health_endpoint non-empty", "description": "完整自诊断：有健康检查端点"},
+        {"score": 3, "condition": "True only", "description": "基础自诊断：声明有但无端点"},
+        {"score": 0, "condition": "False", "description": "无自诊断能力"}
+      ]
+    },
+    "self_heal": {
+      "name": "自愈",
+      "max_score": 5,
+      "rules": [
+        {"score": 5, "condition": "True", "description": "具备自愈能力"},
+        {"score": 0, "condition": "False", "description": "无自愈能力"}
+      ]
+    },
+    "self_evolve": {
+      "name": "自进化",
+      "max_score": 5,
+      "rules": [
+        {"score": 5, "condition": "True + known_pitfalls non-empty", "description": "完整自进化：有已知陷阱库"},
+        {"score": 3, "condition": "True only", "description": "基础自进化：声明有但无陷阱库"},
+        {"score": 0, "condition": "False", "description": "无自进化能力"}
+      ]
+    },
+    "self_organize": {
+      "name": "自组织",
+      "max_score": 5,
+      "rules": [
+        {"score": 5, "condition": "True", "description": "具备自组织能力"},
+        {"score": 0, "condition": "False", "description": "无自组织能力"}
+      ]
+    },
+    "self_program": {
+      "name": "自编程",
+      "max_score": 5,
+      "rules": [
+        {"score": 5, "condition": "True + has complete ai_hints", "description": "完整自编程：AI导航完整"},
+        {"score": 3, "condition": "True only", "description": "基础自编程：声明有但AI导航不完整"},
+        {"score": 0, "condition": "False", "description": "无自编程能力"}
+      ]
+    }
+  },
+  "bonus_dimensions": {
+    "human_in_loop": {
+      "name": "人在回路",
+      "max_score": 3,
+      "rules": [
+        {"score": 3, "condition": "True", "description": "已接入人在回路审批"},
+        {"score": 0, "condition": "False", "description": "未接入"}
+      ]
+    },
+    "party_guidance": {
+      "name": "党建引领",
+      "max_score": 3,
+      "rules": [
+        {"score": 3, "condition": "True", "description": "已对齐党建引领"},
+        {"score": 0, "condition": "False", "description": "未对齐"}
+      ]
+    },
+    "code_intelligence": {
+      "name": "代码智能覆盖",
+      "max_score": 3,
+      "rules": [
+        {"score": 3, "condition": "4/4 signals", "description": "KG+热点缓存+认知原子+漏斗记忆全到位"},
+        {"score": 2, "condition": "3/4 signals", "description": "三项基础设施就位"},
+        {"score": 1, "condition": "1-2/4 signals", "description": "部分基础设施就位"},
+        {"score": 0, "condition": "no signals", "description": "无代码智能基础设施"}
+      ]
+    }
+  },
+  "total_max": 44,
+  "domains": {
+    "memory_bus": {
+      "id": "memory_bus",
+      "name": "记忆总线",
+      "weight": 1.0,
+      "checks": [
+        {"id": "mb_module_exists", "desc": "memory_bus.py 模块存在", "weight": 2},
+        {"id": "mb_log_active", "desc": "装填日志24h内活跃", "weight": 1},
+        {"id": "mb_snapshot_dir", "desc": "快照目录存在", "weight": 1},
+        {"id": "mb_health_check", "desc": "健康检查集成", "weight": 1}
+      ]
+    }
+  },
+  "rating_thresholds": {
+    "A": {"min_pct": 80, "label": "成熟"},
+    "B": {"min_pct": 60, "label": "发展中"},
+    "C": {"min_pct": 40, "label": "初级"},
+    "D": {"min_pct": 20, "label": "萌芽"},
+    "F": {"min_pct": 0, "label": "缺失"}
+  }
+}

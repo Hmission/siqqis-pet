@@ -1,0 +1,147 @@
+# 产品→模块映射定义 SSOT
+# 供 services/tenant_entitlements.py 读取，前端 /api/admin/product-definitions 暴露
+# D-FORMAT:v1
+
+products:
+  edu-center:
+    display_name: 教育中心
+    description: 学校/美育机构 · 美育创学、调度、视频
+    modules:
+      - meiyu
+      - meiyu.f_stage
+      - scheduler
+      - videos
+    roles:
+      owner:
+        display_name: 机构所有者
+        hierarchy: 110
+      admin:
+        display_name: 机构管理员
+        hierarchy: 100
+      head_teacher:
+        canonical: editor
+        display_name: 班主任
+        hierarchy: 80
+      teacher:
+        canonical: editor
+        display_name: 教师
+        hierarchy: 80
+      student:
+        canonical: viewer
+        display_name: 学生
+        hierarchy: 50
+      parent:
+        canonical: guest
+        display_name: 家长
+        hierarchy: 10
+
+  creative-center:
+    display_name: 创作中心
+    description: 视频创作团队 · 工作室、仪表盘、审校、流水线
+    modules:
+      - studio
+      - dashboard
+      - review
+      - pipeline.canvas
+    roles:
+      owner:
+        display_name: 工作室所有者
+        hierarchy: 110
+      admin:
+        display_name: 管理员
+        hierarchy: 100
+      pipeline_admin:
+        display_name: 流水线管理员
+        hierarchy: 85
+      editor:
+        display_name: 创作者
+        hierarchy: 80
+      viewer:
+        display_name: 审阅者
+        hierarchy: 50
+      guest:
+        display_name: 访客
+        hierarchy: 10
+
+  governance-center:
+    display_name: 治理中心
+    description: 档案治理/SIQQIS_CORE运维 · 归档、档案项目管理、作业控制台、档案层级、引擎控制、硅炁设置、社区安全
+    modules:
+      - archive
+      - archive.projects
+      - archive.jobs.console
+      - archive.hierarchy
+      - archive.engine.control
+      - settings-siqqis
+      - settings-security
+    roles:
+      owner:
+        display_name: 治理平台所有者
+        hierarchy: 110
+      admin:
+        display_name: 治理管理员
+        hierarchy: 100
+      editor:
+        display_name: 档案编辑员
+        hierarchy: 80
+      viewer:
+        display_name: 审计查看员
+        hierarchy: 50
+      guest:
+        display_name: 访客
+        hierarchy: 10
+
+  platform:
+    display_name: OneTake Platform
+    description: 平台底座 · 实验室、仪表、设置、计费
+    modules:
+      - lab
+      - dashboard
+      - settings-siqqis
+      - settings-security
+      - billing
+    roles:
+      owner:
+        display_name: 平台所有者
+        hierarchy: 110
+      admin:
+        display_name: 超级管理员
+        hierarchy: 100
+      editor:
+        display_name: 运营编辑
+        hierarchy: 80
+      viewer:
+        display_name: 查看者
+        hierarchy: 50
+      guest:
+        display_name: 访客
+        hierarchy: 10
+
+  road-disease:
+    display_name: 道路病害治理
+    description: 道路病害防治子产品 · 态势大屏、作业工作台、推理驾驶台、系统管理
+    modules:
+      - road
+      - road.dashboard
+      - road.review
+      - road.kg
+      - road.admin
+    roles:
+      owner:
+        display_name: 系统所有者
+        hierarchy: 110
+      admin:
+        display_name: 系统管理员
+        hierarchy: 100
+      pipeline_admin:
+        display_name: 养护工程师
+        hierarchy: 85
+      editor:
+        display_name: 巡检员/标注员
+        hierarchy: 80
+      viewer:
+        display_name: 集团领导/养护部长
+        hierarchy: 50
+      guest:
+        display_name: 访客
+        hierarchy: 10

@@ -1,0 +1,222 @@
+# 视频合成智能体集群
+# 将视频片段与音频合成为最终成片
+# 单一数据源：此文件为集群引脚定义的唯一权威数据源
+
+cluster_id: compositing_cluster
+name: 视频合成智能体集群
+description: 将视频片段与音频合成为最终成片
+version: "1.0.0"
+icon: "🎞️"
+color: "#13c2c2"
+
+# ========== 输入端口（画布左侧/顶部） ==========
+
+input_ports:
+  - name: exec_in
+    type: execution
+    label: 执行输入
+    description: 执行输入端口
+    required: true
+
+  - name: qc_retry_in
+    type: execution
+    label: 质检打回输入
+    description: 质检失败时从下游打回重试
+    required: false
+
+  - name: manual_review_in
+    type: execution
+    label: 人工质检输入
+    description: 人工质检完成后的返回入口
+    required: false
+
+  - name: dataIn
+    type: data
+    label: 数据
+    description: 通用数据输入通道
+    data_type: data
+    required: false
+
+  - name: imageIn
+    type: data
+    label: 图像
+    description: 图像数据输入通道
+    data_type: image
+    required: false
+
+  - name: audioIn
+    type: data
+    label: 音频
+    description: 音频数据输入通道
+    data_type: audio
+    required: false
+
+  - name: videoIn
+    type: data
+    label: 视频
+    description: 视频数据输入通道
+    data_type: video
+    required: false
+
+output_ports:
+  - name: exec_out_default
+    type: execution
+    label: 顺序
+    description: 默认执行输出（成功时）
+    branch_type: default
+
+  - name: qc_retry_out
+    type: execution
+    label: 质检打回输出
+    description: 质检失败时向上游打回
+    branch_type: qc_retry
+
+  - name: manual_review_out
+    type: execution
+    label: 人工质检输出
+    description: 发送到人工质检队列
+    branch_type: manual_review
+
+  - name: dataOut
+    type: data
+    label: 数据
+    description: 通用数据输出通道
+    data_type: data
+
+  - name: imageOut
+    type: data
+    label: 图像
+    description: 图像数据输出通道
+    data_type: image
+
+  - name: audioOut
+    type: data
+    label: 音频
+    description: 音频数据输出通道
+    data_type: audio
+
+  - name: videoOut
+    type: data
+    label: 视频
+    description: 视频数据输出通道
+    data_type: video
+
+internal_agents:
+  - agent_id: compositing_generator
+    agent_type: final_video_composer_agent
+    name: 视频合成智能体
+    role: generation
+    order: 1
+    checkpoint_config:
+      enabled: true
+      interval_seconds: 300
+      node_type: video
+    input_ports:
+      - name: video_segments
+        type: data
+        label: 视频片段
+        data_type: json
+      - name: audio_assets
+        type: data
+        label: 音频资产
+        data_type: json
+      - name: storyboard_json
+        type: data
+        label: 分镜脚本
+        data_type: json
+    output_ports:
+      - name: final_video
+        type: data
+        label: 最终成片
+        data_type: json
+      - name: compositing_metadata
+        type: data
+        label: 合成元数据
+        data_type: json
+
+  - agent_id: compositing_qc
+    agent_type: quality_control_agent
+    name: 成片质检智能体
+    role: quality_control
+    order: 2
+    checkpoint_config:
+      enabled: true
+      interval_seconds: 60
+      node_type: video
+    input_ports:
+      - name: final_video
+        type: data
+        label: 最终成片
+        data_type: json
+    output_ports:
+      - name: qc_result
+        type: data
+        label: 质检结果
+        data_type: json
+      - name: qc_passed
+        type: data
+        label: 是否通过
+        data_type: text
+
+execution_flow:
+  - from: compositing_generator
+    to: compositing_qc
+    condition: always
+  - from: compositing_qc
+    to: "[output]"
+    condition: qc_passed == true
+  - from: compositing_qc
+    to: "[review_queue]"
+    condition: qc_passed == false AND retry_count >= max_retries
+
+data_flow:
+  - from: "[input].video_input"
+    to: compositing_generator.video_segments
+    mapping: direct
+  - from: "[input].voiceover_audio_input"
+    to: compositing_generator.audio_assets
+    mapping: merge
+  - from: "[input].bgm_audio_input"
+    to: compositing_generator.audio_assets
+    mapping: merge
+  - from: "[input].sfx_audio_input"
+    to: compositing_generator.audio_assets
+    mapping: merge
+  - from: compositing_generator.final_video
+    to: compositing_qc.final_video
+    mapping: direct
+  - from: compositing_generator.final_video
+    to: "[output].video_output"
+    mapping: direct
+
+qc_config:
+  enabled: true
+  max_retries: 3
+  retry_strategy: prompt_optimization
+  qc_threshold: 0.7
+
+dependencies:
+  - cluster_id: video_segment_cluster
+    required: true
+    data_dependency:
+      source_port: video_output
+      target_port: video_input
+  - cluster_id: voiceover_cluster
+    required: false
+    data_dependency:
+      source_port: voiceover_audio_output
+      target_port: voiceover_audio_input
+  - cluster_id: bgm_cluster
+    required: false
+    data_dependency:
+      source_port: bgm_audio_output
+      target_port: bgm_audio_input
+  - cluster_id: sfx_cluster
+    required: false
+    data_dependency:
+      source_port: sfx_audio_output
+      target_port: sfx_audio_input
+
+metadata:
+  tags: ["compositing", "video", "final"]
+  category: "generation"

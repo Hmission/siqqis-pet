@@ -1,0 +1,11 @@
+{
+  "schema": "escape_marker_policy.v1",
+  "version": 1,
+  "updated": "2026-11-26",
+  "marker_dir": ".qoder/hooks",
+  "marker_prefix": ".skip-",
+  "token_env": "SIQQIS_HUMAN_ESCAPE_TOKEN",
+  "max_ttl_minutes": 1440,
+  "allowed_guards": ["scope-filename-guard", "tool-sequence-combined"],
+  "notes": "同权限 AI 无法被钩子彻底防住；本通道=人工令牌+审计。allowed_guards 只列真正自读 marker 的钩子；gate/mind 的文件逃生已撤，不列入。"
+}

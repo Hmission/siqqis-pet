@@ -1,0 +1,305 @@
+{
+  "schema": "taiji_ingress_candidate_triage.v1",
+  "updated": "2026-05-02",
+  "policy": {
+    "untriaged_warning_target": 0,
+    "production_runtime_needs_contract": "followup_required",
+    "offline_or_test_candidates": "non_blocking_after_triage"
+  },
+  "candidates": {
+    "services/composite_parent_continue.py": {
+      "disposition": "normalized_entrypoint",
+      "priority": "P0",
+      "reason": "N1 retrofit routes persisted parent workflow snapshots through services.workflow_runtime_ingress.build_normalized_workflow_definition before FlattenedWorkflowEngine.",
+      "next_action": "Keep regression test coverage on composite parent snapshots; no remaining P0 ingress action."
+    },
+    "services/fanout_parent_continue.py": {
+      "disposition": "normalized_entrypoint",
+      "priority": "P0",
+      "reason": "N1 retrofit routes fanout parent workflow snapshots through services.workflow_runtime_ingress.build_normalized_workflow_definition before FlattenedWorkflowEngine.",
+      "next_action": "Keep regression test coverage on fanout parent snapshots; no remaining P0 ingress action."
+    },
+    "services/execution_queue_runner.py": {
+      "disposition": "normalized_entrypoint",
+      "priority": "P0",
+      "reason": "N1 retrofit routes inline worker payloads and storage-loaded workflow data through services.workflow_runtime_ingress.build_normalized_workflow_definition.",
+      "next_action": "Keep regression test coverage on inline and storage payloads; no remaining P0 ingress action."
+    },
+    "services/dispatch_state_manager.py": {
+      "disposition": "projection_only",
+      "priority": "P1",
+      "reason": "N2 confirmed workflow/sub-workflow reads are used for dispatch UI cluster runtime projection and now emit projection_only_ingress metadata; no engine construction occurs here.",
+      "next_action": "Keep projection tests on cluster_runtime_details; promote only if this file starts constructing execution ingress."
+    },
+    "services/workflow_snapshot_builder.py": {
+      "disposition": "normalized_entrypoint",
+      "priority": "P1",
+      "reason": "N2 routes snapshot construction through normalize_canvas_contracts plus zombie edge stripping before workflow_snapshot is written.",
+      "next_action": "Keep dispatch resume contract tests on normalized snapshot shape."
+    },
+    "services/workflow_wiring_validator.py": {
+      "disposition": "normalized_entrypoint",
+      "priority": "P1",
+      "reason": "N2 validates normalized nodes/edges and normalizes loaded sub-workflows before container data-output checks.",
+      "next_action": "Keep validator tests on stale generic pin promotion and sub-workflow inspection."
+    },
+    "services/workflow_engine_test.py": {
+      "disposition": "test_probe",
+      "priority": "P3",
+      "reason": "Local engine test utility; not a production runtime entrypoint.",
+      "next_action": "Keep advisory; update only if promoted to runtime."
+    },
+    "services/task_ownership_backfill.py": {
+      "disposition": "maintenance_script",
+      "priority": "P3",
+      "reason": "Backfill/ownership maintenance reads workflow metadata, not execution ingress.",
+      "next_action": "Keep non-blocking."
+    },
+    "services/archive_workflow/longchain_bridge.py": {
+      "disposition": "archived_example",
+      "priority": "P3",
+      "reason": "Archive workflow bridge contains historical/example execution notes.",
+      "next_action": "Keep non-blocking unless revived."
+    },
+    "services/workflow_engine_facade.py": {
+      "disposition": "normalized_entrypoint",
+      "priority": "P2",
+      "reason": "Uses api.workflow_io_helpers._load_workflow, which is a required normalized ingress surface.",
+      "next_action": "No action unless facade stops using _load_workflow."
+    },
+    "services/workflow_review_session_bridge.py": {
+      "disposition": "normalized_entrypoint",
+      "priority": "P2",
+      "reason": "Uses loader helper marker and is covered by guarded E2E status normalization tests.",
+      "next_action": "No action for ingress; continue review-token lifecycle tests separately."
+    },
+    "services/workflow_runtime_ingress.py": {
+      "disposition": "normalized_entrypoint",
+      "priority": "P0",
+      "reason": "N1 shared runtime ingress helper; it directly wraps normalize_canvas_contracts and zombie edge stripping before WorkflowDefinition construction.",
+      "next_action": "Keep this as the single runtime normalization seam for queue/fanout/composite builders."
+    },
+    "api/workflow_execution_endpoints.py": {
+      "disposition": "normalized_entrypoint",
+      "priority": "P2",
+      "reason": "Contains assert_workflow_contract_ready/_load_workflow markers and remains under API ingress contract.",
+      "next_action": "No action unless a new execution branch bypasses those helpers."
+    },
+    "api/dispatch_endpoints_impl/_dispatch_body.py": {
+      "disposition": "api_helper_normalized",
+      "priority": "P2",
+      "reason": "Dispatch API branch uses _load_workflow marker; treat as normalized helper consumer.",
+      "next_action": "No action unless direct WorkflowDefinition construction is added."
+    },
+    "api/workflow_crud_endpoints_impl/_workflow_crud_body.py": {
+      "disposition": "api_helper_normalized",
+      "priority": "P2",
+      "reason": "CRUD restore/version path uses API workflow helper marker; not a new runtime ingress for strict mode.",
+      "next_action": "No action unless promoted to execution path."
+    },
+    "scripts/cleanup_workflow_runtime_fields.py": {
+      "disposition": "maintenance_script",
+      "priority": "P3",
+      "reason": "Offline cleanup script.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/database/verify_storage_bridge.py": {
+      "disposition": "test_probe",
+      "priority": "P3",
+      "reason": "Storage verification probe.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/governance/check_pipeline_taiji_coupling.py": {
+      "disposition": "offline_audit",
+      "priority": "P3",
+      "reason": "Governance audit reads pipeline coupling evidence.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/pipeline/audit_parameter_contracts.py": {
+      "disposition": "offline_audit",
+      "priority": "P3",
+      "reason": "Pipeline parameter audit.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/pipeline/audit_workflow_plana_v2.py": {
+      "disposition": "offline_audit",
+      "priority": "P3",
+      "reason": "PlaNa workflow audit.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/pipeline/deepcopy_sub_workflows.py": {
+      "disposition": "maintenance_script",
+      "priority": "P3",
+      "reason": "Offline workflow copy/migration utility.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/pipeline/fill_empty_and_rename.py": {
+      "disposition": "maintenance_script",
+      "priority": "P3",
+      "reason": "Offline pipeline migration utility.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/pipeline/migrate_llm_pins_to_registry.py": {
+      "disposition": "maintenance_script",
+      "priority": "P3",
+      "reason": "Offline pin migration utility.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/pipeline/recon_workflow_plana_v2.py": {
+      "disposition": "offline_audit",
+      "priority": "P3",
+      "reason": "Recon script.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/pipeline/refresh_api_pins_batch.py": {
+      "disposition": "maintenance_script",
+      "priority": "P3",
+      "reason": "Batch pin refresh utility.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/pipeline/restructure_plan_a.py": {
+      "disposition": "historical_repair",
+      "priority": "P3",
+      "reason": "Historical Plan A restructure script.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/pipeline/restructure_plan_a_v2.py": {
+      "disposition": "historical_repair",
+      "priority": "P3",
+      "reason": "Historical Plan A v2 restructure script.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/pipeline/strip_workflow_canvas_styles.py": {
+      "disposition": "maintenance_script",
+      "priority": "P3",
+      "reason": "Presentation cleanup utility, not runtime execution ingress.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/pipeline/verify_plan_a.py": {
+      "disposition": "test_probe",
+      "priority": "P3",
+      "reason": "Plan A verification probe.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/pipeline/wiring_audit.py": {
+      "disposition": "offline_audit",
+      "priority": "P3",
+      "reason": "Wiring audit reads workflow/sub-workflow data.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/testing/plana_v2_probe_patch_utils.py": {
+      "disposition": "test_probe",
+      "priority": "P3",
+      "reason": "Testing probe helper.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/testing/plana_v2_s2_checkpoint_resume_probe.py": {
+      "disposition": "test_probe",
+      "priority": "P3",
+      "reason": "Checkpoint resume probe with helper markers.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/testing/plana_v2_s3_do01_checkpoint_progress_probe.py": {
+      "disposition": "test_probe",
+      "priority": "P3",
+      "reason": "Checkpoint progress probe.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/testing/plana_v2_s3_w1_homologous_main_probe.py": {
+      "disposition": "test_probe",
+      "priority": "P3",
+      "reason": "Homologous main probe with helper marker.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/testing/run_c2_subworkflow_node_trace.py": {
+      "disposition": "test_probe",
+      "priority": "P3",
+      "reason": "Node trace probe.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/testing/run_pipeline_test.py": {
+      "disposition": "test_probe",
+      "priority": "P3",
+      "reason": "Manual pipeline test runner.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/testing/test_sse_stream.py": {
+      "disposition": "test_probe",
+      "priority": "P3",
+      "reason": "SSE stream probe.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/testing/verify_e2e.py": {
+      "disposition": "test_probe",
+      "priority": "P3",
+      "reason": "E2E verification probe.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/workflow_studio/apply_voiceover_llm_prompts_to_subworkflow.py": {
+      "disposition": "maintenance_script",
+      "priority": "P3",
+      "reason": "Prompt application utility.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/workflow_studio/audit_cluster_family_templates.py": {
+      "disposition": "offline_audit",
+      "priority": "P3",
+      "reason": "Cluster family audit with helper markers.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/workflow_studio/audit_composite_contract_drift.py": {
+      "disposition": "offline_audit",
+      "priority": "P3",
+      "reason": "Composite contract drift audit with helper markers.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/workflow_studio/create_universal_short_drama_pipeline.py": {
+      "disposition": "maintenance_script",
+      "priority": "P3",
+      "reason": "Generator/migration script; not a runtime ingress.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/workflow_studio/disable_all_human_qc_storage.py": {
+      "disposition": "maintenance_script",
+      "priority": "P3",
+      "reason": "Storage toggle utility.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/workflow_studio/enable_all_human_qc_storage.py": {
+      "disposition": "maintenance_script",
+      "priority": "P3",
+      "reason": "Storage toggle utility.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/workflow_studio/fresh_generated_short_drama_e2e.py": {
+      "disposition": "test_probe",
+      "priority": "P2",
+      "reason": "E2E probe; should be normalized later if promoted to acceptance runner.",
+      "next_action": "Use guarded E2E runner for acceptance; keep this as probe."
+    },
+    "scripts/workflow_studio/plana_v2_restore_c3_original_design.py": {
+      "disposition": "historical_repair",
+      "priority": "P3",
+      "reason": "Historical repair script.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/workflow_studio/plana_v2_sync_c1_chapter_shell_prompt.py": {
+      "disposition": "historical_repair",
+      "priority": "P3",
+      "reason": "Historical prompt sync script.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/workflow_studio/repair_universal_short_drama_pipeline_prompts.py": {
+      "disposition": "maintenance_script",
+      "priority": "P3",
+      "reason": "Prompt repair/generator support script.",
+      "next_action": "Keep non-blocking."
+    },
+    "scripts/workflow_studio/sync_plana_v2_temp_export_from_storage.py": {
+      "disposition": "maintenance_script",
+      "priority": "P3",
+      "reason": "Temporary export sync utility.",
+      "next_action": "Keep non-blocking."
+    }
+  }
+}

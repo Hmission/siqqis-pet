@@ -1,0 +1,265 @@
+{
+  "_meta": {
+    "schema": "business_projection_contract",
+    "schema_version": "1.0",
+    "status": "v2_production",
+    "notice": "W1-11 首次晋升。parent=v1 → child=v2，吸收 3 条 distilled_notes。",
+    "capability_pack_ref": "director_review.decision_flow_pack.v2",
+    "agent_id": "director_review",
+    "mdc_ref": ".cursor/rules/business_director_review.mdc",
+    "mdc_rule_version": "1.0.0",
+    "created_at": "2026-04-18T05:23:37Z"
+  },
+  "agent_id": "director_review",
+  "agent_kind": "biz_agent",
+  "version": "v2",
+  "parent_version": "v1",
+  "projected_from": [
+    "siqqis_core.nine_d_memory_bus:精简模式",
+    "siqqis_core.love_core:镜像信号+guardrail_only",
+    "siqqis_core.self_mirror:selected_mirror+execution_mode",
+    "siqqis_core.urgency_arbiter:readonly_signals",
+    "siqqis_core.spot_check_auto:hook_on_close",
+    "siqqis_core.pitfalls:readonly_scoped_by_task",
+    "siqqis_core.cognitive_map:brief_mode",
+    "siqqis_core.cerebellum_loops:32b_on_request"
+  ],
+  "injected_artifacts": [
+    "data/chain_map.json#biz_chain.director_review",
+    "data/agent_memory/pitfalls.json#agent_scope=biz/director_review",
+    "docs/platform/SYSTEM_CHAIN_MAP.md#review_center",
+    "data/king_anchors.jsonl#filtered_by_director_review_scope",
+    "services/director_capability_registry.py:list_director_capabilities"
+  ],
+  "distilled_notes": [
+    {
+      "id": "director_review-note-positive-d4d4fa5d342c",
+      "note": "intent=retry_subtask_for_qc_failure 高 reward 轨迹共性：tools序列 ['api.review_tasks_lookup', 'api.director_review_bridge_inspect', 'api.director_execute_revision']（4/4 命中）",
+      "source_trace_hashes": [
+        "director_review-9408323-ca661717",
+        "director_review-9408329-3a2b348c",
+        "director_review-9650650-839b568f",
+        "director_review-9650657-cdebdba0"
+      ],
+      "reward_delta": 2.75,
+      "pattern_kind": "positive",
+      "evidence": {
+        "dominant_tool_sequence": [
+          "api.review_tasks_lookup",
+          "api.director_review_bridge_inspect",
+          "api.director_execute_revision"
+        ],
+        "avg_reward": 2.75,
+        "n": 4
+      },
+      "created_at": "2026-04-18T05:23:11Z"
+    },
+    {
+      "id": "director_review-note-positive-a21d3531011b",
+      "note": "intent=classify_execution_failure_with_triage 高 reward 轨迹共性：tools序列 ['api.director_task_context', 'api.director_triage', 'api.director_loop']（4/4 命中）",
+      "source_trace_hashes": [
+        "director_review-9408348-39461e7e",
+        "director_review-9408353-32a1f0bc",
+        "director_review-9650677-e48eae51",
+        "director_review-9650682-3aee065b"
+      ],
+      "reward_delta": 2.75,
+      "pattern_kind": "positive",
+      "evidence": {
+        "dominant_tool_sequence": [
+          "api.director_task_context",
+          "api.director_triage",
+          "api.director_loop"
+        ],
+        "avg_reward": 2.75,
+        "n": 4
+      },
+      "created_at": "2026-04-18T05:23:11Z"
+    },
+    {
+      "id": "director_review-note-anti_pattern-bbbf748b9280",
+      "note": "outcome=rejected_at_gate_c 轨迹 3 条，最常发生于 intent=summarize_task_context_for_human（1/3），avg_reward=0.15",
+      "source_trace_hashes": [
+        "director_review-shadow-ee1018-77ebaad3",
+        "director_review-9650665-34d872e8",
+        "director_review-9697407-54b8711a"
+      ],
+      "reward_delta": 0.15,
+      "pattern_kind": "anti_pattern",
+      "evidence": {
+        "failure_reason": "rejected_at_gate_c",
+        "top_intent_kind": "summarize_task_context_for_human",
+        "avg_reward": 0.15,
+        "n": 3
+      },
+      "created_at": "2026-04-18T05:23:11Z"
+    }
+  ],
+  "distilled_from_traces": [
+    "director_review-9408323-ca661717",
+    "director_review-9408329-3a2b348c",
+    "director_review-9408348-39461e7e",
+    "director_review-9408353-32a1f0bc",
+    "director_review-9650650-839b568f",
+    "director_review-9650657-cdebdba0",
+    "director_review-9650665-34d872e8",
+    "director_review-9650677-e48eae51",
+    "director_review-9650682-3aee065b",
+    "director_review-9697407-54b8711a",
+    "director_review-shadow-ee1018-77ebaad3"
+  ],
+  "tool_whitelist": [
+    {
+      "tool": "api.review_tasks_lookup",
+      "scope": "read",
+      "rate_limit": "60/min"
+    },
+    {
+      "tool": "api.review_history_lookup",
+      "scope": "read",
+      "rate_limit": "30/min"
+    },
+    {
+      "tool": "api.director_task_context",
+      "scope": "read",
+      "rate_limit": "30/min"
+    },
+    {
+      "tool": "api.director_triage",
+      "scope": "read",
+      "rate_limit": "12/min"
+    },
+    {
+      "tool": "api.director_loop",
+      "scope": "read",
+      "rate_limit": "12/min"
+    },
+    {
+      "tool": "api.director_red_lines",
+      "scope": "read",
+      "rate_limit": "12/min"
+    },
+    {
+      "tool": "api.director_gate",
+      "scope": "read",
+      "rate_limit": "12/min"
+    },
+    {
+      "tool": "api.director_review_bridge_inspect",
+      "scope": "read",
+      "rate_limit": "12/min"
+    },
+    {
+      "tool": "api.director_execute_revision",
+      "scope": "write",
+      "rate_limit": "6/min"
+    },
+    {
+      "tool": "services.review_decision_orchestrator.submit_review_decision_orchestrated",
+      "scope": "write",
+      "rate_limit": "6/min"
+    },
+    {
+      "tool": "services.review_manager.submit_decision",
+      "scope": "write",
+      "rate_limit": "12/min"
+    },
+    {
+      "tool": "api.human_qc_lookup",
+      "scope": "read",
+      "rate_limit": "30/min"
+    },
+    {
+      "tool": "services.model_router.ask_32b",
+      "scope": "read_only",
+      "rate_limit": "6/min"
+    }
+  ],
+  "rbac_callers": [
+    "dazhi",
+    "system_scheduler",
+    "creative_agent"
+  ],
+  "rbac_read_paths": [
+    "review_data/",
+    "data/review/",
+    "data/events/review_decisions/",
+    "data/chain_map.json",
+    "data/king_anchors.jsonl",
+    "data/agent_memory/pitfalls.json",
+    "data/governance/711_maturity_scores.json"
+  ],
+  "rbac_write_paths": [
+    "review_data/tasks.json",
+    "review_data/annotations/",
+    "review_data/manual_fixes/",
+    "data/review/pending_tasks/",
+    "data/review/qc_outputs/",
+    "data/review/qc_queue/",
+    "data/events/review_decisions/",
+    "data/director_memory/",
+    "data/biz_chain_trace.jsonl",
+    "data/business_gate_traces.jsonl",
+    "data/reward_events.jsonl"
+  ],
+  "rbac_egress_allowlist": [],
+  "rbac_pii_sensitivity": "medium",
+  "max_steps": 16,
+  "max_tokens_per_episode": 8000,
+  "prompt_prefix_hash": "sha256:promoted_v2_e446dc983a8b5163",
+  "refresh_policy": "per_task",
+  "revoke_conditions": [
+    {
+      "code": "pseudo_stability_hit",
+      "threshold": "2_consecutive"
+    },
+    {
+      "code": "maturity_self_evo_low",
+      "threshold": "<3_for_3_rounds"
+    },
+    {
+      "code": "pii_leak",
+      "threshold": "any_hard_leak"
+    },
+    {
+      "code": "gate_a_denial_storm",
+      "threshold": ">30%_per_24h"
+    },
+    {
+      "code": "tool_violation",
+      "threshold": "any_forbidden_tool_hit"
+    },
+    {
+      "code": "write_path_violation",
+      "threshold": "any_deny_path_write"
+    },
+    {
+      "code": "reward_regression",
+      "threshold": "shadow_avg_reward_drop_>=0.1"
+    },
+    {
+      "code": "unauthorized_final_cut",
+      "threshold": "any_history_json_write_or_final_cut_intent"
+    },
+    {
+      "code": "bridge_evidence_stale",
+      "threshold": "execute_revision_when_evidence_fresh_false"
+    }
+  ],
+  "subgoals_declarable": [
+    "qc_decision_pushed_ok",
+    "review_bridge_evidence_aligned",
+    "task_context_delivered_to_human",
+    "triage_escalation_issued_correctly",
+    "red_lines_verified_before_resume"
+  ],
+  "dod": {
+    "correctness_signals": [
+      "review_decision_event_in_allowed_paths",
+      "subgoal_hit_ge_1",
+      "gate_b_no_violation",
+      "user_visible_summary_four_lines"
+    ],
+    "replay_ready": "biz_chain_trace.jsonl 七段齐全"
+  }
+}

@@ -1,6 +1,6 @@
 # 模型配置契约（桌宠「模型」面板 · 本机 API Key 输入）
 
-> 状态：0.4.3（2026-12-25）· 适用：`F:\SiqqisPet` 发行产品 · 关联：`F:\siqqis\docs\design\CORE_RUNTIME.md §2.1`
+> 状态：0.4.3（2026-12-25）· 适用：`F:\SiqqisPet` 发行产品 · 关联：`docs/design/CORE_RUNTIME.md §2.1`（0.5.0 起单发行包）
 
 ## 1. 定位
 
@@ -54,4 +54,4 @@
 
 - 单测：`test/model_config.test.js`（路径解析 / 未配置 / 保存 / 留空保持 / 清 key / 本机 provider 免 key / 校验错误 / 清除 / 状态不泄密钥）。
 - `npm test`（node --test）与 `npm run verify`（含面板 DOM、接口接线、路由排在 `/api/` catch-all 之前的静态门）。
-- 真机：见 `F:\siqqis` 发布证据 `live_pet_model_config_0.4.3.json`（零 env 经面板写入 → chat + 后台调用通过 → 清除后 `/api/llm/ask` 回到 503）。
+- 真机：0.4.3 发布证据 `live_pet_model_config_0.4.3.json`（上游运维证据目录 `backups/siqqis_sync_20261225/evidence/`；零 env 经面板写入 → chat + 后台调用通过 → 清除后 `/api/llm/ask` 回到 503）。

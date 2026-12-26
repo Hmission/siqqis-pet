@@ -1,0 +1,22 @@
+id: state_contract_mapping
+name: 状态契约映射
+tier: L2
+origin: state-sovereignty 规则实践
+one_line: 状态改动前先画 writer/reader/contract/migration 四件套。
+when_to_use:
+  - 新增或修改持久化字段
+  - 读写双方不在同一模块
+  - 需要兼容旧值与脏环境
+when_not_to_use:
+  - 纯显示层文案改动
+  - 无状态一次性计算
+action_template: |
+  1. 标出谁写、谁读、字段契约。
+  2. 明确旧值兼容、缺失默认、坏类型防御。
+  3. 设计迁移策略（并存/迁移/回滚）。
+  4. 用最小证据验证上下游都没断。
+anti_pattern:
+  - 只改写端不改读端
+  - 隐式默认掩盖契约断裂
+linked_nodes: [first_principles, blast_radius_mapping, gate_diagnosis]
+lineage_tag: state-contract

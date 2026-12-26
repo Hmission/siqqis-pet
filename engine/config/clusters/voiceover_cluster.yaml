@@ -1,0 +1,264 @@
+# 配音生成智能体集群
+# 根据分镜脚本生成配音（旁白、对话）
+# 单一数据源：此文件为集群引脚定义的唯一权威数据源
+#
+# 与 Workflow Studio 四节点模板对齐：提示词生成 → 提示词质检 → TTS 生成 → 配音质检
+# LLM 提示词 SSOT：docs/workflow_studio/VOICEOVER_PROMPT_AND_QC_LLM_SPEC.md
+
+cluster_id: voiceover_cluster
+name: 配音生成智能体集群
+description: 根据分镜脚本生成配音
+version: "1.0.1"
+icon: "🎙️"
+color: "#9254de"
+
+# ========== 输入端口（画布左侧/顶部） ==========
+
+input_ports:
+  - name: exec_in
+    type: execution
+    label: 执行输入
+    description: 执行输入端口
+    required: true
+
+  - name: qc_retry_in
+    type: execution
+    label: 质检打回输入
+    description: 质检失败时从下游打回重试
+    required: false
+
+  - name: manual_review_in
+    type: execution
+    label: 人工质检输入
+    description: 人工质检完成后的返回入口
+    required: false
+
+  - name: dataIn
+    type: data
+    label: 数据
+    description: 通用数据输入通道
+    data_type: data
+    required: false
+
+  - name: imageIn
+    type: data
+    label: 图像
+    description: 图像数据输入通道
+    data_type: image
+    required: false
+
+  - name: audioIn
+    type: data
+    label: 音频
+    description: 音频数据输入通道
+    data_type: audio
+    required: false
+
+  - name: videoIn
+    type: data
+    label: 视频
+    description: 视频数据输入通道
+    data_type: video
+    required: false
+
+output_ports:
+  - name: exec_out_default
+    type: execution
+    label: 顺序
+    description: 默认执行输出（成功时）
+    branch_type: default
+
+  - name: qc_retry_out
+    type: execution
+    label: 质检打回输出
+    description: 质检失败时向上游打回
+    branch_type: qc_retry
+
+  - name: manual_review_out
+    type: execution
+    label: 人工质检输出
+    description: 发送到人工质检队列
+    branch_type: manual_review
+
+  - name: dataOut
+    type: data
+    label: 数据
+    description: 通用数据输出通道
+    data_type: data
+
+  - name: imageOut
+    type: data
+    label: 图像
+    description: 图像数据输出通道
+    data_type: image
+
+  - name: audioOut
+    type: data
+    label: 音频
+    description: 音频数据输出通道
+    data_type: audio
+
+  - name: videoOut
+    type: data
+    label: 视频
+    description: 视频数据输出通道
+    data_type: video
+
+internal_agents:
+  - agent_id: voiceover_prompt
+    agent_type: llm_generation_agent
+    name: 配音提示词生成智能体
+    role: generation
+    order: 1
+    checkpoint_config:
+      enabled: true
+      interval_seconds: 60
+      node_type: audio
+    input_ports:
+      - name: script_full
+        type: data
+        label: 剧本全文
+        data_type: json
+    output_ports:
+      - name: prompt_text
+        type: data
+        label: 合成用旁白文本
+        data_type: text
+
+  - agent_id: voiceover_prompt_qc
+    agent_type: quality_control_agent
+    name: 配音提示词质检智能体
+    role: quality_control
+    order: 2
+    checkpoint_config:
+      enabled: true
+      interval_seconds: 45
+      node_type: audio
+    input_ports:
+      - name: script_full
+        type: data
+        label: 剧本全文
+        data_type: json
+      - name: candidate_text
+        type: data
+        label: 待检提示词
+        data_type: text
+    output_ports:
+      - name: validated_text
+        type: data
+        label: 质检后合成文本
+        data_type: text
+      - name: qc_json
+        type: data
+        label: 质检 JSON
+        data_type: json
+
+  - agent_id: voiceover_generator
+    agent_type: tts_agent
+    name: 配音生成智能体
+    role: generation
+    order: 3
+    checkpoint_config:
+      enabled: true
+      interval_seconds: 60
+      node_type: audio
+    input_ports:
+      - name: scene_list
+        type: data
+        label: 场景列表
+        data_type: json
+      - name: storyboard_json
+        type: data
+        label: 分镜脚本
+        data_type: json
+    output_ports:
+      - name: audio_assets
+        type: data
+        label: 配音资产
+        data_type: json
+      - name: audio_sequence
+        type: data
+        label: 音频序列
+        data_type: json
+
+  - agent_id: voiceover_qc
+    agent_type: quality_control_agent
+    name: 配音质检智能体
+    role: quality_control
+    order: 4
+    checkpoint_config:
+      enabled: true
+      interval_seconds: 30
+      node_type: audio
+    input_ports:
+      - name: audio_assets
+        type: data
+        label: 配音资产
+        data_type: json
+    output_ports:
+      - name: qc_result
+        type: data
+        label: 质检结果
+        data_type: json
+      - name: qc_passed
+        type: data
+        label: 是否通过
+        data_type: text
+
+execution_flow:
+  - from: voiceover_prompt
+    to: voiceover_prompt_qc
+    condition: always
+  - from: voiceover_prompt_qc
+    to: voiceover_generator
+    condition: always
+  - from: voiceover_generator
+    to: voiceover_qc
+    condition: always
+  - from: voiceover_qc
+    to: "[output]"
+    condition: qc_passed == true
+  - from: voiceover_qc
+    to: "[review_queue]"
+    condition: qc_passed == false AND retry_count >= max_retries
+
+data_flow:
+  - from: "[input].text_input"
+    to: voiceover_prompt.script_full
+    mapping: direct
+  - from: "[input].text_input"
+    to: voiceover_prompt_qc.script_full
+    mapping: direct
+  - from: voiceover_prompt.prompt_text
+    to: voiceover_prompt_qc.candidate_text
+    mapping: direct
+  - from: voiceover_prompt_qc.validated_text
+    to: voiceover_generator.scene_list
+    mapping: direct
+  - from: "[input].text_input"
+    to: voiceover_generator.storyboard_json
+    mapping: direct
+  - from: voiceover_generator.audio_assets
+    to: voiceover_qc.audio_assets
+    mapping: direct
+  - from: voiceover_generator.audio_assets
+    to: "[output].voiceover_audio_output"
+    mapping: direct
+
+qc_config:
+  enabled: true
+  max_retries: 3
+  retry_strategy: prompt_optimization
+  qc_threshold: 0.7
+
+dependencies:
+  - cluster_id: storyboard_cluster
+    required: true
+    data_dependency:
+      source_port: text_output
+      target_port: text_input
+
+metadata:
+  tags: ["audio", "voiceover", "tts"]
+  category: "generation"
+  llm_prompt_spec: "docs/workflow_studio/VOICEOVER_PROMPT_AND_QC_LLM_SPEC.md"

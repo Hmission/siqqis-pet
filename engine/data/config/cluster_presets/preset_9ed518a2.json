@@ -1,0 +1,17 @@
+{
+  "preset_id": "preset_9ed518a2",
+  "preset_name": "视频片段默认预设",
+  "cluster_type": "video_segment",
+  "description": "视频片段默认预设 - 系统默认",
+  "qc_config": {
+    "human_qc_enabled": false,
+    "max_retry_loops": 2,
+    "ai_qc_threshold": 0.75
+  },
+  "timeout_seconds": 300,
+  "max_concurrent": 10,
+  "created_at": "2026-03-27T10:05:36.839262",
+  "updated_at": "2026-03-27T10:05:36.839262",
+  "created_by": "system",
+  "is_default": true
+}

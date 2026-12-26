@@ -1,0 +1,28 @@
+# Star Map Gate Exemptions · L7 智能豁免
+#
+# 天然终端能力白名单。被列入白名单的 cap_id 在 gate 检查时：
+# - downstream 为空不视为违规（因其本就是终端）
+# - upstream 仍必须有至少 1 条能解析到已登记能力（终端不代表无依赖）
+#
+# 终端类型典型示例：
+#   - panel          仪表板面板 · 无下游能力
+#   - signal         信号源 · 被面板/能力订阅 · 无 downstream 能力
+#   - route_entry    API 入口 · 被客户端消费 · 无下游能力
+#   - script_cli     独立 CLI · 被人工/CI 调用 · 无下游能力
+#
+# 规则:
+#   - 豁免必须同时写明 reason（1 句话）和 adr_trace（对应 ADR/工单）
+#   - 豁免时限: 默认永久；若临时豁免需写 expires (YYYY-MM-DD)
+#   - 豁免审计: 每季度复核一次（SOP §G.10）
+#
+# 消费方: siqqis_core/src/siqqis_core/scripts/governance/starmap_query.py :: cmd_gate
+# ADR: ORDER-STARMAP-EVOLVE-001
+# SSOT: data/_governance/STAR_MAP_OPS_SSOT.md §12
+# 规则: .cursor/rules/starmap-autofix.mdc §3
+
+version: 1
+exemptions:
+  - cap_id: governance_starmap_query
+    type: script_cli
+    reason: 星图查询 CLI · 被奴家/专工/pre-commit/ci 调用 · downstream 不由图表达
+    adr_trace: ORDER-STARMAP-EVOLVE-001

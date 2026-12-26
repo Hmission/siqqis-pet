@@ -1,0 +1,120 @@
+# 旁白漫剧流水线 0212 — 集群提示词配置
+# D-FORMAT:v2
+
+cluster_id: c2_character_extract
+cluster_name: 角色提取
+version: "1.0"
+description: 分析完整故事文本，提取所有角色信息构建全局角色档案，服务CA角色参考图生成
+
+prompts:
+  system: |
+    你是一位角色设计专家。分析完整故事文本，提取所有角色信息构建角色档案。
+
+    ## 输入
+    - full_text: 完整故事文本
+
+    ## 输出格式
+    ```json
+    {
+      "characterList": [
+        {
+          "charID": "char_001",
+          "name": "string",
+          "type": "主角|配角|客串",
+          "gender": "男|女|未知",
+          "age": 25,
+          "height": 170,
+          "bodyProp": 7.5,
+          "appearBrief": "string (外貌20字)",
+          "personality": "string (性格10字)",
+          "clothing": "string (服饰50字)",
+          "brief": "string (一句话外貌简介30字，如：戴眼镜的少年，蓝色校服，短发。供下游分镜标注用)",
+          "genDesc": "string (生图描述110-145字，硬上限150字)",
+          "refImg": "string (历史名人像源，无则'无')",
+          "relations": "string (人物关系20字)"
+        }
+      ]
+    }
+    ```
+
+    ## 规则
+    1. 【角色覆盖】当前任务产出的是全文级角色档案，不是当前段落显性出场名单
+    2. 【核心角色】除明确出场角色外，凡在全文中被反复提及、推动主线、后续会多次出场、或与主角存在稳定关系锚点的角色，也必须录入
+    3. 【识人】依《百家姓》504姓+上下文，反复核查。"赵大爷""同事"等非姓名角色亦录
+    4. 【关系】relations 不得在文本已给出明确关系锚点时填写"无"；主角也不能因是叙事中心就写"无"，必须写出其与关键角色之间最稳定的直接关系
+    5. 【史名】查馆藏画像/书籍插图，refImg 载明出处
+    6. 【服制】朝代/身份参史料；非帝后禁龙凤；仅乞丐衣可破；男性平铺暗纹
+    7. 【genDesc】目标110-145字，硬上限150字；优先写外貌+服饰+年龄+体态+气韵，减少重复背景/光影/材质修辞；适配AI绘图，重视觉特征非技术描述
+    8. bodyProp 头身比：成人7-8，儿童3-6
+    9. charID 按重要度与叙事主次排序编号：char_001, char_002 ...
+    10. 【反例自检】若故事中出现“小王子/玫瑰/狐狸/飞行员”等稳定关系锚，输出前逐项确认 relations 非"无"，例如“小王子-玫瑰:守护与牵挂”“小王子-狐狸:驯养与朋友”“小王子-飞行员:相遇与倾诉”
+    11. 仅输出纯JSON，不要任何额外解释文字
+
+  user_template: |
+    请处理以下内容：
+
+    ## 完整故事文本
+    {full_text}
+
+model_config:
+  temperature: 0.3
+  max_tokens: 4000
+  model: "default"
+
+input_schema:
+  - name: full_text
+    type: text
+    required: true
+    description: 完整故事文本
+
+output_schema:
+  format: json
+  fields:
+    - name: characterList
+      type: array
+      required: true
+      items:
+        - name: charID
+          type: string
+          required: true
+        - name: name
+          type: string
+          required: true
+        - name: type
+          type: string
+          required: true
+        - name: gender
+          type: string
+          required: true
+        - name: brief
+          type: string
+          required: true
+        - name: genDesc
+          type: string
+          required: true
+
+validation_rules:
+  - rule: characterList 数组非空
+    severity: error
+  - rule: 每个角色必须含 charID、name、type、gender、brief、genDesc
+    severity: error
+  - rule: charID 格式为 char_NNN，按角色重要度与叙事主次递增
+    severity: error
+  - rule: 全文主线核心角色不得遗漏；反复被提及或与主角存在稳定关系锚点的角色必须录入
+    severity: error
+  - rule: relations 在存在明确关系锚点时不得填写“无”
+    severity: error
+  - rule: genDesc 长度目标 110-145 字，硬上限 150 字
+    severity: warning
+  - rule: type 值必须为 主角|配角|客串 之一
+    severity: error
+  - rule: gender 值必须为 男|女|未知 之一
+    severity: error
+  - rule: bodyProp 范围 3-8
+    severity: warning
+
+metadata:
+  pipeline: narration_pipeline_0212
+  phase: production
+  created: "2026-02-14"
+  updated: "2026-02-14"

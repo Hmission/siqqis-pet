@@ -1,0 +1,23 @@
+id: pulse_break_diagnosis
+name: 断脉诊断
+tier: L3
+origin: 联想脉搏“调用少”专项复盘
+one_line: 区分“没需求、没触发、没留痕、能力不足”四类断脉根因。
+when_to_use:
+  - 指标显示调用低、近 24h 断活
+  - 有能力但用户感知不到价值
+  - 怀疑埋点链路断开
+when_not_to_use:
+  - 新能力刚上线，样本不足
+  - 明确是系统停机导致的全局缺数
+action_template: |
+  1. 看需求：同类任务近期是否真实发生。
+  2. 看触发：触点是否存在自动建议。
+  3. 看留痕：usage 事件是否完整生命周期。
+  4. 看能力：节点是否覆盖高频问题域。
+  5. 给修复路径：触发补齐/埋点修复/节点扩容/UX 降摩擦。
+anti_pattern:
+  - 只盯调用总数，不看分母和触发条件
+  - 把“没记录”误判为“没使用”
+linked_nodes: [funnel_slicing, gate_diagnosis, adoption_friction_cut]
+lineage_tag: pulse-break

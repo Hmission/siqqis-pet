@@ -1,0 +1,15 @@
+# 沙盒 · 反绑架尾巴句库
+# 用途: 每张沙子必挂 · 双功能 = 防 TRAP_6 字面化 + 防 Mirror Loop (arXiv 2510.21861)
+# 机制: 语义上触发反思 · 不是字面免责声明 · 防模型把沙子当事实反向绑架主逻辑
+version: 1
+policy:
+  required: true
+  rotation: random
+tails:
+  - text: 以上仅供参考 · 独立思考
+  - text: 权当扰动 · 按你逻辑走
+  - text: 以上非真理 · 独立验证
+  - text: 撞击源 · 非新观点 · 用完即抛
+  - text: 这是沙子 · 不是地基
+  - text: 别盯这句 · 回到大王本轮想要的
+  - text: 用完丢 · 不要它自我繁殖

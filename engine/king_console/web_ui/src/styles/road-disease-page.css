@@ -1,0 +1,350 @@
+/* ===== 道路病害治理页面样式 ===== */
+
+.road-disease-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--bg-primary, #0f1117);
+  color: var(--text-primary, #e1e4e8);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* 顶部标题栏 */
+.road-disease-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border-color, #21262d);
+  background: var(--bg-secondary, #161b22);
+}
+
+.road-disease-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.road-disease-title h1 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0;
+  color: var(--text-primary, #e1e4e8);
+}
+
+.road-disease-icon {
+  font-size: 24px;
+}
+
+.road-disease-breadcrumb {
+  font-size: 13px;
+  color: var(--text-secondary, #8b949e);
+}
+
+.breadcrumb-sep {
+  margin: 0 8px;
+  color: var(--text-tertiary, #484f58);
+}
+
+.breadcrumb-current {
+  color: var(--accent, #58a6ff);
+}
+
+/* 三Tab切换栏 */
+.road-disease-tabs {
+  display: flex;
+  position: relative;
+  background: var(--bg-secondary, #161b22);
+  border-bottom: 1px solid var(--border-color, #21262d);
+  padding: 0 24px;
+}
+
+.road-tab-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border: none;
+  background: none;
+  color: var(--text-secondary, #8b949e);
+  font-size: 14px;
+  cursor: pointer;
+  transition: color 0.2s;
+  position: relative;
+  z-index: 1;
+}
+
+.road-tab-btn:hover {
+  color: var(--text-primary, #e1e4e8);
+}
+
+.road-tab-btn.active {
+  color: var(--accent, #58a6ff);
+}
+
+.tab-icon {
+  font-size: 16px;
+}
+
+.road-tab-indicator {
+  position: absolute;
+  bottom: 0;
+  left: 24px;
+  width: calc(100% / 3 - 16px);
+  height: 2px;
+  background: var(--accent, #58a6ff);
+  transition: transform 0.3s ease;
+}
+
+/* 内容区 */
+.road-disease-content {
+  flex: 1;
+  overflow: auto;
+  padding: 24px;
+}
+
+/* 占位组件 */
+.road-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  text-align: center;
+  color: var(--text-tertiary, #484f58);
+}
+
+.road-placeholder .placeholder-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.5;
+}
+
+.road-placeholder h2 {
+  font-size: 18px;
+  margin: 0 0 8px 0;
+  color: var(--text-secondary, #8b949e);
+}
+
+.road-placeholder p {
+  font-size: 14px;
+  margin: 4px 0;
+}
+
+.placeholder-hint {
+  font-size: 12px !important;
+  color: var(--text-tertiary, #484f58);
+  font-style: italic;
+}
+
+/* 底部状态栏 */
+.road-disease-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 24px;
+  border-top: 1px solid var(--border-color, #21262d);
+  background: var(--bg-secondary, #161b22);
+  font-size: 12px;
+  color: var(--text-tertiary, #484f58);
+}
+
+/* ===== 工作间Tab ===== */
+
+.road-workspace-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  color: var(--text-tertiary, #484f58);
+  font-size: 14px;
+}
+
+.road-section {
+  margin-bottom: 32px;
+}
+
+.road-section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.road-section-header h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+  color: var(--text-primary, #e1e4e8);
+}
+
+.road-section-count {
+  font-size: 12px;
+  color: var(--text-tertiary, #484f58);
+  background: var(--bg-tertiary, #21262d);
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+/* 路段卡片网格 */
+.road-segment-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px;
+}
+
+.road-segment-card {
+  background: var(--bg-secondary, #161b22);
+  border: 1px solid var(--border-color, #21262d);
+  border-radius: 8px;
+  padding: 16px;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.road-segment-card:hover {
+  border-color: var(--accent, #58a6ff);
+}
+
+.road-segment-card.selected {
+  border-color: var(--accent, #58a6ff);
+  box-shadow: 0 0 0 1px var(--accent, #58a6ff);
+}
+
+.seg-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.seg-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary, #e1e4e8);
+}
+
+.seg-pci-badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.seg-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-secondary, #8b949e);
+  margin-bottom: 8px;
+}
+
+.seg-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-tertiary, #484f58);
+}
+
+.seg-action-hint {
+  color: var(--accent, #58a6ff);
+}
+
+/* 筛选栏 */
+.road-filter-bar {
+  display: flex;
+  gap: 4px;
+  background: var(--bg-tertiary, #21262d);
+  border-radius: 6px;
+  padding: 2px;
+}
+
+.road-filter-btn {
+  padding: 4px 12px;
+  border: none;
+  background: none;
+  color: var(--text-secondary, #8b949e);
+  font-size: 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.road-filter-btn.active {
+  background: var(--accent, #58a6ff);
+  color: #fff;
+}
+
+.road-filter-btn:hover:not(.active) {
+  color: var(--text-primary, #e1e4e8);
+}
+
+.road-btn-primary {
+  margin-left: auto;
+  padding: 4px 12px;
+  border: 1px solid var(--border-color, #21262d);
+  border-radius: 6px;
+  background: var(--bg-secondary, #161b22);
+  color: var(--text-primary, #e1e4e8);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.road-btn-primary:hover {
+  background: var(--bg-tertiary, #21262d);
+}
+
+/* 表格 */
+.road-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.road-table th {
+  text-align: left;
+  padding: 10px 12px;
+  color: var(--text-secondary, #8b949e);
+  font-weight: 500;
+  border-bottom: 1px solid var(--border-color, #21262d);
+  font-size: 12px;
+}
+
+.road-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-color, #21262d);
+  color: var(--text-primary, #e1e4e8);
+}
+
+.road-table tr:hover td {
+  background: var(--bg-secondary, #161b22);
+}
+
+.road-empty-row {
+  text-align: center;
+  color: var(--text-tertiary, #484f58) !important;
+  padding: 24px !important;
+}
+
+/* ── Phase 7: WebSocket 连接状态指示器 ── */
+.ws-status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-left: 10px;
+  vertical-align: middle;
+  transition: background 0.3s ease;
+}
+.ws-status-dot.connected {
+  background: #2ea043;
+  box-shadow: 0 0 6px rgba(46, 160, 67, 0.6);
+}
+.ws-status-dot.disconnected {
+  background: #f85149;
+  box-shadow: 0 0 6px rgba(248, 81, 73, 0.6);
+}

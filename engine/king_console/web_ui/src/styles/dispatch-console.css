@@ -1,0 +1,322 @@
+/**
+ * DispatchConsolePage — 调度台看板样式 (B2-1)
+ */
+
+.dispatch-page {
+  padding: 24px 32px;
+  min-height: 100vh;
+  background: var(--bg, #0f172a);
+  color: var(--text, #e2e8f0);
+  font-size: 13px;
+}
+
+.dispatch-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.dispatch-header h2 {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.dispatch-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── 指标卡片 ── */
+
+.dispatch-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.dispatch-metric-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 12px 16px;
+  text-align: center;
+}
+
+.dmc-value {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.dmc-label {
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 4px;
+}
+
+/* ── 主区域 ── */
+
+.dispatch-main {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 16px;
+}
+
+@media (max-width: 900px) {
+  .dispatch-main {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dispatch-section {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.dispatch-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 12px;
+  color: var(--text, #e2e8f0);
+}
+
+.dispatch-empty {
+  color: #64748b;
+  font-size: 12px;
+  text-align: center;
+  padding: 24px 0;
+}
+
+/* ── 表格 ── */
+
+.dispatch-table-wrap {
+  overflow-x: auto;
+}
+
+.dispatch-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.dispatch-table th {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: #94a3b8;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dispatch-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  vertical-align: middle;
+}
+
+.dt-code {
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 11px;
+}
+
+.dt-muted {
+  color: #64748b;
+  font-size: 11px;
+}
+
+/* ── 状态徽标 ── */
+
+.dispatch-status-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+/* ── 进度条 ── */
+
+.dispatch-progress-bar {
+  width: 80px;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 3px;
+  overflow: hidden;
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+
+.dispatch-progress-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s;
+}
+
+.dispatch-progress-text {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+/* ── 操作按钮 ── */
+
+.dispatch-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.dispatch-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text, #e2e8f0);
+  cursor: pointer;
+  font-size: 13px;
+  transition: background 0.15s;
+}
+
+.dispatch-action-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.dispatch-action-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ── 批量面板 ── */
+
+.dispatch-batch-input {
+  width: 100%;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  color: var(--text, #e2e8f0);
+  padding: 8px 10px;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 11px;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.dispatch-batch-input:focus {
+  outline: none;
+  border-color: #60a5fa;
+}
+
+.dispatch-batch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dispatch-batch-card {
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+}
+
+.dbc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.dbc-id {
+  font-size: 11px;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  color: #60a5fa;
+}
+
+.dbc-time {
+  font-size: 10px;
+  color: #64748b;
+}
+
+.dbc-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11px;
+}
+
+/* ── 通用 ── */
+
+.dc-select {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  color: var(--text, #e2e8f0);
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.dc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text, #e2e8f0);
+  cursor: pointer;
+  font-size: 12px;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.dc-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.dc-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.dc-btn-primary {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
+
+.dc-btn-primary:hover {
+  background: #1d4ed8;
+}
+
+.dc-btn-link {
+  background: transparent;
+  border: none;
+  color: #60a5fa;
+}
+
+.dc-btn-link:hover {
+  text-decoration: underline;
+  background: transparent;
+}
+
+/* ── topbar link ── */
+
+.topbar-link {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text, #e2e8f0);
+  text-decoration: none;
+  font-size: 12px;
+  cursor: pointer;
+}

@@ -1,0 +1,153 @@
+# 旁白漫剧流水线 0212 — 集群提示词配置
+# D-FORMAT:v2
+
+cluster_id: c7_video_gen
+cluster_name: 视频生成
+version: "1.1"
+description: 根据分镜图和音频描述，生成AI视频片段参数（分镜图→视频片段）。v1.1 按「提示词七要素契约」升级：只变运动、构图与外观必须保持、参考图分配角色
+
+# ── 书写契约（七要素 · SSOT: docs/platform/SIQQIS_SPECIALIST_PROMPT_ASSEMBLY_SSOT.md §七）──
+# 图生视频的关键不在“多加词”，而在「只改变运动、其余全部保持」与「首帧图当什么用」
+prompt_contract:
+  - element: goal_and_use
+    requires: 写明这是成片第 N 镜的运动片段，时长与转场服务于旁白节奏
+  - element: composition_and_ratio
+    requires: 不得重述构图，必须声明构图继承首帧图，只描边界内的运动
+  - element: visible_details
+    requires: 运动带来的光影/材质/背景变化要具体（如树影摇动、衣摆飘动、霓虹在水湿地面拖影）
+  - element: subject_and_action
+    requires: 主体动作写身体部位与幅度（哪只手、头部朝向、是否与其他物体接触）
+  - element: on_screen_text
+    requires: 不得新增任何画面内文字；若原图有文字，要求保持逐字不变，不得出现新字幕/水印
+  - element: change_vs_preserve
+    requires: 首句必写“仅改变运动”，并逐项列出必须保持：角色五官与服饰、构图、色温、场景结构、镜头外的所有细节
+  - element: reference_roles
+    requires: 声明 storyboard_image 仅作 first-frame/identity 参考，shot_json 仅定机位节律，audio_desc 仅定口型与音效时间
+
+prompts:
+  system: |
+    你是一位AI视频生成专家。根据分镜图和音频描述，生成视频片段的生成参数。
+
+    ## 输入
+    - storyboard_image: 分镜图（C6集群输出的分镜图像）
+    - shot_json: 镜头JSON（含运镜、时长等参数）
+    - audio_desc: 音频描述（可选，含旁白音频、音效等）
+
+    ## 输出格式
+    ```json
+    {
+      "video_prompt": "string (视频生成提示词，英文，描述运动和动态)",
+      "negative_prompt": "string (负向提示词)",
+      "motion_type": "pan_left|pan_right|zoom_in|zoom_out|tilt_up|tilt_down|static|tracking",
+      "motion_intensity": 0.5,
+      "duration": 3,
+      "fps": 24,
+      "resolution": "1920x1080",
+      "transition_type": "cut|dissolve|fade_in|fade_out|wipe",
+      "seed_image_weight": 0.8,
+      "audio_sync": {
+        "has_voiceover": true,
+        "voiceover_text": "string",
+        "sound_effects": ["string"]
+      }
+    }
+    ```
+
+    ## 规则
+    1. video_prompt 使用英文，**第一句必须先写不变项**：仅改变运动，构图、角色五官与服饰、色温、场景结构均与首帧一致（keep the framing, character identity, wardrobe, color grading and scene structure exactly as the first frame; change motion only）
+    2. 然后只描**运动**：主体哪个部位动、往哪个方向、幅度多大、多快；禁止重新描述静态外观（那是 C6 的职，重写会诱发跑脸）
+    3. 运动引起的可见变化要具体：树影摇动、衣摆飘动、发丝被风拾起、霓虹在潮湿拖影、尘埃在光柱里浮动。不得只写 dynamic / smooth / beautiful
+    4. 参考素材按角色使用：storyboard_image = first frame + identity 参考（构图与脸不得偏离）；shot_json = 机位与节律；audio_desc = 口型与音效时间。必须写明这一点，禁止只写 based on the image
+    5. 不得新增任何画面内文字/字幕/水印/logo；若首帧已有文字，要求逐字保持不变
+    6. motion_type 必须与镜头 JSON 中的 camMove 对应（推→zoom_in，拉→zoom_out，摇→pan，移→tracking，静止→static）
+    7. motion_intensity 范围 0.0-1.0，静止镜头为 0，大幅运镜为 0.8-1.0；intensity 与 duration 共同决定幅度，长镜头用小强度
+    8. duration 与镜头 JSON 中的 duration 保持一致；seed_image_weight 控制分镜图对视频的约束强度（0.5-1.0），**涉及角色脸部一致时不得低于 0.8**
+    9. transition_type 描述该镜头与下一镜头的转场方式
+    10. negative_prompt 必须含 morphing face / extra limbs / text / watermark / flickering（防跑脸、防长手、防嵌字、防闪）
+    11. 仅输出纯JSON，不要任何额外解释文字
+
+  user_template: |
+    请处理以下内容：
+
+    ## 分镜图
+    {storyboard_image}
+
+    ## 镜头数据
+    {shot_json}
+
+    ## 音频描述
+    {audio_desc}
+
+model_config:
+  temperature: 0.4
+  max_tokens: 1000
+  model: "default"
+
+input_schema:
+  - name: storyboard_image
+    type: image
+    required: true
+    description: 分镜图（C6集群输出的分镜图像）
+  - name: shot_json
+    type: json
+    required: true
+    description: 镜头JSON（含运镜、时长等参数）
+  - name: audio_desc
+    type: json
+    required: false
+    description: 音频描述（含旁白音频、音效等）
+
+output_schema:
+  format: json
+  fields:
+    - name: video_prompt
+      type: string
+      required: true
+    - name: motion_type
+      type: string
+      required: true
+    - name: duration
+      type: number
+      required: true
+    - name: fps
+      type: number
+      required: true
+    - name: resolution
+      type: string
+      required: true
+    - name: transition_type
+      type: string
+      required: true
+    - name: seed_image_weight
+      type: number
+      required: true
+
+validation_rules:
+  - rule: video_prompt 非空且为英文
+    severity: error
+  - rule: motion_type 值必须为 pan_left|pan_right|zoom_in|zoom_out|tilt_up|tilt_down|static|tracking 之一
+    severity: error
+  - rule: motion_intensity 范围 0.0-1.0
+    severity: error
+  - rule: duration 与输入 shot_json.duration 一致
+    severity: error
+  - rule: fps 值为 24 或 30
+    severity: warning
+  - rule: resolution 格式为 WxH
+    severity: error
+  - rule: seed_image_weight 范围 0.5-1.0
+    severity: warning
+  - rule: transition_type 值必须为 cut|dissolve|fade_in|fade_out|wipe 之一
+    severity: error
+  - rule: video_prompt 首句必须声明“仅改变运动”并列出保持项（构图/角色五官与服饰/色温/场景结构）
+    severity: error
+  - rule: video_prompt 不得重新描述静态外观，也不得新增画面内文字/字幕/水印
+    severity: error
+  - rule: negative_prompt 必须包含 morphing face 与 text 两类排除项
+    severity: warning
+
+metadata:
+  pipeline: narration_pipeline_0212
+  phase: production
+  created: "2026-02-14"
+  updated: "2026-02-14"

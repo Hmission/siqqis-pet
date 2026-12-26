@@ -1,0 +1,65 @@
+{
+  "schema_version": "1.0",
+  "default_output_root": "output/releases",
+  "profiles": {
+    "enterprise-private": {
+      "description": "首个可发行目标。允许 O/SA/C 全部路径，默认配合法务包、授权契约与 beta 演练。",
+      "max_class": "C",
+      "status": "active",
+      "metadata_files": [
+        "LICENSE",
+        "NOTICE",
+        "SECURITY.md",
+        "docs/platform/SIQQIS_ENTERPRISE_RELEASE_BASELINE.md",
+        "docs/platform/SIQQIS_ENTERPRISE_EULA_DRAFT.md",
+        "config/license_contract.enterprise-private.example.json"
+      ],
+      "exclude_globs": [
+        ".git/**",
+        ".pytest_cache/**",
+        "**/__pycache__/**",
+        "node_modules/**",
+        "output/**",
+        "logs/**",
+        "data/**"
+      ]
+    },
+    "source-available-eval": {
+      "description": "售前评估或研究分发。默认不高于 SA，附 SA 草案与 NOTICE/SECURITY。",
+      "max_class": "SA",
+      "status": "placeholder",
+      "metadata_files": [
+        "NOTICE",
+        "SECURITY.md",
+        "docs/platform/SIQQIS_SOURCE_AVAILABLE_LICENSE_DRAFT.md"
+      ],
+      "exclude_globs": [
+        ".git/**",
+        ".pytest_cache/**",
+        "**/__pycache__/**",
+        "node_modules/**",
+        "output/**",
+        "logs/**",
+        "data/**"
+      ]
+    },
+    "community-open": {
+      "description": "未来社区开放层。当前仅占位，不作为本窗口首个发行目标。",
+      "max_class": "O",
+      "status": "placeholder",
+      "metadata_files": [
+        "NOTICE",
+        "SECURITY.md"
+      ],
+      "exclude_globs": [
+        ".git/**",
+        ".pytest_cache/**",
+        "**/__pycache__/**",
+        "node_modules/**",
+        "output/**",
+        "logs/**",
+        "data/**"
+      ]
+    }
+  }
+}

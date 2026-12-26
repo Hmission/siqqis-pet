@@ -1,0 +1,41 @@
+{
+  "schema": "siqqis.resource_budget.v1",
+  "adr": "ADR-0424",
+  "note": "硅炁系统资源预算（W5 验收口径）：只量硅炁系统自身进程族；常驻应用族 = {pet_electron, core_serve} 合并为 siqqis_app 一族，daemon/guardian/postgres 各自为独立族（切流后任一在跑即族数>1 fail）。其余本机软件不计。每项必须实测；不达标即 fail，不补绿。",
+  "targets": {
+    "resident_app_family_max": 1,
+    "forbidden_resident_ports": [
+      5432,
+      8099,
+      8888
+    ],
+    "siqqis_rss_mb_max": 1228.8,
+    "idle_cpu_pct_max": 1.0
+  },
+  "scope": {
+    "process_groups": {
+      "pet_electron": "electron* 且 cmdline 含 SiqqisPet",
+      "core_serve": "python* 且 cmdline 含 siqqis_core.api.serve",
+      "daemon": "python* 且 cmdline 含 king_agent_daemon",
+      "guardian": "python* 且 cmdline 含 guardian_loop",
+      "postgres": "postgres.exe"
+    },
+    "excluded": "Qoder/CMD/浏览器/其他无关进程不计入硅炁系统",
+    "families": {
+      "siqqis_app": [
+        "pet_electron",
+        "core_serve"
+      ],
+      "daemon": [
+        "daemon"
+      ],
+      "guardian": [
+        "guardian"
+      ],
+      "postgres": [
+        "postgres"
+      ]
+    }
+  },
+  "pre_w2_note": "W2 正式切流前，PG(5432)/daemon(8099)/admin(8888)/guardian 仍是现役 → 预算项预期 fail；本探针用于诚实基线，不为其调低目标。"
+}

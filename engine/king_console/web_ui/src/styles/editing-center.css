@@ -1,0 +1,657 @@
+/**
+ * EditingCenterPage — 剪辑中心样式 (B3-1)
+ *
+ * 暗色主题多轨时间线 + 媒体面板 + 预览窗口 + 导出面板
+ */
+
+.editing-page {
+  padding: 24px 32px;
+  min-height: 100vh;
+  background: var(--bg, #0f172a);
+  color: var(--text, #e2e8f0);
+  font-size: 13px;
+}
+
+/* ── 头部 ── */
+
+.editing-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.editing-header h2 {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.editing-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ec-search-input {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  padding: 7px 12px;
+  color: #e2e8f0;
+  font-size: 13px;
+  width: 280px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.ec-search-input:focus {
+  border-color: rgba(99, 102, 241, 0.5);
+}
+
+.ec-btn-load {
+  background: rgba(99, 102, 241, 0.15);
+  border: 1px solid rgba(99, 102, 241, 0.3);
+  color: #818cf8;
+  padding: 7px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.2s;
+}
+
+.ec-btn-load:hover {
+  background: rgba(99, 102, 241, 0.25);
+}
+
+.ec-btn-load:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── Toast ── */
+
+.editing-toast {
+  padding: 8px 16px;
+  border-radius: 6px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.editing-toast.ok {
+  background: rgba(74, 222, 128, 0.12);
+  border: 1px solid rgba(74, 222, 128, 0.3);
+  color: #4ade80;
+}
+
+.editing-toast.error {
+  background: rgba(248, 113, 113, 0.12);
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  color: #f87171;
+}
+
+.ec-toast-close {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 14px;
+  opacity: 0.6;
+  padding: 0 4px;
+}
+
+.ec-toast-close:hover {
+  opacity: 1;
+}
+
+/* ── 主布局 ── */
+
+.editing-main {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 1000px) {
+  .editing-main {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── 面板通用 ── */
+
+.ec-panel-title {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.4);
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* ── 媒体面板 ── */
+
+.editing-media-panel {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  padding: 16px;
+  min-height: 300px;
+}
+
+.ec-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 240px;
+  color: rgba(255, 255, 255, 0.3);
+  font-size: 14px;
+  gap: 12px;
+}
+
+.ec-empty-icon {
+  font-size: 48px;
+  opacity: 0.4;
+}
+
+/* ── 轨道分组 ── */
+
+.ec-track-group {
+  margin-bottom: 16px;
+}
+
+.ec-track-group:last-child {
+  margin-bottom: 0;
+}
+
+.ec-track-group-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 4px;
+  margin-bottom: 6px;
+}
+
+.ec-track-icon {
+  font-size: 16px;
+  width: 24px;
+  text-align: center;
+}
+
+.ec-track-name {
+  font-size: 12px;
+  font-weight: 600;
+  flex: 1;
+}
+
+.ec-track-count {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.ec-clip-list {
+  padding-left: 8px;
+}
+
+.ec-clip-empty {
+  padding: 8px;
+  color: rgba(255, 255, 255, 0.25);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* ── 片段项 ── */
+
+.ec-clip-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.ec-clip-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.ec-clip-item.selected {
+  background: rgba(99, 102, 241, 0.12);
+  border: 1px solid rgba(99, 102, 241, 0.25);
+}
+
+.ec-clip-thumb {
+  width: 48px;
+  height: 32px;
+  border-radius: 3px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.ec-clip-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ec-clip-thumb-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+
+.ec-clip-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.ec-clip-name {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ec-clip-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.ec-clip-duration {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.4);
+  font-variant-numeric: tabular-nums;
+}
+
+.ec-clip-status {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  text-transform: uppercase;
+}
+
+.status-pending,
+.status-processing {
+  background: rgba(251, 191, 36, 0.15);
+  color: #fbbf24;
+}
+
+.status-completed,
+.status-approved {
+  background: rgba(74, 222, 128, 0.15);
+  color: #4ade80;
+}
+
+.status-failed,
+.status-rejected {
+  background: rgba(248, 113, 113, 0.15);
+  color: #f87171;
+}
+
+.status-cancelled,
+.status-terminated {
+  background: rgba(148, 163, 184, 0.15);
+  color: #94a3b8;
+}
+
+/* ── 预览窗口 ── */
+
+.editing-preview {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  padding: 16px;
+  min-height: 200px;
+}
+
+.editing-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ec-preview-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 160px;
+  color: rgba(255, 255, 255, 0.3);
+  gap: 12px;
+}
+
+.ec-preview-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ec-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ec-preview-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ec-preview-duration {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
+  font-variant-numeric: tabular-nums;
+}
+
+.ec-preview-player {
+  border-radius: 6px;
+  overflow: hidden;
+  background: #000;
+}
+
+.ec-preview-player video,
+.ec-preview-player audio {
+  display: block;
+}
+
+.ec-preview-audio {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+}
+
+.ec-preview-audio-icon {
+  font-size: 32px;
+}
+
+.ec-preview-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ec-preview-info-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.ec-preview-label {
+  color: rgba(255, 255, 255, 0.4);
+  min-width: 40px;
+}
+
+.ec-preview-note {
+  color: rgba(251, 191, 36, 0.7);
+  font-style: italic;
+  margin-top: 4px;
+}
+
+/* ── 导出面板 ── */
+
+.ec-export-panel {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.ec-export-title {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.4);
+  margin-bottom: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.ec-export-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ec-export-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ec-export-field label {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.ec-export-field select {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  padding: 6px 8px;
+  color: #e2e8f0;
+  font-size: 12px;
+  outline: none;
+  cursor: pointer;
+}
+
+.ec-export-field select:focus {
+  border-color: rgba(99, 102, 241, 0.4);
+}
+
+.ec-btn-export {
+  margin-top: 4px;
+  background: rgba(99, 102, 241, 0.2);
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  color: #a5b4fc;
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.ec-btn-export:hover {
+  background: rgba(99, 102, 241, 0.3);
+  color: #c7d2fe;
+}
+
+.ec-btn-export:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ── 时间线 ── */
+
+.editing-timeline-section {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.ec-timeline-container {
+  overflow-x: auto;
+}
+
+.ec-timeline-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.ec-timeline-title {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.ec-timeline-meta {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.3);
+  font-variant-numeric: tabular-nums;
+}
+
+.ec-timeline-empty {
+  text-align: center;
+  padding: 40px;
+  color: rgba(255, 255, 255, 0.25);
+  font-size: 13px;
+}
+
+.ec-timeline-tracks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* ── 时间标尺 ── */
+
+.ec-timeline-ruler {
+  display: flex;
+  align-items: flex-end;
+  height: 24px;
+}
+
+.ec-timeline-ruler-label {
+  min-width: 100px;
+}
+
+.ec-timeline-ruler-scale {
+  position: relative;
+  height: 20px;
+}
+
+.ec-ruler-tick {
+  position: absolute;
+  top: 0;
+  height: 20px;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ec-ruler-label {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 9px;
+  color: rgba(255, 255, 255, 0.25);
+  white-space: nowrap;
+}
+
+/* ── 轨道行 ── */
+
+.ec-timeline-track-row {
+  display: flex;
+  align-items: center;
+  height: 40px;
+}
+
+.ec-timeline-track-label {
+  min-width: 100px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 8px;
+}
+
+.ec-track-label-name {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.5);
+  white-space: nowrap;
+}
+
+.ec-timeline-track-lane {
+  height: 32px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 4px;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.ec-timeline-track-lane:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* ── 时间线段 ── */
+
+.ec-timeline-segment {
+  position: absolute;
+  top: 2px;
+  height: 28px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  cursor: pointer;
+  transition: filter 0.15s;
+  min-width: 20px;
+  overflow: hidden;
+}
+
+.ec-timeline-segment:hover {
+  filter: brightness(1.3);
+}
+
+.ec-seg-video {
+  background: rgba(99, 102, 241, 0.35);
+  border: 1px solid rgba(99, 102, 241, 0.5);
+}
+
+.ec-seg-audio {
+  background: rgba(52, 211, 153, 0.3);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+}
+
+.ec-seg-subtitle {
+  background: rgba(251, 191, 36, 0.25);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+}
+
+.ec-seg-effect {
+  background: rgba(244, 114, 182, 0.25);
+  border: 1px solid rgba(244, 114, 182, 0.4);
+}
+
+.ec-seg-label {
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* ── 滚动条 ── */
+
+.editing-timeline-section::-webkit-scrollbar {
+  height: 6px;
+}
+
+.editing-timeline-section::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.editing-timeline-section::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+}

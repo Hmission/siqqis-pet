@@ -1,0 +1,93 @@
+meta:
+  version: '1.0'
+  purpose: |
+    14 件武器 ↔ 攻性防壁五式 映射（SSOT）
+    · 式一 detect · 式二 pollute · 式三 self_upgrade
+    · 式四 reverse_fingerprint · 式五 immortalize
+    每件武器挂主式 (primary) + 辅式 (assists) 列表
+    前端（settings_firewall + chain_panels）通过 GET /api/siqqis/firewall/situation 读入
+    导游文档：docs/platform/SIQQIS_OFFENSIVE_FIREWALL_DESIGN.md §2
+    守卡：tests/api/test_firewall_stage_mapping.py
+  design_doc: docs/platform/SIQQIS_OFFENSIVE_FIREWALL_DESIGN.md
+  updated: '2026-04-22'
+
+stages:
+  detect:
+    zh: 式一·检测
+    color: '#22c55e'
+    desc: 传感·判敌·熵门禁
+  pollute:
+    zh: 式二·污染记录
+    color: '#f59e0b'
+    desc: 诱饵·蜜罐·指纹喂料
+  self_upgrade:
+    zh: 式三·自我升级
+    color: '#38bdf8'
+    desc: 阈值/规则自适应
+  reverse_fingerprint:
+    zh: 式四·反向指纹
+    color: '#a78bfa'
+    desc: 对手画像·行为簇聚
+  immortalize:
+    zh: 式五·永化
+    color: '#ef4444'
+    desc: 审计·台账·lineage 存证
+
+weapons:
+  spike_strip:
+    primary: detect
+    assists: [self_upgrade]
+  watchtower:
+    primary: detect
+    assists: [reverse_fingerprint, immortalize]
+  sentry:
+    primary: detect
+    assists: [immortalize]
+  minefield:
+    primary: pollute
+    assists: [reverse_fingerprint]
+  kettle_trap:
+    primary: pollute
+    assists: [reverse_fingerprint, immortalize]
+  drone_patrol:
+    primary: detect
+    assists: [self_upgrade]
+  prompt_bomb:
+    primary: pollute
+    assists: [self_upgrade]
+  banner_spoofing:
+    primary: pollute
+    assists: []
+  os_profile_rotation:
+    primary: pollute
+    assists: []
+  version_jitter:
+    primary: pollute
+    assists: []
+  error_response_tempering:
+    primary: pollute
+    assists: []
+  fake_vuln_endpoints:
+    primary: pollute
+    assists: [reverse_fingerprint]
+  honey_skills:
+    primary: pollute
+    assists: [reverse_fingerprint]
+  skill_allowlist:
+    primary: detect
+    assists: [self_upgrade]
+  indirect_injection_sanitizer:
+    primary: detect
+    assists: [self_upgrade]
+
+core_channels:
+  reverse_fingerprint:
+    impl: scripts/firewall/adversary_fingerprint.py
+    consumers:
+      - /api/siqqis/firewall/situation.adversary
+      - data/firewall/attack_log.jsonl
+  immortalize:
+    impl:
+      - data/king_evolution/lineage.jsonl
+      - logs/firewall/toggle.log
+      - data/firewall/daily_compliance_digest/*.json

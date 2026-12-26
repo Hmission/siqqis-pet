@@ -1,0 +1,28 @@
+{
+  "_d_format": "v1",
+  "_type": "skill_tree_dimensions",
+  "version": "3.0",
+  "dimensions": {
+    "perception": {"id": "perception", "name": "感知", "description": "系统对自身和环境的观察能力", "legacy_id": "D1"},
+    "decision": {"id": "decision", "name": "决策", "description": "路由、判断、选择能力", "legacy_id": "D2"},
+    "planning": {"id": "planning", "name": "规划", "description": "任务分解、DAG编排、链路设计", "legacy_id": "D3"},
+    "execution": {"id": "execution", "name": "执行", "description": "引擎运行、智能体调度、工作完成", "legacy_id": "D4"},
+    "verification": {"id": "verification", "name": "验证", "description": "测试、校验、质量检查", "legacy_id": "D5"},
+    "recovery": {"id": "recovery", "name": "恢复", "description": "回滚、检查点、容错、自愈", "legacy_id": "D6"},
+    "accumulation": {"id": "accumulation", "name": "积累", "description": "知识图谱、索引、记忆、学习", "legacy_id": "D7"},
+    "governance": {"id": "governance", "name": "治理", "description": "质量标准、合规、健康检查、711", "legacy_id": "D8"},
+    "efficiency": {"id": "efficiency", "name": "效率", "description": "成本优化、压缩、缓存、速度", "legacy_id": "D9"},
+    "self_programming": {"id": "self_programming", "name": "自编程", "description": "系统修改自身规则、提示词、治理策略的能力", "legacy_id": "D10", "new_in_v3": true},
+    "dual_brain": {"id": "dual_brain", "name": "双脑协同", "description": "多模型协调：Opus决策+本地模型执行+影子学习", "legacy_id": "D11", "new_in_v3": true},
+    "memory_bus": {"id": "memory_bus", "name": "记忆总线", "description": "跨智能体、跨会话的统一上下文装填与生命周期管理", "legacy_id": "D12", "new_in_v3": true}
+  },
+  "scoring": {
+    "tiers": {
+      "T1_exists": {"weight": 0.3, "description": "能力已编码（文件/模块/端点存在）"},
+      "T2_healthy": {"weight": 0.4, "description": "能力在正常运行（数据新鲜、最近有执行记录）"},
+      "T3_integrated": {"weight": 0.3, "description": "能力融入系统（上下游数据流连通）"}
+    },
+    "max_stars": 4.0,
+    "formula": "sum(cap.exists*0.3 + cap.healthy*0.4 + cap.integrated*0.3) / cap_count * 4.0"
+  }
+}

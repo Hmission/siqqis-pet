@@ -1,0 +1,23 @@
+# siqqis_core_manifest/historical_debt.txt — SIQQIS_CORE 包本体内的业务混入（Phase 4 物理解耦工程债）
+# v0.1 · 2026-04-21
+# 语义: 这些路径位置本身就不对 · 强制排除进 bundle · 长期目标是物理 refactor 出 siqqis_core/
+# 依据: docs/platform/SIQQIS_BOUNDARY_INVENTORY.md §三.2.1
+
+# SIQQIS_CORE 包内混入 human_review 业务子包
+siqqis_core/src/siqqis_core/human_review/**
+
+# SIQQIS_CORE cursor default 里混 canvas 业务技能
+siqqis_core/cursor_defaults/skills/canvas-*/**
+
+# SIQQIS_CORE cursor default rules 里的 business / canvas 规则（防御性 · 目前未发现但 guard）
+siqqis_core/cursor_defaults/rules/business_*.mdc
+siqqis_core/cursor_defaults/rules/canvas-*.mdc
+
+# Phase 4 任务清单:
+# 1. siqqis_core/src/siqqis_core/human_review → human_review/siqqis_core_adapter/（物理移动）
+# 2. siqqis_core/cursor_defaults/skills/canvas-* → 从默认模板中删除（canvas 不是 SIQQIS_CORE 通用技能）
+# 3. Phase 3 bundle 验证 · 这些文件 0 命中才算 Phase 4 完成
+
+# cursor_defaults 与 .cursor 投影层双份并存（v0.9.10 · 2026-08-19 登记）：
+# 发行包侧 siqqis_core/cursor_defaults 已整体剔除（denylist）；母仓侧待单源化。
+# 方向：.cursor/ 为 SSOT，cursor_defaults 降为生成物（sync_cursor_config.py init 消费端随之改造）。

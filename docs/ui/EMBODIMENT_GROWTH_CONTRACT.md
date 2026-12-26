@@ -5,7 +5,7 @@
 > 波次：W7（见 [EMBODIMENT_CAPABILITIES_ROADMAP](EMBODIMENT_CAPABILITIES_ROADMAP.md)）。
 > 结论先行的真源核实（2026-12-23）：`/api/siqqis/growth` **已退役**（零消费，`body_projection.py:56` 注明成长信号只经 observation 的 growth 通道）；
 > 在役真源 = **`GET /api/siqqis/observation`** 的 `channels[id=growth]`（`schema: siqqis.observation.v1`，audience=king）。
-> **共振（social）无 HTTP 真源**（`F:\siqqis\social` 为客户端 JS 库，无服务端路由）→ 本轮不造假卡，如实标「未就绪（待 siqqis 侧 HTTP 接口）」。
+> **共振（social）无 HTTP 真源**（`social/`（本仓内） 为客户端 JS 库，无服务端路由）→ 本轮不造假卡，如实标「未就绪（待 siqqis 侧 HTTP 接口）」。
 
 ## 1. 上游真源（只读）
 
@@ -72,4 +72,4 @@
 ## 6. 回滚
 
 `PET_EMBODIMENT=off` → disabled 零请求；W7 全为新增块，不影响 W1–W6 与 1.0 三能力。只读无写路径。
-`F:\siqqis\social` 待 siqqis 侧提供 HTTP/契约接口后再开「共振」子波次（不提前造 UI 壳）。
+`social/`（本仓内） 待 siqqis 侧提供 HTTP/契约接口后再开「共振」子波次（不提前造 UI 壳）。

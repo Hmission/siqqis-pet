@@ -1,0 +1,25 @@
+[Unit]
+Description=OneTake King Console Server (admin dashboard)
+After=network.target
+Wants=onetake.target
+
+[Service]
+Type=simple
+User=onetake
+Group=onetake
+WorkingDirectory=/opt/onetake/repo
+EnvironmentFile=/opt/onetake/.env.production
+ExecStartPre=/opt/onetake/venv/bin/python /opt/onetake/repo/scripts/ops/port_guard.py --ensure 8099
+ExecStart=/opt/onetake/venv/bin/uvicorn king_console.app:app \
+    --host 127.0.0.1 --port 8099 \
+    --workers 2 \
+    --log-level warning
+ExecStop=/bin/kill -s TERM $MAINPID
+Restart=always
+RestartSec=5
+StandardOutput=append:/opt/onetake/logs/kconsole_output.log
+StandardError=append:/opt/onetake/logs/kconsole_error.log
+SyslogIdentifier=onetake-kconsole
+
+[Install]
+WantedBy=onetake.target

@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "samples": [
+    {
+      "id": "case-001",
+      "problem": "pre-commit 红灯，不知道为什么被拦截",
+      "expect_top": "gate_diagnosis"
+    },
+    {
+      "id": "case-002",
+      "problem": "tokens 超限，成本突然上涨，需要定位瓶颈",
+      "expect_top": "funnel_slicing"
+    },
+    {
+      "id": "case-003",
+      "problem": "信息很多，先给我一个分层索引再下钻",
+      "expect_top": "onion_peel_index"
+    },
+    {
+      "id": "case-004",
+      "problem": "要做行业最佳实践对齐，避免闭门造车",
+      "expect_top": "industry_benchmark"
+    },
+    {
+      "id": "case-005",
+      "problem": "证据不足但要给结论，先判证据档位",
+      "expect_top": "evidence_ceiling"
+    },
+    {
+      "id": "case-006",
+      "problem": "这个功能没人用，像是断脉，要分辨根因",
+      "expect_top": "pulse_break_diagnosis"
+    },
+    {
+      "id": "case-007",
+      "problem": "要把能力焊入开工路由收尾触点",
+      "expect_top": "reflex_arc_design"
+    },
+    {
+      "id": "case-008",
+      "problem": "这次改动影响面太广，需要先算回滚触发",
+      "expect_top": "blast_radius_mapping"
+    },
+    {
+      "id": "case-009",
+      "problem": "推荐给了但没人采纳，要降低采纳摩擦",
+      "expect_top": "adoption_friction_cut"
+    },
+    {
+      "id": "case-010",
+      "problem": "状态字段要改，写端读端迁移兼容怎么画",
+      "expect_top": "state_contract_mapping"
+    }
+  ]
+}
+

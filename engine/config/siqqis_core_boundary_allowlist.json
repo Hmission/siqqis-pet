@@ -1,0 +1,251 @@
+{
+  "_doc": "SIQQIS_CORE 边界 allowlist — 已知的 siqqis_core/ -> 业务根包反向依赖，过渡期豁免。status: transition=过渡期容忍, shim=设计如此(__path__转发), resolved=已收口",
+  "updated_at": "2026-06-22",
+  "updated_by": "governance-closure",
+  "entries": [
+    {
+      "file": "siqqis_core/src/siqqis_core/api/siqqis_router.py",
+      "targets": ["api.settings_siqqis_*", "api.settings_router"],
+      "category": "transition",
+      "reason": "过渡期集中注册 /api/siqqis/* 路由，目标态迁移 handler 到 siqqis_core/src/siqqis_core/api/",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/services/kernel_orrery_service.py",
+      "targets": ["utils.governance_metrics", "scripts.agent.agent_router_state"],
+      "category": "transition",
+      "reason": "内核天体运行服务读取治理指标和路由状态，目标态将这些接口抽到 siqqis_core 内部",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/mcp/api_gateway_mcp.py",
+      "targets": ["contracts.api_gateway"],
+      "category": "transition",
+      "reason": "MCP 适配层引用契约定义，contracts/ 预计迁入 siqqis_core",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/mcp/workflow_engine_mcp.py",
+      "targets": ["contracts.workflow_engine", "services.di_container"],
+      "category": "transition",
+      "reason": "MCP 适配层引用契约和 DI 容器",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/mcp/node_executor_mcp.py",
+      "targets": ["contracts.node_executor", "services.di_container"],
+      "category": "transition",
+      "reason": "MCP 适配层引用契约和 DI 容器",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/mcp/agent_registry_mcp.py",
+      "targets": ["agents.agent_registry"],
+      "category": "transition",
+      "reason": "MCP 适配层引用画布节点注册表",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/data_service.py",
+      "targets": ["database.bridges.metrics_bridge", "database.bridges.feedback_bridge", "database.bridges.rules_bridge", "database.bridges.common"],
+      "category": "transition",
+      "reason": "SIQQIS_CORE 数据服务绑定数据库桥接层，目标态将桥接抽象到 siqqis_core 内部",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/collector_pipeline.py",
+      "targets": ["scripts.agent.memory_bus", "utils.env_bootstrap"],
+      "category": "transition",
+      "reason": "采集流水线依赖记忆总线和环境引导",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/collectors/maturity_711.py",
+      "targets": ["scripts.governance.calc_711_maturity"],
+      "category": "transition",
+      "reason": "711 成熟度采集器调用治理计算脚本",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/scripts/agent_router.py",
+      "targets": ["scripts.agent.agent_router"],
+      "category": "shim",
+      "reason": "__path__ 再导出 shim，设计如此",
+      "status": "shim"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/scripts/cognitive_map.py",
+      "targets": ["scripts.agent.cognitive_map"],
+      "category": "shim",
+      "reason": "__path__ 再导出 shim，设计如此",
+      "status": "shim"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/scripts/cognitive_distill.py",
+      "targets": ["services.local_llm_client"],
+      "category": "transition",
+      "reason": "认知蒸馏脚本调用本地 LLM 客户端（有 try/except 降级）",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/scripts/predictive_governance.py",
+      "targets": ["scripts.agent_inbox_utils", "scripts.agent.agent_inbox_utils"],
+      "category": "transition",
+      "reason": "预测治理脚本写收件箱（有 try/except 降级）",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/rules/rule_engine.py",
+      "targets": ["king_console.thinking_loop", "king_console.tools.agent_skill", "scripts.database.gov_db_utils"],
+      "category": "transition",
+      "reason": "规则引擎引用 king_console 工具链和治理数据库工具（有 try/except 降级）",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/gateway/__init__.py",
+      "targets": ["api_gateway.config"],
+      "category": "transition",
+      "reason": "网关包引用旧网关配置（有 try/except legacy 降级）",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/scripts/feedback_analyzer.py",
+      "targets": ["scripts.agent.agent_router_registry"],
+      "category": "transition",
+      "reason": "反馈分析器读取智能体注册表以归因反馈，目标态将注册表面向 siqqis_core 内部",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/scripts/proposal_workflow.py",
+      "targets": ["utils.reward_signal"],
+      "category": "transition",
+      "reason": "提案工作流记录奖励信号，目标态将 reward_signal 抽到 siqqis_core 内部",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/services/siqqis/blocks_body.py",
+      "targets": ["services.model_usage_context", "scripts.agent.chain_logger"],
+      "category": "transition",
+      "reason": "硅炁区块体依赖模型用量追踪和链日志验证，目标态抽出到 siqqis_core 内服务",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/services/siqqis/chat_body.py",
+      "targets": ["king_console.chat_store"],
+      "category": "transition",
+      "reason": "硅炁聊天体依赖王城聊天存储，目标态将 chat_store 桥接到 siqqis_core",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/services/siqqis/dashboard_snapshot.py",
+      "targets": [
+        "services.siqqis_model_live_cache",
+        "services.siqqis_snapshot_cache",
+        "services.siqqis_telemetry_cache",
+        "services.jsonl_tail",
+        "services.model_call_monitor",
+        "utils.env_bootstrap",
+        "utils.storage_roots",
+        "scripts.agent.agent_router_registry"
+      ],
+      "category": "transition",
+      "reason": "硅炁仪表盘快照是深度集成服务，依赖多个业务缓存和工具，目标态逐步内迁",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/services/siqqis/evolution_body.py",
+      "targets": ["utils.storage_roots"],
+      "category": "transition",
+      "reason": "硅炁演化体依赖存储根路径，目标态将路径配置化到 siqqis_core 内部",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/services/siqqis/mind_body.py",
+      "targets": [
+        "utils.storage_roots",
+        "utils.siqqis_data_sources",
+        "utils.env_bootstrap"
+      ],
+      "category": "transition",
+      "reason": "硅炁心智体是数据深度消费者，目标态逐步内迁数据源",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/services/siqqis/model_health_body.py",
+      "targets": ["utils.storage_roots"],
+      "category": "transition",
+      "reason": "模型健康体依赖存储根路径",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/services/siqqis/nodes_body.py",
+      "targets": ["services.model_usage_context"],
+      "category": "transition",
+      "reason": "节点体依赖模型用量上下文",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/services/siqqis/north_star_body.py",
+      "targets": ["utils.env_bootstrap"],
+      "category": "transition",
+      "reason": "北极星体依赖环境引导",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/services/siqqis/organization_health_body.py",
+      "targets": ["utils.storage_roots"],
+      "category": "transition",
+      "reason": "组织健康体依赖存储根路径",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/services/siqqis/skyeye_body.py",
+      "targets": ["utils.env_bootstrap", "scripts.search.knowledge_graph_query"],
+      "category": "transition",
+      "reason": "天眼体依赖环境引导和全局知识图谱查询引擎",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/services/siqqis/snapshot_core.py",
+      "targets": [
+        "utils.env_bootstrap",
+        "utils.siqqis_data_sources",
+        "utils.storage_roots",
+        "scripts.agent.agent_confidence_loop",
+        "scripts.agent.evolution_lineage",
+        "scripts.agent.agent_router_state"
+      ],
+      "category": "transition",
+      "reason": "快照核心是数据集成枢纽，依赖存储、图谱、置信度和演化谱系",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/services/siqqis/vitals_body.py",
+      "targets": ["utils.siqqis_data_sources", "utils.env_bootstrap", "utils.storage_roots"],
+      "category": "transition",
+      "reason": "生命体征体依赖数据源、引导和存储根",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/services/_orrery/_common_orrery.py",
+      "targets": ["utils.storage_roots", "utils.env_bootstrap", "utils.governance_metrics"],
+      "category": "transition",
+      "reason": "天体运行公共模块依赖治理指标和存储配置",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/services/_orrery/_index.py",
+      "targets": ["services.model_router", "services.model_call_monitor"],
+      "category": "transition",
+      "reason": "天体运行索引依赖模型路由和调用监控",
+      "status": "transition"
+    },
+    {
+      "file": "siqqis_core/src/siqqis_core/services/_orrery/_stats.py",
+      "targets": ["scripts.agent.agent_router_state"],
+      "category": "transition",
+      "reason": "天体运行统计依赖智能体路由状态",
+      "status": "transition"
+    }
+  ]
+}

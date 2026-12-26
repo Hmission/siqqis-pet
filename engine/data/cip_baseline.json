@@ -1,0 +1,6 @@
+{
+  "ts": "2026-05-11T04:33:46.364552Z",
+  "last_hash": "ef20be0559787f6887d839d26528dc6ce7902a977b7d7d2eb38f1491b2074d77",
+  "reason": "governance_maintenance",
+  "notes": "H5 SSOT修复：重置基线至当前最新链条哈希（多窗并发导致的rebaseline_or_baseline_drift计为预期态）"
+}

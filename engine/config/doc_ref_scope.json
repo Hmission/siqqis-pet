@@ -1,0 +1,13 @@
+{
+  "schema": "doc_ref_scope.v1",
+  "version": 1,
+  "updated": "2026-11-26",
+  "paths": [
+    "AGENTS.md",
+    "docs/adr/ADR-0383_GUARD_STATE_PERSISTENCE_EVAL_TRISTATE_AND_PITFALL_SSOT_LONGCHAIN_FIX.md",
+    "docs/adr/ADR-0399_MULTI_WINDOW_SHARED_BUCKET_THREE_GATES.md",
+    "docs/platform/SIQQIS_STARMAP_GLANCE.md",
+    "config/siqqis_core_mind_bootstrap.md"
+  ],
+  "notes": "默认只查当前治理链文档；历史 ADR 全量审计用 `--paths docs/adr`，已知 3059 条历史欠账不作为门禁。新增当前文档必须纳入本 scope。"
+}

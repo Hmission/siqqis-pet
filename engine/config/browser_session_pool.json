@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "pool_id": "chrome-devtools",
+  "lease_ttl_seconds": 3600,
+  "starting_ttl_seconds": 60,
+  "sticky_binding_enabled": true,
+  "slots": [
+    {
+      "slot_id": "session-a",
+      "mcp_server": "chrome-devtools-session-a",
+      "port": 9223
+    },
+    {
+      "slot_id": "session-b",
+      "mcp_server": "chrome-devtools-session-b",
+      "port": 9224
+    },
+    {
+      "slot_id": "session-c",
+      "mcp_server": "chrome-devtools-session-c",
+      "port": 9225
+    },
+    {
+      "slot_id": "session-d",
+      "mcp_server": "chrome-devtools-session-d",
+      "port": 9226
+    },
+    {
+      "slot_id": "session-e",
+      "mcp_server": "chrome-devtools-session-e",
+      "port": 9227
+    },
+    {
+      "slot_id": "session-f",
+      "mcp_server": "chrome-devtools-session-f",
+      "port": 9228
+    },
+    {
+      "slot_id": "session-g",
+      "mcp_server": "chrome-devtools-session-g",
+      "port": 9229
+    },
+    {
+      "slot_id": "session-h",
+      "mcp_server": "chrome-devtools-session-h",
+      "port": 9230
+    }
+  ]
+}

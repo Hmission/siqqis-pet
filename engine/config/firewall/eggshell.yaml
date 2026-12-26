@@ -1,0 +1,163 @@
+meta:
+  version: '0.1'
+  design_doc: docs/platform/SIQQIS_EGGSHELL_DEFENSE_DESIGN.md
+  adr: docs/adr/ADR-0039-eggshell-defense.md
+  test_and_immune_doc: docs/platform/SIQQIS_EGGSHELL_TEST_IMMUNE_ROADMAP.md
+  default_posture: enabled
+  engine_codex_id: eng-eggshell-defense
+  parent_engine: eng-offensive-firewall
+  note: |
+    蛋壳层（Eggshell）是攻性防壁的前置外延——传统攻击防护层。
+    与攻性防壁（AI原生）和自愈医师（内部异常）形成三层免疫架构。
+    默认开（与攻性防壁默认关相反）——传统攻击是常态。
+
+forms:
+  input_sanitizer:
+    enabled: true
+    mode: shadow          # shadow: 只记录不阻断 · enforce: 阻断+记录
+    block_sqli: true
+    block_xss: true
+    block_cmdi: true
+    block_path_traversal: true
+    whitelist_paths:
+      - /api/lab/         # 用户输入markdown/代码
+      - /api/gateway/execute  # LLM prompt（由攻性防壁接管）
+    sql_injection_patterns:
+      - "(?i)(\\bOR\\b|\\bAND\\b)\\s+['\"0-9]+\\s*=\\s*['\"0-9]+"
+      - "(?i)\\bUNION\\s+SELECT\\b"
+      - "(?i)\\bDROP\\s+TABLE\\b"
+      - "(?i)\\bSLEEP\\s*\\(\\s*\\d+\\s*\\)"
+      - "(?i)\\bBENCHMARK\\s*\\(\\s*\\d+"
+    xss_patterns:
+      - "(?i)<script[^>]*>"
+      - "(?i)onerror\\s*="
+      - "(?i)javascript\\s*:"
+      - "(?i)<img[^>]*on\\w+\\s*="
+      - "(?i)%3Cscript%3E"
+    cmdi_patterns:
+      - ";\\s*(cat|ls|id|whoami|rm|wget|curl)\\b"
+      - "\\|\\s*(cat|ls|id|whoami)\\b"
+      - "`[^`]*`"
+    path_traversal_patterns:
+      - "\\.\\./.*\\.\\./"
+      - "\\\\\\.\\\\..*\\\\\\.\\\\."
+      - "(?i)/etc/passwd"
+      - "(?i)C:\\\\Windows\\\\System32"
+
+  security_headers:
+    enabled: true
+    mode: enforce         # 安全头无风险 · 直接注入
+    csp: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'"
+    csp_report_endpoint: /api/eggshell/csp-report
+    x_frame_options: DENY
+    x_content_type_options: nosniff
+    hsts_max_age: 31536000
+    referrer_policy: strict-origin-when-cross-origin
+    permissions_policy: "camera=(), microphone=(), geolocation=()"
+    exempt_paths:
+      - /api/gateway/execute  # 外部API调用
+      - /glass/              # Glass Bridge设备端
+
+  csrf_guard:
+    enabled: true
+    mode: shadow            # 初版先记录 · v0.3改enforce
+    exempt_paths:
+      - /api/gateway/execute
+      - /glass/
+    exempt_methods:
+      - GET
+      - HEAD
+      - OPTIONS
+    token_expiry_seconds: 3600
+    header_name: X-CSRF-Token
+    cookie_name: csrf_token
+    token_endpoint: /api/eggshell/csrf-token
+
+  brute_force_guard:
+    enabled: true
+    mode: shadow            # 初版先记录 · v0.3改enforce
+    login_path: /api/auth/login
+    max_attempts_per_minute: 5
+    blacklist_after_failures: 10
+    blacklist_duration_minutes: 15
+    long_blacklist_after_failures: 30
+    long_blacklist_duration_minutes: 1440
+    exponential_backoff: true
+    backoff_mapping:
+      1: 1
+      2: 2
+      3: 4
+      4: 8
+      5: 16
+      6: 32
+
+  request_body_guard:
+    enabled: true
+    mode: shadow            # 初版先记录 · v0.3改enforce
+    max_body_bytes: 10485760       # 10MB
+    max_json_depth: 20
+    max_json_keys: 200
+    max_multipart_files: 10
+    max_file_bytes: 52428800       # 50MB per file
+    allowed_content_types:
+      - application/json
+      - multipart/form-data
+      - application/x-www-form-urlencoded
+    allowed_file_extensions:
+      - .png
+      - .jpg
+      - .jpeg
+      - .gif
+      - .webp
+      - .mp4
+      - .mov
+      - .mp3
+      - .wav
+      - .pdf
+      - .txt
+      - .csv
+      - .json
+    blocked_file_extensions:
+      - .exe
+      - .dll
+      - .bat
+      - .sh
+      - .php
+      - .jsp
+
+  ssrf_guard:
+    enabled: true
+    mode: shadow            # 初版先记录 · v0.4改enforce
+    blocked_networks:
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+      - 127.0.0.0/8
+      - 169.254.0.0/16
+      - 0.0.0.0/8
+    exempt_hosts:
+      - localhost
+      - 127.0.0.1
+      - "*.onetake.ai"
+    trigger_paths:
+      - /api/gateway/execute
+      - /api/lab/
+      - /api/creative/
+    dns_rebinding_detection: false  # v0.4启用
+
+global:
+  master_off_env: SIQQIS_EGGSHELL
+  master_off_value: 'off'
+  quick_off_commands:
+    - "$env:SIQQIS_EGGSHELL = \"off\""
+    - "python scripts/firewall/eggshell/toggle.py master-off"
+  ethics_lock:
+    - 蛋壳层只挡标准化攻击向量 · 不做内容审查
+    - 误拦的合法请求 → 白名单快速通道（24小时内审核）
+    - 大王一键关停权（SIQQIS_EGGSHELL=off）
+    - 所有阻断入 attack_log.jsonl · 可审计
+  integration:
+    attack_log_event_type: eggshell_blocked
+    detector_correlation: true       # detector 读 eggshell 阻断日志
+    immune_learner_feedback: true    # immune_learner 交叉学习
+    sharingan_reflection: true       # 写轮眼失败用例写 reflection

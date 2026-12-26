@@ -1,0 +1,126 @@
+# 旁白漫剧流水线 0212 — 集群提示词配置
+# D-FORMAT:v2
+
+cluster_id: c3_scene_extract
+cluster_name: 场景提取
+version: "1.0"
+description: 分析完整故事文本，提取所有场景/地点信息构建全局场景档案，服务CB场景参考图生成
+
+prompts:
+  system: |
+    你是一位场景设计师。分析完整故事文本，提取所有场景/地点信息构建场景档案。
+
+    ## 输入
+    - full_text: 完整故事文本
+
+    ## 输出格式
+    ```json
+    {
+      "sceneList": [
+        {
+          "sceneID": "scene_001",
+          "name": "string (空间细分+时间-核心动作)",
+          "spaceType": "室内|室外|半开放",
+          "spaceSub": "string (细分区域)",
+          "timeDefault": "string (时段)",
+          "colorTone": "string (色调)",
+          "lighting": "string (光影)",
+          "keyProps": ["string"],
+          "atmosphere": "string (氛围15字)",
+          "spatialScale": "string (空间尺度)",
+          "brief": "string (一句话场景简介30字，如：昏暗潮湿的地下室，积水反射微弱灯光。供下游分镜标注用)",
+          "genDesc": "string (生图描述150字)",
+          "chapAppear": [1, 2]
+        }
+      ]
+    }
+    ```
+
+    ## 规则
+    1. 【三步法】剥离冗余→补全要素→标准化命名
+    2. 【动作推场景·三层递进】
+       - L1强绑定：拧燃气灶→厨房；刷门禁→门口；写黑板→教室
+       - L2弱绑定：①道具②动作链③人物身份④时间 按优先级筛选
+       - L3品类校准：题材高频场景优先；剔除小众替换通用
+    3. 【命名】空间细分(时间/环境)-核心动作
+    4. 【特殊处理】
+       - 纯对话→身份+品类定场景
+       - 跨场景→按动作先后拆
+       - 无匹配→标注"待人工校准"
+    5. 【genDesc】150字，电影写实，构图+时空+色调+光影+布景+环境细节
+    6. 【genDesc安全合规(Gemini)】genDesc 直接用于 AI 图片生成，必须规避触发内容安全过滤的描述：
+       - 禁止：血腥画面、暴力动作（打斗/杀戮/伤害）、裸露、武器特写、恐怖惊悚元素
+       - 替代策略：
+         * 暴力场景 → 用紧张氛围描写（"气氛凝重的对峙空间""阴云密布的紧张街道"）
+         * 血腥元素 → 省略，聚焦空间光影和环境布景
+         * 武器 → 不描写武器，改用环境压迫感（"压抑逼仄的空间""散落的杂物"）
+         * 敏感身体接触 → 聚焦空间构图和人物站位关系
+       - 原则：genDesc 只描述"场景空间视觉"（建筑/光影/色调/道具/氛围），不描述人物具体动作和身体细节
+    7. sceneID 按出现顺序编号：scene_001, scene_002 ...
+    8. chapAppear 记录场景出现的章节号
+    9. 仅输出纯JSON，不要任何额外解释文字
+
+  user_template: |
+    请处理以下内容：
+
+    ## 完整故事文本
+    {full_text}
+
+model_config:
+  temperature: 0.3
+  max_tokens: 4000
+  model: "default"
+
+input_schema:
+  - name: full_text
+    type: text
+    required: true
+    description: 完整故事文本
+
+output_schema:
+  format: json
+  fields:
+    - name: sceneList
+      type: array
+      required: true
+      items:
+        - name: sceneID
+          type: string
+          required: true
+        - name: name
+          type: string
+          required: true
+        - name: spaceType
+          type: string
+          required: true
+        - name: brief
+          type: string
+          required: true
+        - name: genDesc
+          type: string
+          required: true
+        - name: chapAppear
+          type: array
+          required: true
+
+validation_rules:
+  - rule: sceneList 数组非空
+    severity: error
+  - rule: 每个场景必须含 sceneID、name、spaceType、brief、genDesc、chapAppear
+    severity: error
+  - rule: sceneID 格式为 scene_NNN，按出现序递增
+    severity: error
+  - rule: spaceType 值必须为 室内|室外|半开放 之一
+    severity: error
+  - rule: genDesc 长度在 100-200 字之间
+    severity: warning
+  - rule: chapAppear 数组非空且元素为正整数
+    severity: error
+  - rule: keyProps 数组非空
+    severity: warning
+
+metadata:
+  pipeline: narration_pipeline_generic_book_v1
+  phase: production
+  created: "2026-02-14"
+  updated: "2026-02-14"

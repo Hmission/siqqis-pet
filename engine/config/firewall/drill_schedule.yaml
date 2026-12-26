@@ -1,0 +1,44 @@
+meta:
+  version: '1.2'
+  purpose: |
+    攻性防壁 · 红队演练调度 SSOT（v1.2 · G10 + G25）
+    取代旧 `guardian.firewall.weekly_drill_*` 零散键 · 统一到本 YAML。
+    合规硬约束（不可覆盖）：
+      1. 仅本地 target: 端口 ∈ {7099, 8001, 8099}
+      2. 场景白名单: {light, scraper, fake_admin, ua_spoof, decoy_serve}
+      3. 每轮 rounds ≤ 3
+      4. 列入 `policy.requires_adr_approved` 的 scenario 必须 ADR 被大王批准
+         才能实际挂 Guardian 调度（见 scripts/firewall/adr_approval_gate.py）
+    Guardian 周期行为：
+      - enabled=false  →  永不自动跑（默认）
+      - enabled=true   →  按 `interval_hours` 触发；到点选 `rotation[next]` 场景执行
+    运行记录：`data/firewall/drills/last_scheduled_run.json` · 记录 ts/scenario/index
+    UI 下次时间 = last_run_ts + interval_hours
+    触发点：scripts/guardian/guardian_loop._step_firewall_weekly_drill
+    消费者：/api/siqqis/firewall/drill-schedule
+    归档：docs/platform/SIQQIS_OFFENSIVE_FIREWALL_DESIGN.md §阶段 5 + §阶段 11（v1.2）
+  design_doc: docs/platform/SIQQIS_OFFENSIVE_FIREWALL_DESIGN.md
+  updated: '2026-04-22'
+
+schedule:
+  enabled: true
+  interval_hours: 168
+  target_port: 7099
+  rounds: 1
+  rotation:
+    - light
+    - scraper
+    - fake_admin
+    - ua_spoof
+    # ADR-0025 已批（ledger）· decoy_serve 可进 rotation；Guardian 仍受 schedule.enabled 总闸
+    - decoy_serve
+
+policy:
+  allowed_ports: [7099, 8001, 8099]
+  allowed_scenarios: [light, scraper, fake_admin, ua_spoof, decoy_serve]
+  max_rounds: 3
+  # v1.2 · G25 · 列入此列表的 scenario 必须 ADR 被大王批准才能实际挂 Guardian 调度
+  # 读门闩: scripts/firewall/adr_approval_gate.check('<adr_id>')
+  # 人工批准: python -m scripts.firewall.adr_approval_gate approve --adr ADR-0025 --by king
+  requires_adr_approved:
+    decoy_serve: ADR-0025

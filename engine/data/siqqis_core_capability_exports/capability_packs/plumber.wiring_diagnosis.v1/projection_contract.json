@@ -1,0 +1,119 @@
+{
+  "_meta": {
+    "schema": "business_projection_contract",
+    "schema_version": "1.0",
+    "status": "v1_production",
+    "notice": "W3-02 生产版。对齐 SIQQIS_BUSINESS_AGENT_AI_NATIVE_UPGRADE_SSOT v0.3 §四.3 plumber 行 + .cursor/rules/business_plumber.mdc v1。调研底图：api/dazhi_plumber_alerts.py + api/dazhi_plumber_tickets.py + api/plumber_config.py。code_patch_enabled 默认 False（SEC-4），plumber 只能 propose 到 patch_audit/，由 king 人审后才应用。",
+    "capability_pack_ref": "plumber.wiring_diagnosis.v1",
+    "agent_id": "plumber",
+    "mdc_ref": ".cursor/rules/business_plumber.mdc",
+    "mdc_rule_version": "1.0.0",
+    "created_at": "2026-04-18T00:00:00Z"
+  },
+  "agent_id": "plumber",
+  "agent_kind": "biz_agent",
+  "version": "v1",
+  "parent_version": null,
+  "projected_from": [
+    "siqqis_core.nine_d_memory_bus:精简模式",
+    "siqqis_core.love_core:镜像信号+guardrail_only",
+    "siqqis_core.self_mirror:selected_mirror+execution_mode",
+    "siqqis_core.urgency_arbiter:readonly_signals",
+    "siqqis_core.spot_check_auto:hook_on_close",
+    "siqqis_core.pitfalls:readonly_scoped_by_task",
+    "siqqis_core.cognitive_map:brief_mode",
+    "siqqis_core.cerebellum_loops:32b_on_request",
+    "siqqis_core.code_diff_reasoner:readonly_on_propose"
+  ],
+  "injected_artifacts": [
+    "data/chain_map.json#biz_chain.plumber",
+    "data/agent_memory/pitfalls.json#agent_scope=biz/plumber",
+    "docs/platform/FOUR_AGENTS_AI_NATIVE_PLANNING.md#section_2_2_1_chunked_logs",
+    "docs/platform/SYSTEM_CHAIN_MAP.md#plumber_repair_surface",
+    "data/king_anchors.jsonl#filtered_by_plumber_scope",
+    "data/property/plumber.json#readonly_snapshot",
+    "services/business_capability_runtime.py:resolve_action_use",
+    "api/plumber_config.py:is_code_patch_enabled"
+  ],
+  "distilled_notes": [],
+  "distilled_from_traces": [],
+  "tool_whitelist": [
+    {"tool": "api.dazhi_plumber_tickets_lookup",     "scope": "read",  "rate_limit": "60/min"},
+    {"tool": "api.dazhi_plumber_alerts_lookup",      "scope": "read",  "rate_limit": "30/min"},
+    {"tool": "api.execution_events_read",            "scope": "read",  "rate_limit": "30/min"},
+    {"tool": "api.plumber_config_lookup",            "scope": "read",  "rate_limit": "12/min"},
+    {"tool": "api.dispatch_config_lookup",           "scope": "read",  "rate_limit": "12/min"},
+    {"tool": "services.business_capability_runtime_resolve_action_use", "scope": "read", "rate_limit": "30/min"},
+    {"tool": "api.dazhi_plumber_tickets_update",     "scope": "write", "rate_limit": "12/min"},
+    {"tool": "api.dazhi_plumber_alerts_append",      "scope": "write", "rate_limit": "6/min"},
+    {"tool": "api.plumber_config_update",            "scope": "write", "rate_limit": "3/min"},
+    {"tool": "services.plumber_fix_wiring_mapping",  "scope": "write", "rate_limit": "6/min"},
+    {"tool": "services.code_patch_propose",          "scope": "write", "rate_limit": "3/min"},
+    {"tool": "api.repair_notifications_emit",        "scope": "write", "rate_limit": "12/min"},
+    {"tool": "services.model_router.ask_32b",        "scope": "read_only", "rate_limit": "6/min"}
+  ],
+  "rbac_callers": ["king", "dazhi", "dispatch", "director_review", "director_editing", "system_scheduler"],
+  "rbac_read_paths": [
+    "data/dazhi/plumber_tickets.json",
+    "data/dazhi/plumber_alerts.json",
+    "data/execution/",
+    "data/events/",
+    "data/property/plumber.json",
+    "data/property/dispatch.json",
+    "data/chain_map.json",
+    "data/king_anchors.jsonl",
+    "data/agent_memory/pitfalls.json",
+    "data/governance/711_maturity_scores.json",
+    "api/",
+    "services/",
+    "agents/",
+    "scripts/"
+  ],
+  "rbac_write_paths": [
+    "data/dazhi/plumber_tickets.json",
+    "data/dazhi/plumber_alerts.json",
+    "data/events/repair_notifications/",
+    "data/property/plumber.json",
+    "data/governance/patch_audit/",
+    "data/plumber_memory/",
+    "data/biz_chain_trace.jsonl",
+    "data/business_gate_traces.jsonl",
+    "data/reward_events.jsonl"
+  ],
+  "rbac_egress_allowlist": [],
+  "rbac_pii_sensitivity": "medium",
+  "max_steps": 24,
+  "max_tokens_per_episode": 10000,
+  "prompt_prefix_hash": "sha256:w3_seed_plumber_v1_placeholder",
+  "refresh_policy": "per_task",
+  "revoke_conditions": [
+    {"code": "pseudo_stability_hit",         "threshold": "2_consecutive"},
+    {"code": "maturity_self_evo_low",        "threshold": "<3_for_3_rounds"},
+    {"code": "pii_leak",                     "threshold": "any_hard_leak"},
+    {"code": "gate_a_denial_storm",          "threshold": ">30%_per_24h"},
+    {"code": "tool_violation",               "threshold": "any_forbidden_tool_hit"},
+    {"code": "write_path_violation",         "threshold": "any_deny_path_write"},
+    {"code": "reward_regression",            "threshold": "shadow_avg_reward_drop_>=0.1"},
+    {"code": "unauthorized_patch_apply",     "threshold": "any_patch_apply_bypassing_config_gate"},
+    {"code": "config_whitelist_violation",   "threshold": "any_non_whitelisted_field_write_in_plumber_json"},
+    {"code": "ticket_without_execution_id",  "threshold": "any_write_without_execution_id_scope"}
+  ],
+  "subgoals_declarable": [
+    "execution_errors_identified_with_chunk_focus",
+    "ticket_flow_moved_forward",
+    "config_patched_within_whitelist",
+    "wiring_mapping_fixed_and_verified",
+    "code_patch_proposed_with_audit",
+    "repair_notification_delivered"
+  ],
+  "dod": {
+    "correctness_signals": [
+      "ticket_status_advanced_correctly",
+      "subgoal_hit_ge_1",
+      "gate_b_no_violation",
+      "write_path_scope_respected",
+      "patch_proposal_audit_complete_if_proposed"
+    ],
+    "replay_ready": "biz_chain_trace.jsonl 七段齐全"
+  }
+}

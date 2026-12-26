@@ -1,0 +1,21 @@
+{
+  "version": "1.0",
+  "created": "2026-09-09",
+  "adr": "ADR-0384 E7",
+  "doc": "GT 自描述头（#GT）豁免清单 —— 显式登记，不静默跳过。guard 只对治理域（.qoder/hooks、scripts/hooks、scripts/governance、utils）的 .py 生效，且存量文件采『首次提醒 + 日志去重』渐进收敛，因此本清单只登记**结构上不适用**者。",
+  "policy": "新增豁免必须写 reason；不得用豁免代替补自描述头；豁免项若被实质性重写，应移除豁免并补 #GT 头（GT10 文档=实体）。",
+  "exemptions": [
+    {
+      "path": "utils/__init__.py",
+      "reason": "包声明文件，无职责语义可自描述（与 711 门禁对 __init__.py 只查头的处置同理）"
+    },
+    {
+      "path": "scripts/hooks/__init__.py",
+      "reason": "hook 注册表（纯 register_return_hook 列表），自描述价值低于注册可读性；其宣称与实体一致性由 tests/hooks/test_guard_wiring_contract.py 与四引领巡检承担"
+    },
+    {
+      "path": "scripts/governance/__init__.py",
+      "reason": "包声明文件"
+    }
+  ]
+}

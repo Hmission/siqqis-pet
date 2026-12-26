@@ -1,0 +1,44 @@
+{
+  "schema": "siqqis_core.doc_impl_drift_contracts.v1",
+  "_note": "文案与实现漂移专项契约表。每条锁一个「文案承诺 ↔ 代码实现」恒式。走显式契约而非通用猜测，避免假阳性。",
+  "_why": "本仓已实撞三次同族病灶：①漏斗守卫 docstring 称 L3 搜索限 2 次而代码 >=4；②投影器拒绝文案叫人用 --force 而该分支根本不读 force；③apply 与 check 对同一目标口径分裂（apply 说未变、check 说漂移）。三次都是「文案说的和代码做的不一致」，且都靠人肉撞见而非机检发现。",
+  "_discipline": "新契约必须 active 且通过；已知待裁项标 open_pending_adjudication，如实报出但不阻断（不为凑绿改尺，也不把待裁项判绿）。量具看不见对象（文件缺失/正则失配）一律 INPUT_BAD 退 2，不得报绿。",
+  "contracts": [
+    {
+      "id": "DID-001",
+      "kind": "code_pattern",
+      "file": ".qoder/hooks/funnel-enforce-guard.py",
+      "code_pattern": "if l3_search is not None and search_count >= l3_search:",
+      "code_label": "L3 搜索比较必须走策略变量而非字面量",
+      "status": "active",
+      "note": "2026-11-23 已裁决并落地：阈值从代码与文档移入 config/funnel_policy.json 真源，恢复语义序 L3<L2，定级改取宽不取严。本条锁住「阈值配置化」不回退。方法见 SIQQIS_CONTEXT_INTELLIGENCE_FIX_UPGRADE_PLAN_SSOT §B1.1/§B1.2。"
+    },
+    {
+      "id": "DID-002",
+      "kind": "code_pattern",
+      "file": "scripts/agent/export_ide_assets.py",
+      "code_pattern": "if recorded is None:[\\s\\S]*?if not force:",
+      "code_label": "未纳管分支必须真读 force",
+      "status": "active",
+      "note": "拒绝文案明写「或显式使用 --force」，旧实现该分支无条件 raise 根本不读 force ⇒ 承诺不兑现、首次纳管无路可走。本条锁住修复不回退。"
+    },
+    {
+      "id": "DID-003",
+      "kind": "code_pattern",
+      "file": "scripts/agent/export_ide_assets.py",
+      "code_pattern": "rel not in expected and _excluded_rel\\(",
+      "code_label": "check 的 disk 扫描须 expected 优先于排除",
+      "status": "active",
+      "note": "旧实现无条件按排除表剔 disk，导致 role 模板生成的 prompt 被误剔 → apply 报「未变」而 check 报「漂移」的口径分裂。本条锁住 expected 优先。"
+    },
+    {
+      "id": "DID-004",
+      "kind": "code_absent_pattern",
+      "file": ".qoder/hooks/funnel-enforce-guard.py",
+      "code_pattern": "(?:search_count|skill_count) >= \\d+",
+      "code_label": "阈值不得以字面量硬编码",
+      "status": "active",
+      "note": "禁止把阈值写回代码。写死数值必然漂移——本仓已两次实例。改值只改 config/funnel_policy.json。"
+    }
+  ]
+}

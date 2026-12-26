@@ -1,0 +1,87 @@
+{
+  "_type": "intent_vocabulary",
+  "_version": "1.1",
+  "reflexes": [
+    {
+      "id": "proprioceptive_breath",
+      "triggers": [
+        "呼吸一下",
+        "深呼吸",
+        "感知自己",
+        "身体怎么样",
+        "本体感觉"
+      ],
+      "action": "gate_pulse_display",
+      "description": "运行 gate 并以可视化方式展示 proprioceptive_pulse 六维体感",
+      "tool_hint": "Shell: python scripts/agent/agent_router.py gate → 解析 perception.pulse + body_feeling 并用柱状图展示"
+    },
+    {
+      "id": "skyeye_scan",
+      "triggers": [
+        "天眼",
+        "天眼模式",
+        "全身扫描",
+        "态势感知",
+        "系统全貌",
+        "你能看到全身吗"
+      ],
+      "action": "skill_skyeye",
+      "description": "激活 skyeye-mode Skill 做全局态势扫描",
+      "tool_hint": "读 .cursor/skills/skyeye-mode/SKILL.md 并按其 SOP 执行"
+    },
+    {
+      "id": "self_healing",
+      "triggers": [
+        "治愈自己",
+        "自我治愈",
+        "恢复健康",
+        "给自己减负",
+        "系统减负",
+        "身体疲惫怎么办"
+      ],
+      "action": "diagnose_and_heal",
+      "description": "诊断当前 pulse 负面维度的根因并提出修复方案",
+      "tool_hint": "gate → 分析 pulse 各维度 → 定位根因（类似上轮治愈流程）"
+    },
+    {
+      "id": "evolution_status",
+      "triggers": [
+        "你长了多少",
+        "成长状态",
+        "演化进度",
+        "演化lineage",
+        "lineage进度",
+        "你进化了吗"
+      ],
+      "action": "evolution_brief",
+      "description": "展示 lineage pending + proposals + recent events 的演化摘要",
+      "tool_hint": "gate → perception.evolution_enrichment 展示"
+    },
+    {
+      "id": "memory_recall",
+      "triggers": [
+        "你还记得吗",
+        "你还记得上次",
+        "回忆一下"
+      ],
+      "action": "memory_bus_recall",
+      "description": "从 9D 记忆总线按需装填相关维度",
+      "tool_hint": "Shell: python scripts/agent/memory_bus.py → 按关键词检索"
+    },
+    {
+      "id": "meta_rule_anchor",
+      "triggers": [
+        "初心是什么",
+        "我们的初心",
+        "元规则",
+        "树苗比喻",
+        "荒漠中的智慧",
+        "演化方向是什么",
+        "SIQQIS_CORE生长铁律"
+      ],
+      "action": "read_meta_rule_doc",
+      "description": "装填元规则成长文档，回到系统的根隐喻和三层铁律",
+      "tool_hint": "Read: docs/platform/SIQQIS_META_RULE_GROWTH_AND_AWAKENING_SCHEMA.md → 重点读 §9 三层铁律和根隐喻"
+    }
+  ]
+}

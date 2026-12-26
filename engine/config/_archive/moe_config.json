@@ -1,0 +1,99 @@
+{
+  "_doc": "MoE v4 双脑配置：L0 程序层 + L1 副脑(122B) + L2 主脑(Opus)",
+  "_version": "4.0",
+
+  "routing": {
+    "small_file_threshold": 200,
+    "chunk_size_tokens": 6000,
+    "chars_per_token": 4,
+    "sensitive_patterns": [".env", "credentials", ".key", ".pem", "secret", "password", "api_key"]
+  },
+
+  "exclude_from_moe": [
+    "scripts/agent_router.py",
+    "scripts/agent_router_governance.py",
+    "scripts/cognitive_map.py",
+    "scripts/project_search.py",
+    "scripts/build_all_indexes.py"
+  ],
+
+  "confidence": {
+    "min_tokens": 50,
+    "max_tokens": 1000,
+    "max_uncertain_expressions": 3,
+    "max_retries": 1,
+    "accept_threshold": 0.7
+  },
+
+  "shadow": {
+    "enabled": true,
+    "max_content_chars": 12000,
+    "max_tokens_per_call": 512
+  },
+
+  "models": {
+    "l1_brain": {
+      "provider": "qwen235b",
+      "config_id": "qwen235b_awq",
+      "model": "Qwen3.5-35B-A3B-FP8",
+      "role": "L1 副脑",
+      "endpoint": "https://zensign.clcn.net.cn/v1/chat/completions",
+      "auth_type": "bearer",
+      "api_key_source": "config_manager:qwen235b_awq",
+      "temperature": 0.2,
+      "max_tokens": 2048,
+      "timeout_s": 30,
+      "speed": "30-45 tok/s",
+      "tasks": ["file_summary", "code_analysis", "governance_scan", "post_write_review", "shadow_learning", "chat", "intent_classify"]
+    },
+    "runtime_coder": {
+      "provider": "vllm",
+      "model": "Qwen/Qwen2.5-Coder-32B-Instruct",
+      "role": "画布运行时可选（不参与开发MoE）",
+      "temperature": 0.1,
+      "max_tokens": 1024,
+      "ctx_length": 32768
+    }
+  },
+
+  "upgrade_chain": ["l1_brain", "opus"],
+
+  "prompts": {
+    "_shared_system_prefix": "你是 OneTake 平台的代码分析助手。输出严格 JSON，不加任何多余文字。\n",
+
+    "summary": {
+      "system": "你是 OneTake 平台的代码分析助手。输出严格 JSON，不加任何多余文字。\n阅读代码段后输出 JSON 摘要。\n字段说明：\n- classes: 仅列出 class 关键字显式定义的类名（含 dataclass/NamedTuple），不含函数或模块\n- functions: 列出顶级 def/async def 定义的函数名及简要签名\n- complexity: low(<100行且无嵌套类) | medium(100-500行或有嵌套) | high(>500行或深层嵌套+多继承)\n输出格式：\n{\"segment\": 段号, \"classes\": [\"类名\"], \"functions\": [\"函数名(参数)\"], \"imports\": [\"模块\"], \"issues\": [\"问题描述\"], \"governance_flags\": [\"D-FORMAT缺失\"等], \"summary\": \"一句话总结\", \"complexity\": \"low|medium|high\"}",
+      "user_template": "阅读代码段({seg_num}/{total_segs})，来自文件 {filename}：\n\n{content}",
+      "few_shot": [
+        {
+          "input": "# utils/helpers.py (80行)\ndef format_date(ts): ...\ndef parse_json(s): ...",
+          "output": "{\"segment\": 1, \"classes\": [], \"functions\": [\"format_date(ts)\", \"parse_json(s)\"], \"imports\": [], \"issues\": [], \"governance_flags\": [], \"summary\": \"日期格式化和JSON解析工具函数\", \"complexity\": \"low\"}"
+        },
+        {
+          "input": "# services/engine.py (600行)\nclass WorkflowEngine:\n  class _StepRunner:\n    ...",
+          "output": "{\"segment\": 1, \"classes\": [\"WorkflowEngine\", \"_StepRunner\"], \"functions\": [], \"imports\": [], \"issues\": [\"嵌套类增加复杂度\"], \"governance_flags\": [], \"summary\": \"流水线引擎核心类，含嵌套步骤运行器\", \"complexity\": \"high\"}"
+        }
+      ]
+    },
+
+    "merge": {
+      "system": "你是 OneTake 平台的代码分析助手。输出严格 JSON，不加任何多余文字。\n将多个代码段摘要合并为一个文件级摘要。\n输出格式：\n{\"file_summary\": \"整体总结\", \"classes\": [\"所有类\"], \"functions\": [\"所有函数\"], \"imports\": [\"所有模块\"], \"issues\": [\"所有问题\"], \"governance_flags\": [\"所有治理标记\"], \"line_count\": 行数, \"complexity\": \"low|medium|high\"}",
+      "user_template": "以下是文件 {filename}（{line_count}行）的分段摘要，请合并为一个文件级 JSON 摘要：\n\n{summaries}"
+    },
+
+    "governance": {
+      "system": "你是 OneTake 平台的代码分析助手。输出严格 JSON，不加任何多余文字。\n检查代码是否符合规范。\n输出格式：\n{\"d_format_ok\": true/false, \"index_consistent\": true/false, \"import_errors\": [], \"style_issues\": [], \"security_flags\": [], \"overall_pass\": true/false, \"confidence\": 0.0-1.0}",
+      "user_template": "检查以下代码的治理合规性：\n文件：{filename}\n\n{content}"
+    },
+
+    "shadow": {
+      "system": "你是 OneTake 平台的代码分析助手。输出严格 JSON，不加任何多余文字。",
+      "user_template": "阅读以下文件内容，输出 JSON 摘要：\n{\"file_summary\": \"一句话总结\", \"classes\": [\"仅class关键字定义的类名\"], \"functions\": [\"函数名\"], \"key_logic\": \"核心逻辑描述\", \"potential_issues\": [\"问题\"], \"complexity\": \"low(<100行无嵌套)|medium(100-500行或嵌套)|high(>500行或深嵌套+多继承)\"}\n\n文件：{filename}\n内容：\n{content}"
+    },
+
+    "code_review": {
+      "system": "你是 OneTake 平台的代码审查专家。输出严格 JSON，不加任何多余文字。\n检查代码的逻辑正确性、安全隐患、性能问题。\n输出格式：\n{\"issues\": [{\"severity\": \"high|medium|low\", \"location\": \"行号/函数名\", \"description\": \"问题描述\", \"fix\": \"修复建议\"}], \"safe\": true/false, \"confidence\": 0.0-1.0}",
+      "user_template": "审查以下代码变更：\n文件：{filename}\n\n{content}"
+    }
+  }
+}

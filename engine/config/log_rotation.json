@@ -1,0 +1,6 @@
+{
+  "max_size_mb": 10,
+  "max_files": 5,
+  "compress_after_days": 3,
+  "targets": ["logs/*.log", "logs/*.jsonl", "nginx/logs/*.log"]
+}

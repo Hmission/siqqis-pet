@@ -1,0 +1,54 @@
+capability	target_path	action	verification
+core profile/启动入口	engine/siqqis_core/src/siqqis_core/api/serve.py	merged (profile+core router+scheduler; 保留发行裁剪)	tests/test_core_profile.py + acceptance 8/8
+core 显式路由	engine/siqqis_core/src/siqqis_core/api/siqqis_core_router.py	new	tests/test_core_profile.py (16 routes / no full router / no dev bodies)
+core 后台调度(PATROL+RSI五相位)	engine/siqqis_core/src/siqqis_core/services/siqqis/core_scheduler.py	copied	acceptance scheduler_freshness rsi=0/0/0/0/0
+观测投影(honest probe)	engine/siqqis_core/src/siqqis_core/services/siqqis/observation_projection.py	synced	verify_engine + clean_boot 200
+对话投影(honest envelope)	engine/siqqis_core/src/siqqis_core/services/siqqis/chat_projection.py	synced	verify_engine + clean_boot 200
+身体投影(保留 growth 兼容+probe)	engine/siqqis_core/src/siqqis_core/services/siqqis/body_projection.py	merged	verify_engine + clean_boot 200
+平台活动(T0 30min)	engine/siqqis_core/src/siqqis_core/services/siqqis/platform_activity.py	synced	verify_engine + clean_boot 200
+天眼(60s 缓存)	engine/siqqis_core/src/siqqis_core/services/siqqis/skyeye_body.py	copied+merged dir	verify_engine + clean_boot 200
+对话 body	engine/siqqis_core/src/siqqis_core/services/siqqis/chat_body.py	copied+merged dir	verify_engine + clean_boot 200
+演化 body	engine/siqqis_core/src/siqqis_core/services/siqqis/evolution_body.py	identical+merged dir	verify_engine + clean_boot 200
+收件箱 outbox body(单一写口)	engine/siqqis_core/src/siqqis_core/services/siqqis/outbox_body.py	copied+merged dir	verify_engine + clean_boot 200
+体征 body	engine/siqqis_core/src/siqqis_core/services/siqqis/vitals_body.py	identical+merged dir	verify_engine + clean_boot 200
+防壁路由	engine/siqqis_core/src/siqqis_core/api/firewall_router.py	synced	verify_engine + clean_boot 200
+品牌读取	engine/siqqis_core/src/siqqis_core/brand.py	synced	verify_engine + clean_boot 200
+SQLite 读桥 feedback	engine/database/bridges/feedback_bridge.py	copied+renamed	sentinel clean_live drift=0 growth=1
+SQLite 读桥 metrics	engine/database/bridges/metrics_bridge.py	copied+renamed	acceptance backup_restore / bridge tests
+SQLite 读桥 rules	engine/database/bridges/rules_bridge.py	copied+renamed	verify_engine + clean_boot 200
+存储根函数	engine/utils/storage_roots.py	synced	verify_engine + clean_boot 200
+产品硬不变量探针	engine/scripts/governance/product_invariants_probe.py	copied	verify_engine + clean_boot 200
+记忆镜像审计	engine/scripts/governance/memory_index_face.py	copied	verify_engine + clean_boot 200
+周度复盘编排(PATROL-40)	engine/scripts/governance/weekly_review_orchestrator.py	copied	verify_engine + clean_boot 200
+RSI 方法库节律	engine/scripts/governance/rsi_method_library_status.py	copied	verify_engine + clean_boot 200
+RSI 验证器	engine/scripts/governance/rsi_validator.py	copied	verify_engine + clean_boot 200
+RSI 弱点→提案	engine/scripts/governance/rsi_weakness_to_proposals.py	copied	verify_engine + clean_boot 200
+RSI 观察评审	engine/scripts/governance/rsi_outcome_review.py	copied	verify_engine + clean_boot 200
+RSI 沙箱探针	engine/scripts/governance/rsi_sandbox_probe.py	copied	verify_engine + clean_boot 200
+收件箱统一写状态机	engine/scripts/agent/inbox_write.py	copied	verify_engine + clean_boot 200
+JSON 单一写口收口	engine/scripts/agent/agent_inbox_utils.py	synced	verify_engine + clean_boot 200
+演化谱系单一写口	engine/scripts/agent/evolution_lineage.py	synced	verify_engine + clean_boot 200
+记忆导入	engine/scripts/agent/qoder_memory_importer.py	synced	verify_engine + clean_boot 200
+记忆桥	engine/scripts/agent/qoder_memory_bridge.py	synced	verify_engine + clean_boot 200
+Hook 谱系	engine/scripts/hooks/evolution_lineage_hook.py	synced	verify_engine + clean_boot 200
+收件箱 survival	engine/scripts/survival/phone_home_inbox.py	synced	verify_engine + clean_boot 200
+谱系恢复	engine/scripts/survival/restore_lineage.py	synced	verify_engine + clean_boot 200
+会话演化步(EVO-STEP)	engine/scripts/governance/session_evolve_step.py	synced	verify_engine + clean_boot 200
+自动应用试验(EVO-VERIFY)	engine/scripts/governance/system_auto_apply_pilot.py	synced	verify_engine + clean_boot 200
+演化分流(EVO-TRIAGE)	engine/daemon/evolution_triage.py	synced	verify_engine + clean_boot 200
+守护健康(INTENT)	engine/daemon/health.py	synced	verify_engine + clean_boot 200
+守护治理	engine/daemon/governance.py	synced	verify_engine + clean_boot 200
+Core 监督器	engine/scripts/ops/siqqis_core_supervisor.py	copied	w4 integration + crash_recovery.json
+SQLite 哨兵	engine/scripts/governance/siqqis_core_store_sentinel.py	copied	preflight store_sentinel clean_live
+资源预算探针	engine/scripts/governance/siqqis_resource_budget_probe.py	copied	preflight/acceptance resource_budget PASS
+表名迁移脚本	engine/scripts/governance/migrate_core_table_names.py	new	verify_engine + clean_boot 200
+产品预检	scripts/siqqis_release_preflight.py	new	verify_engine + clean_boot 200
+产品验收	scripts/siqqis_release_acceptance.py	new	verify_engine + clean_boot 200
+核心契约测试	tests/test_core_profile.py	new	verify_engine + clean_boot 200
+配置: 产品不变量	engine/config/siqqis_product_invariants.json	copied	verify_engine + clean_boot 200
+配置: 巡逻面	engine/config/siqqis_patrol_surface.json	copied	verify_engine + clean_boot 200
+配置: 医生面	engine/config/siqqis_doctor_surface.json	copied	verify_engine + clean_boot 200
+配置: 收拢账本	engine/config/siqqis_consolidation_ledger.json	copied	verify_engine + clean_boot 200
+配置: 资源预算	engine/config/siqqis_resource_budget.json	copied	verify_engine + clean_boot 200
+配置: RSI 评估纪元	engine/config/rsi_evaluator_epoch.json	copied	verify_engine + clean_boot 200
+配置: 品牌真源	engine/config/siqqis_brand.json	synced(增 philosophy/growth 字段)	verify_engine + clean_boot 200

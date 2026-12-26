@@ -1,0 +1,17 @@
+{
+  "preset_id": "preset_9472b2bf",
+  "preset_name": "分镜画面默认预设",
+  "cluster_type": "scene_image",
+  "description": "分镜画面默认预设 - 系统默认",
+  "qc_config": {
+    "human_qc_enabled": false,
+    "max_retry_loops": 3,
+    "ai_qc_threshold": 0.8
+  },
+  "timeout_seconds": 300,
+  "max_concurrent": 10,
+  "created_at": "2026-03-27T10:05:36.838261",
+  "updated_at": "2026-03-27T10:05:36.838261",
+  "created_by": "system",
+  "is_default": true
+}

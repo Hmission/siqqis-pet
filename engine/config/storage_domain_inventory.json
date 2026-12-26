@@ -1,0 +1,291 @@
+{
+  "version": "1.1",
+  "updated": "2026-06-22",
+  "adr": "ADR-0232: session/agent runtime 路径永远本地化",
+  "waves": {
+    "first_wave": "先迁执行产物、编创、审校与大体积业务文件",
+    "second_wave": "再迁认证、网关配置、调度状态与配置",
+    "runtime_optional": "按需迁移日志与运行态，优先保持单机写",
+    "cache_optional": "缓存与可重建索引默认不进高等级备份"
+  },
+  "domains": [
+    {
+      "id": "workflow_executions",
+      "category": "execution_artifacts",
+      "resolver": "workflow_executions_root",
+      "target_relative": "data/workflows/executions",
+      "wave": "first_wave",
+      "backup_tier": "tier1",
+      "recommended_target": "nas",
+      "notes": "执行目录体积大、适合优先迁往 NAS"
+    },
+    {
+      "id": "creative_canonical",
+      "category": "business_files",
+      "resolver": "data_relative",
+      "relative_path": "creative",
+      "target_relative": "data/creative",
+      "wave": "first_wave",
+      "backup_tier": "tier1",
+      "recommended_target": "nas",
+      "notes": "当前 canonical creative 域"
+    },
+    {
+      "id": "creative_legacy",
+      "category": "business_files",
+      "resolver": "storage_relative",
+      "relative_path": "creative_storage",
+      "target_relative": "creative_storage",
+      "wave": "first_wave",
+      "backup_tier": "tier1",
+      "recommended_target": "nas",
+      "notes": "兼容旧编创根，切换前后需双查"
+    },
+    {
+      "id": "review_data",
+      "category": "business_files",
+      "resolver": "review_data_root",
+      "target_relative": "review_data",
+      "wave": "first_wave",
+      "backup_tier": "tier1",
+      "recommended_target": "nas",
+      "notes": "审校任务真相源"
+    },
+    {
+      "id": "review_assets",
+      "category": "business_files",
+      "resolver": "data_relative",
+      "relative_path": "assets/review_editing",
+      "target_relative": "data/assets/review_editing",
+      "wave": "first_wave",
+      "backup_tier": "tier1",
+      "recommended_target": "nas",
+      "notes": "审校工程与媒体资产"
+    },
+    {
+      "id": "auth_data",
+      "category": "business_files",
+      "resolver": "auth_data_root",
+      "target_relative": "auth_data",
+      "wave": "second_wave",
+      "backup_tier": "tier1",
+      "recommended_target": "nas",
+      "notes": "认证与会话文件，切换前需确认并发写入策略"
+    },
+    {
+      "id": "api_gateway_config",
+      "category": "business_files",
+      "resolver": "api_gateway_config_file",
+      "target_relative": "api_gateway_data/configs.json",
+      "wave": "second_wave",
+      "backup_tier": "tier1",
+      "recommended_target": "nas",
+      "notes": "供应商凭证配置，需严格 ACL"
+    },
+    {
+      "id": "dispatch_state",
+      "category": "business_files",
+      "resolver": "data_relative",
+      "relative_path": "dispatch",
+      "target_relative": "data/dispatch",
+      "wave": "second_wave",
+      "backup_tier": "tier2",
+      "recommended_target": "nas",
+      "notes": "调度项目、子任务与队列快照"
+    },
+    {
+      "id": "dispatch_config",
+      "category": "business_files",
+      "resolver": "data_relative",
+      "relative_path": "config/dispatch",
+      "target_relative": "data/config/dispatch",
+      "wave": "second_wave",
+      "backup_tier": "tier1",
+      "recommended_target": "nas",
+      "notes": "调度配置与费率，建议高等级备份"
+    },
+    {
+      "id": "unified_tasks",
+      "category": "execution_artifacts",
+      "resolver": "tasks_data_root",
+      "target_relative": "data/tasks",
+      "wave": "first_wave",
+      "backup_tier": "tier1",
+      "recommended_target": "nas",
+      "notes": "统一任务索引与任务文件，当前为业务执行协调真相源"
+    },
+    {
+      "id": "video_tasks",
+      "category": "execution_artifacts",
+      "resolver": "video_tasks_root",
+      "target_relative": "data/video_tasks",
+      "wave": "first_wave",
+      "backup_tier": "tier1",
+      "recommended_target": "nas",
+      "notes": "视频任务轮询状态与结果索引"
+    },
+    {
+      "id": "artifacts",
+      "category": "execution_artifacts",
+      "resolver": "artifacts_root",
+      "target_relative": "data/artifacts",
+      "wave": "first_wave",
+      "backup_tier": "tier1",
+      "recommended_target": "nas",
+      "notes": "大产物外置存储，和 execution artifacts 同层治理"
+    },
+    {
+      "id": "cluster_presets",
+      "category": "business_files",
+      "resolver": "cluster_presets_root",
+      "target_relative": "data/config/cluster_presets",
+      "wave": "second_wave",
+      "backup_tier": "tier1",
+      "recommended_target": "nas",
+      "notes": "集群调度预设配置，属于业务配置真相源"
+    },
+    {
+      "id": "agent_inbox",
+      "category": "business_files",
+      "resolver": "agent_inbox_root",
+      "target_relative": "data/agent_inbox",
+      "wave": "second_wave",
+      "backup_tier": "tier2",
+      "recommended_target": "nas",
+      "notes": "治理收件箱消息状态，设置中心与治理流程会读取"
+    },
+    {
+      "id": "governance_state",
+      "category": "business_files",
+      "resolver": "governance_data_root",
+      "target_relative": "data/governance",
+      "wave": "second_wave",
+      "backup_tier": "tier2",
+      "recommended_target": "nas",
+      "notes": "治理评分、retro 产物和能力投影"
+    },
+    {
+      "id": "king_evolution",
+      "category": "business_files",
+      "resolver": "king_evolution_root",
+      "target_relative": "data/king_evolution",
+      "wave": "second_wave",
+      "backup_tier": "tier2",
+      "recommended_target": "nas",
+      "notes": "复盘与路由演化状态"
+    },
+    {
+      "id": "review_runtime",
+      "category": "runtime_logs",
+      "resolver": "review_runtime_root",
+      "target_relative": "data/review",
+      "wave": "runtime_optional",
+      "backup_tier": "tier2",
+      "recommended_target": "nas",
+      "notes": "审校运行时状态目录，需和 review_data 区分"
+    },
+    {
+      "id": "review_events",
+      "category": "runtime_logs",
+      "resolver": "review_events_root",
+      "target_relative": "data/events",
+      "wave": "runtime_optional",
+      "backup_tier": "tier2",
+      "recommended_target": "nas",
+      "notes": "审校与导演事件流"
+    },
+    {
+      "id": "metrics",
+      "category": "runtime_logs",
+      "resolver": "data_relative",
+      "relative_path": "metrics",
+      "target_relative": "data/metrics",
+      "wave": "runtime_optional",
+      "backup_tier": "tier2",
+      "recommended_target": "nas",
+      "notes": "指标数据可迁，但应先评估高频写入"
+    },
+    {
+      "id": "chain_logs",
+      "category": "runtime_logs",
+      "resolver": "data_relative",
+      "relative_path": "chain_logs",
+      "target_relative": "data/chain_logs",
+      "wave": "runtime_optional",
+      "backup_tier": "tier3",
+      "recommended_target": "nas",
+      "notes": "日志类目录，优先单机写"
+    },
+    {
+      "id": "workflow_logs",
+      "category": "runtime_logs",
+      "resolver": "log_root",
+      "target_relative": "logs",
+      "wave": "runtime_optional",
+      "backup_tier": "tier3",
+      "recommended_target": "local_only",
+      "notes": "工作流与治理日志保留在本机热路径，仓库根不再作为默认日志盘"
+    },
+    {
+      "id": "runtime_health",
+      "category": "runtime_logs",
+      "resolver": "runtime_health_root",
+      "target_relative": "data/runtime_health",
+      "wave": "runtime_optional",
+      "backup_tier": "tier3",
+      "recommended_target": "local_only",
+      "notes": "启动与心跳文件建议保留在本机热路径"
+    },
+    {
+      "id": "index_cache",
+      "category": "rebuildable_cache",
+      "resolver": "data_relative",
+      "relative_path": "context_cache",
+      "target_relative": "data/context_cache",
+      "wave": "cache_optional",
+      "backup_tier": "tier4",
+      "recommended_target": "optional",
+      "notes": "缓存可重建，默认不迁"
+    },
+    {
+      "id": "session_runtime",
+      "category": "agent_runtime",
+      "resolver": "session_runtime_root",
+      "target_relative": "data/session_runtime",
+      "wave": "runtime_optional",
+      "backup_tier": "tier4",
+      "recommended_target": "local_only",
+      "notes": "ADR-0232: Agent session 运行时（progress_card/route_detail/gate_full_packet）— 永远本地，不依赖 NAS"
+    },
+    {
+      "id": "session_context",
+      "category": "agent_runtime",
+      "resolver": "session_context_root",
+      "target_relative": "data/session_context",
+      "wave": "runtime_optional",
+      "backup_tier": "tier4",
+      "recommended_target": "local_only",
+      "notes": "ADR-0232: active_snapshot / session mind events — 永远本地"
+    },
+    {
+      "id": "agent_routing",
+      "category": "agent_runtime",
+      "resolver": "agent_routing_root",
+      "target_relative": "data/agent_routing",
+      "wave": "runtime_optional",
+      "backup_tier": "tier4",
+      "recommended_target": "local_only",
+      "notes": "ADR-0232: 路由拓扑（workflow_graph/rooms）— 永远本地"
+    },
+    {
+      "id": "service_events",
+      "category": "agent_runtime",
+      "resolver": "service_events_root",
+      "target_relative": "data/service_events",
+      "wave": "runtime_optional",
+      "backup_tier": "tier4",
+      "recommended_target": "local_only",
+      "notes": "ADR-0232: 服务生命周期事件日志 — 永远本地"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "ADR-0197 §3.4 — Worker Version Watchdog Configuration",
+  "$comment": "SSOT for config keys; runtime reads env vars, this file is documentation + future loader",
+
+  "poll_interval_seconds": 30,
+  "branch_restrict": "develop",
+  "graceful_timeout_seconds": 300,
+  "disabled": false,
+
+  "heartbeat_dir": "D:/OneTakeHot/runtime_health",
+  "pid_file_pattern": "execution_worker_*.pid",
+
+  "state_file": "data/governance/version_watchdog_state.json",
+
+  "exit_codes": {
+    "version_restart": 42,
+    "error": 1
+  },
+
+  "env_overrides": {
+    "SIQQIS_WORKER_WATCHDOG_POLL_INTERVAL": "poll_interval_seconds",
+    "SIQQIS_WORKER_WATCHDOG_DISABLED": "disabled",
+    "SIQQIS_RUNTIME_HEALTH_DIR": "heartbeat_dir"
+  }
+}

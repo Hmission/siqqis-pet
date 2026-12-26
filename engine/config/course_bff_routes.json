@@ -1,0 +1,77 @@
+{
+  "_comment": "course-server BFF 代理路由配置 · 直连 8052 时替代 Nginx 做跨服务转发",
+  "_version": "1.0",
+  "proxy_routes": [
+    {
+      "prefix": "/api/king",
+      "target_base": "http://127.0.0.1:8099",
+      "strip_prefix": false,
+      "methods": ["GET", "POST", "PUT", "DELETE", "PATCH"],
+      "timeout": 30,
+      "description": "大王控制台 outbox 与任务管理"
+    },
+    {
+      "prefix": "/api/dazhi",
+      "target_base": "http://127.0.0.1:8055",
+      "strip_prefix": false,
+      "methods": ["GET", "POST"],
+      "timeout": 30,
+      "description": "大致总控配置与房间"
+    },
+    {
+      "prefix": "/api/auth",
+      "target_base": "http://127.0.0.1:8001",
+      "strip_prefix": false,
+      "methods": ["GET", "POST"],
+      "timeout": 15,
+      "description": "用户认证"
+    },
+    {
+      "prefix": "/api/billing",
+      "target_base": "http://127.0.0.1:8060",
+      "strip_prefix": false,
+      "methods": ["GET", "POST"],
+      "timeout": 30,
+      "description": "计费服务"
+    },
+    {
+      "prefix": "/api/dashboard",
+      "target_base": "http://127.0.0.1:8070",
+      "strip_prefix": false,
+      "methods": ["GET", "POST"],
+      "timeout": 30,
+      "description": "看板服务"
+    },
+    {
+      "prefix": "/api/admin",
+      "target_base": "http://127.0.0.1:8060",
+      "strip_prefix": false,
+      "methods": ["GET", "POST"],
+      "timeout": 15,
+      "description": "在线用户等管理接口（billing-app）"
+    },
+    {
+      "prefix": "/debug",
+      "target_base": "http://127.0.0.1:8055",
+      "strip_prefix": false,
+      "methods": ["GET", "POST"],
+      "timeout": 15,
+      "description": "调试参数等（lab-server）"
+    }
+  ],
+  "ws_proxies": [
+    {
+      "path": "/debug/ws",
+      "target_ws": "ws://127.0.0.1:8055/debug/ws",
+      "description": "lab-server 调试 WebSocket"
+    }
+  ],
+  "bypass_prefixes": [
+    "/courses",
+    "/static",
+    "/api/courses",
+    "/api/school",
+    "/api/auth/external",
+    "/health"
+  ]
+}

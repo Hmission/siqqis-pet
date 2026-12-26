@@ -1,0 +1,4 @@
+# king_console SIQQIS_FIREWALL_PROD=1 时 · 这些 IP 跳过 deception/banner 蜜罐（仍走业务路由）
+# 一行一个 · # 开头为注释
+127.0.0.1
+::1

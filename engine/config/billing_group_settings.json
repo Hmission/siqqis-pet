@@ -1,0 +1,7 @@
+{
+  "_version": "1",
+  "_ssot": "docs/platform/SIQQIS_UNIFIED_BILLING_SYSTEM_SSOT.md §11.13",
+  "_comment": "用户组计费可见性配置。billing_disabled_groups 中的 group slug 对应的用户不显示余额胶囊和充值引导。",
+  "billing_enabled_for_all_non_guest": true,
+  "billing_disabled_groups": []
+}

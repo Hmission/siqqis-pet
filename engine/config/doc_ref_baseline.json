@@ -1,0 +1,11 @@
+{
+  "schema": "doc_ref_baseline.v1",
+  "version": 1,
+  "updated": "2026-11-26",
+  "known": [
+    {"ref": "data/pitfall_kb.json", "reason": "ADR-0383 历史迁移路径，非当前真源"},
+    {"ref": "data/pitfall_kb/", "reason": "ADR-0383 历史迁移目录，非当前真源"},
+    {"ref": "data/pitfalls.json", "reason": "ADR-0383 历史迁移路径，非当前真源"},
+    {"ref": "data/governance/recent_chain_nine_chain_audit.json", "reason": "星图明示已退役历史指针，生产者在仓外"}
+  ]
+}

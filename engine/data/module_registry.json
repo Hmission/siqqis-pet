@@ -1,0 +1,156 @@
+{
+  "generated_at": "",
+  "version": "2.2.0-siqqis_core-only",
+  "description": "SIQQIS_CORE-only bundle module registry (business modules removed); 描述面按盘上实物登记，链路归属留空待域裁决。",
+  "tiers": {
+    "business": [],
+    "platform": [
+      "autonomous_system",
+      "governance_kernel",
+      "message_bus",
+      "platform_config",
+      "error_handling",
+      "siqqis_admin",
+      "king_console",
+      "king_daemon"
+    ]
+  },
+  "modules": [
+    {
+      "id": "autonomous_system",
+      "name": "自治演化",
+      "tier": "platform",
+      "code_roots": [
+        "siqqis_core/",
+        "scripts/agent/"
+      ],
+      "chain_ids": [],
+      "docs_roots": [
+        "docs/platform/SIQQIS_AGENT_*.md",
+        "docs/platform/SIQQIS_711_SELF_EVOLUTION_MASTER_PLAN.md"
+      ],
+      "state_authority_doc": "docs/platform/SIQQIS_AGENT_SOVEREIGNTY_ACCEPTANCE_SPEC.md",
+      "pitfall_categories": [
+        "agent-router"
+      ]
+    },
+    {
+      "id": "governance_kernel",
+      "name": "治理内核",
+      "tier": "platform",
+      "code_roots": [
+        "scripts/governance/",
+        "scripts/platform/"
+      ],
+      "chain_ids": [],
+      "docs_roots": [
+        "docs/governance/",
+        "docs/sop/GOVERNANCE_CONSOLE_SOP.md",
+        "docs/sop/DOC_GOVERNANCE_ENTRY_SOP.md"
+      ],
+      "state_authority_doc": "docs/platform/NINE_CHAIN_GOVERNANCE_FULL_DIMENSION_SSOT.md",
+      "pitfall_categories": [
+        "governance"
+      ]
+    },
+    {
+      "id": "message_bus",
+      "name": "消息总线",
+      "tier": "platform",
+      "code_roots": [
+        "services/execution_event_bus.py",
+        "services/unified_event_bus.py"
+      ],
+      "chain_ids": [],
+      "docs_roots": [
+        "docs/platform/MEMORY_BUS_*.md",
+        "docs/platform/GROUP_CHAT_*.md"
+      ],
+      "state_authority_doc": "",
+      "state_authority_note": "SSOT 原指 GROUP_CHAT_MESSAGE_ROUTING_PLANNING.md（status: superseded），在版权威文档待补",
+      "aspect": true
+    },
+    {
+      "id": "platform_config",
+      "name": "平台配置",
+      "tier": "platform",
+      "code_roots": [
+        "config/",
+        "schemas/"
+      ],
+      "chain_ids": [],
+      "docs_roots": [
+        "docs/config/",
+        "docs/sop/API_CONFIG_*.md"
+      ],
+      "state_authority_doc": "docs/platform/API_CONFIG_UNIFIED_DISPATCHER_UPGRADE_SPEC.md",
+      "pitfall_categories": [
+        "config"
+      ],
+      "aspect": true
+    },
+    {
+      "id": "error_handling",
+      "name": "错误处理",
+      "tier": "platform",
+      "code_roots": [
+        "siqqis_core/exceptions.py",
+        "scripts/agent/exception_*.py"
+      ],
+      "chain_ids": [],
+      "docs_roots": [
+        "docs/troubleshooting/"
+      ],
+      "state_authority_doc": "docs/platform/SYSTEM_CHAIN_MAP.md",
+      "aspect": true
+    },
+    {
+      "id": "siqqis_admin",
+      "name": "硅炁管理面",
+      "tier": "platform",
+      "code_roots": [
+        "siqqis_core/src/siqqis_core/api/siqqis_router.py",
+        "siqqis_core/src/siqqis_core/services/siqqis/"
+      ],
+      "chain_ids": [],
+      "docs_roots": [
+        "docs/sop/SIQQIS_*.md",
+        "docs/platform/SIQQIS_*.md",
+        "docs/siqqis_core_release/*.md"
+      ],
+      "state_authority_doc": "",
+      "state_authority_note": "现名文档为 SOP/设计类，无自我声明的状态权威；待补",
+      "entry_url": "/siqqis"
+    },
+    {
+      "id": "king_console",
+      "name": "King Console 8099",
+      "tier": "platform",
+      "code_roots": [
+        "king_console/"
+      ],
+      "chain_ids": [],
+      "docs_roots": [
+        "docs/king_console/"
+      ],
+      "state_authority_doc": "",
+      "state_authority_note": "KING_CONSOLE_BUSINESS_OVERVIEW.md 是业务总览而非状态权威契约；待补"
+    },
+    {
+      "id": "king_daemon",
+      "name": "King Daemon",
+      "tier": "platform",
+      "code_roots": [
+        "king_agent_daemon.py",
+        "daemon/"
+      ],
+      "chain_ids": [],
+      "docs_roots": [
+        "docs/adr/ADR-*DAEMON*.md",
+        "docs/platform/*PATROL*.md"
+      ],
+      "state_authority_doc": "",
+      "state_authority_note": "巡逻/守护链无权威状态文档登记；SIQQIS_PATROL_SPEC.md 属规格非状态权威，待大王定口径"
+    }
+  ]
+}

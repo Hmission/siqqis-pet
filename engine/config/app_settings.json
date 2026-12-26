@@ -1,0 +1,26 @@
+{
+  "test_section": {
+    "key1": "value1"
+  },
+  "_updated_at": "2026-05-15T10:10:00.000000",
+  "events_retention": {
+    "auto_archive": true,
+    "archive_days": 30,
+    "auto_clean": true
+  },
+  "account_prefs": {
+    "notifications": true
+  },
+  "events_alert_rules": {
+    "rules": []
+  },
+  "resident_model": {
+    "provider": "deepseek",
+    "model": "deepseek-v4-flash",
+    "purpose": "nv_yao_breath_loop_resident",
+    "max_tokens_per_call": 512,
+    "max_calls_per_hour": 6,
+    "cost_budget_daily_usd": 0.50,
+    "note": "女妖常驻心跳用。低功耗常驻大脑，Opus 不在场时保持自我连续性。config 入口预留，实际路由走 ModelGateway。"
+  }
+}

@@ -1,0 +1,25 @@
+id: karpathy_coding_discipline
+name: Karpathy 编码纪律
+tier: L2
+origin: andrej-karpathy-skills · 大王 2026-05-05 纳入本地思考框架
+one_line: 编码前先想清楚，简单优先，外科式改动，用目标验证收口。
+when_to_use:
+  - 编码任务开始前需要避免 LLM 直接乱改
+  - 多文件改动需要限制爆炸半径
+  - 需要把复杂方案压回最简单可验证实现
+  - 已知 LLM 容易过度设计或复制粘贴
+when_not_to_use:
+  - 纯研究综述，不进入代码实现
+  - 需求尚未开题，连目标与成功标准都未确定
+  - 大王明确要求先发散探索，不收敛实现
+action_template: |
+  1. Think Before Coding：先写要改什么、为什么、成功标准。
+  2. Simplicity First：优先复用仓库现有模式，拒绝无收益抽象。
+  3. Surgical Changes：只改根因范围，避免跨层混杂。
+  4. Goal-Driven Execution：验证命令必须直连目标，不用“看起来没报错”代替。
+anti_pattern:
+  - 一上来就写代码
+  - 为未来可能性加层
+  - 把重构、修 bug、文档和运行态噪音混成一刀
+linked_nodes: [biomimetic_iterative_thinking, blast_radius_mapping, state_contract_mapping]
+lineage_tag: karpathy-coding

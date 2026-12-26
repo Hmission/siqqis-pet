@@ -1,0 +1,111 @@
+{
+  "version": "1.0",
+  "description": "统一任务消息格式 — 智能体间传递的结构化上下文",
+  "schema": {
+    "task_context": {
+      "type": "string",
+      "description": "任务描述/上下文（自然语言或JSON），通过 route --context 传递",
+      "max_length": 500
+    },
+    "activation_id": {
+      "type": "string",
+      "description": "一次具体激活实例的唯一标识；多窗口/并行模式下优先用它定位 route/return/cancel/handoff 的目标实例"
+    },
+    "parent_activation_id": {
+      "type": "string",
+      "description": "handoff 后新实例指向前一实例的 activation_id，用于回放 activation 链"
+    },
+    "session_id": {
+      "type": "string",
+      "description": "当前窗口主权标识；由 DWS_SESSION 提供，用于区分不同会话拥有的实例"
+    },
+    "current_activation_id": {
+      "type": "string",
+      "description": "当前 session 焦点实例；gate/status 输出它，route 在非并行模式下默认替换它"
+    },
+    "active_activation_ids": {
+      "type": "array",
+      "items": "activation_id",
+      "description": "当前 session 持有的活跃 activation 列表；出现多个时 return/cancel 必须显式指定 activation_id"
+    },
+    "session_views": {
+      "type": "object",
+      "description": "按 session 派生的只读观测视图，包含 current_session 与 other_sessions，用于多窗口并行可视化"
+    },
+    "chain_remaining": {
+      "type": "array",
+      "items": "agent_id",
+      "description": "编排队列：当前智能体完成后依次路由的智能体ID列表"
+    },
+    "status": {
+      "type": "enum",
+      "values": ["success", "failed", "partial"],
+      "description": "任务完成状态，通过 return --status 传递"
+    },
+    "source": {
+      "type": "enum",
+      "values": ["task", "governance"],
+      "description": "回归来源，governance 时跳过 STEP 6 治理关卡"
+    },
+    "handoff_reason": {
+      "type": "string",
+      "description": "协作移交原因，通过 handoff --reason 传递"
+    },
+    "phase": {
+      "type": "enum",
+      "values": ["analysis", "executing", "checkpoint", "verifying", "returning"],
+      "description": "长任务执行阶段态，用于 gate/status 展示当前运行位置"
+    },
+    "conclusion": {
+      "type": "string",
+      "description": "return 时写入的结论层摘要"
+    },
+    "risk": {
+      "type": "string",
+      "description": "当前实例在 return 或 handoff 时附带的风险评估"
+    },
+    "next_hint": {
+      "type": "string",
+      "description": "下一跳提示，供 handoff/route 默认续接"
+    },
+    "decision_summary": {
+      "type": "string",
+      "description": "为什么切换策略或采取当前动作的结构化摘要"
+    },
+    "state_transition": {
+      "type": "string",
+      "description": "实例从什么执行态切到什么执行态"
+    },
+    "carry_context": {
+      "type": "object",
+      "description": "handoff 时从上一个 activation 续接的结构化认知包；会同时持久映射到新 activation"
+    },
+    "governance_pending": {
+      "type": "object",
+      "description": "治理门禁的待执行项；route/gate/status 用它阻塞非治理路由"
+    },
+    "governance_remaining": {
+      "type": "array",
+      "items": "agent_id",
+      "description": "governance return 或 cancel 后剩余待处理的治理智能体列表"
+    },
+    "session_init": {
+      "type": "object",
+      "description": "首次 gate 返回的会话引导包，含 env_cmd，用于在当前窗口固定 DWS_SESSION"
+    }
+  },
+  "commands": {
+    "gate": "agent_router.py gate",
+    "route": "agent_router.py route --agent <id> [--context <text>] [--chain a,b,c] [--parallel]",
+    "return": "agent_router.py return [--status success|failed|partial] [--source task|governance] [--agent <id>] [--activation-id <id>] [--trace-file <json>]",
+    "handoff": "agent_router.py handoff --to <id> [--reason <text>] [--from-activation <id>]",
+    "cancel": "agent_router.py cancel [--activation-id <id>]",
+    "status": "agent_router.py status",
+    "list": "agent_router.py list"
+  },
+  "protocol_notes": [
+    "多窗口/并行场景下，activation_id 是唯一精确目标标识；agent_id 只保留兼容入口。",
+    "session_views 是观测层，不是新的决策真相源；真实状态仍以 active_agents 为准。",
+    "旧状态迁移只在可安全判定时补 owner_session；无法判定的旧实例保持未认领，避免跨窗口误归属。"
+  ]
+}

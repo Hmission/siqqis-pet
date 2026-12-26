@@ -33,8 +33,8 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 def _launcher_env_root() -> str:
     """读桌宠仓 launcher.env 里的 SIQQIS_ACTIVITY_ROOT（与桌宠壳同一份开发接线，单一真源）。
 
-    IDE 拉起 hook 时通常不继承 launcher.env 的环境；缺失该 env 时按本仓接线落地，
-    否则 hook 会写到仓根而桌宠读产品数据根 → 小宠看不到活动证据。
+    IDE 拉起 hook 时通常不继承 launcher.env 的环境；缺失该 env 时按本仓接线落地（单发行包默认
+    数据根 = <repo>/engine，与 core 及桌宠壳同源），否则小宠看不到活动证据。
     """
     path = _REPO_ROOT / "launcher.env"
     try:
@@ -52,7 +52,7 @@ def _launcher_env_root() -> str:
     return ""
 
 
-ROOT = Path(os.environ.get("SIQQIS_ACTIVITY_ROOT", "").strip() or _launcher_env_root() or _REPO_ROOT)
+ROOT = Path(os.environ.get("SIQQIS_ACTIVITY_ROOT", "").strip() or _launcher_env_root() or (_REPO_ROOT / "engine"))
 
 
 def _load_contract() -> dict:

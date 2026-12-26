@@ -1,0 +1,35 @@
+{
+  "export_version": "2026-03-13T19:03:42Z",
+  "packs": [
+    {
+      "capability_id": "dazhi.summary_pack.v1",
+      "version": "1.0.0",
+      "digest": "sha256:fc661027215e4dea6422ba115aebb84c080403e50c3c35535e0a9dd382b209c1",
+      "path": "<业务仓>\\data\\siqqis_core_capability_exports\\capability_packs\\dazhi.summary_pack.v1\\capability_pack.json"
+    },
+    {
+      "capability_id": "dispatch.queue_strategy_pack.v1",
+      "version": "1.0.0",
+      "digest": "sha256:720bf324ffe20cf71c433ad6f80505d29ceb6473589dba86641c6ae00179e28d",
+      "path": "<业务仓>\\data\\siqqis_core_capability_exports\\capability_packs\\dispatch.queue_strategy_pack.v1\\capability_pack.json"
+    },
+    {
+      "capability_id": "director.single_flow_execution.v1",
+      "version": "1.0.0",
+      "digest": "sha256:6238d78d09e1eb6394925f5c928140171867c5c48fa62bbe7db539daee0fbdd6",
+      "path": "<业务仓>\\data\\siqqis_core_capability_exports\\capability_packs\\director.single_flow_execution.v1\\capability_pack.json"
+    },
+    {
+      "capability_id": "plumber.wiring_diagnosis.v1",
+      "version": "1.0.0",
+      "digest": "sha256:ea20c391fef7372f38a5257c4e8c2589043e173b56b62cb996ec333f3f9f0d26",
+      "path": "<业务仓>\\data\\siqqis_core_capability_exports\\capability_packs\\plumber.wiring_diagnosis.v1\\capability_pack.json"
+    },
+    {
+      "capability_id": "creative.task_structuring.v1",
+      "version": "1.0.0",
+      "digest": "sha256:360d5e7358717ea45391905b04dfce8d81dca96c07ba3308ff9ce25361394527",
+      "path": "<业务仓>\\data\\siqqis_core_capability_exports\\capability_packs\\creative.task_structuring.v1\\capability_pack.json"
+    }
+  ]
+}

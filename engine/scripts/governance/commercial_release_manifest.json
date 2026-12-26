@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "doc_ssot": "docs/platform/SIQQIS_COMMERCIAL_RELEASE_WHITELIST.md",
+  "purpose": "Top-level path patterns for Open (O) / Source-Available (SA) / Closed (C) release gating. Match order: first matching pattern wins (list specific patterns before general).",
+  "updated": "2026-04-08",
+  "classes": {
+    "O": "opensource_public_distribution",
+    "SA": "source_available_restricted",
+    "C": "commercial_proprietary_only"
+  },
+  "entries": [
+    {"pattern": "siqqis_core/src/siqqis_core/**", "default": "C", "note": "Target package: split O stub vs enterprise wheel per whitelist"},
+    {"pattern": "siqqis_core/**", "default": "C", "note": "Package root; public subset TBD by product"},
+    {"pattern": "agents/**", "default": "C"},
+    {"pattern": "scripts/agent/**", "default": "C"},
+    {"pattern": "scripts/governance/**", "default": "C"},
+    {"pattern": "scripts/hooks/**", "default": "C"},
+    {"pattern": "scripts/model/**", "default": "C"},
+    {"pattern": "scripts/search/**", "default": "SA"},
+    {"pattern": "scripts/deploy/**", "default": "C"},
+    {"pattern": "services/**", "default": "C"},
+    {"pattern": "database/**", "default": "SA", "note": "Implementation C; schema contracts may be O/SA"},
+    {"pattern": "api_gateway/**", "default": "C"},
+    {"pattern": "auth/**", "default": "C"},
+    {"pattern": "config/**", "default": "SA"},
+    {"pattern": "human_review/**", "default": "C"},
+    {"pattern": "king_console/**", "default": "C"},
+    {"pattern": "pipeline/**", "default": "SA", "note": "Engine vs business split per module"},
+    {"pattern": "api/**", "default": "C", "note": "Business + mixed; SIQQIS_CORE-only subset not whole-tree O"},
+    {"pattern": "workflow_studio/**", "default": "C"},
+    {"pattern": "utils/**", "default": "SA"},
+    {"pattern": "tests/contracts/**", "default": "O"},
+    {"pattern": "tests/platform/**", "default": "SA"},
+    {"pattern": "tests/**", "default": "SA", "note": "other test trees default SA unless narrowed above"},
+    {"pattern": "docs/**", "default": "SA", "note": "doc-by-doc: protocol SSOT may be O per whitelist"},
+    {"pattern": ".cursor/rules/**", "default": "SA"},
+    {"pattern": "king_agent_daemon.py", "default": "C"},
+    {"pattern": "data/**", "default": "C", "note": "Never ship customer data; artifacts not in public OSS"},
+    {"pattern": "*", "default": "SA", "note": "root-level single path segment"},
+    {"pattern": "**", "default": "SA", "note": "catch-all for any unmatched tree"}
+  ]
+}

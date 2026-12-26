@@ -116,7 +116,7 @@ def verify_test_event(platform: str) -> dict:
     import subprocess
 
     env = dict(os.environ)
-    env.setdefault("SIQQIS_ACTIVITY_ROOT", str(REPO))
+    env.setdefault("SIQQIS_ACTIVITY_ROOT", str(REPO / "engine"))
     try:
         proc = subprocess.run(
             [sys.executable, str(HOOK), "SessionStart", platform],

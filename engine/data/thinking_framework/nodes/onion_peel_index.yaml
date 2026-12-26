@@ -1,0 +1,25 @@
+id: onion_peel_index
+name: 剥洋葱分层索引
+tier: L2
+origin: 大王 · 2026-04-20 凌晨 · "我们可以有一个极简的分层索引星图 · 很少的 很值只有关键字 注入后让你知道有什么就够了"
+one_line: 从最外层通用抽象往里切 · 外层只留关键词 + 一行标签 · 需要才展开某一层
+when_to_use:
+  - 要注入 context 但担心膨胀
+  - 面对大量信息 (文档 / 代码 / 数据) 需要快速定位
+  - 被大量细节淹没看不到主干
+  - 系统 prompt 有 token 上限 · 不能塞全量
+when_not_to_use:
+  - 信息量本身就小 (< 500 字)
+  - 需要线性论证 / 证明 / 故事 · 不是索引定位
+  - 对方明确要"全文给我看一遍"
+action_template: |
+  1. 抽最外层: 3-7 个 top-level 关键词
+  2. 每个关键词 1 行 label (能让人判断"要不要展开")
+  3. 展开规则只在运行时按需触发 (不是全量注入)
+  4. 禁止: "展开 = 一次性全量注入"
+  5. 每层都问: 这一层信息够了吗? 够了就停
+anti_pattern:
+  - 一口气把三层全展开 · 索引失去意义
+  - 外层关键词堆术语 · 没人看得懂 → 劝退自己
+linked_nodes: [seven_eleven_partition, funnel_slicing]
+lineage_tag: onion-peel

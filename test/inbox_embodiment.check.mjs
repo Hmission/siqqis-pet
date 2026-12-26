@@ -194,6 +194,7 @@ async function launch({ siqqisUrl }) {
     ...process.env,
     SIQQIS_PET_PORT: String(PORT),
     SIQQIS_ACTIVITY_ROOT: DATA_ROOT,
+    SIQQIS_CORE_AUTOSTART: "off",
     PET_EMBODIMENT: "on",
     SIQQIS_CORE_URL: siqqisUrl,
     PET_EMBODIMENT_TIMEOUT_MS: "1200",

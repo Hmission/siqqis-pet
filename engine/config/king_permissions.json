@@ -1,0 +1,24 @@
+{
+  "writable_paths": [
+    "scripts/",
+    "king_console/",
+    "api/",
+    "services/",
+    "api_gateway/",
+    "siqqis_core/",
+    "config/",
+    "docs/",
+    "tests/",
+    "data/",
+    "human_review/"
+  ],
+  "readable_paths": [
+    "**"
+  ],
+  "forbidden_paths": [
+    ".cursor/rules/",
+    ".git/",
+    "node_modules/",
+    "data/property/"
+  ]
+}

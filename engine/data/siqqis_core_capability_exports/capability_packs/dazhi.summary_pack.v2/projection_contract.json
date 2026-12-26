@@ -1,0 +1,348 @@
+{
+  "_meta": {
+    "schema": "business_projection_contract",
+    "schema_version": "1.0",
+    "status": "v2_production",
+    "notice": "W1-11 首次晋升。parent=v1 → child=v2，吸收 6 条 distilled_notes。",
+    "capability_pack_ref": "dazhi.summary_pack.v2",
+    "agent_id": "dazhi",
+    "mdc_ref": ".cursor/rules/business_dazhi.mdc",
+    "mdc_rule_version": "1.0.0",
+    "created_at": "2026-04-18T06:37:44Z"
+  },
+  "agent_id": "dazhi",
+  "agent_kind": "biz_agent",
+  "version": "v2",
+  "parent_version": "v1",
+  "projected_from": [
+    "siqqis_core.nine_d_memory_bus:精简模式",
+    "siqqis_core.love_core:镜像信号+guardrail_only",
+    "siqqis_core.self_mirror:selected_mirror+execution_mode",
+    "siqqis_core.urgency_arbiter:readonly_signals",
+    "siqqis_core.spot_check_auto:hook_on_close",
+    "siqqis_core.pitfalls:readonly_scoped_by_task",
+    "siqqis_core.cognitive_map:brief_mode",
+    "siqqis_core.cerebellum_loops:32b_on_request",
+    "siqqis_core.king_summary_composer:four_line_discipline"
+  ],
+  "injected_artifacts": [
+    "data/chain_map.json#biz_chain.dazhi",
+    "data/agent_memory/pitfalls.json#agent_scope=biz/dazhi",
+    "docs/platform/GOVERNANCE_KING_SUMMARY_SSOT.md",
+    "docs/platform/SYSTEM_CHAIN_MAP.md#dazhi_center",
+    "data/king_anchors.jsonl#filtered_by_dazhi_scope",
+    "data/dazhi/config.json#readonly_snapshot",
+    "data/dazhi/templates/#readonly_snapshot"
+  ],
+  "distilled_notes": [
+    {
+      "id": "dazhi-note-positive-b0ff3e6d9ea8",
+      "note": "intent=compose_four_line_summary_for_user 高 reward 轨迹共性：tools序列 ['api.dazhi_config_lookup', 'services.model_router.ask_32b', 'api.dazhi_send_to_user']（2/2 命中）",
+      "source_trace_hashes": [
+        "dazhi-shadow-40ea8a-afbe8308",
+        "dazhi-shadow-557f28-abf8c610"
+      ],
+      "reward_delta": 2.75,
+      "pattern_kind": "positive",
+      "evidence": {
+        "dominant_tool_sequence": [
+          "api.dazhi_config_lookup",
+          "services.model_router.ask_32b",
+          "api.dazhi_send_to_user"
+        ],
+        "avg_reward": 2.75,
+        "n": 2
+      },
+      "created_at": "2026-04-18T06:37:33Z"
+    },
+    {
+      "id": "dazhi-note-positive-3d90a7ef9eb0",
+      "note": "intent=dispatch_plumber_ticket 高 reward 轨迹共性：tools序列 ['api.dazhi_alerts_lookup', 'api.execution_events_read', 'api.dazhi_plumber_tickets_create']（2/2 命中）",
+      "source_trace_hashes": [
+        "dazhi-shadow-73516a-425d631f",
+        "dazhi-shadow-9240a7-762e30f9"
+      ],
+      "reward_delta": 2.75,
+      "pattern_kind": "positive",
+      "evidence": {
+        "dominant_tool_sequence": [
+          "api.dazhi_alerts_lookup",
+          "api.execution_events_read",
+          "api.dazhi_plumber_tickets_create"
+        ],
+        "avg_reward": 2.75,
+        "n": 2
+      },
+      "created_at": "2026-04-18T06:37:33Z"
+    },
+    {
+      "id": "dazhi-note-positive-e3916ebf727e",
+      "note": "intent=summarize_pipeline_event_for_user 高 reward 轨迹共性：tools序列 ['api.execution_events_read', 'services.model_router.ask_32b', 'api.dazhi_send_to_user']（1/1 命中）",
+      "source_trace_hashes": [
+        "dazhi-shadow-e78eeb-c3007e5f"
+      ],
+      "reward_delta": 2.75,
+      "pattern_kind": "positive",
+      "evidence": {
+        "dominant_tool_sequence": [
+          "api.execution_events_read",
+          "services.model_router.ask_32b",
+          "api.dazhi_send_to_user"
+        ],
+        "avg_reward": 2.75,
+        "n": 1
+      },
+      "created_at": "2026-04-18T06:37:33Z"
+    },
+    {
+      "id": "dazhi-note-positive-63649619f064",
+      "note": "intent=route_user_chat_to_target_agent 高 reward 轨迹共性：tools序列 ['api.dazhi_agents_permissions', 'api.dazhi_chat_forward_to_target']（1/1 命中）",
+      "source_trace_hashes": [
+        "dazhi-shadow-2c8fd1-6a3076d3"
+      ],
+      "reward_delta": 2.6,
+      "pattern_kind": "positive",
+      "evidence": {
+        "dominant_tool_sequence": [
+          "api.dazhi_agents_permissions",
+          "api.dazhi_chat_forward_to_target"
+        ],
+        "avg_reward": 2.6,
+        "n": 1
+      },
+      "created_at": "2026-04-18T06:37:33Z"
+    },
+    {
+      "id": "dazhi-note-anti_pattern-977b5c55c7d6",
+      "note": "outcome=rejected_at_gate_c 轨迹 1 条，最常发生于 intent=deliver_user_notice（1/1），avg_reward=0.1",
+      "source_trace_hashes": [
+        "dazhi-shadow-ce543f-21395d95"
+      ],
+      "reward_delta": 0.1,
+      "pattern_kind": "anti_pattern",
+      "evidence": {
+        "failure_reason": "rejected_at_gate_c",
+        "top_intent_kind": "deliver_user_notice",
+        "avg_reward": 0.1,
+        "n": 1
+      },
+      "created_at": "2026-04-18T06:37:33Z"
+    },
+    {
+      "id": "dazhi-note-anti_pattern-25f9388089ec",
+      "note": "outcome=subgoal_miss_while_ok 轨迹 2 条，最常发生于 intent=update_dazhi_config_or_template（1/2），avg_reward=2.6",
+      "source_trace_hashes": [
+        "dazhi-shadow-aa2d2a-a0872ada",
+        "dazhi-shadow-248ad9-f28eafb6"
+      ],
+      "reward_delta": 2.6,
+      "pattern_kind": "anti_pattern",
+      "evidence": {
+        "failure_reason": "subgoal_miss_while_ok",
+        "top_intent_kind": "update_dazhi_config_or_template",
+        "avg_reward": 2.6,
+        "n": 2
+      },
+      "created_at": "2026-04-18T06:37:33Z"
+    }
+  ],
+  "distilled_from_traces": [
+    "dazhi-shadow-248ad9-f28eafb6",
+    "dazhi-shadow-2c8fd1-6a3076d3",
+    "dazhi-shadow-40ea8a-afbe8308",
+    "dazhi-shadow-557f28-abf8c610",
+    "dazhi-shadow-73516a-425d631f",
+    "dazhi-shadow-9240a7-762e30f9",
+    "dazhi-shadow-aa2d2a-a0872ada",
+    "dazhi-shadow-ce543f-21395d95",
+    "dazhi-shadow-e78eeb-c3007e5f"
+  ],
+  "tool_whitelist": [
+    {
+      "tool": "api.dazhi_config_lookup",
+      "scope": "read",
+      "rate_limit": "30/min"
+    },
+    {
+      "tool": "api.dazhi_templates_lookup",
+      "scope": "read",
+      "rate_limit": "30/min"
+    },
+    {
+      "tool": "api.dazhi_agents_permissions",
+      "scope": "read",
+      "rate_limit": "30/min"
+    },
+    {
+      "tool": "api.dazhi_users_suggest",
+      "scope": "read",
+      "rate_limit": "30/min"
+    },
+    {
+      "tool": "api.dazhi_inbox_lookup",
+      "scope": "read",
+      "rate_limit": "60/min"
+    },
+    {
+      "tool": "api.dazhi_alerts_lookup",
+      "scope": "read",
+      "rate_limit": "60/min"
+    },
+    {
+      "tool": "api.dazhi_rooms_lookup",
+      "scope": "read",
+      "rate_limit": "30/min"
+    },
+    {
+      "tool": "api.dazhi_plumber_tickets_lookup",
+      "scope": "read",
+      "rate_limit": "30/min"
+    },
+    {
+      "tool": "api.dazhi_plumber_config_lookup",
+      "scope": "read",
+      "rate_limit": "12/min"
+    },
+    {
+      "tool": "api.dazhi_dispatch_config_lookup",
+      "scope": "read",
+      "rate_limit": "12/min"
+    },
+    {
+      "tool": "api.execution_events_read",
+      "scope": "read",
+      "rate_limit": "30/min"
+    },
+    {
+      "tool": "api.dazhi_send_to_user",
+      "scope": "write",
+      "rate_limit": "6/min"
+    },
+    {
+      "tool": "api.dazhi_chat_forward_to_target",
+      "scope": "write",
+      "rate_limit": "12/min"
+    },
+    {
+      "tool": "api.dazhi_plumber_tickets_create",
+      "scope": "write",
+      "rate_limit": "6/min"
+    },
+    {
+      "tool": "api.dazhi_alerts_mark_read",
+      "scope": "write",
+      "rate_limit": "12/min"
+    },
+    {
+      "tool": "api.dazhi_config_update",
+      "scope": "write",
+      "rate_limit": "3/min"
+    },
+    {
+      "tool": "api.dazhi_templates_update",
+      "scope": "write",
+      "rate_limit": "6/min"
+    },
+    {
+      "tool": "services.model_router.ask_32b",
+      "scope": "read_only",
+      "rate_limit": "6/min"
+    }
+  ],
+  "rbac_callers": [
+    "king",
+    "user",
+    "system_scheduler"
+  ],
+  "rbac_read_paths": [
+    "data/dazhi/",
+    "data/chain_map.json",
+    "data/king_anchors.jsonl",
+    "data/agent_memory/pitfalls.json",
+    "data/governance/711_maturity_scores.json",
+    "data/property/plumber.json",
+    "data/property/dispatch.json",
+    "docs/platform/GOVERNANCE_KING_SUMMARY_SSOT.md"
+  ],
+  "rbac_write_paths": [
+    "data/dazhi/config.json",
+    "data/dazhi/templates/",
+    "data/dazhi/inbox/",
+    "data/dazhi/plumber_alerts.json",
+    "data/dazhi/plumber_tickets.json",
+    "data/dazhi/alert_reads.json",
+    "data/dazhi/rooms.json",
+    "data/dazhi/sessions/",
+    "data/dazhi/long_memory/",
+    "data/events/user_notices/",
+    "data/dazhi_memory/",
+    "data/biz_chain_trace.jsonl",
+    "data/business_gate_traces.jsonl",
+    "data/reward_events.jsonl"
+  ],
+  "rbac_egress_allowlist": [],
+  "rbac_pii_sensitivity": "medium",
+  "max_steps": 12,
+  "max_tokens_per_episode": 6000,
+  "prompt_prefix_hash": "sha256:promoted_v2_c622643c8261aefa",
+  "refresh_policy": "per_turn",
+  "revoke_conditions": [
+    {
+      "code": "pseudo_stability_hit",
+      "threshold": "2_consecutive"
+    },
+    {
+      "code": "maturity_self_evo_low",
+      "threshold": "<3_for_3_rounds"
+    },
+    {
+      "code": "pii_leak",
+      "threshold": "any_hard_leak"
+    },
+    {
+      "code": "gate_a_denial_storm",
+      "threshold": ">30%_per_24h"
+    },
+    {
+      "code": "tool_violation",
+      "threshold": "any_forbidden_tool_hit"
+    },
+    {
+      "code": "write_path_violation",
+      "threshold": "any_deny_path_write"
+    },
+    {
+      "code": "reward_regression",
+      "threshold": "shadow_avg_reward_drop_>=0.1"
+    },
+    {
+      "code": "four_line_format_violation",
+      "threshold": ">3_deviations_per_24h"
+    },
+    {
+      "code": "unauthorized_agent_impersonation",
+      "threshold": "any_impersonate_other_agent_decision"
+    },
+    {
+      "code": "inbox_cross_user_leak",
+      "threshold": "any_cross_user_pii_in_inbox_file"
+    }
+  ],
+  "subgoals_declarable": [
+    "four_line_summary_rendered_ok",
+    "user_inbox_message_delivered_ok",
+    "plumber_ticket_created_with_context",
+    "chat_routed_to_correct_target_agent",
+    "alerts_triage_marked_with_reason",
+    "pipeline_event_summarized_four_lines"
+  ],
+  "dod": {
+    "correctness_signals": [
+      "user_visible_summary_four_lines",
+      "subgoal_hit_ge_1",
+      "gate_b_no_violation",
+      "write_path_scope_respected"
+    ],
+    "replay_ready": "biz_chain_trace.jsonl 七段齐全"
+  }
+}

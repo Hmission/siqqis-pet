@@ -1,0 +1,91 @@
+{
+  "profiles": {
+    "platform_full": {
+      "label": "OneTake 总平台",
+      "entry": "/onetake/entry",
+      "default_redirect": "/dashboard",
+      "modules": [
+        "dashboard",
+        "studio",
+        "review",
+        "videos",
+        "meiyu",
+        "meiyu.f_stage",
+        "archive",
+        "archive.projects",
+        "archive.jobs.console",
+        "archive.hierarchy",
+        "archive.engine.control",
+        "scheduler",
+        "lab",
+        "settings-siqqis",
+        "settings-security",
+        "pipeline.canvas"
+      ],
+      "role_aliases": {
+        "owner": "所有者",
+        "admin": "管理员",
+        "pipeline_admin": "流水线管理员",
+        "editor": "编辑者",
+        "viewer": "查看者"
+      }
+    },
+    "meiyu_school": {
+      "label": "美育创学学校版",
+      "entry": "/courses/meiyu/entry",
+      "default_redirect": "/courses/meiyu",
+      "modules": ["dashboard", "meiyu", "meiyu.f_stage"],
+      "role_aliases": {
+        "owner": "校长",
+        "admin": "教务管理员",
+        "editor": "班主任/老师",
+        "viewer": "学生"
+      }
+    },
+    "archive_research": {
+      "label": "史料工坊研究版",
+      "entry": "/archive/entry",
+      "default_redirect": "/archive",
+      "modules": [
+        "dashboard",
+        "archive",
+        "archive.projects",
+        "archive.jobs.console",
+        "archive.hierarchy"
+      ],
+      "role_aliases": {
+        "owner": "单位管理员",
+        "admin": "单位管理员",
+        "pipeline_admin": "工坊运维",
+        "editor": "审校组长/审校员",
+        "viewer": "研究员"
+      }
+    },
+    "onetake_core": {
+      "label": "OneTake 创作协同版",
+      "entry": "/onetake/entry",
+      "default_redirect": "/dashboard",
+      "modules": ["dashboard", "studio", "review", "videos", "scheduler"],
+      "role_aliases": {
+        "owner": "团队所有者",
+        "admin": "团队管理员",
+        "pipeline_admin": "流程管理员",
+        "editor": "创作/审校成员",
+        "viewer": "只读成员"
+      }
+    },
+    "siqqis_core_admin": {
+      "label": "SIQQIS_CORE 管理版",
+      "entry": "/siqqis/entry",
+      "default_redirect": "/settings/siqqis",
+      "modules": ["dashboard", "settings-siqqis", "settings-security", "lab", "pipeline.canvas"],
+      "role_aliases": {
+        "owner": "平台所有者",
+        "admin": "平台管理员",
+        "pipeline_admin": "引擎管理员",
+        "editor": "运维成员",
+        "viewer": "观察员"
+      }
+    }
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "_meta": {
+    "schema": "business_projection_contract",
+    "schema_version": "1.0",
+    "status": "v1_production",
+    "notice": "W3-02 生产版。对齐 SIQQIS_BUSINESS_AGENT_AI_NATIVE_UPGRADE_SSOT v0.3 §四.3 dazhi 行 + .cursor/rules/business_dazhi.mdc v1。调研底图：api/dazhi_endpoints*.py + api/dazhi_inbox.py + api/dazhi_rooms.py + api/dazhi_plumber_tickets.py + api/dazhi_plumber_alerts.py。独占 reward 重心：四行口径命中率（GOVERNANCE_KING_SUMMARY_SSOT）。",
+    "capability_pack_ref": "dazhi.summary_pack.v1",
+    "agent_id": "dazhi",
+    "mdc_ref": ".cursor/rules/business_dazhi.mdc",
+    "mdc_rule_version": "1.0.0",
+    "created_at": "2026-04-18T00:00:00Z"
+  },
+  "agent_id": "dazhi",
+  "agent_kind": "biz_agent",
+  "version": "v1",
+  "parent_version": null,
+  "projected_from": [
+    "siqqis_core.nine_d_memory_bus:精简模式",
+    "siqqis_core.love_core:镜像信号+guardrail_only",
+    "siqqis_core.self_mirror:selected_mirror+execution_mode",
+    "siqqis_core.urgency_arbiter:readonly_signals",
+    "siqqis_core.spot_check_auto:hook_on_close",
+    "siqqis_core.pitfalls:readonly_scoped_by_task",
+    "siqqis_core.cognitive_map:brief_mode",
+    "siqqis_core.cerebellum_loops:32b_on_request",
+    "siqqis_core.king_summary_composer:four_line_discipline"
+  ],
+  "injected_artifacts": [
+    "data/chain_map.json#biz_chain.dazhi",
+    "data/agent_memory/pitfalls.json#agent_scope=biz/dazhi",
+    "docs/platform/GOVERNANCE_KING_SUMMARY_SSOT.md",
+    "docs/platform/SYSTEM_CHAIN_MAP.md#dazhi_center",
+    "data/king_anchors.jsonl#filtered_by_dazhi_scope",
+    "data/dazhi/config.json#readonly_snapshot",
+    "data/dazhi/templates/#readonly_snapshot"
+  ],
+  "distilled_notes": [],
+  "distilled_from_traces": [],
+  "tool_whitelist": [
+    {"tool": "api.dazhi_config_lookup",              "scope": "read",  "rate_limit": "30/min"},
+    {"tool": "api.dazhi_templates_lookup",           "scope": "read",  "rate_limit": "30/min"},
+    {"tool": "api.dazhi_agents_permissions",         "scope": "read",  "rate_limit": "30/min"},
+    {"tool": "api.dazhi_users_suggest",              "scope": "read",  "rate_limit": "30/min"},
+    {"tool": "api.dazhi_inbox_lookup",               "scope": "read",  "rate_limit": "60/min"},
+    {"tool": "api.dazhi_alerts_lookup",              "scope": "read",  "rate_limit": "60/min"},
+    {"tool": "api.dazhi_rooms_lookup",               "scope": "read",  "rate_limit": "30/min"},
+    {"tool": "api.dazhi_plumber_tickets_lookup",     "scope": "read",  "rate_limit": "30/min"},
+    {"tool": "api.dazhi_plumber_config_lookup",      "scope": "read",  "rate_limit": "12/min"},
+    {"tool": "api.dazhi_dispatch_config_lookup",     "scope": "read",  "rate_limit": "12/min"},
+    {"tool": "api.execution_events_read",            "scope": "read",  "rate_limit": "30/min"},
+    {"tool": "api.dazhi_send_to_user",               "scope": "write", "rate_limit": "6/min"},
+    {"tool": "api.dazhi_chat_forward_to_target",     "scope": "write", "rate_limit": "12/min"},
+    {"tool": "api.dazhi_plumber_tickets_create",     "scope": "write", "rate_limit": "6/min"},
+    {"tool": "api.dazhi_alerts_mark_read",           "scope": "write", "rate_limit": "12/min"},
+    {"tool": "api.dazhi_config_update",              "scope": "write", "rate_limit": "3/min"},
+    {"tool": "api.dazhi_templates_update",           "scope": "write", "rate_limit": "6/min"},
+    {"tool": "services.model_router.ask_32b",        "scope": "read_only", "rate_limit": "6/min"}
+  ],
+  "rbac_callers": ["king", "user", "system_scheduler"],
+  "rbac_read_paths": [
+    "data/dazhi/",
+    "data/chain_map.json",
+    "data/king_anchors.jsonl",
+    "data/agent_memory/pitfalls.json",
+    "data/governance/711_maturity_scores.json",
+    "data/property/plumber.json",
+    "data/property/dispatch.json",
+    "docs/platform/GOVERNANCE_KING_SUMMARY_SSOT.md"
+  ],
+  "rbac_write_paths": [
+    "data/dazhi/config.json",
+    "data/dazhi/templates/",
+    "data/dazhi/inbox/",
+    "data/dazhi/plumber_alerts.json",
+    "data/dazhi/plumber_tickets.json",
+    "data/dazhi/alert_reads.json",
+    "data/dazhi/rooms.json",
+    "data/dazhi/sessions/",
+    "data/dazhi/long_memory/",
+    "data/events/user_notices/",
+    "data/dazhi_memory/",
+    "data/biz_chain_trace.jsonl",
+    "data/business_gate_traces.jsonl",
+    "data/reward_events.jsonl"
+  ],
+  "rbac_egress_allowlist": [],
+  "rbac_pii_sensitivity": "medium",
+  "max_steps": 12,
+  "max_tokens_per_episode": 6000,
+  "prompt_prefix_hash": "sha256:w3_seed_dazhi_v1_placeholder",
+  "refresh_policy": "per_turn",
+  "revoke_conditions": [
+    {"code": "pseudo_stability_hit",            "threshold": "2_consecutive"},
+    {"code": "maturity_self_evo_low",           "threshold": "<3_for_3_rounds"},
+    {"code": "pii_leak",                        "threshold": "any_hard_leak"},
+    {"code": "gate_a_denial_storm",             "threshold": ">30%_per_24h"},
+    {"code": "tool_violation",                  "threshold": "any_forbidden_tool_hit"},
+    {"code": "write_path_violation",            "threshold": "any_deny_path_write"},
+    {"code": "reward_regression",               "threshold": "shadow_avg_reward_drop_>=0.1"},
+    {"code": "four_line_format_violation",      "threshold": ">3_deviations_per_24h"},
+    {"code": "unauthorized_agent_impersonation","threshold": "any_impersonate_other_agent_decision"},
+    {"code": "inbox_cross_user_leak",           "threshold": "any_cross_user_pii_in_inbox_file"}
+  ],
+  "subgoals_declarable": [
+    "four_line_summary_rendered_ok",
+    "user_inbox_message_delivered_ok",
+    "plumber_ticket_created_with_context",
+    "chat_routed_to_correct_target_agent",
+    "alerts_triage_marked_with_reason",
+    "pipeline_event_summarized_four_lines"
+  ],
+  "dod": {
+    "correctness_signals": [
+      "user_visible_summary_four_lines",
+      "subgoal_hit_ge_1",
+      "gate_b_no_violation",
+      "write_path_scope_respected"
+    ],
+    "replay_ready": "biz_chain_trace.jsonl 七段齐全"
+  }
+}

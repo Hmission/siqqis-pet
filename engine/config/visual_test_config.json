@@ -1,0 +1,44 @@
+{
+  "dev_server": {
+    "default_url": "http://localhost:8001",
+    "health_check_path": "/",
+    "startup_wait_ms": 3000
+  },
+  "viewports": {
+    "desktop": { "width": 1920, "height": 1080 },
+    "tablet": { "width": 768, "height": 1024 },
+    "mobile": { "width": 375, "height": 812 }
+  },
+  "test_routes": [
+    { "name": "Dashboard", "path": "/dashboard", "interactions": [] },
+    { "name": "Studio", "path": "/lab/studio", "interactions": [
+      { "action": "wait", "ms": 3000 },
+      { "action": "screenshot", "name": "studio_loaded" }
+    ]},
+    { "name": "Settings", "path": "/lab/api-config", "interactions": [] },
+    { "name": "ReviewCenter", "path": "/review", "interactions": [] }
+  ],
+  "custom_web_checks": [
+    {
+      "name": "Agent Console LLM Pin Layout",
+      "script": "scripts/testing/check_agent_console_llm_pin_layout.py"
+    }
+  ],
+  "thresholds": {
+    "pixel_diff_pass": 1.0,
+    "pixel_diff_warn": 5.0,
+    "pixel_diff_fail": 5.0
+  },
+  "console_error_whitelist": [
+    "favicon.ico",
+    "DevTools",
+    "WebSocket",
+    "SSE"
+  ],
+  "vision_model": {
+    "preferred": "doubao-vision",
+    "fallback": "qwen-vl"
+  },
+  "baselines_dir": "data/visual_tests/baselines",
+  "results_dir": "data/visual_tests/results"
+}

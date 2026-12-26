@@ -1,0 +1,120 @@
+{
+  "schema": "siqqis.consolidation_ledger.v1",
+  "generated_at": "2026-12-23",
+  "adr": "ADR-0424",
+  "plan": ".qoder/plans/SIQQIS_PRODUCT_CONSOLIDATION_RSI_UPGRADE_PLAN_20261223.md",
+  "checklist": "docs/superpowers/plans/PLAN_2026_12_23_SIQQIS_CONSOLIDATION_RSI_EXECUTION.md",
+  "services": {
+    "pg_5432": {
+      "decision": "retire_from_resident",
+      "target": "sqlite: data/siqqis_core.db (W1)",
+      "status": "w1_hot_tables_migrated"
+    },
+    "daemon_8099": {
+      "decision": "merge_into_core_scheduler",
+      "status": "pending_w2"
+    },
+    "admin_8888": {
+      "decision": "merge_into_core_api__full_stays_until_w2_cutover",
+      "status": "core_profile_ready"
+    },
+    "guardian": {
+      "decision": "retire_after_w2_acceptance",
+      "status": "pending_w2"
+    },
+    "siqqis_pet_electron": {
+      "decision": "keep_as_only_product_shell",
+      "status": "kept"
+    }
+  },
+  "user_surfaces_keep": [
+    "pet_status_broadcast",
+    "inbox",
+    "todos_approvals",
+    "chat",
+    "wardrobe",
+    "workshop",
+    "doctor_on_demand"
+  ],
+  "panels": {
+    "total": 44,
+    "merge_to_doctor": [
+      "subrepos_matrix",
+      "skyeye",
+      "north_star",
+      "big_dipper",
+      "orrery",
+      "vitals_monitor",
+      "writer_liveness_monitor",
+      "mind_vitals",
+      "evolution_pending",
+      "distill_review",
+      "situation_ws",
+      "firewall",
+      "group_life"
+    ],
+    "retire_to_dev": [
+      "kg_wave1_daemon_llm_caller",
+      "kg_wave1_king_console_llm",
+      "kg_wave1_funnel_history",
+      "kg_wave1_local_llm_unified_client",
+      "kg_wave1_model_routing_engine",
+      "kg_wave1_log_routing_decision",
+      "kg_wave1_shadow_execute",
+      "kg_wave1_config_manager",
+      "kg_wave1_batch_processor",
+      "kg_wave1_model_gateway_cli",
+      "kg_wave1_cognitive_distill",
+      "kg_wave1_feedback_analyzer_effectiveness",
+      "kg_wave1_return_hook_framework",
+      "kg_wave1_capability_scan_hook",
+      "kg_wave1_task_acceptance_contract_hook",
+      "kg_wave1_governance_health_check",
+      "kg_wave1_cursor_execution_monitor",
+      "kg_wave1_distill_trigger",
+      "kg_wave1_feedback_persist",
+      "kg_wave1_spot_check_persist",
+      "kg_wave1_collector_common_utils",
+      "kg_wave1_maturity_711_collector",
+      "kg_wave1_siqqis_api_router_registry",
+      "kg_wave1_blind_spot_probe_unknown_unknowns",
+      "kg_wave1_cross_validation_drift_detection",
+      "kg_wave1_orphan_detection_forgotten_artifacts",
+      "kg_wave1_system_auto_apply_pilot",
+      "kg_wave1_failure_taxonomy_engine",
+      "kg_wave1_reward_signal_jsonl",
+      "kg_wave1_prompt_builder"
+    ],
+    "keep": [
+      "siqqis_observation_rain"
+    ]
+  },
+  "patrol": {
+    "active": 28,
+    "documented": 16,
+    "cleanup": {
+      "unregistered": 13,
+      "registered_not_scheduled": 7,
+      "unnumbered": 5,
+      "duplicate_ids": {
+        "18": 2
+      }
+    },
+    "target": "~8 product invariants + daily/weekly digest + event-driven",
+    "source": "docs/platform/PATROL_TASKS_REF.md"
+  },
+  "starmap": {
+    "nodes": 461,
+    "edges": 501,
+    "capabilities": 122,
+    "panels": 44,
+    "routes": 89,
+    "data_artifacts": 77,
+    "orphan_capabilities": [
+      "startup_recovery_manager",
+      "task_dag_planner"
+    ],
+    "structural_health": "A(99.4)",
+    "evidence_health": "UNKNOWN"
+  }
+}

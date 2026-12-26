@@ -1,0 +1,62 @@
+{
+  "schema": "siqqis.product_invariants.v1",
+  "adr": "ADR-0424",
+  "note": "产品硬契约：8 项（≤10 目标）随硅炁单软件 Core 后台常驻自检；log_health / memory_bus_health 属 dev/智能体会话写手产物（daemon/agent 运行期才有更新），已移入 dev_only.deferred_invariants，不拖垮产品面；其余治理检查归 dev/CI/按需，不注入产品运行面。",
+  "invariants": [
+    {
+      "id": "db_health",
+      "label": "数据层健康",
+      "why": "单库/数据面不可用则整个产品不可信"
+    },
+    {
+      "id": "disk_health",
+      "label": "磁盘容量",
+      "why": "本地优先软件写满盘即丢数据"
+    },
+    {
+      "id": "state_file_split",
+      "label": "状态文件单源",
+      "why": "双地址状态会让产品读到旧世界"
+    },
+    {
+      "id": "declared_path_resolvable",
+      "label": "声明路径可解析",
+      "why": "发布包缺文件就是断链"
+    },
+    {
+      "id": "routes_subset",
+      "label": "路由⊆能力注册",
+      "why": "暴露未登记接口=越权/孤儿面"
+    },
+    {
+      "id": "monitoring_blind_spots",
+      "label": "可观测覆盖",
+      "why": "关键器官盲区=坏了没人知道"
+    },
+    {
+      "id": "feedback_system",
+      "label": "反馈回路健康",
+      "why": "RSI 输入断了就不会成长"
+    },
+    {
+      "id": "agent_sovereignty",
+      "label": "主权与边界",
+      "why": "主权断言/边界失守不可上线"
+    }
+  ],
+  "dev_only": {
+    "remaining_checks_policy": "dev_ci_or_on_demand",
+    "approx_remaining": 45,
+    "note": "除以上硬不变量外的检查保留在 full/quick 治理检查与 CI，不随产品常驻，不做每轮 prompt 注入。",
+    "deferred_invariants": [
+      {
+        "id": "log_health",
+        "why": "dev 写手产物（skill_tree_history.jsonl 由 daemon-only PATROL-11 写；切流停 daemon 后自然 stale），不属产品运行面"
+      },
+      {
+        "id": "memory_bus_health",
+        "why": "智能体会话产物（king_anchors.json 由 agent 运行期刷新），不属产品运行面"
+      }
+    ]
+  }
+}

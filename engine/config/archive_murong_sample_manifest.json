@@ -1,0 +1,504 @@
+{
+  "contract_version": "archive-murong-sample-manifest-v1",
+  "updated_at": "2026-05-05T12:33:35Z",
+  "purpose": "Printed-publication layout restoration samples for Murong engine regression.",
+  "validation_command": "python scripts/testing/archive_murong_batch_acceptance.py --manifest config/archive_murong_sample_manifest.json --allow-pending",
+  "samples_schema": {
+    "sample_id": "stable sample id",
+    "page_class": "cover|toc|body|title_page|vertical_text|image_text_mixed|table",
+    "page": "optional page metadata passed to Murong engine",
+    "page_objects_path": "optional JSON file containing page_objects",
+    "page_objects": "optional inline page_objects for small fixtures",
+    "golden": "optional golden blocks/reading_order for IoU and reading-order signoff",
+    "visual_twin_metrics": "optional precomputed A/B twin metrics: bbox_center_drift_mean, line_count_delta, font_size_fit_delta"
+  },
+  "samples": [
+    {
+      "sample_id": "luxun-vol1-p001",
+      "page_class": "cover",
+      "page": {
+        "page_id": "arc-pg-7eb69c29f4",
+        "page_no": 1,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p002",
+      "page_class": "title_page",
+      "page": {
+        "page_id": "arc-pg-c3f3609b28",
+        "page_no": 2,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p003",
+      "page_class": "title_page",
+      "page": {
+        "page_id": "arc-pg-99c879d8e1",
+        "page_no": 3,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p004",
+      "page_class": "toc",
+      "page": {
+        "page_id": "arc-pg-f53b4d9494",
+        "page_no": 4,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p005",
+      "page_class": "toc",
+      "page": {
+        "page_id": "arc-pg-addd9143eb",
+        "page_no": 5,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p006",
+      "page_class": "toc",
+      "page": {
+        "page_id": "arc-pg-959995e11b",
+        "page_no": 6,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p007",
+      "page_class": "body",
+      "page": {
+        "page_id": "arc-pg-8aec0dd4d8",
+        "page_no": 7,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p008",
+      "page_class": "body",
+      "page": {
+        "page_id": "arc-pg-57e3b7c17f",
+        "page_no": 8,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p009",
+      "page_class": "body",
+      "page": {
+        "page_id": "arc-pg-3e52b33d97",
+        "page_no": 9,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p010",
+      "page_class": "body",
+      "page": {
+        "page_id": "arc-pg-de25cf59f5",
+        "page_no": 10,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p011",
+      "page_class": "body",
+      "page": {
+        "page_id": "arc-pg-768200b451",
+        "page_no": 11,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p012",
+      "page_class": "body",
+      "page": {
+        "page_id": "arc-pg-dc4ed7ce07",
+        "page_no": 12,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p013",
+      "page_class": "body",
+      "page": {
+        "page_id": "arc-pg-25d64ce5d4",
+        "page_no": 13,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p014",
+      "page_class": "body",
+      "page": {
+        "page_id": "arc-pg-6706762a97",
+        "page_no": 14,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p015",
+      "page_class": "body",
+      "page": {
+        "page_id": "arc-pg-4aa090dbd7",
+        "page_no": 15,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p016",
+      "page_class": "body",
+      "page": {
+        "page_id": "arc-pg-761883e86b",
+        "page_no": 16,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p017",
+      "page_class": "body",
+      "page": {
+        "page_id": "arc-pg-c890ae1214",
+        "page_no": 17,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p018",
+      "page_class": "body",
+      "page": {
+        "page_id": "arc-pg-d5263f2990",
+        "page_no": 18,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p019",
+      "page_class": "body",
+      "page": {
+        "page_id": "arc-pg-c1093a891b",
+        "page_no": 19,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p020",
+      "page_class": "body",
+      "page": {
+        "page_id": "arc-pg-baeab38a3b",
+        "page_no": 20,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p021",
+      "page_class": "body",
+      "page": {
+        "page_id": "arc-pg-1e49c2e684",
+        "page_no": 21,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p022",
+      "page_class": "body",
+      "page": {
+        "page_id": "arc-pg-96d81e4782",
+        "page_no": 22,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p023",
+      "page_class": "body",
+      "page": {
+        "page_id": "arc-pg-caf90b46d8",
+        "page_no": 23,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p024",
+      "page_class": "body",
+      "page": {
+        "page_id": "arc-pg-e842a1b48e",
+        "page_no": 24,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p025",
+      "page_class": "body",
+      "page": {
+        "page_id": "arc-pg-0c0795471b",
+        "page_no": 25,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p026",
+      "page_class": "body",
+      "page": {
+        "page_id": "arc-pg-be18d24fd2",
+        "page_no": 26,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p027",
+      "page_class": "body",
+      "page": {
+        "page_id": "arc-pg-a5b5db8066",
+        "page_no": 27,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p028",
+      "page_class": "body",
+      "page": {
+        "page_id": "arc-pg-d7e1c1bd9d",
+        "page_no": 28,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p029",
+      "page_class": "body",
+      "page": {
+        "page_id": "arc-pg-f65d49923a",
+        "page_no": 29,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    },
+    {
+      "sample_id": "luxun-vol1-p030",
+      "page_class": "body",
+      "page": {
+        "page_id": "arc-pg-7956e63944",
+        "page_no": 30,
+        "document_id": "arc-doc-19d8384523",
+        "batch_id": "arc-batch-c7a618323680",
+        "project_id": "arc-prj-e6a49bc700",
+        "source_relpath": "batches/arc-batch-c7a618323680/items/archive-task-880b563f841e/source/luxun-vol1-first30-20260505T123313Z.pdf",
+        "original_filename": "《鲁迅著译编年全集（第1卷）：1898-1909》，王世家、止庵编，北京：人民出版社，2009.pdf",
+        "material_class": "historical_book"
+      }
+    }
+  ],
+  "local_sample_roots": [],
+  "required_page_classes": [
+    {
+      "page_class": "cover",
+      "minimum_pages": 5
+    },
+    {
+      "page_class": "toc",
+      "minimum_pages": 5
+    },
+    {
+      "page_class": "body",
+      "minimum_pages": 5
+    },
+    {
+      "page_class": "title_page",
+      "minimum_pages": 5
+    },
+    {
+      "page_class": "vertical_text",
+      "minimum_pages": 5
+    },
+    {
+      "page_class": "image_text_mixed",
+      "minimum_pages": 5
+    }
+  ],
+  "public_mixed_layout_sources": [
+    {
+      "id": "hba_2017_bnf",
+      "label": "HBA 1.0 Historical Book Analysis / BnF Gallica",
+      "url": "https://api.bnf.fr/fr/hba-un-jeu-dimages-annotees-pour-lanalyse-de-la-structure-de-mise-en-page-douvrages-anciens",
+      "sample_target": "historical printed/manuscript pages with text/graphics and pixel labels",
+      "status": "candidate"
+    },
+    {
+      "id": "heimatkunde_dataset",
+      "label": "Heimatkunde multi-modal historical document dataset",
+      "url": "https://corpora.kiv.zcu.cz/heimatkunde/",
+      "sample_target": "historical printed book pages with layout annotations",
+      "status": "candidate"
+    },
+    {
+      "id": "internet_archive_public_domain_books",
+      "label": "Internet Archive public-domain illustrated books",
+      "url": "https://archive.org/details/books",
+      "sample_target": "cover/body/illustration/caption mixed publication pages",
+      "status": "candidate"
+    }
+  ],
+  "acceptance": {
+    "minimum_total_pages": 30,
+    "must_have_metrics": [
+      "layout_quality",
+      "visual_alignment_metrics",
+      "visual_alignment_metrics.murong"
+    ],
+    "toc_thresholds": {
+      "toc_pair_count_min": 3,
+      "toc_leader_coverage_min": 0.85
+    },
+    "visual_twin_thresholds": {
+      "bbox_center_drift_mean_max": 0.015,
+      "line_count_delta_max": 1,
+      "font_size_fit_delta_max": 0.12
+    }
+  }
+}

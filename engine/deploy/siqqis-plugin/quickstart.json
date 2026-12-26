@@ -1,0 +1,17 @@
+{
+  "schema": "siqqis.quickstart.v1",
+  "license": "BUSL-1.1",
+  "no_secrets": true,
+  "first_run": [
+    "python install.py --host qoder",
+    "python launch.py",
+    "host webview opens ui/index.html"
+  ],
+  "capabilities": [
+    { "id": "brand", "endpoint": "/api/siqqis/brand", "readiness": "ready" },
+    { "id": "self_state", "endpoint": "/api/siqqis/body", "readiness": "ready" },
+    { "id": "body_projection", "endpoint": "/api/siqqis/body", "readiness": "ready" },
+    { "id": "action_loop", "endpoint": "/api/siqqis/action/request", "readiness": "ready" },
+    { "id": "adapter_interface", "endpoint": null, "readiness": "skeleton", "note": "see adapters/README.md" }
+  ]
+}

@@ -1,0 +1,22 @@
+id: blast_radius_mapping
+name: 爆炸半径映射
+tier: L2
+origin: 主星图 cap-impact 与发布回滚治理
+one_line: 改动前先算影响面与回滚触发，避免局部修复引发连锁回归。
+when_to_use:
+  - 变更核心脚本、契约、门禁
+  - 多模块联动改造
+  - 发布前风险评估
+when_not_to_use:
+  - 单文件注释或文案
+  - 隔离的实验分支
+action_template: |
+  1. 画出直接依赖和下游消费链。
+  2. 标关键断点：不可逆动作、状态写入、外部依赖。
+  3. 定义 rollback trigger（哪条信号触发回滚）。
+  4. 先做可逆改动，再做不可逆改动。
+anti_pattern:
+  - 只测 happy path 不测回滚
+  - “先上再看”无触发阈值
+linked_nodes: [funnel_slicing, state_contract_mapping, gate_diagnosis]
+lineage_tag: blast-radius

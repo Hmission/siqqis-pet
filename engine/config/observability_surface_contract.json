@@ -1,0 +1,246 @@
+{
+  "schema": "siqqis_core.observability_surface_contract.v1",
+  "note": "观测面溯源契约（O2）。三型：projected=请求时投影面（data_source/writer/max_age_sec；max_age_sec=0 表示无陈旧门）、client_rendered=前端呈现件（data_source=模板/组件）、registered=能力登记无独立面板（notes 说明）。manifest_baseline 已清零：任何新面板缺条目即 FAIL。",
+  "rules": {
+    "O1": "结论非空 ⇒ 证据非空；证据空必须带 empty_reason(no_data_yet|supply_down|read_error|not_applicable)",
+    "O2": "projected 面板必须有 data_source/writer/max_age_sec；registered 面板必须有 notes/reason",
+    "O3": "data_source 的 mtime 超过 max_age_sec 即 FAIL（陈旧即失效）"
+  },
+  "live_path_keywords": [
+    "siqqis",
+    "vitals",
+    "firewall",
+    "thinking",
+    "context-gain",
+    "skyeye",
+    "north-star",
+    "mind",
+    "situation",
+    "orrery",
+    "telemetry",
+    "kg-lens",
+    "patrol",
+    "genome"
+  ],
+  "panels": {
+    "subrepos_matrix": {
+      "surface_kind": "projected",
+      "data_source": "endpoint:/api/siqqis/subrepos",
+      "writer": "request_time_projection",
+      "max_age_sec": 0
+    },
+    "skyeye": {
+      "surface_kind": "projected",
+      "data_source": "endpoint:/api/siqqis/skyeye",
+      "writer": "request_time_projection",
+      "max_age_sec": 0
+    },
+    "north_star": {
+      "surface_kind": "projected",
+      "data_source": "endpoint:/api/siqqis/north-star",
+      "writer": "request_time_projection",
+      "max_age_sec": 0
+    },
+    "big_dipper": {
+      "surface_kind": "projected",
+      "data_source": "endpoint:/api/siqqis/big-dipper",
+      "writer": "request_time_projection",
+      "max_age_sec": 0
+    },
+    "orrery": {
+      "surface_kind": "projected",
+      "data_source": "endpoint:/api/siqqis/graph-summary",
+      "writer": "request_time_projection",
+      "max_age_sec": 0
+    },
+    "vitals_monitor": {
+      "surface_kind": "projected",
+      "data_source": "endpoint:/api/siqqis/vitals",
+      "writer": "request_time_projection",
+      "max_age_sec": 0
+    },
+    "writer_liveness_monitor": {
+      "surface_kind": "projected",
+      "data_source": "code:scripts/governance/writer_liveness_probe.py",
+      "writer": "request_time_projection",
+      "max_age_sec": 0
+    },
+    "mind_vitals": {
+      "surface_kind": "projected",
+      "data_source": "endpoint:/api/siqqis/mind-vitals",
+      "writer": "request_time_projection",
+      "max_age_sec": 0
+    },
+    "evolution_pending": {
+      "surface_kind": "client_rendered",
+      "data_source": "siqqis_core/admin_ui/js/siqqis_evolution_pending.js",
+      "writer": "client_request",
+      "notes": "前端呈现件；数据由页面请求时内联或调用接口"
+    },
+    "distill_review": {
+      "surface_kind": "client_rendered",
+      "data_source": "king_console/web_ui/src/components/DistillReviewPanel.tsx",
+      "writer": "client_request",
+      "notes": "前端呈现件；数据由页面请求时内联或调用接口"
+    },
+    "settings_kg": {
+      "surface_kind": "registered",
+      "notes": "模板已不存在（原登记 human_review/web_ui/templates/settings_kg.html）；面板随设置页内联渲染，待定位或撤登记"
+    },
+    "situation_ws": {
+      "surface_kind": "projected",
+      "data_source": "endpoint:/api/siqqis/situation",
+      "writer": "request_time_projection",
+      "max_age_sec": 0
+    },
+    "firewall": {
+      "surface_kind": "projected",
+      "data_source": "endpoint:/api/siqqis/firewall/situation",
+      "writer": "request_time_projection",
+      "max_age_sec": 1800,
+      "notes": "八域五态请求时投影；detector 超过 1800 秒转 stale，缺证据保持 unknown。"
+    },
+    "group_life": {
+      "surface_kind": "projected",
+      "data_source": "endpoint:/api/siqqis/group-life-observability",
+      "writer": "request_time_projection",
+      "max_age_sec": 0
+    },
+    "kg_wave1_daemon_llm_caller": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_king_console_llm": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_funnel_history": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_local_llm_unified_client": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_model_routing_engine": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_log_routing_decision": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_shadow_execute": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_config_manager": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_batch_processor": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_model_gateway_cli": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_cognitive_distill": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_feedback_analyzer_effectiveness": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_return_hook_framework": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_capability_scan_hook": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_task_acceptance_contract_hook": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_governance_health_check": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_cursor_execution_monitor": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_distill_trigger": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_feedback_persist": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_spot_check_persist": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_collector_common_utils": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_maturity_711_collector": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_siqqis_api_router_registry": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_blind_spot_probe_unknown_unknowns": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_cross_validation_drift_detection": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_orphan_detection_forgotten_artifacts": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_system_auto_apply_pilot": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_failure_taxonomy_engine": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_reward_signal_jsonl": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "kg_wave1_prompt_builder": {
+      "surface_kind": "registered",
+      "notes": "KG wave1 能力登记；无独立呈现面板，signal_source 为能力实现文件"
+    },
+    "review_editing_board_shell_panel": {
+      "surface_kind": "registered",
+      "notes": "signal_source 失效待定位: human_review/api/review_editing_board_shell.py"
+    },
+    "review_editing_board_backend_panel": {
+      "surface_kind": "registered",
+      "notes": "signal_source 失效待定位: editing_center/app.py"
+    },
+    "review_editing_board_aggregator": {
+      "surface_kind": "projected",
+      "data_source": "code:config/observability_manifest.json",
+      "writer": "request_time_projection",
+      "max_age_sec": 0
+    }
+  },
+  "manifest_baseline": [],
+  "static_baseline": []
+}

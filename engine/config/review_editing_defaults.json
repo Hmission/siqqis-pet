@@ -1,0 +1,40 @@
+{
+  "project": {
+    "save_format": "json",
+    "schema_version": "1.0"
+  },
+  "render": {
+    "preview": {
+      "width": 640,
+      "height": 360,
+      "fps": 15,
+      "engine": "moviepy_cpu",
+      "preferred_engine": "moviepy_cpu",
+      "fallback_engine": "moviepy_cpu",
+      "codec": "libx264",
+      "codec_gpu": "h264_nvenc",
+      "codec_cpu": "libx264",
+      "audio_codec": "aac",
+      "bitrate": "800k",
+      "preset_gpu": "p4",
+      "preset_cpu": "fast",
+      "cq": 28
+    },
+    "export": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 24,
+      "engine": "auto",
+      "preferred_engine": "ffmpeg_nvenc",
+      "fallback_engine": "moviepy_cpu",
+      "codec": "h264_nvenc",
+      "codec_gpu": "h264_nvenc",
+      "codec_cpu": "libx264",
+      "audio_codec": "aac",
+      "bitrate": "4M",
+      "preset_gpu": "p5",
+      "preset_cpu": "fast",
+      "cq": 23
+    }
+  }
+}

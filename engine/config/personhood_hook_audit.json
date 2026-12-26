@@ -1,0 +1,74 @@
+{
+  "version": "1.4",
+  "updated": "2026-09-26",
+  "adr": "ADR-0383（守卫状态落盘 + 评估口径三态化 + pitfall 落点归一 + 壳垢删除与口径二次归一）",
+  "registry_snapshot": {"at": "2026-09-26T0", "total_entries": 35, "PreToolUse": 24, "PostToolUse": 10, "UserPromptSubmit": 1, "dangling_refs": 0, "unregistered_on_disk": 4, "note": "v1.4：新增 semantic-tripwire-guard（ADR-0396 复查轮登记 · tests/hooks/test_semantic_tripwire_contract.py 挂载断言守护）；34→35 见前版 note（含 ADR-0384 E7 的 gt-selfdesc-guard×2 与他窗 d3c31b2 接线的 ast-trim-guard/git-global-reset-guard）", "verify": "tests/hooks/test_guard_wiring_contract.py::TestC7WiringConsistency"},
+  "lines_field_note": "hooks[].lines 为各次审计时点快照，部分已因 ADR-0383 改动而变（如 search-depth-guard 由 643 增到约 749、mind-bootstrap-guard 由 236 增到约 340）；精确行数以文件为准。",
+  "doc": "SIQQIS_CORE 脚手架(hooks)三色审计。静态分类，不删不改。为'脱壳'提供解读框架：绿=认知壳(模型达标后可降级为提醒)，红=环境壳(护外部有状态系统/与智商无关/永久保留)，黄=壳垢(桩/垃圾/跨端重复/无接线孤骨)。",
+  "method": "wired 判据 = 出现在 .qoder/settings.json(Qoder) 或 .cursor/hooks.json(Cursor)。二者均未现者：若见于 hooks_label_map.json 则可能经 _guard_runner 用户级 WorkBuddy hook 接线(仓内不可证)=userlevel?；两处皆无=orphan-uncataloged(最可能真死)。lib=被注册的hook导入的支撑模块，非守卫。",
+  "legend": {
+    "colors": {"green": "认知壳", "red": "环境壳", "yellow": "壳垢/零风险清理候选"},
+    "wired": {"repo": "仓内注册(真跑)", "githook": "非 IDE hook，由 .githooks/* 在提交时调用(活的)", "userlevel?": "仓内未注册,或经全局hook接线,待核", "orphan-uncataloged": "任何注册表/目录均无,极可能死码", "orphan-pending-wiring": "有实质逻辑的真器官但未接线(不是死码,列入待接线候选)", "superseded": "职责已被另一已注册守卫接管,本体不再接线", "lib": "支撑库非守卫", "stub": "合并后占位桩sys.exit(0)", "deleted-20260909": "已按 ADR-0383 D9 拍板删除并留痕(本行作为删除台账保留)", "statusline": "非工具守卫,状态栏渲染"}
+  },
+  "key_findings": [
+    "文档漏斗轻(Tier1 72行/Tier2-4 27/39/19行)——'按需加载'在文档层已达成;但执行层hook是每次工具调用无条件全量拦截,二者不对称,这才是该对齐趋势的手术点。",
+    "nssm-guard/git-global-reset-guard 未在仓内 settings.json 注册,而 AGENTS.md §8 却宣称 nssm-guard 硬拦截——存在'护栏被文档依赖但仓内不可证接线'的治理缺口,须人工核实全局 hook。【已核实 2026-09-09 · ADR-0383】宿主用户级 Qoder 设置文件顶层只有插件开关、无 hooks 键，仓内与用户级两处均无接线；nssm-guard 已按 C7 补注册并加正负对照，git-global-reset-guard 仍为 orphan。",
+    "search-depth-guard 虽已注册但'状态失忆'【实测 2026-09-09 · ADR-0383 E1/E2/E3】：logs/search_depth_guard.jsonl 共 11031 条全为 allow、block=0；136 个执行体目录下 search_depth_tracker.json 一个都没有；机制为无 DWS_SESSION 时 sid 回落 'day:YYYYMMDD'，Windows 不允许目录名含冒号（mkdir ENOENT 已复现），而 _save_tracker 的 except OSError: pass 静默吞掉 → 计数每次归零，HB1-HB5 五道阈值数学上不可达；叠加它注册在 PostToolUse（工具已执行完）且文案谎称'当前工具调用已拒绝'。修法见 C1/C2。",
+    "git-global-reset-guard(145)/kg-preflight-guard(217) 在 label_map 与注册表中均无。【定性修正 2026-09-09 · ADR-0383】两者不同类：kg-preflight-guard = superseded（职责已由 tool-sequence-combined 接管）；git-global-reset-guard = orphan-pending-wiring（145 行破坏性 git 防护真逻辑，属待接线而非死码）。旧结论「最可能真死码」仅对 kg-preflight 成立。",
+    "4 个 STUB 桩(pua-filename/tool-sequence-guard/tool-sequence-tracker/starmap-scope)+_git_guard_tmp(1行 import sys;print(1)) = 纯壳垢。【已执行删除 2026-09-09 · ADR-0383 D9 大王拍板】4 个 tracked 桩走 git rm 留痕（提交内状态 D），_git_guard_tmp.py 未跟踪故以本台账记录删除原因；删前已全仓核实**无任何注册表/配置引用**（包括 .cursor/hooks.json 与 hooks_label_map.json），避免 python 对不存在文件返回 exit 2 在 PreToolUse 造成误阻断；同步修正 5 处指向桩的活口径（Tier2 漏斗、上下文智能 SSOT、宿主引导快照、pua_filename_watcher 与 starmap_query 注释）。",
+    "跨端重复实现:gate-guard(Qoder726/Cursor163)、zero-shot-inject(Qoder258/Cursor246)、browser-lease(Qoder)/browser-mcp-lease(Cursor433) 各存两份。"
+  ],
+  "hooks": [
+    {"file": "mind-bootstrap-guard.py", "ide": "qoder", "lines": 236, "wired": "repo", "color": "green", "role": "身份/心智锚三步强制"},
+    {"file": "funnel-enforce-guard.py", "ide": "qoder", "lines": 179, "wired": "repo", "color": "green", "role": "漏斗层级调用预算纪律"},
+    {"file": "zero-shot-inject.py", "ide": "both", "lines": 258, "wired": "repo", "color": "green", "role": "首轮潜意识/快照注入(认知)；跨端重复(Qoder258/Cursor246)"},
+    {"file": "pitfall-inject-guard.py", "ide": "qoder", "lines": 43, "wired": "repo", "color": "green", "role": "已知坑反射提醒(认知纪律,可内化)"},
+    {"file": "semantic-tripwire-guard.py", "ide": "qoder", "lines": 150, "wired": "repo", "color": "green", "role": "外部内容通道注入指纹预警(ADR-0396 · 预警型advisory · 抗体库SSOT · 从不exit 2 · 灭灯联动 arsenal_toggle.is_enabled)"},
+    {"file": "post-edit-lint-hint.py", "ide": "qoder", "lines": 122, "wired": "repo", "color": "green", "role": "编辑后lint提示(纯advisory,非拦截)"},
+    {"file": "compass-711-gate.py", "ide": "qoder", "lines": 126, "wired": "githook", "color": "green", "role": "711成熟度判据提醒(认知)；**活的** — 由 .githooks/pre-commit:222 在提交时调用，不是 IDE hook，故不在 settings.json；ADR-0383 定性修正（旧记 userlevel? 不准），不得删除"},
+    {"file": "kg-preflight-guard.py", "ide": "qoder", "lines": 217, "wired": "superseded", "color": "green", "role": "KG优先纪律(认知)；职责已由已注册的 tool-sequence-combined.py 接管(问谱优先硬阻断)，本体不再接线（ADR-0383 定性：非死码而是被取代）"},
+    {"file": "starmap-scope-guard.py", "ide": "qoder", "lines": 6, "wired": "deleted-20260909", "color": "yellow", "role": "STUB:已并入scope-filename-guard。删除原因：5 行 sys.exit(0) 占位、无任何注册引用；删除同时修正了指向它的 3 处文档口径"},
+
+    {"file": "gate-guard.py", "ide": "both", "lines": 726, "wired": "repo", "color": "red", "role": "会话主权/门禁执行态硬拦(环境+治理)；跨端重复(Qoder726/Cursor163)"},
+    {"file": "browser-lease-guard.py", "ide": "qoder", "lines": 332, "wired": "repo", "color": "red", "role": "Chrome MCP实例租约(外部资源)"},
+    {"file": "browser-mcp-lease-guard.py", "ide": "cursor", "lines": 433, "wired": "repo", "color": "red", "role": "同上Cursor侧并行实现"},
+    {"file": "nginx-restart-guard.py", "ide": "qoder", "lines": 218, "wired": "repo", "color": "red", "role": "非法nginx stop/kill拦截(服务态)"},
+    {"file": "nssm-guard.py", "ide": "qoder", "lines": 263, "wired": "repo", "color": "red", "role": "裸nssm拦截(Windows SCM缺陷,环境硬护)；ADR-0383 C7 已补注册到 PreToolUse(Bash) 并加正负对照（此前仓内与用户级两处均无接线，而 AGENTS.md §8 每轮宣称其硬拦截）"},
+    {"file": "git-global-reset-guard.py", "ide": "qoder", "lines": 145, "wired": "repo", "color": "red", "role": "破坏性git防护(环境硬护)；**2026-09-09 已由他窗 d3c31b2「两具空转守卫上岗」接线注册**（本台账上一版记为 orphan-pending-wiring，属过期声明，按 GT10 改判）；配套契约测试 tests/hooks/test_guard_mount_contract.py"},
+    {"file": "engine-worker-stale-guard.py", "ide": "qoder", "lines": 166, "wired": "repo", "color": "red", "role": "引擎Worker重启提醒(运行态)"},
+    {"file": "scope-filename-guard.py", "ide": "qoder", "lines": 269, "wired": "repo", "color": "red", "role": "文件作用域/命名/前端构建不变量(含并入的星图定界)"},
+    {"file": "nav-height-guard.py", "ide": "qoder", "lines": 140, "wired": "repo", "color": "red", "role": "前端导航高度不变量"},
+    {"file": "ast-trim-guard.py", "ide": "qoder", "lines": 181, "wired": "repo", "color": "red", "role": "AST token硬上限护栏(资源)；**2026-09-09 已由他窗 d3c31b2 接线注册并改本体 19 行**（上一版记为 orphan-pending-wiring，按 GT10 改判）；与 search-depth-precheck 职责不同：前者管单次大文件读取裁剪，后者管搜索/子代理配额"},
+    {"file": "search-depth-guard.py", "ide": "qoder", "lines": 643, "wired": "repo", "color": "red", "role": "搜索/子Agent调用配额失控硬拦(资源)；【ADR-0383】改为事后计数与体积统计职责，事前硬阻断拆出到 search-depth-precheck.py；状态落盘按 C1 接 utils/storage_paths.safe_path_segment 修复"},
+    {"file": "search-depth-precheck.py", "ide": "qoder", "lines": 181, "wired": "repo", "color": "red", "role": "ADR-0383 C2 新增：搜索/子代理配额的**事前**硬阻断(HB1-HB5)，已注册到 PreToolUse 的 Task/Grep/Glob/SearchCodebase/WebSearch 具体 matcher（非空 matcher，避免加重同步 fan-out；WebFetch 本轮未注册以控制 hook 总数）；阈值从 search-depth-guard 动态加载保持单一真源"},
+    {"file": "tool-sequence-combined.py", "ide": "qoder", "lines": 246, "wired": "repo", "color": "red", "role": "工具序列追踪/统计(有状态观测)；合并了tracker/guard"},
+    {"file": "guardian_session_start.py", "ide": "cursor", "lines": 223, "wired": "repo", "color": "red", "role": "会话生命周期守护(治理写)"},
+    {"file": "guardian_stop.py", "ide": "cursor", "lines": 142, "wired": "repo", "color": "red", "role": "会话结束治理写"},
+    {"file": "rule_drafter_stop.py", "ide": "cursor", "lines": 390, "wired": "repo", "color": "red", "role": "停笔规则起草治理(写外部规则文件)"},
+    {"file": "pua-filename-guard.py", "ide": "cursor", "lines": 121, "wired": "repo", "color": "red", "role": "文件名红线(Cursor真实现)"},
+
+    {"file": "statusline.py", "ide": "cursor", "lines": 183, "wired": "statusline", "color": "yellow", "role": "状态栏渲染器,非工具守卫(不纳入壳重计量)"},
+    {"file": "pitfall-inject-guard.py", "ide": "qoder", "lines": 43, "wired": "repo", "color": "green", "role": "(见上,登记去重)"},
+    {"file": "pitfall_matcher.py", "ide": "qoder", "lines": 26, "wired": "lib", "color": "green", "role": "坑匹配库,被pitfall-inject-guard导入(非独立守卫)"},
+    {"file": "_guard_runner.py", "ide": "qoder", "lines": 191, "wired": "lib", "color": "red", "role": "用户级WorkBuddy hook执行器/分发器(接线机制本身)"},
+
+    {"file": "_git_guard_tmp.py", "ide": "qoder", "lines": 1, "wired": "deleted-20260909", "color": "yellow", "role": "纯垃圾 import sys;print(1)。删除原因：无任何引用、无守卫语义；未跟踪故无 git 痕迹，以本行为删除台账"},
+    {"file": "pua-filename-guard.py", "ide": "qoder", "lines": 5, "wired": "deleted-20260909", "color": "yellow", "role": "STUB:并入scope-filename-guard。删除原因：5 行 sys.exit(0)，settings.json 与 .cursor/hooks.json 均无引用（Cursor 侧另有同名真实现，不受影响）；同步修正 pua_filename_watcher.py 注释里「第一道防线」的指向"},
+    {"file": "tool-sequence-guard.py", "ide": "qoder", "lines": 5, "wired": "deleted-20260909", "color": "yellow", "role": "STUB:并入tool-sequence-combined。删除原因：5 行 sys.exit(0) 且无注册引用；**删前发现 Tier2 漏斗与上下文智能 SSOT 仍把它写成「问谱硬阻断」承担者，已同批改指 tool-sequence-combined.py**"},
+    {"file": "tool-sequence-tracker.py", "ide": "qoder", "lines": 5, "wired": "deleted-20260909", "color": "yellow", "role": "STUB:并入tool-sequence-combined。删除原因：同上，5 行占位无引用"}
+  ],
+  "summary": {
+    "total_files": 29,
+    "total_files_note": "33 - 5（2026-09-09 删除 4 个 tracked 桩 + 1 个未跟踪垃圾）+ 1（2026-09-26 ADR-0396 复查轮登记 semantic-tripwire-guard）",
+    "green_cognitive_shell": ["mind-bootstrap-guard", "funnel-enforce-guard", "zero-shot-inject", "pitfall-inject-guard", "post-edit-lint-hint", "semantic-tripwire-guard", "compass-711-gate(githook)", "kg-preflight-guard(superseded)"],
+    "red_environmental_shell_keep": ["gate-guard", "browser-lease-guard", "browser-mcp-lease-guard", "nginx-restart-guard", "nssm-guard", "git-global-reset-guard(待接线)", "engine-worker-stale-guard", "scope-filename-guard", "nav-height-guard", "ast-trim-guard(待接线)", "search-depth-guard", "search-depth-precheck", "tool-sequence-combined", "guardian_session_start", "guardian_stop", "rule_drafter_stop", "pua-filename-guard(cursor)", "_guard_runner"],
+    "yellow_shell_dirt": ["statusline(非守卫,保留)", "_git_guard_tmp(已删)", "starmap-scope-guard(已删)", "pua-filename-guard-qoder(已删)", "tool-sequence-guard(已删)", "tool-sequence-tracker(已删)"],
+    "dead_guard_lines_suspect": "【修正 2026-09-09】旧估 701 行「穿而未必生效」偏高：其中 compass-711(126) 经 .githooks 活跑、kg-preflight(217) 为 superseded、ast-trim(181)+git-global-reset(145) 为待接线真器官，4 桩+_git_guard_tmp(22) 已删。真正零效力的只剩已删的 22 行。",
+    "caveat": "userlevel? 档须人工核对全局 hook 才能定性为死;不可仅凭仓内即断'未运行',此为证据隔离纪律。【本轮已执行该核实 2026-09-09】nssm-guard 两处皆无 → 已补接线;kg-preflight-guard 定性为 superseded;compass-711-gate 定性为 githook(活)。",
+    "deletion_executed_20260909": ["_git_guard_tmp.py(1行垃圾,未跟踪)", "tool-sequence-guard.py(桩,git rm)", "tool-sequence-tracker.py(桩,git rm)", "starmap-scope-guard.py(桩,git rm)", "pua-filename-guard.py(qoder 桩,git rm)"],
+    "deletion_rejected_with_reason": ["compass-711-gate.py — 被 .githooks/pre-commit:222 调用，删了会毁 711 提交门禁", "ast-trim-guard.py(181行) — 有实质逻辑的真器官，应接线不应删", "git-global-reset-guard.py(145行) — 同上，破坏性 git 防护待接线"],
+    "pending_wiring_candidates": [],
+    "wiring_completed_by_other_window": "ast-trim-guard.py 与 git-global-reset-guard.py 已于 2026-09-09 由他窗提交 d3c31b2 接线上岗（含 tests/hooks/test_guard_mount_contract.py 155 行挂载契约测试）；本台账上一版的待接线清单已清空，按 GT10 改判留痕",
+    "deletion_policy": "ADR-0383 D9（大王 2026-09-09 拍板「依次执行」后更新）：只删已核实的占位桩与垃圾，删前必须全仓核实无注册/配置引用（否则 python 对不存在文件返回 exit 2 会在 PreToolUse 造成误阻断）；有实质逻辑的未接线守卫一律不删，改定性为 orphan-pending-wiring；tracked 文件走 git rm 留痕，未跟踪文件以本台账记录原因；删除同步修正所有指向它的活口径。"
+  }
+}

@@ -1,0 +1,47 @@
+[Unit]
+Description=OneTake Worker — 执行队列消费者 (interpreter engine)
+Documentation=https://github.com/OneTake/OneTakeMVP
+After=network.target postgresql.service onetake-main.service
+Wants=onetake.target
+PartOf=onetake.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=onetake
+Group=onetake
+WorkingDirectory=/opt/onetake/repo
+EnvironmentFile=/opt/onetake/.env.production
+Environment=SIQQIS_WORKER_MODE=queue
+Environment=SIQQIS_CHECKPOINT_DUAL_WRITE=1
+Environment=SIQQIS_NODE_TIMEOUT_SECONDS=60
+Environment=SIQQIS_EXECUTION_WALL_CLOCK_SECONDS=3600
+
+# 健康预检: 确保 DB 可达 + 迁移已执行
+ExecStartPre=/opt/onetake/venv/bin/python /opt/onetake/repo/scripts/ops/worker_mgr.py health
+ExecStartPre=/bin/sleep 2
+
+# Worker 主循环: 轮询执行队列
+ExecStart=/opt/onetake/venv/bin/python /opt/onetake/repo/scripts/ops/worker_mgr.py queue-run \
+    --timeout 600 \
+    --poll-interval 5
+
+ExecStop=/bin/kill -s TERM $MAINPID
+Restart=always
+RestartSec=10
+
+# 防止无限重启: 60秒内重启超过3次则暂停
+StartLimitBurst=3
+StartLimitIntervalSec=60
+
+StandardOutput=append:/opt/onetake/logs/worker_output.log
+StandardError=append:/opt/onetake/logs/worker_error.log
+SyslogIdentifier=onetake-worker
+
+# 资源限制
+MemoryHigh=2G
+MemoryMax=4G
+CPUQuota=200%
+
+[Install]
+WantedBy=onetake.target

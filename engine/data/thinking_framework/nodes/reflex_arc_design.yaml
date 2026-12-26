@@ -1,0 +1,22 @@
+id: reflex_arc_design
+name: 反射弧设计
+tier: L3
+origin: 主星图 L5-L7 实战方法论
+one_line: 能力要活，不靠记忆，要焊入开工/路由/收尾/复盘触点。
+when_to_use:
+  - 能力“有文档有页面但没人用”
+  - 想把被动查询升级为主动提醒
+  - 设计治理型闭环
+when_not_to_use:
+  - 一次性实验脚本
+  - 纯离线分析，不进入日常流程
+action_template: |
+  1. 定义触点：开工、门禁、执行中、收尾、周复盘。
+  2. 每个触点定义输入、动作、输出证据。
+  3. 加降级策略：失败不阻主流程。
+  4. 先 advisory，再逐步硬门。
+anti_pattern:
+  - 只做 dashboard，不做触点接线
+  - 一上来就 hard block，导致绕过
+linked_nodes: [gate_diagnosis, graph_modeling, adoption_friction_cut]
+lineage_tag: reflex-arc

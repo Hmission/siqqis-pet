@@ -1,0 +1,146 @@
+{
+  "schema": "siqqis.doctor_surface.v1",
+  "adr": "ADR-0424",
+  "note": "产品面『医生/诊断』按需入口：13 个治理面板合并为 5 标签；只在打开/点击时拉取，不常驻轮询、不注入提示词。原面板与接口不删（W2 Core 前保持现役 /siqqis 不变）。",
+  "route": "/siqqis/doctor",
+  "page": "siqqis_core/admin_ui/doctor.html",
+  "max_tabs": 5,
+  "tabs": [
+    {
+      "id": "overview",
+      "label": "总览",
+      "panels": [
+        "subrepos_matrix",
+        "north_star",
+        "big_dipper"
+      ]
+    },
+    {
+      "id": "body",
+      "label": "身体与观测",
+      "panels": [
+        "vitals_monitor",
+        "writer_liveness_monitor",
+        "mind_vitals"
+      ]
+    },
+    {
+      "id": "situation",
+      "label": "态势与防壁",
+      "panels": [
+        "situation_ws",
+        "firewall",
+        "group_life"
+      ]
+    },
+    {
+      "id": "evolution",
+      "label": "演化与蒸馏",
+      "panels": [
+        "evolution_pending",
+        "distill_review"
+      ]
+    },
+    {
+      "id": "starmap",
+      "label": "星图",
+      "panels": [
+        "orrery",
+        "skyeye"
+      ]
+    }
+  ],
+  "panels": {
+    "subrepos_matrix": {
+      "title": "肢体矩阵",
+      "kind": "endpoint",
+      "fetch": "/api/siqqis/subrepos",
+      "source": "/api/siqqis/subrepos",
+      "note": "仓注册表/脉动只读投影"
+    },
+    "skyeye": {
+      "title": "天眼",
+      "kind": "endpoint",
+      "fetch": "/api/siqqis/skyeye",
+      "source": "/api/siqqis/skyeye",
+      "note": "全链路盲区扫描"
+    },
+    "north_star": {
+      "title": "北极星",
+      "kind": "endpoint",
+      "fetch": "/api/siqqis/north-star",
+      "source": "/api/siqqis/north-star",
+      "note": "方向锚点对齐"
+    },
+    "big_dipper": {
+      "title": "北斗",
+      "kind": "endpoint",
+      "fetch": "/api/siqqis/big-dipper",
+      "source": "/api/siqqis/big-dipper",
+      "note": "能力/链路导航"
+    },
+    "orrery": {
+      "title": "天体仪 · 图摘要",
+      "kind": "endpoint",
+      "fetch": "/api/siqqis/graph-summary",
+      "source": "/api/siqqis/graph-summary",
+      "note": "星图摘要"
+    },
+    "vitals_monitor": {
+      "title": "生命体征",
+      "kind": "endpoint",
+      "fetch": "/api/siqqis/vitals",
+      "source": "/api/siqqis/vitals",
+      "note": "系统体征"
+    },
+    "writer_liveness_monitor": {
+      "title": "写者活性",
+      "kind": "cli",
+      "fetch": null,
+      "source": "code:scripts/governance/writer_liveness_probe.py",
+      "note": "无独立端点；按需跑 CLI（不常驻轮询）"
+    },
+    "mind_vitals": {
+      "title": "心智体征",
+      "kind": "endpoint",
+      "fetch": "/api/siqqis/mind-vitals",
+      "source": "/api/siqqis/mind-vitals",
+      "note": "心智/连续性体征"
+    },
+    "evolution_pending": {
+      "title": "演化待决",
+      "kind": "endpoint",
+      "fetch": "/api/siqqis/evolution/pending",
+      "source": "siqqis_core/admin_ui/js/siqqis_evolution_pending.js",
+      "note": "谱系待审队列（accept/reject 仍走原接口）"
+    },
+    "distill_review": {
+      "title": "蒸馏复核",
+      "kind": "external",
+      "fetch": null,
+      "source": "king_console/web_ui/src/components/DistillReviewPanel.tsx",
+      "note": "开发态呈现件；医生页仅登记入口，不伪造数据"
+    },
+    "situation_ws": {
+      "title": "态势",
+      "kind": "endpoint",
+      "fetch": "/api/siqqis/situation",
+      "source": "/api/siqqis/situation",
+      "note": "系统态势快照"
+    },
+    "firewall": {
+      "title": "防壁态势",
+      "kind": "endpoint",
+      "fetch": "/api/siqqis/firewall/situation",
+      "source": "/api/siqqis/firewall/situation",
+      "note": "母仓本地防壁真态"
+    },
+    "group_life": {
+      "title": "群体生命",
+      "kind": "endpoint",
+      "fetch": "/api/siqqis/group-life-observability",
+      "source": "/api/siqqis/group-life-observability",
+      "note": "群体可观测面"
+    }
+  }
+}

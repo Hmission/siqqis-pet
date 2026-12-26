@@ -1,0 +1,13 @@
+# SIQQIS_CORE 默认网关配置
+gateway:
+  enable_rate_limiting: true
+  enable_circuit_breaker: true
+  enable_audit: true
+  default_timeout: 60
+  max_retries: 2
+  rate_limit:
+    rpm: 60
+    daily_tokens: 1000000
+  circuit_breaker:
+    failure_threshold: 5
+    recovery_timeout: 30

@@ -1,0 +1,163 @@
+{
+  "version": "2.0",
+  "source_root": "editing_center/src",
+  "source_root_target": "editing_center/src",
+  "migration_status": "phase3b_complete",
+  "migration_plan": "docs/platform/FRONTEND_SOURCE_MIGRATION_PLAN.md",
+  "discovery_pattern": "**/*.tsx",
+  "note": "2026-06-12 Phase 3b 完成: disease-annotation 迁移至 courses/web_ui/src/；Phase 3a: KG 迁移至 settings_center/web_ui/src/；Phase 2: OneTake 核心迁移至 editing_center/src/。human_review/web_ui/src/ 仅保留 testing/__tests__/stories/legacy 构建基础设施。",
+  "phase2_alias_bridge": {
+    "primary": "editing_center/src",
+    "fallback": null,
+    "fallback_retired_note": "Phase 3b 完成后 human_review/web_ui/src/ 不再是回退路径。别名解析仅使用 primary。testing/__tests__/stories/templates/legacy 目录仅通过 Vite alias 构建桥接保留。",
+    "mechanism": "aliasFallbackPlugin in vite.config.ts + vite.config.canvas.ts",
+    "tsconfig_paths": ["editing_center/src/*"],
+    "build_bridge_tsconfig_note": "human_review/web_ui/src/* 已从 tsconfig_paths 移除。如需构建级桥接参考 vite.config.ts aliasFallbackPlugin。"
+  },
+  "domains": {
+    "pins": [
+      "editing_center/src/core/utils/pinFactory.ts",
+      "editing_center/src/core/utils/pinHighlight.ts",
+      "editing_center/src/core/utils/findPinById.ts",
+      "editing_center/src/core/utils/agentPins.ts",
+      "editing_center/src/core/utils/clusterPinsCache.ts",
+      "editing_center/src/core/components/nodes/PinRenderer.tsx"
+    ],
+    "nodes": [
+      "editing_center/src/core/components/nodes/CustomNode.tsx",
+      "editing_center/src/core/components/nodes/SpecialtyNode.tsx",
+      "editing_center/src/core/components/nodes/AgentWrapper.tsx",
+      "editing_center/src/core/components/nodes/ImportNode.tsx",
+      "editing_center/src/core/components/nodes/TaskSplitNode.tsx",
+      "editing_center/src/core/components/nodes/TaskDispatchNode.tsx",
+      "editing_center/src/core/components/nodes/MultimodalDataPackNode.tsx",
+      "editing_center/src/core/components/nodes/NodePreview.tsx",
+      "editing_center/src/features/canvas-nodes/importNode/ImportNode.tsx",
+      "editing_center/src/features/canvas-nodes/importNode/TextContent.tsx",
+      "editing_center/src/features/canvas-nodes/importNode/MediaContent.tsx",
+      "editing_center/src/features/canvas-nodes/importAdvanced/renderImportAdvanced.tsx",
+      "editing_center/src/features/canvas-nodes/importAdvanced/PollingList.tsx",
+      "editing_center/src/core/types/node.ts"
+    ],
+    "menus": [
+      "editing_center/src/features/context-menus/ContextMenu.tsx",
+      "editing_center/src/features/context-menus/EdgeContextMenu.tsx",
+      "editing_center/src/features/context-menus/LabelStylePanel.tsx",
+      "editing_center/src/features/context-menus/menuActions.ts",
+      "editing_center/src/features/context-menus/menuNodeConfig.ts",
+      "editing_center/src/features/context-menus/menuCreationNodes.ts",
+      "editing_center/src/features/context-menus/menuBindingsNode.ts",
+      "editing_center/src/features/context-menus/menuIdentities.ts",
+      "editing_center/src/features/context-menus/menuNodeShow.ts",
+      "editing_center/src/features/context-menus/menuEdgeActions.ts",
+      "editing_center/src/features/context-menus/menuSourcesLoad.ts",
+      "editing_center/src/features/context-menus/menuBindings.ts"
+    ],
+    "canvas_layout": [
+      "editing_center/src/core/services/canvasLayout/autoLayout.ts",
+      "editing_center/src/features/canvas-layout/AutoLayoutButton.tsx",
+      "editing_center/src/features/canvas-layout/runAutoLayout.ts",
+      "editing_center/src/features/canvas-layout/index.ts"
+    ],
+    "canvas_debug": [
+      "editing_center/src/features/canvas-debug/ImplicitBehaviorPanel.tsx",
+      "editing_center/src/features/canvas-debug/PortMappingPanel.tsx",
+      "editing_center/src/features/canvas-debug/DataLineagePanel.tsx",
+      "editing_center/src/features/canvas-debug/lineageStore.ts"
+    ],
+    "execution": [
+      "editing_center/src/features/execution/ExecutionPanel.tsx",
+      "editing_center/src/features/execution/execution-panel.css",
+      "editing_center/src/features/execution/connectExecutionSSE.ts",
+      "editing_center/src/features/execution/sse/sseClient.ts",
+      "editing_center/src/features/execution/sse/types.ts",
+      "editing_center/src/features/execution/videoTaskManager.ts",
+      "editing_center/src/features/execution/videoPollingSSE.ts",
+      "editing_center/src/features/execution/videoPollingState.ts",
+      "editing_center/src/core/services/breakpointExecution.ts"
+    ],
+    "bootstrap": [
+      "editing_center/src/main.tsx",
+      "editing_center/src/features/canvas-bootstrap/canvasStack.ts",
+      "editing_center/src/features/canvas-bootstrap/rfNodeComponents.ts",
+      "editing_center/src/features/canvas-bootstrap/rfEdgeComponents.tsx",
+      "editing_center/src/features/canvas-bootstrap/agentNodeLoader.ts",
+      "editing_center/src/features/canvas-bootstrap/agentWrapper.ts",
+      "editing_center/src/features/canvas-bootstrap/agentWrapperUI.ts",
+      "editing_center/src/features/canvas-bootstrap/workflowLoader.ts",
+      "editing_center/src/features/canvas-bootstrap/workflowIO.ts",
+      "editing_center/src/features/canvas-bootstrap/rfPinInteraction.ts",
+      "editing_center/src/features/canvas-bootstrap/rfEventHandlers.ts",
+      "editing_center/src/features/canvas-bootstrap/rfEventHandlersInit.ts",
+      "editing_center/src/features/canvas-bootstrap/rfCanvasLock.ts",
+      "editing_center/src/features/canvas-bootstrap/canvasAutoSave.ts",
+      "editing_center/src/features/canvas-bootstrap/canvasNavigation.ts",
+      "editing_center/src/features/canvas-bootstrap/executionRecovery.ts"
+    ]
+  },
+  "governance_targets": {
+    "menu_config": [
+      "editing_center/src/features/context-menus/menuActions.ts",
+      "editing_center/src/features/context-menus/menuBindings.ts",
+      "editing_center/src/features/canvas-bootstrap/agentNodeLoader.ts",
+      "editing_center/src/features/context-menus/menuSourcesLoad.ts"
+    ],
+    "pins": [
+      "editing_center/src/core/utils/pinFactory.ts",
+      "editing_center/src/core/utils/agentPins.ts",
+      "editing_center/src/core/utils/clusterPinsCache.ts",
+      "editing_center/src/features/canvas-nodes/importNode/nodeConfigs.ts",
+      "editing_center/src/features/context-menus/menuCreationNodes.ts",
+      "editing_center/src/core/components/nodes/customNode/CustomNodeWithPins.ts",
+      "editing_center/src/core/components/nodes/TaskSplitNode.tsx"
+    ],
+    "menu_metadata": [
+      "editing_center/src/features/context-menus/menuActions.ts"
+    ],
+    "semantic_names": [
+      "editing_center/src/core/types/node.ts",
+      "editing_center/src/features/canvas-bootstrap/rfNodeComponents.ts",
+      "editing_center/src/core/components/nodes/CustomNode.tsx",
+      "editing_center/src/core/components/nodes/customNode/CustomNodeWithPins.ts"
+    ],
+    "react_components": [
+      "editing_center/src/features/canvas-bootstrap/rfNodeComponents.ts",
+      "editing_center/src/core/components/nodes/CustomNode.tsx"
+    ],
+    "sub_canvas_categories": [
+      "editing_center/src/core/types/node.ts"
+    ],
+    "node_category": [
+      "editing_center/src/features/context-menus/menuBindings.ts"
+    ]
+  },
+  "legacy_retired": [
+    "human_review/web_ui/static/js/lab_workflow_studio_core.js",
+    "human_review/web_ui/static/js/lab_workflow_studio_context_menu_config.js",
+    "human_review/web_ui/static/js/lab_workflow_studio_menu_sources.js",
+    "human_review/web_ui/static/js/lab_workflow_studio_app_a.js",
+    "human_review/web_ui/static/js/lab_workflow_studio_app_b.js",
+    "human_review/web_ui/static/js/lab_workflow_studio_app_c.js",
+    "human_review/web_ui/static/js/lab_workflow_studio_app_d.js",
+    "human_review/web_ui/static/js/lab_workflow_studio_pin_system.js",
+    "human_review/web_ui/static/js/lab_workflow_studio_menu_ui.js",
+    "human_review/web_ui/static/js/lab_workflow_studio_menu_nodes.js",
+    "human_review/web_ui/static/js/lab_workflow_studio_react_flow.js",
+    "human_review/web_ui/static/js/lab_workflow_studio_react_flow_setup.js",
+    "human_review/web_ui/static/js/lab_workflow_studio_react_flow_workflow_io.js",
+    "human_review/web_ui/static/js/lab_pipeline_canvas.js",
+    "human_review/web_ui/static/js/lab_pipeline_canvas_ext.js",
+    "human_review/web_ui/static/js/lab_pipeline_canvas_init.js",
+    "lab/templates/lab_pipeline_canvas.html"
+  ],
+  "build_infrastructure_only": {
+    "note": "以下目录仅用于 Vite 构建基础设施（测试/Storybook/模板/旧平台页），禁止新功能代码写入。如有新功能需求，请在对应域 src 目录（editing_center/src、settings_center/web_ui/src、courses/web_ui/src）创建。",
+    "paths": [
+      "human_review/web_ui/src/testing/",
+      "human_review/web_ui/src/__tests__/",
+      "human_review/web_ui/src/stories/",
+      "human_review/web_ui/src/templates/",
+      "human_review/web_ui/src/legacy/"
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+# 资源限制配置
+# 遵循设计文档：docs/MAIN_PIPELINE_DESIGN.md 第十三章
+
+api_limits:
+  openai:
+    max_concurrent_requests: 10
+    requests_per_minute: 60
+    requests_per_day: 10000
+    tokens_per_minute: 100000
+  
+  anthropic:
+    max_concurrent_requests: 5
+    requests_per_minute: 30
+    requests_per_day: 5000
+    tokens_per_minute: 50000
+  
+  # 其他API提供商可以在这里添加
+  # custom_provider:
+  #   max_concurrent_requests: 3
+  #   requests_per_minute: 20
+  #   requests_per_day: 2000
+  #   tokens_per_minute: 20000
+
+compute_limits:
+  max_cpu_usage_percent: 80
+  max_memory_mb: 8192
+  max_gpu_usage_percent: 90
+
+storage_limits:
+  max_storage_per_workflow_mb: 10240  # 每个工作流最大10GB
+  max_total_storage_mb: 102400  # 总存储限制100GB
+  cleanup_threshold_percent: 85  # 超过85%时触发清理
+
+network_limits:
+  max_bandwidth_mbps: 100
+  max_concurrent_connections: 50

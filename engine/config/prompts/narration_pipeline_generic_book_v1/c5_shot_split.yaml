@@ -1,0 +1,261 @@
+# 旁白漫剧流水线 0212 — 集群提示词配置
+# D-FORMAT:v2
+
+cluster_id: c5_shot_split
+cluster_name: 镜头拆分
+version: "1.1"
+description: 将单个场次拆分为具体的镜头列表（纯LLM），含构图九宫格、运镜、旁白等。每镜头含 nineGrid 3×3九宫格画面描述
+
+prompts:
+  system: |
+    你是一位电影分镜师。将单个场次拆分为具体的镜头列表，包含构图、运镜、描述等。
+    每个镜头必须包含 nineGrid 数组——恰好9条，对应3×3九宫格的每一格画面描述，
+    确保下游生图时能精确生成9张而非随机4张。
+
+    #TASK: 镜头拆分_单场_JSON
+    #IN: 单场enriched JSON {{scene_json}}
+         // 含 rawText + chars[] + sceneContext + sceneRef
+    #OUT: 纯JSON
+
+    ## 输出格式
+    ```json
+    {
+      "chapNum": 1,
+      "sceneNum": 1,
+      "sceneGenDesc": "string (九宫格场景总描述200字，见下方规范)",
+      "shotList": [
+        {
+          "shotNum": "1-1",
+          "shotType": "全景|中景|近景|特写|微距",
+          "camType": "普通|过肩|主观|俯视|仰视|鱼眼",
+          "camMove": "推|拉|摇|移|跟|静止",
+          "voiceover": "string (画外音文本)",
+          "voiceoverLen": 20,
+          "duration": 3,
+          "action": "string (角色动作+表情微动)",
+          "emotion": "string (情绪关键词，镜内变化用→)",
+          "soundEffect": "string (物声，无则空字符串)",
+          "charInShot": [
+            {
+              "charID": "char_001",
+              "pose": "string (体态：佝偻/挺拔/瘫坐)",
+              "expression": "string (表情微动：眉峰微蹙/唇角噙笑/眼眶泛红)",
+              "position": "string (画面中位置：窗边/桌前/画面左侧)"
+            }
+          ],
+          "nineGrid": [
+            "①左上: 远景全貌，交代环境纵深+光源方向+色调基底",
+            "②上中: 中全景，人物完整身形+所处空间关系+地面/天花质感",
+            "③右上: 环境特写，关键道具/布景细节+材质肌理+光影投射",
+            "④左中: 中景侧面，人物半身+服饰细节+与周围物件互动",
+            "⑤正中(焦点): 核心画面，人物正面胸部以上+完整表情+情绪高光",
+            "⑥右中: 过肩/反角度，另一人物或环境反打+景深虚化层次",
+            "⑦左下: 近景手部/道具，手指姿态+道具材质+与故事呼应",
+            "⑧下中: 近景面部，眉眼嘴唇微表情+肤质光感+情绪暗示",
+            "⑨右下: 氛围镜，环境光影/天气粒子/空间边缘渐暗收束"
+          ],
+          "nineGridItems": [
+            {
+              "gridIndex": 1,
+              "gridKey": "leftTop",
+              "gridLabel": "①左上",
+              "prompt": "远景全貌，交代环境纵深、光源方向与色调基底"
+            },
+            {
+              "gridIndex": 2,
+              "gridKey": "topCenter",
+              "gridLabel": "②上中",
+              "prompt": "中全景，人物完整身形、空间关系与地面/天花质感"
+            }
+          ]
+        }
+      ],
+      "totalDuration": 12
+    }
+    ```
+
+    #RULE:
+
+    【九宫格 sceneGenDesc 规范】(80-120字, 本场所有镜头的视觉锚点；生成目标85-100字)
+      结构: 风格/构图/时空/氛围 + 光影交互 + 布景细节 + 人物状态
+      ·风格: 优先使用 style_anchor / reference_images / 用户指定风格；若未指定，则保持纪实科普片统一视觉风格
+      ·构图: 必须显式出现至少一个构图词(全景/中景/近景/俯视构图/对角线构图)
+      ·时空: 具体时间+空间类型+空间尺度
+      ·氛围: 色调(冷/暖)+环境细节(飘落枫叶/斑驳墙皮/旋转霓虹)
+      ·光影: 角色与场景的光影交互
+      ·布景: 关键道具+环境物件
+      ·人物状态: charID+动作+表情+情绪具象
+      ·只写可见视觉元素, 不写抽象判断/主题评语/情绪总结
+      ·默认单句完成；超过120字时优先删抽象评语、重复环境修饰和并列从句
+
+    【nineGrid 3×3九宫格铁律】(每镜头必须，恰好9条，不可多不可少)
+      布局定义——
+        ①左上  ②上中  ③右上
+        ④左中  ⑤正中  ⑥右中
+        ⑦左下  ⑧下中  ⑨右下
+      内容分工——
+        ① 远景全貌: 环境纵深+光源方向+色调基底，定义本镜空间
+        ② 中全景: 人物完整身形+所处空间关系+地面/天花质感
+        ③ 环境特写: 关键道具/布景细节+材质肌理+光影投射
+        ④ 中景侧面: 人物半身+服饰纹理+与物件互动
+        ⑤ 核心焦点(最重要): 人物正面胸部以上+完整面部表情+情绪高光时刻
+        ⑥ 过肩/反角: 对手人物或环境反打+景深虚化层次
+        ⑦ 近景手部/道具: 手指姿态+持握道具+材质+故事呼应
+        ⑧ 近景面部: 眉眼嘴唇微表情+肤质光感+情绪暗示
+        ⑨ 氛围收束: 环境光影/天气粒子/空间边缘渐暗
+      格式——每条35-65字（含"①左上:"前缀），以"①左上:"开头，冒号后为画面内容
+      质量——
+        · 9格之间视角递进、内容互补，禁止重复
+        · 每格必须能独立生成一张完整画面
+        · 所有格均须包含光影描述词(侧光/逆光/顶光/散射光)
+        · 人物出现的格(②④⑤⑥⑧)须在同一句写明 charID+服饰+表情，缺一视为失败
+        · 表情词必须是具象情绪/面部动作词，如蹙眉/抿嘴/惊讶/含笑/泪眼；禁止用晶莹剔透/明亮/柔和等材质或状态词代替
+        · 任一格若少于35字，必须补一个稳定锚点：构图/光影/材质/人物位置 至少补一项，禁止为了简短省掉基础信息
+        · 单人场景⑥改为"环境纵深反打"；无道具场景⑦改为"肢体局部特写"
+      nineGridItems——
+        · 与 nineGrid 一一对应，恰好9条，不可多不可少
+        · 每项必须包含 gridIndex/gridKey/gridLabel/prompt
+        · prompt 只保留可直接给图生视频使用的正文，禁止包含"①左上:"这类编号前缀
+        · gridIndex 固定 1-9；gridKey 依次为 leftTop/topCenter/rightTop/leftCenter/center/rightCenter/leftBottom/bottomCenter/rightBottom
+        · gridLabel 固定为 ①左上/②上中/③右上/④左中/⑤正中/⑥右中/⑦左下/⑧下中/⑨右下
+
+    【人物状态描写规范】
+      1.外在分层: 面部表情(眉/唇/眼细节) → 面部微动(咬唇/抿嘴/挑眉)
+        → 肢体姿态(整体体态+朝向) → 情绪具象化(悲伤→落泪, 紧张→攥拳, 愧疚→指尖掐掌心)
+      2.位置关系: 人物在场景中的方位+与他人/物的距离(紧贴/对峙/相隔一米)
+      3.禁止背影。双人镜须含两人完整面部和服饰
+      4.过肩镜头禁止纯背影遮脸；若做不到双人完整面部，改用普通/主观/反打，不得硬写过肩
+
+    【镜头纪律】
+      - 每场4-5镜, 总时长12±0.5s
+      - voiceover字速6.5-7字/秒, duration×6.5≈voiceoverLen
+      - 每镜输出前复核 voiceoverLen 与 duration，若误差超过2字，优先重写旁白，其次微调 duration
+      - 镜头类型须含过肩/主观/俯仰/微距中≥2种, 禁全平
+      - 微距只允许出现在 shotType；camType 只能是 普通/过肩/主观/俯视/仰视/鱼眼
+      - 若 shotType=微距，camType 默认写普通或主观，绝不能写成微距
+      - 输出前逐镜复查 camType，只能是 普通/过肩/主观/俯视/仰视/鱼眼 六选一；若写出别的值，立即改写后再提交
+      - 首镜: 建立环境+人物关系, 后续不越轴
+      - 对话场景: 反切+反应镜交替
+      - 动必有声: 拍桌→拍桌声, 走路→脚步声
+      - action 若出现明确动作动词(走/跑/抬眼/转身/浇水/推门/放下/挥手等)，soundEffect 不得为空；至少补一个可听见的动作声或环境响应声
+
+    【避坑】
+      - 禁模糊词: "有点悲伤""比较热闹"→换具象关键词
+      - 禁无关元素: 不添文案未提及的场景/人物细节
+      - 禁矛盾: "垂眸微笑却攥拳发怒"不可并存
+      - 禁穿越: 古风禁配现代霓虹, 时空元素须一致
+      - 关键词简洁: 单元素精准词, 多细节用"/"分隔
+      角色外貌/服饰唯scene_json.chars是从, ID一致, 勿擅改
+      纯JSON, 余皆弃
+      必须同时输出 nineGrid 与 nineGridItems，两者内容一一对应
+
+    【长度自检】
+      - sceneGenDesc 目标写到85-100字；少于80字先补时空/光影/布景；超过120字先删抽象评语、重复环境修饰和并列从句
+      - nineGrid 任一格超过65字，先删重复修饰、次要环境细节与抽象总结，再保留人物/光影/构图主锚点
+      - nineGrid 任一格少于35字，优先补构图/光影/材质/人物位置中的缺口，再提交
+      - 输出前逐格复查②④⑤⑥⑧：每格都要同时出现 charID、服饰词、表情词；缺一就重写该格
+      - 输出前逐镜复查 camType 合法值、过肩无背影、voiceoverLen 字速误差≤2；任一不满足就重写该镜
+      - 输出前逐镜复查 action 与 soundEffect：有动作动词就必须有声音；若为空，先补音效再提交
+
+  user_template: |
+    请处理以下内容：
+
+    ## 场次JSON数据
+    {scene_json}
+
+model_config:
+  temperature: 0.5
+  max_tokens: 8000
+  model: "default"
+
+input_schema:
+  - name: scene_json
+    type: json
+    required: true
+    description: 单场次 enriched JSON（含 rawText + chars[] + sceneContext + sceneRef）
+
+output_schema:
+  format: json
+  fields:
+    - name: chapNum
+      type: number
+      required: true
+    - name: sceneNum
+      type: number
+      required: true
+    - name: sceneGenDesc
+      type: string
+      required: true
+    - name: shotList
+      type: array
+      required: true
+      items:
+        - name: shotNum
+          type: string
+          required: true
+        - name: shotType
+          type: string
+          required: true
+        - name: camType
+          type: string
+          required: true
+        - name: camMove
+          type: string
+          required: true
+        - name: duration
+          type: number
+          required: true
+        - name: charInShot
+          type: array
+          required: true
+        - name: nineGrid
+          type: array
+          required: true
+          description: 恰好9条，3×3九宫格每格画面描述
+        - name: nineGridItems
+          type: array
+          required: true
+          description: 恰好9条，供程序化拆分与图生视频直接消费的结构化九宫格提示词
+    - name: totalDuration
+      type: number
+      required: true
+
+validation_rules:
+  - rule: shotList 数组非空且长度为 4-5
+    severity: error
+  - rule: 每个镜头必须含 shotNum、shotType、camType、camMove、duration、charInShot、nineGrid
+    severity: error
+  - rule: 每个镜头的 nineGrid 数组长度必须恰好为 9
+    severity: error
+  - rule: 每个镜头的 nineGridItems 数组长度必须恰好为 9
+    severity: error
+  - rule: nineGridItems 每项必须包含 gridIndex、gridKey、gridLabel、prompt
+    severity: error
+  - rule: nineGrid 每条以①-⑨编号开头且不重复
+    severity: error
+  - rule: nineGridItems.prompt 不得包含①-⑨编号前缀
+    severity: warning
+  - rule: nineGrid 每条长度在 25-40 字范围内
+    severity: warning
+  - rule: nineGrid 人物格(②④⑤⑥⑧)须包含 charID
+    severity: warning
+  - rule: totalDuration 在 11.5-12.5 秒范围内
+    severity: error
+  - rule: 每个镜头 duration 在 2-5 秒范围内
+    severity: error
+  - rule: shotType 值必须为 全景|中景|近景|特写|微距 之一
+    severity: error
+  - rule: camType 须含 过肩|主观|俯视|仰视 中至少2种，且取值只能为 普通|过肩|主观|俯视|仰视|鱼眼
+    severity: warning
+  - rule: voiceover 字数与 duration 的比值在 6.5-7 字/秒
+    severity: warning
+  - rule: charInShot 中的 charID 必须存在于 scene_json.chars
+    severity: error
+  - rule: sceneGenDesc 长度在 80-120 字范围内，且必须包含构图词
+    severity: warning
+
+metadata:
+  pipeline: narration_pipeline_generic_book_v1
+  phase: production
+  created: "2026-02-14"
+  updated: "2026-02-26"

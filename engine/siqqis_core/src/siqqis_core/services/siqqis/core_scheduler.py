@@ -1,0 +1,285 @@
+"""ADR-0424 W3/W4：硅炁 Core 后台常驻调度（产品面最小周期任务）。
+
+口径：
+- 只在 `siqqis_core.api.serve --profile siqqis-core` 启动时由 main() 启动线程；不随 app 构造启动（测试无害）。
+- 每周期只跑产品硬不变量链（PATROL-6 等价）：`governance_health_check.py --quick --json`
+  → `product_invariants_probe.py`；不跑 dev_only 巡逻、不依赖 daemon/admin/PG。
+- 追加有界 RSI 五相位（原 daemon 相位 10/30/50/70/90 迁入，每周期必跑）：
+  EVO-STEP / EVO-TRIAGE / EVO-VERIFY / RSI-METHOD-CADENCE / INTENT-METRICS；结果只记 rc。
+- 状态落 `data/runtime/siqqis_core_scheduler_state.json`（原子替换）；单周期异常只记 error，不杀进程。
+- env：`SIQQIS_CORE_SCHEDULER=off` 关闭；`SIQQIS_CORE_SCHEDULE_INTERVAL_S` 默认 7200；
+  `SIQQIS_CORE_SCHEDULER_INITIAL_DELAY_S` 默认 30。
+
+用法：python -m siqqis_core.services.siqqis.core_scheduler --once
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import threading
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional
+
+PROJECT_ROOT = Path(__file__).resolve().parents[5]
+STATE_PATH = PROJECT_ROOT / "data" / "runtime" / "siqqis_core_scheduler_state.json"
+OFF_VALUES = ("off", "0", "false", "disabled", "no")
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def scheduler_config(env: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+    e = os.environ if env is None else env
+    raw = e.get("SIQQIS_CORE_SCHEDULER")
+    off = raw is not None and str(raw).strip().lower() in OFF_VALUES
+    try:
+        interval = int(e.get("SIQQIS_CORE_SCHEDULE_INTERVAL_S") or 7200)
+    except (TypeError, ValueError):
+        interval = 7200
+    try:
+        delay = int(e.get("SIQQIS_CORE_SCHEDULER_INITIAL_DELAY_S") or 30)
+    except (TypeError, ValueError):
+        delay = 30
+    return {
+        "enabled": not off,
+        "profile": "product",
+        "interval_s": max(60, interval),
+        "initial_delay_s": max(0, delay),
+        "state_path": STATE_PATH,
+    }
+
+
+def _default_runner(cmd: List[str], timeout: int) -> Dict[str, Any]:
+    env = os.environ.copy()
+    env.setdefault("PYTHONIOENCODING", "utf-8")
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    try:
+        res = subprocess.run(
+            cmd, capture_output=True, text=True, timeout=timeout, env=env,
+            encoding="utf-8", errors="replace", creationflags=flags,
+        )
+        return {"rc": res.returncode, "stdout": res.stdout or "", "stderr": res.stderr or ""}
+    except subprocess.TimeoutExpired:
+        return {"rc": -9, "stdout": "", "stderr": "timeout"}
+    except Exception as exc:  # noqa: BLE001
+        return {"rc": -1, "stdout": "", "stderr": f"{type(exc).__name__}: {exc}"}
+
+
+def _read_state(path: Path) -> Dict[str, Any]:
+    try:
+        if path.exists():
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return data
+    except (OSError, ValueError):
+        pass
+    return {"schema": "siqqis.core_scheduler.v1", "cycles": 0}
+
+
+def _write_state(path: Path, state: Dict[str, Any]) -> None:
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(path.suffix + ".tmp")
+        tmp.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
+def _is_due(last_iso: Any, due_hours: float, now: datetime) -> bool:
+    if not last_iso:
+        return True
+    try:
+        s = str(last_iso).strip()
+        if s.endswith("Z"):
+            s = s[:-1] + "+00:00"
+        dt = datetime.fromisoformat(s)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return (now - dt).total_seconds() >= float(due_hours) * 3600.0
+    except (ValueError, TypeError):
+        return True
+
+
+def _rsi_phases(project_root: Path) -> List[Dict[str, Any]]:
+    """有界 RSI 五相位：每相位一个 `python -c` 子进程，只取 rc（不解析 stdout）。"""
+    boot = f"import json,sys; sys.path.insert(0, {json.dumps(str(project_root))})"
+    dump = 'print(json.dumps(f() or {}, ensure_ascii=False, default=str))'
+    return [
+        {
+            "key": "evo_step_rc",
+            "label": "RSI:EVO-STEP session_evolve_step",
+            "timeout": 120,
+            "code": boot + "; from scripts.governance.session_evolve_step import run_session_evolve_step as f; " + dump,
+        },
+        {
+            "key": "triage_rc",
+            "label": "RSI:EVO-TRIAGE lineage_triage",
+            "timeout": 120,
+            "code": boot + "; from daemon.evolution_triage import daemon_triage_pending_evolution as f; " + dump,
+        },
+        {
+            "key": "verify_rc",
+            "label": "RSI:EVO-VERIFY check_observations",
+            "timeout": 90,
+            "code": boot + "; from scripts.governance.system_auto_apply_pilot import check_observations as f; " + dump,
+        },
+        {
+            "key": "method_cadence_rc",
+            "label": "RSI:METHOD-CADENCE rsi_method_library_status",
+            "timeout": 60,
+            "code": boot
+            + "; from scripts.governance.rsi_method_library_status import emit_cadence_alert as e, run as r; "
+            + 's = r() or {}; a = e(s) or {}; print(json.dumps({"status": s.get("status"), "alert": a.get("action")}, ensure_ascii=False, default=str))',
+        },
+        {
+            "key": "intent_rc",
+            "label": "RSI:INTENT-METRICS intent_metrics",
+            "timeout": 60,
+            "code": boot + "; from daemon.health import daemon_refresh_intent_metrics_if_needed as f; " + dump,
+        },
+    ]
+
+
+def run_cycle(
+    *,
+    python_exe: str = sys.executable,
+    project_root: Path = PROJECT_ROOT,
+    state_path: Path = STATE_PATH,
+    runner: Optional[Callable[[List[str], int], Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """跑一个产品面周期：健康检查 + 硬不变量探针 + PATROL-7 + due 类 PATROL-33/40，写状态；异常不抛。"""
+    run = runner or _default_runner
+    state = _read_state(state_path)
+    entry: Dict[str, Any] = {
+        "ts": _now_iso(),
+        "profile": "product",
+        "executed": ["governance_health_check --quick", "product_invariants_probe", "PATROL-7:feedback_analyzer health"],
+    }
+    try:
+        hc = run([python_exe, str(project_root / "scripts" / "governance" / "governance_health_check.py"), "--quick", "--json"], 90)
+        entry["health_rc"] = int(hc.get("rc", -1))
+        pr = run([python_exe, str(project_root / "scripts" / "governance" / "product_invariants_probe.py")], 30)
+        entry["probe_rc"] = int(pr.get("rc", -1))
+        probe: Dict[str, Any] = {}
+        try:
+            probe = json.loads(pr.get("stdout") or "{}")
+        except ValueError:
+            probe = {}
+        if not isinstance(probe, dict):
+            probe = {}
+        invs = probe.get("invariants") if isinstance(probe.get("invariants"), list) else []
+        entry["invariants"] = {
+            "status": str(probe.get("status") or "unknown"),
+            "passed": int(probe.get("passed") or 0),
+            "failed": int(probe.get("failed") or 0),
+            "items": [{"id": i.get("id"), "status": i.get("status")} for i in invs if isinstance(i, dict)],
+            "source_age_hours": probe.get("source_age_hours"),
+        }
+        fb = run(
+            [python_exe, str(project_root / "siqqis_core" / "src" / "siqqis_core" / "scripts" / "feedback_analyzer.py"), "health", "--days", "1"],
+            45,
+        )
+        entry["feedback_rc"] = int(fb.get("rc", -1))
+        try:
+            fb_data = json.loads(fb.get("stdout") or "{}")
+        except ValueError:
+            fb_data = {}
+        if not isinstance(fb_data, dict):
+            fb_data = {}
+        entry["feedback_health"] = {
+            "score": fb_data.get("score"),
+            "critical_count": fb_data.get("critical_count"),
+            "recommendation": str(fb_data.get("recommendation") or "")[:120],
+        }
+        now = datetime.now(timezone.utc)
+        # PATROL-33：记忆镜像保鲜（due 6h）
+        if _is_due(state.get("last_memory_mirror_at"), 6, now):
+            ing = run([python_exe, str(project_root / "scripts" / "agent" / "qoder_memory_importer.py"), "ingest-files"], 120)
+            aud = run([python_exe, str(project_root / "scripts" / "governance" / "memory_index_face.py"), "audit", "--scope", "project", "--json"], 30)
+            audit_status = None
+            try:
+                aj = json.loads(aud.get("stdout") or "{}")
+                if isinstance(aj, dict):
+                    audit_status = str(aj.get("status") or "")
+            except ValueError:
+                pass
+            entry["memory_mirror"] = {
+                "ran": True,
+                "ingest_rc": int(ing.get("rc", -1)),
+                "audit_rc": int(aud.get("rc", -1)),
+                "audit_status": audit_status,
+            }
+            entry["executed"].append("PATROL-33:qoder_memory_importer ingest-files + memory_index_face audit")
+            state["last_memory_mirror_at"] = entry["ts"]
+        else:
+            entry["memory_mirror"] = {"ran": False, "reason": "not_due"}
+        # PATROL-40：周度复盘编排（due 7d）
+        if _is_due(state.get("last_weekly_review_at"), 168, now):
+            wr = run([python_exe, str(project_root / "scripts" / "governance" / "weekly_review_orchestrator.py")], 900)
+            entry["weekly_review"] = {"ran": True, "rc": int(wr.get("rc", -1))}
+            entry["executed"].append("PATROL-40:weekly_review_orchestrator")
+            state["last_weekly_review_at"] = entry["ts"]
+        else:
+            entry["weekly_review"] = {"ran": False, "reason": "not_due"}
+        # 有界 RSI 五相位（原 daemon 相位 10/30/50/70/90）：每周期必跑，只记 rc
+        entry["rsi"] = {}
+        for phase in _rsi_phases(project_root):
+            res = run([python_exe, "-c", phase["code"]], int(phase["timeout"]))
+            entry["rsi"][phase["key"]] = int(res.get("rc", -1))
+            entry["executed"].append(phase["label"])
+        entry["error"] = None
+    except Exception as exc:  # noqa: BLE001
+        entry["error"] = f"{type(exc).__name__}: {exc}"
+
+    state["schema"] = "siqqis.core_scheduler.v1"
+    state["updated_at"] = entry["ts"]
+    state["profile"] = "product"
+    state["cycles"] = int(state.get("cycles") or 0) + 1
+    state["last_run"] = entry
+    _write_state(state_path, state)
+    return entry
+
+
+def start_scheduler(*, stop_event: Optional[threading.Event] = None) -> threading.Event:
+    """启动后台守护线程（仅 serve.main 在 siqqis-core 下调用）。"""
+    stop = stop_event or threading.Event()
+    cfg = scheduler_config()
+
+    def _loop() -> None:
+        if cfg["initial_delay_s"] > 0 and stop.wait(cfg["initial_delay_s"]):
+            return
+        while not stop.is_set():
+            try:
+                run_cycle()
+            except Exception:  # noqa: BLE001
+                pass
+            if stop.wait(cfg["interval_s"]):
+                break
+
+    t = threading.Thread(target=_loop, name="siqqis-core-scheduler", daemon=True)
+    t.start()
+    return stop
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    ap = argparse.ArgumentParser(description="硅炁 Core 后台调度（产品硬不变量周期）")
+    ap.add_argument("--once", action="store_true", help="立即跑一个周期并打印结果")
+    ap.add_argument("--state", default=str(STATE_PATH))
+    args = ap.parse_args(argv)
+    if args.once:
+        entry = run_cycle(state_path=Path(args.state))
+        print(json.dumps(entry, ensure_ascii=False, indent=2))
+        return 0
+    print(json.dumps(scheduler_config(), ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

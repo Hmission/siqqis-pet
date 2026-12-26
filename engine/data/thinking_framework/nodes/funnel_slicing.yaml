@@ -1,0 +1,26 @@
+id: funnel_slicing
+name: 漏斗切片
+tier: L2
+origin: 我们的 9 链 / 漏斗记忆 / tokens 成本链路 (docs/platform/KAL_9CHAIN_FUNNEL_COST_LOCATE_2026_04_19.md)
+one_line: 把流程拆成有顺序的段 · 逐段量化漏损 (成本/时间/错) · 定位瓶颈在第几段
+when_to_use:
+  - tokens 超限不知道哪里烧的
+  - 页面慢但不知道慢在前端还是接口还是 DB
+  - 某个能力"感觉不对"但说不清
+  - 用户流失 / 成本 / 错误率等任何"总量指标"突变
+when_not_to_use:
+  - 问题本身不是流程型 (不是线性 a→b→c 就不适合)
+  - 每段颗粒度差异太大 (段之间不可比 · 切了也没用)
+action_template: |
+  1. 画出流程: step1 → step2 → ... → stepN (先画糙的 · 有就好)
+  2. 每段标两个数: 进来多少 / 出去多少 (tokens / ms / 次)
+  3. 算漏损率 = (进-出)/进
+  4. Top 1-2 段是瓶颈
+  5. 专打瓶颈 · 其余段先放
+  6. 打完重新量一遍 · 看瓶颈是不是转移了
+anti_pattern:
+  - 每段都打一点 · 不专攻
+  - 没量化就开始猜
+  - 漏损率不重算就说"优化了"
+linked_nodes: [gate_diagnosis, first_principles]
+lineage_tag: funnel-slicing

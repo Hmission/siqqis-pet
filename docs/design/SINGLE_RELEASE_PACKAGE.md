@@ -1,0 +1,157 @@
+# 单发行包契约（0.5.0）· 一个包即全部服务
+
+> 状态：0.5.0 实施基线 · 2026-12-26
+> 适用：`F:\SiqqisPet`（对外唯一发行仓 / 唯一发行形态：桌宠前端 + 内嵌硅炁核心）
+> 关联：[install.md](../../install.md) · [CORE_RUNTIME.md](CORE_RUNTIME.md) · [../BRAND_NEUTRALITY_CONTRACT.md](../BRAND_NEUTRALITY_CONTRACT.md) · [../ui/MODEL_CONFIG_CONTRACT.md](../ui/MODEL_CONFIG_CONTRACT.md)
+
+## 1. 定调（铁律）
+
+- **一个仓 = 一个包 = 全部服务**：本仓同时包含桌宠壳与硅炁核心引擎，不再单独区分外部 core 目录；安装完成后不依赖任何其它源码路径。
+- **数据根在包内、但永不入 git / 永不入发行包**：运行数据统一落 `engine/data/`（SQLite 单库、runtime、model_config.json、日志），`.gitignore` 与打包器双重排除。
+- **不携带 API Key**：发行包不含任何密钥；模型 Key 由用户在桌宠左栏「模型」面板填写，存本机 `engine/data/model_config.json`（0600，不回显、不入包）。
+- **诚实边界**：未实现的能力（跨项目记忆检索、知识图谱、连仓脉动自动巡逻、桌宠项目面板）在本文档与 install.md 如实标注为下一波，不写进安装承诺。
+
+## 2. 仓内构成（顶层）
+
+| 路径 | 角色 | 随发行包 | 随 git |
+|---|---|---|---|
+| `apps/pet/` | 桌宠壳（Electron 主进程 / 渲染端 / 状态投影 / 具身桥 / 模型面板） | ✅ | ✅ |
+| `engine/` | 硅炁核心：`siqqis_core`（core 8899，18 路由）、`scripts/`（supervisor、预检、验收、治理）、`config/`、`requirements.txt` | ✅（代码与种子；运行数据除外） | ✅（`engine/data` 运行数据忽略） |
+| `ui/`、`social/`、`adapters/` | 身体窗口 UI、共振客户端库、宿主适配器 | ✅ | ✅ |
+| `config/`（根） | 桌宠出厂配置（平台表 / 状态契约 / 工坊 / 形象导入） | ✅ | ✅ |
+| `tools/`、`vendor/`、`providers/`、`plugins/` | 工坊、启动器源码与二进制、Mochi2D 运行时、Provider 注册表、插件市场包 | ✅ | ✅ |
+| `scripts/` | 桌宠脚本 + 核心运维脚本（`payload_scope.py`、`release_check.py`、`verify_engine.py`、`siqqis_release_preflight.py`、`siqqis_release_acceptance.py` 等） | ✅ | ✅ |
+| `tests/` | 核心契约与单测（48+ 项） | ✅ | ✅ |
+| `docs/` | 桌宠 + 核心设计/契约文档 | ✅ | ✅ |
+| `install.py`、`launch.py`、`scan_purity.py` | 核心安装/身体窗口启动/品牌中立扫描 | ✅ | ✅ |
+| `install.md`、`README.md`、`NOTICE`、`LICENSE`、`engine/LICENSE` | 用户安装引导与许可（壳 MIT + 引擎 BUSL-1.1） | ✅ | ✅ |
+| `package.json`、`siqqis.plugin.json`、`.version`、`quickstart.json`、`launcher.env` | 版本与接线（三处版本号 + CHANGELOG 同行一致） | ✅ | ✅ |
+| `engine/data/` | 数据根：`siqqis_core.db`、`runtime/`、`model_config.json`、`logs/` | ❌（仅 tracked 种子入包） | ❌（运行数据忽略；种子 tracked） |
+
+## 3. 路径解析默认值（单一真源，不写死本机路径）
+
+| 项 | 默认（未设 env 时） | 覆盖 env | 实现 |
+|---|---|---|---|
+| 核心根 `SIQQIS_CORE_HOME` | 本仓根（`apps/pet/embodiment/core_lifecycle.js::REPO_ROOT`） | `SIQQIS_CORE_HOME` | `core_lifecycle.js` |
+| 活动/数据根 `SIQQIS_ACTIVITY_ROOT` | `<本仓根>/engine`（hook 写 `<root>/data/runtime/`，桌宠壳读同一处） | `SIQQIS_ACTIVITY_ROOT` | `main.js` / `pet_activity_hook.py` / `install_hook.py` |
+| 核心地址 `SIQQIS_CORE_URL` | `http://127.0.0.1:8899` | `SIQQIS_CORE_URL` / `SIQQIS_CORE_PORT` | `embodiment_bridge.js` / `core_lifecycle.js` |
+| 模型配置 | `<本仓根>/engine/data/model_config.json` | `SIQQIS_MODEL_CONFIG_FILE` / `SIQQIS_MODEL_*` | `model_config.js` / `siqqis_core/model_config.py` |
+| 监督器 | `<本仓根>/engine/scripts/ops/siqqis_core_supervisor.py` | `SIQQIS_CORE_AUTOSTART=off` 可关闭 | `core_lifecycle.js` |
+| 核心数据根 | `<本仓根>/engine/data`（`siqqis_core.db` 等） | `SIQQIS_CORE_STORE_DB` | `siqqis_core_supervisor.py` |
+
+`launcher.env` 出厂态不含任何本机绝对路径（仅注释示例）；桌宠 exe / `start_pet.cmd` / `restart_pet.ps1` 读它，未写即走默认。
+
+## 4. 装到哪里
+
+- **推荐位置：`D:\siqqis`**（盘根下的独立系统目录；Windows 主平台）。
+- 不要放：系统盘用户目录、任意项目仓内部、路径含空格或中文的深层目录（`cmd.exe` / 启动器的兼容性考虑）。
+- 空间：代码约 50 MB 级；`node_modules`（Electron）与默认形象包另需数百 MB；`engine/data` 随运行增长（SQLite 库 + 日志），建议预留 ≥ 2 GB。
+- 多个项目共用**同一个系统目录**；各项目通过「连仓」登记（§7），不复制第二份系统。
+
+## 5. 怎么装（单发行包主路径，Windows）
+
+前置：Node.js ≥ 20；Python ≥ 3.10（`python` 在 PATH）。首次安装执行：
+
+```powershell
+# 1) 取得发行包（GitHub release tar.gz 或 git clone），解压/克隆到 D:\siqqis
+#    例：git clone https://github.com/Hmission/siqqis-pet.git D:\siqqis
+D:
+cd D:\siqqis
+
+# 2) 桌宠壳依赖（Electron 等）
+npm install
+
+# 3) 核心 Python 依赖
+python -m pip install -r engine/requirements.txt
+
+# 4) 启动（任选其一；双击 硅炁桌宠.exe 无黑窗）
+npm start
+```
+
+启动后发生的事（自动，无需手工配置）：
+
+1. 桌宠主进程检查 `http://127.0.0.1:8899/healthz`；未起则拉起本仓 `engine/scripts/ops/siqqis_core_supervisor.py`（单实例锁 + 崩溃自动拉起）→ core `siqqis-core` 剖面监听 127.0.0.1:8899。
+2. 桌宠窗口打开，左栏「模型」「邮件/待办/对话/成长/家门」等入口按本仓 core 的数据诚实显示。
+3. 退出桌宠时收尾自己拉起的 core（外部已存在的 core 不抢占、不杀害）。
+
+### 5.1 填模型 Key（必须，否则对话/后台分类诚实返回 503）
+
+1. 桌宠左栏点「模型」→ 填 API Key、模型名、接口地址（Base URL）、Provider → 保存。
+2. 保存在本机 `engine/data/model_config.json`（0600，gitignore，不进包，不回显）；留空 Key 表示保持已保存值；「清除配置」恢复未配置态。
+3. 解析顺序：环境变量显式覆盖（`SIQQIS_MODEL_*`）→ 本机 `model_config.json` → API 配置中心卡片（开发/母仓态兼容，普通安装无此文件）。
+4. 本机模型（Ollama / vLLM）可不填 Key。字段契约见 [MODEL_CONFIG_CONTRACT.md](../ui/MODEL_CONFIG_CONTRACT.md)。
+
+### 5.2 接 IDE 活动（小宠随 IDE 工作亮起）
+
+```powershell
+python scripts/hooks/install_hook.py --host qoder --json
+# 或 DSH：
+python scripts/hooks/install_hook.py --host dsh --settings <path\to\hooks.json> --json
+```
+
+- Qoder 用户级设置可加 `--settings C:\Users\<你>\.qoder-cn\settings.json`（覆盖所有工作区）；
+- 写后自带真跑一条测试事件并回读 `<repo>/engine/data/runtime/pet_activity.json`，`test.ok=true` 才算 verified；
+- 宿主支持与三态验收见 [HOOK_INSTALL_CONTRACT.md](../ai/HOOK_INSTALL_CONTRACT.md)。
+
+### 5.3 可选：宿主插件 / 身体窗口路径
+
+- `python install.py --host generic --target <dir>`：把核心 payload 复制到宿主扩展/自定义目录（升级保留 `engine/data`），回执 `.siqqis-install.json`；
+- `python launch.py`：单独启动 core 8899 + 身体窗口 8888（`http://127.0.0.1:8888/`）。安装边界与历史矩阵见 [INSTALL_MATRIX.md](INSTALL_MATRIX.md)。
+
+## 6. 如何验证（三态分开报，缺一档即没装完）
+
+| 态 | 命令 | 通过判据 |
+|---|---|---|
+| **installed** | `node --version`、`python --version`、`npm install`、`python -m pip install -r engine/requirements.txt`、`npm run doctor` | Node ≥ 20 / Python ≥ 3.10；`doctor` 无 FAIL（缺形象资产为 WARN）；目录含 `apps/` `engine/` `ui/` |
+| **loaded** | `npm run verify`；`python scripts/verify_engine.py`；`npm run verify:core`（= `verify_engine` + `python -m unittest discover -s tests -q` + `python scan_purity.py --include-engine`）；`npm run purity` | `[verify] RESULT PASS`；`engine ok`；unittest 全绿；品牌中立扫描 0 命中 |
+| **verified** | `npm test`；`npm start`（或 `硅炁桌宠.exe`）；`curl http://127.0.0.1:8899/healthz`；`npm run e2e:clean-boot`（可选） | `node:test` 全绿（63 项）；窗口出现可交互；`/healthz` 200 且 `profile=siqqis-core`、`routes=18`；小宠按 hook 证据亮灭 |
+
+> 说明：`siqqis_release_preflight.py`（7 项）/ `siqqis_release_acceptance.py`（8 项）是发行前自检与实机验收门（要求 core 在线与调度状态落盘），维护者发版前跑；普通安装按上表三态即可。
+
+## 7. 如何连仓（母子连仓）
+
+- **母仓** = 本机安装的硅炁系统（本目录，自动登记为 `role=mother`，含 `siqqis-core-8899` 端点）。
+- **肢体** = 你已有的其它项目仓（任意 git 仓库或普通目录；只登记身份与只读 git 元数据，**不改动肢体仓内容**）。
+- 唯一真源：`engine/config/repo_registry.json`（`schema: siqqis_core.repo_registry.v3`）。
+
+```powershell
+# 登记一个项目为肢体（默认 id 取目录名，kind=agent_light, tier=light）
+python engine/scripts/governance/repo_link.py add --path D:\work\my-project --id my-project
+
+# 查看 / 校验 / 解除
+python engine/scripts/governance/repo_link.py list
+python engine/scripts/governance/repo_link.py check
+python engine/scripts/governance/repo_link.py remove --id my-project
+```
+
+登记后得到：项目身份（id / 路径 / kind / tier / lifecycle）+ 只读 git 证据（head / branch / commits / 探测时刻，供审计）；`check` 失败即报（重复 id、路径不存在、母仓缺失等）。肢体仓如需主动汇报状态，可自行导出 `SIQQIS_SUBSTATUS.json`（参考脚本 `engine/scripts/governance/export_siqqis_core_substatus.py`，复制进肢体仓运行；不强制）。
+
+**本版本诚实边界（下一波）**：连仓控制面的自动脉动巡逻（定时刷新各肢体 git/状态）、桌宠「项目/仓」面板、跨项目的记忆检索注入与知识图谱尚未随 0.5.0 发布；当前连仓 = 登记 + 身份/证据 + 宿主级活动 hook（所有工作区通用）。后续清单见 `docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md` 与 0.4.3 能力盘点结论。
+
+## 8. 升级 / 回滚 / 卸载
+
+- **升级**：用新发行包覆盖代码文件（`git pull` 或解压覆盖），**保留** `engine/data/`、`apps/pet/public/petpacks/<你的包>`、`config/*.local.json`；再 `npm install`（依赖变化时）→ 重跑 §6 三态；重启桌宠使新代码生效。版本一致性见 `.version` / `siqqis.plugin.json` / `package.json` / `CHANGELOG`。
+- **回滚**：升级前备份 `engine/data/`（至少 `siqqis_core.db` 与 `model_config.json`）与旧包目录；回滚 = 恢复旧代码 + 旧 `engine/data/`，重跑 §6。
+- **卸载**：退出桌宠 → 删除安装目录（如 `D:\siqqis`）。`engine/data/` 含运行数据与模型 Key，随目录一并删除；若曾用 `install_hook.py` 注册宿主 hook，按 [HOOK_INSTALL_CONTRACT.md](../ai/HOOK_INSTALL_CONTRACT.md) 从宿主设置移除对应条目。
+
+## 9. 安全与隐私
+
+- 发行包不含任何密钥：打包器断言 `model_config.json` / `.env*`（除 `.example`）/ `*.db` / `.bak` 不得入包；`.gitignore` 排除 `engine/data/` 运行数据。
+- 核心只监听 `127.0.0.1:8899`；桌宠本机 API 只监听回环，写操作校验同源 + JSON + 进程一次性令牌（`x-pet-token`）。
+- 活动 hook 只写白名单字段，stdin 摘要写日志前脱敏（Bearer / `sk-` 等）。
+- `repo_link.py` 只读写注册表与 git 元数据（只读），不读肢体仓文件内容、不执行肢体仓脚本。
+
+## 10. 验收与证据（2026-12-26 实测）
+
+> 证据目录：上游运维备份 `backups/siqqis_sync_20261225/evidence/` 下 `single_release_0.5.0_{live,preflight,acceptance,tar_install_probe}.json`。
+
+| 项 | 结果 | 说明 |
+|---|---|---|
+| 核心单测/契约 | ✅ `python -m unittest discover -s tests -q` → **52 OK** | 含 `test_core_profile`（18 路由）、`test_llm_router`、`test_product_invariants`、`test_install`、`test_repo_link`（新增） |
+| 桌宠单测 | ✅ `npm test` → **63 pass / 0 fail** | `core_lifecycle` 覆盖默认本仓根与降级；Electron harness 显式 `SIQQIS_CORE_AUTOSTART=off` |
+| 静态/结构门 | ✅ `npm run verify` RESULT PASS；`verify_engine` engine ok；`scan_purity.py --include-engine` 与 `scan_purity.mjs` 0 命中 | 含单发行包接线门（`launcher.env` 无本机绝对路径、hook/main 活动根 = `<repo>/engine`） |
+| UI 布局门 | ✅ `node test/ui_layout.check.mjs` 全部通过 | 隔离 `--user-data-dir` |
+| 打包自检 | ✅ `package/siqqis-pet-0.5.0.tar.gz`（2313 文件 / 75.2 MiB，默认形象包）与 `siqqis-pet-0.5.0-no-assets.tar.gz`（61.5 MiB） | 必含核心/脚本/文档；拒绝运行期数据、密钥、备份、`node_modules` |
+| 干净解包探针 | ✅ 解包到临时目录：`verify_engine` rc0、unittest OK、purity 0 命中；隔离端口 18899 supervisor 拉起 core → `/healthz` 200 `routes=18`；全量必含件齐（含 `engine/LICENSE`） | 不依赖 git 元数据或外部 core 路径 |
+| 单仓实机 E2E | ✅ 停旧 `F:\siqqis` core/桌宠 → 数据迁至 `F:\SiqqisPet\engine\data` → 仅从本仓启动桌宠（无任何 `SIQQIS_*` env）：electron(3992) → supervisor(7084, `F:\SiqqisPet\engine\scripts\ops\...`) → core(16920, cwd `F:\SiqqisPet\engine`) 8899 | `/healthz` 200 `profile=siqqis-core routes=18`；`/api/pet/embodiment` `connected`；`/api/pet/capabilities` `hook_root=F:\SiqqisPet\engine`；`/api/pet/status` `activity=working`；调度 `cycles=9`、`invariants pass 8/0`、RSI 五相位 rc 全 0 |
+| 发行前门 | ✅ preflight **7/7 PASS**；acceptance **8/8 PASS** | acceptance 首跑 `pet_connected` 因刚启动 warm-up 超 1.5s 记 fail，重跑 8/8，端点实测 0.08–0.13s（已如实记录） |

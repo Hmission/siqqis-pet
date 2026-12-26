@@ -1,0 +1,27 @@
+id: biomimetic_iterative_thinking
+name: 仿生迭代思维
+tier: L3
+origin: 大王 · 2026-05-05 · 物理思维流限制与过拟合纠偏
+one_line: 复杂任务先走中心思想/开题/大纲/草稿/成稿，并用停止闸防过拟合。
+when_to_use:
+  - 任务复杂到一口气写完容易漏边界
+  - 同类错误重复出现，需要先迭代思考再执行
+  - 需要判断迭代几轮合适、何时停止、何时回退
+  - 文档、代码、验证、提交需要长链打穿
+when_not_to_use:
+  - 简单单文件小改且成功标准清楚
+  - 已有测试直接指出根因，只需外科式修复
+  - 继续迭代没有新证据，只是在润色措辞
+action_template: |
+  1. 写中心思想：一句话目标 + 不做 + 成功信号。
+  2. 开题边界：输入证据、输出物、验收方式、风险回滚。
+  3. 先列大纲，再产草稿；草稿必须能被验证。
+  4. 每轮跑 Early Stop Gate：命中问题、结构清晰、验证增强、复杂度控制、迁移能力。
+  5. 8 分以上停止；6-7 分只小修；5 分以下回退上一层级。
+anti_pattern:
+  - 把多写几轮当成迭代
+  - 文档更长但第一步更不清楚
+  - 没有新证据却继续扩张概念
+linked_skills: [biomimetic-iterative-thinking]
+linked_nodes: [karpathy_coding_discipline, reflex_arc_design, adoption_friction_cut]
+lineage_tag: biomimetic-iteration

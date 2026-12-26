@@ -1,0 +1,60 @@
+{
+  "_doc": "三层风险分级规则 — 零 LLM token 消耗的规则引擎",
+  "_version": "1.0",
+  "_updated": "2026-02-17",
+
+  "levels": {
+    "L1": {
+      "name": "低风险",
+      "description": "只读/查询操作，自动放行",
+      "actions": ["read", "search", "list", "status", "gate", "inspect", "stats"],
+      "gate_policy": "auto_allow"
+    },
+    "L2": {
+      "name": "中风险",
+      "description": "内容生成/修改操作，执行后自动校验",
+      "actions": ["write", "edit", "create", "generate", "route", "return"],
+      "gate_policy": "execute_then_verify",
+      "verify_budget_tokens": 500
+    },
+    "L3": {
+      "name": "高风险",
+      "description": "删除/发布/外发/系统配置变更，必须人工确认",
+      "actions": ["delete", "publish", "deploy", "config_change", "rollback", "evolution_apply"],
+      "gate_policy": "human_confirm_required"
+    }
+  },
+
+  "file_pattern_overrides": {
+    "L3": [
+      "config/*.json",
+      ".cursor/rules/*.mdc",
+      "docs/platform/SIQQIS_VACE_PRODUCT_POSITIONING.md",
+      ".env.*"
+    ],
+    "L2": [
+      "docs/**/*.md",
+      "scripts/*.py",
+      "services/**/*.py",
+      "api/**/*.py"
+    ]
+  },
+
+  "agent_overrides": {
+    "lao-gui": {
+      "default_level": "L2",
+      "escalate_to_L3": ["docs/platform/SIQQIS_VACE_PRODUCT_POSITIONING.md"]
+    },
+    "nv-yao": {
+      "default_level": "L1",
+      "note": "女妖是分析/规划专工，默认只读"
+    }
+  },
+
+  "thresholds": {
+    "L2_quality_min_score": 0.7,
+    "L2_auto_escalate_on_low_quality": true,
+    "L3_human_timeout_seconds": 300,
+    "misclassification_auto_adjust": true
+  }
+}

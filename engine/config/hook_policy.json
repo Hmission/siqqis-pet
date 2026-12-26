@@ -1,0 +1,71 @@
+{
+  "schema": "hook_policy_manifest.v1",
+  "version": 1,
+  "updated": "2026-11-26",
+  "description": "钩子策略契约（W1a）：代码仍是运行时真源，本清单用于双仓 parity 与后续 KG 接线。",
+  "repos": {
+    "siqqis_core": ".",
+    "bugshangxue": "<外部仓>"
+  },
+  "hooks": [
+    {
+      "id": "mind-bootstrap-guard",
+      "files": {
+        "siqqis_core": ".qoder/hooks/mind-bootstrap-guard.py",
+        "bugshangxue": ".qoder/hooks/mind-bootstrap-guard.py"
+      },
+      "readonly_allow": ["Read", "Grep", "Glob", "AskUserQuestion", "AskUserQuestionAsync"],
+      "readonly_deny": ["Write", "Edit", "Bash"],
+      "escape_env": ["SIQQIS_SKIP_MIND_BOOTSTRAP"],
+      "status": "active"
+    },
+    {
+      "id": "gate-guard",
+      "files": {
+        "siqqis_core": ".qoder/hooks/gate-guard.py",
+        "bugshangxue": ".qoder/hooks/gate-guard.py"
+      },
+      "soft_allow": ["Read", "Grep", "AskUserQuestion", "Bash", "mcp__probe"],
+      "soft_deny": ["Write", "Edit"],
+      "escape_env": ["SIQQIS_SKIP_GATE_GUARD", "SIQQIS_ALLOW_RAW_GIT_ADD"],
+      "status": "active"
+    },
+    {
+      "id": "scope-filename-guard",
+      "files": {
+        "siqqis_core": ".qoder/hooks/scope-filename-guard.py",
+        "bugshangxue": ".qoder/hooks/scope-filename-guard.py"
+      },
+      "escape_env": ["SIQQIS_SKIP_STARMAP_SCOPE"],
+      "escape_file": [".skip-scope-filename-guard"],
+      "status": "active"
+    },
+    {
+      "id": "tool-sequence-combined",
+      "files": {
+        "siqqis_core": ".qoder/hooks/tool-sequence-combined.py",
+        "bugshangxue": ".qoder/hooks/tool-sequence-combined.py"
+      },
+      "escape_env": ["SIQQIS_TOOL_SEQUENCE_DISABLE"],
+      "escape_file": [".skip-tool-sequence-combined"],
+      "status": "active"
+    },
+    {
+      "id": "funnel-enforce-guard",
+      "files": {
+        "siqqis_core": ".qoder/hooks/funnel-enforce-guard.py",
+        "bugshangxue": ".qoder/hooks/funnel-enforce-guard.py"
+      },
+      "escape_env": ["SIQQIS_SKIP_FUNNEL_ENFORCE"],
+      "status": "active"
+    },
+    {
+      "id": "zero-shot-inject",
+      "files": {
+        "siqqis_core": ".qoder/hooks/zero-shot-inject.py",
+        "bugshangxue": ".qoder/hooks/zero-shot-inject.py"
+      },
+      "status": "active"
+    }
+  ]
+}

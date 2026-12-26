@@ -1,0 +1,13 @@
+{
+  "schema": "hook_slo.v1",
+  "version": 1,
+  "updated": "2026-11-26",
+  "window_days": 7,
+  "thresholds": {
+    "deny_rate_max_pct": 30.0,
+    "escape_total_max": 20,
+    "unknown_identity_max": 10,
+    "min_decisions": 1
+  },
+  "notes": "首批占位阈值；观察一周实账后校准。不为消音调阈值：改阈值必须附证据与 ADR。"
+}

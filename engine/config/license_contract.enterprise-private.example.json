@@ -1,0 +1,20 @@
+{
+  "sku": "SKU-PRIVATE",
+  "contract_version": "beta-2026-04",
+  "deployment": "customer-vpc",
+  "support_tier": "standard-business-hours",
+  "limits": {
+    "environments": 3,
+    "seats": 25,
+    "agent_cap": 40,
+    "workflow_cap": 120
+  },
+  "addons": [
+    "ADDON-AUDIT",
+    "ADDON-HA"
+  ],
+  "notes": [
+    "示例合同，仅用于运行时对齐与管理面展示。",
+    "正式额度以订单与企业许可协议为准。"
+  ]
+}

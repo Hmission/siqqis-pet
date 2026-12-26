@@ -1,0 +1,7 @@
+{
+  "metrics_snapshot": true,
+  "watch_errors": false,
+  "dazhi_patrol": false,
+  "dlq_scan": false,
+  "message_queue_poll": false
+}

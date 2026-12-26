@@ -187,6 +187,7 @@ async function main() {
       env: {
         ...childEnv,
         SIQQIS_PET_PORT: "",
+        SIQQIS_CORE_AUTOSTART: "off",
         PET_LAB: "0",
         PET_DEV: "0",
         PET_SOCIAL_DIR: path.join(WORK, "social"),

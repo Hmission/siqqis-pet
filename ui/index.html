@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>硅炁 siqqis · 身体</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="body.css">
+</head>
+<body>
+<div id="dws-fullscreen" class="embodied-mode embodied-light">
+  <div id="genome-container"></div>
+
+  <button id="dws-embodied-btn" title="硅炁">硅炁</button>
+  <button id="dws-fs-btn" title="全屏切换">⛶</button>
+
+  <div id="orrery-hover-card"></div>
+  <div id="structure-tooltip" class="structure-tooltip" hidden></div>
+  <div id="siqqis-toast" class="toast" hidden></div>
+  <div id="body-loading" class="loading">正在唤醒身体…</div>
+  <div id="body-error" class="error" role="status"></div>
+  <div class="hint">拖动旋转 · 滚轮缩放 · 点击身体可进入</div>
+
+  <div id="dws-chat-wrap">
+    <button id="dws-chat-btn" title="和硅炁说话">💬</button>
+    <div id="dws-chat-panel">
+      <div class="ch-header">
+        <h4>硅炁</h4>
+        <button class="dws-expand-btn" id="dws-chat-expand" title="放大">⤢</button>
+        <button class="ch-close" id="dws-chat-close">✕</button>
+      </div>
+      <div class="dws-shadow-chat">
+        <div id="dws-chat-empty" class="dws-chat-empty" aria-hidden="true">
+          <strong>她在。</strong>
+          <span>你可以说话，也可以只看着。</span>
+        </div>
+        <div id="dws-chat-messages" class="dws-chat-messages" hidden></div>
+        <div class="dws-chat-composer">
+          <div class="dws-chat-input-shell">
+            <textarea id="dws-chat-input" class="dws-chat-input" placeholder="输入消息，Enter 发送，Shift+Enter 换行"></textarea>
+            <div class="dws-chat-actions">
+              <button id="dws-chat-send" class="dws-chat-send" type="button">发送</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/three-addons/"
+  }
+}
+</script>
+<script type="module" src="body.js"></script>
+<script src="chat.js" defer></script>
+</body>
+</html>

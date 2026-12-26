@@ -1,0 +1,217 @@
+{
+  "generated_at": "2026-02-13T16:32:23.577950Z",
+  "total_agents": 12,
+  "profiles": {
+    "chuan-shan-jia": {
+      "name": "穿山甲",
+      "route_count": 13,
+      "return_count": 13,
+      "success_rate_pct": 100.0,
+      "failed_count": 0,
+      "partial_count": 0,
+      "force_return_count": 0,
+      "avg_duration_s": 46.0,
+      "min_duration_s": 4.4,
+      "max_duration_s": 145.5,
+      "total_duration_s": 597.8,
+      "sources": {
+        "task": 5,
+        "governance": 8
+      },
+      "last_active": "2026-02-13T16:29:41.553017Z"
+    },
+    "di-shu-bing": {
+      "name": "地鼠兵",
+      "route_count": 2,
+      "return_count": 2,
+      "success_rate_pct": 0,
+      "failed_count": 0,
+      "partial_count": 0,
+      "force_return_count": 0,
+      "avg_duration_s": 65.9,
+      "min_duration_s": 12.9,
+      "max_duration_s": 118.9,
+      "total_duration_s": 131.8,
+      "sources": {
+        "task": 2
+      },
+      "last_active": "2026-02-11T13:51:46.680522Z"
+    },
+    "hei-xiong-jing": {
+      "name": "黑熊精",
+      "route_count": 35,
+      "return_count": 32,
+      "success_rate_pct": 96.0,
+      "failed_count": 1,
+      "partial_count": 0,
+      "force_return_count": 1,
+      "avg_duration_s": 155.0,
+      "min_duration_s": 0.1,
+      "max_duration_s": 458.6,
+      "total_duration_s": 4961.0,
+      "sources": {
+        "task": 32
+      },
+      "last_active": "2026-02-13T15:52:06.222144Z"
+    },
+    "hu-mei-ren": {
+      "name": "狐美人",
+      "route_count": 35,
+      "return_count": 30,
+      "success_rate_pct": 100.0,
+      "failed_count": 0,
+      "partial_count": 0,
+      "force_return_count": 4,
+      "avg_duration_s": 139.4,
+      "min_duration_s": 12.9,
+      "max_duration_s": 488.6,
+      "total_duration_s": 4181.0,
+      "sources": {
+        "task": 30
+      },
+      "last_active": "2026-02-13T11:11:10.977178Z"
+    },
+    "jin-diao": {
+      "name": "金雕",
+      "route_count": 10,
+      "return_count": 10,
+      "success_rate_pct": 0,
+      "failed_count": 0,
+      "partial_count": 0,
+      "force_return_count": 0,
+      "avg_duration_s": 276.9,
+      "min_duration_s": 20.8,
+      "max_duration_s": 871.4,
+      "total_duration_s": 2768.6,
+      "sources": {
+        "task": 10
+      },
+      "last_active": "2026-02-11T13:43:06.765065Z"
+    },
+    "lao-gui": {
+      "name": "老龟",
+      "route_count": 38,
+      "return_count": 37,
+      "success_rate_pct": 100.0,
+      "failed_count": 0,
+      "partial_count": 0,
+      "force_return_count": 1,
+      "avg_duration_s": 56.3,
+      "min_duration_s": 0.1,
+      "max_duration_s": 403.8,
+      "total_duration_s": 2083.5,
+      "sources": {
+        "task": 10,
+        "governance": 27
+      },
+      "last_active": "2026-02-13T16:29:27.362225Z"
+    },
+    "liu-yi-fei": {
+      "name": "蛛四妹",
+      "route_count": 3,
+      "return_count": 2,
+      "success_rate_pct": 100.0,
+      "failed_count": 0,
+      "partial_count": 0,
+      "force_return_count": 1,
+      "avg_duration_s": 135.2,
+      "min_duration_s": 4.4,
+      "max_duration_s": 266.0,
+      "total_duration_s": 270.4,
+      "sources": {
+        "governance": 1,
+        "task": 1
+      },
+      "last_active": "2026-02-13T14:33:20.087094Z"
+    },
+    "nv-yao": {
+      "name": "女妖",
+      "route_count": 64,
+      "return_count": 55,
+      "success_rate_pct": 93.5,
+      "failed_count": 0,
+      "partial_count": 2,
+      "force_return_count": 8,
+      "avg_duration_s": 141.7,
+      "min_duration_s": 0.1,
+      "max_duration_s": 696.5,
+      "total_duration_s": 7795.6,
+      "sources": {
+        "task": 51,
+        "governance": 4
+      },
+      "last_active": "2026-02-13T16:29:54.425364Z"
+    },
+    "qing-she-ya-tou": {
+      "name": "青蛇丫头",
+      "route_count": 5,
+      "return_count": 5,
+      "success_rate_pct": 100.0,
+      "failed_count": 0,
+      "partial_count": 0,
+      "force_return_count": 0,
+      "avg_duration_s": 209.6,
+      "min_duration_s": 15.1,
+      "max_duration_s": 455.3,
+      "total_duration_s": 1048.1,
+      "sources": {
+        "task": 5
+      },
+      "last_active": "2026-02-13T06:07:35.316115Z"
+    },
+    "ye-xiao": {
+      "name": "夜枭",
+      "route_count": 30,
+      "return_count": 28,
+      "success_rate_pct": 95.2,
+      "failed_count": 1,
+      "partial_count": 0,
+      "force_return_count": 2,
+      "avg_duration_s": 200.9,
+      "min_duration_s": 4.9,
+      "max_duration_s": 972.6,
+      "total_duration_s": 5625.3,
+      "sources": {
+        "task": 27,
+        "governance": 1
+      },
+      "last_active": "2026-02-13T16:28:46.333847Z"
+    },
+    "zhu-qi-niang": {
+      "name": "蛛七娘",
+      "route_count": 19,
+      "return_count": 19,
+      "success_rate_pct": 100.0,
+      "failed_count": 0,
+      "partial_count": 0,
+      "force_return_count": 2,
+      "avg_duration_s": 2681.4,
+      "min_duration_s": 4.2,
+      "max_duration_s": 44291.1,
+      "total_duration_s": 50946.4,
+      "sources": {
+        "task": 17,
+        "governance": 2
+      },
+      "last_active": "2026-02-13T12:06:41.000966Z"
+    },
+    "zhuo-mu-niao": {
+      "name": "啄木鸟",
+      "route_count": 30,
+      "return_count": 26,
+      "success_rate_pct": 100.0,
+      "failed_count": 0,
+      "partial_count": 0,
+      "force_return_count": 2,
+      "avg_duration_s": 256.8,
+      "min_duration_s": 4.0,
+      "max_duration_s": 1028.8,
+      "total_duration_s": 6677.1,
+      "sources": {
+        "task": 25,
+        "governance": 1
+      },
+      "last_active": "2026-02-13T14:16:37.133089Z"
+    }
+  }
+}

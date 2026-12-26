@@ -1,0 +1,177 @@
+# 场景规划智能体集群
+# 分析剧本内容，规划场景结构和镜头组
+# 单一数据源：此文件为集群引脚定义的唯一权威数据源
+
+cluster_id: scene_planning_cluster
+name: 场景规划智能体集群
+description: 分析剧本内容，规划场景结构和镜头组，为后续镜头生成提供蓝图
+version: "1.0.0"
+icon: "📋"
+color: "#1890ff"
+
+# ========== 输入端口（画布左侧/顶部） ==========
+
+input_ports:
+  - name: exec_in
+    type: execution
+    label: 执行输入
+    description: 执行输入端口
+    required: true
+
+  - name: qc_retry_in
+    type: execution
+    label: 质检打回输入
+    description: 质检失败时从下游打回重试
+    required: false
+
+  - name: manual_review_in
+    type: execution
+    label: 人工质检输入
+    description: 人工质检完成后的返回入口
+    required: false
+
+  - name: dataIn
+    type: data
+    label: 数据
+    description: 通用数据输入通道
+    data_type: data
+    required: false
+
+  - name: imageIn
+    type: data
+    label: 图像
+    description: 图像数据输入通道
+    data_type: image
+    required: false
+
+  - name: audioIn
+    type: data
+    label: 音频
+    description: 音频数据输入通道
+    data_type: audio
+    required: false
+
+  - name: videoIn
+    type: data
+    label: 视频
+    description: 视频数据输入通道
+    data_type: video
+    required: false
+
+output_ports:
+  - name: exec_out_default
+    type: execution
+    label: 顺序
+    description: 默认执行输出（成功时）
+    branch_type: default
+
+  - name: qc_retry_out
+    type: execution
+    label: 质检打回输出
+    description: 质检失败时向上游打回
+    branch_type: qc_retry
+
+  - name: manual_review_out
+    type: execution
+    label: 人工质检输出
+    description: 发送到人工质检队列
+    branch_type: manual_review
+
+  - name: dataOut
+    type: data
+    label: 数据
+    description: 通用数据输出通道
+    data_type: data
+
+  - name: imageOut
+    type: data
+    label: 图像
+    description: 图像数据输出通道
+    data_type: image
+
+  - name: audioOut
+    type: data
+    label: 音频
+    description: 音频数据输出通道
+    data_type: audio
+
+  - name: videoOut
+    type: data
+    label: 视频
+    description: 视频数据输出通道
+    data_type: video
+
+internal_agents:
+  - agent_id: scene_planner
+    agent_type: scene_planning_agent
+    name: 场景规划智能体
+    role: generation
+    order: 1
+    input_ports:
+      - name: script_text
+        type: data
+        label: 剧本文本
+        data_type: text
+    output_ports:
+      - name: scene_plan
+        type: data
+        label: 场景规划
+        data_type: json
+
+  - agent_id: scene_planning_qc
+    agent_type: quality_control_agent
+    name: 场景规划质检智能体
+    role: quality_control
+    order: 2
+    input_ports:
+      - name: scene_plan
+        type: data
+        label: 场景规划
+        data_type: json
+    output_ports:
+      - name: qc_result
+        type: data
+        label: 质检结果
+        data_type: json
+      - name: qc_passed
+        type: data
+        label: 是否通过
+        data_type: text
+
+execution_flow:
+  - from: scene_planner
+    to: scene_planning_qc
+    condition: always
+  - from: scene_planning_qc
+    to: "[output]"
+    condition: qc_passed == true
+  - from: scene_planning_qc
+    to: "[review_queue]"
+    condition: qc_passed == false AND retry_count >= max_retries
+
+data_flow:
+  - from: "[input].text_input"
+    to: scene_planner.script_text
+    mapping: direct
+  - from: scene_planner.scene_plan
+    to: scene_planning_qc.scene_plan
+    mapping: direct
+  - from: scene_planner.scene_plan
+    to: "[output].object_output"
+    mapping: direct
+
+qc_config:
+  enabled: true
+  max_retries: 3
+  retry_strategy: prompt_optimization
+  qc_threshold: 0.7
+  ai_qc_threshold: 0.85
+  # ===== 人工质检开关（集群级） =====
+  # true  = 启用人工质检：AI 质检后仍需人工复核
+  # false = 关闭人工质检：AI 质检通过后直接放行
+  # 建议：初期设为 true，多轮测试 AI 质检准确率达标后切为 false
+  human_qc_enabled: true
+
+metadata:
+  tags: ["scene", "planning", "structure"]
+  category: "planning"

@@ -1,0 +1,281 @@
+{
+  "_version": "1.0",
+  "_description": "异常模式注册表 — 已知错误的自动匹配和修复预案",
+  "patterns": [
+    {
+      "id": "EXP-001",
+      "trigger_regex": "cat\\s*<<.*EOF|heredoc|<<.*not supported",
+      "severity": "medium",
+      "category": "shell",
+      "auto_action": "PowerShell 不支持 heredoc，必须用文件中转：python -c \"写msg到.git/COMMIT_MSG\" → git commit -F .git/COMMIT_MSG",
+      "escalation_after_retries": 1
+    },
+    {
+      "id": "EXP-002",
+      "trigger_regex": "&&.*failed|unexpected token '&&'|'&&'.*not recognized",
+      "severity": "medium",
+      "category": "shell",
+      "auto_action": "PowerShell 中 && 行为不可靠，改用分号或拆分调用",
+      "escalation_after_retries": 1
+    },
+    {
+      "id": "EXP-003",
+      "trigger_regex": "filtered by.*cursorignore|\\.git.*filtered|cannot write.*\\.git",
+      "severity": "low",
+      "category": "editor",
+      "auto_action": ".cursorignore 阻止写入 .git 目录，用 python -c 写文件到 .git/ 或临时路径再 mv",
+      "escalation_after_retries": 1
+    },
+    {
+      "id": "EXP-004",
+      "trigger_regex": "STORAGE_BACKEND not set|storage.*not configured|storage_backend.*required",
+      "severity": "medium",
+      "category": "config",
+      "auto_action": "设置环境变量 STORAGE_BACKEND 或使用默认 json 后端",
+      "escalation_after_retries": 2
+    },
+    {
+      "id": "EXP-005",
+      "trigger_regex": "JSONDecodeError|json\\.decoder|Expecting value",
+      "severity": "medium",
+      "category": "data",
+      "auto_action": "检查文件编码和格式；尝试从 .bak 恢复；确认 JSON 语法合法",
+      "escalation_after_retries": 2
+    },
+    {
+      "id": "EXP-006",
+      "trigger_regex": "ModuleNotFoundError|ImportError|No module named",
+      "severity": "medium",
+      "category": "dependency",
+      "auto_action": "检查 sys.path 和包安装；运行 pip install -r requirements.txt",
+      "escalation_after_retries": 1
+    },
+    {
+      "id": "EXP-007",
+      "trigger_regex": "FileNotFoundError|No such file|ENOENT",
+      "severity": "medium",
+      "category": "io",
+      "auto_action": "检查路径和目录创建；若为数据目录则创建默认空文件",
+      "escalation_after_retries": 2
+    },
+    {
+      "id": "EXP-008",
+      "trigger_regex": "UnicodeDecodeError|codec can't decode|encoding.*failed",
+      "severity": "low",
+      "category": "data",
+      "auto_action": "指定 encoding='utf-8' errors='replace' 或 errors='ignore'",
+      "escalation_after_retries": 1
+    },
+    {
+      "id": "EXP-009",
+      "trigger_regex": "CONFLICT|merge conflict|Merge branch|Automatic merge failed",
+      "severity": "high",
+      "category": "git",
+      "auto_action": "解决冲突后重试；标记冲突文件；提示大王人工解决",
+      "escalation_after_retries": 0
+    },
+    {
+      "id": "EXP-010",
+      "trigger_regex": "pre-commit.*timeout|hook.*timeout|timed out.*hook",
+      "severity": "low",
+      "category": "git",
+      "auto_action": "增加 block_until_ms 或 pre-commit 配置中的超时时间",
+      "escalation_after_retries": 2
+    },
+    {
+      "id": "EXP-011",
+      "trigger_regex": "KeyError.*['\"]type['\"]|KeyError.*['\"]format['\"]|KeyError.*project_search",
+      "severity": "medium",
+      "category": "data",
+      "auto_action": "检查 project_search / 索引数据格式字段；用 .get() 安全访问；确认上游传递完整",
+      "escalation_after_retries": 2
+    },
+    {
+      "id": "EXP-012",
+      "trigger_regex": "Address already in use|port.*already.*bound|EADDRINUSE|OSError.*bind",
+      "severity": "low",
+      "category": "system",
+      "auto_action": "查找占用端口的进程并终止；或改用备用端口",
+      "escalation_after_retries": 1
+    },
+    {
+      "id": "EXP-013",
+      "trigger_regex": "data-in-\\d+.*兜底|inputs\\.get.*data-in-",
+      "severity": "high",
+      "category": "pipeline",
+      "auto_action": "【流水线纪律】执行器只用语义名(prompt/first_frame/duration等)读取输入，禁止data-in-N兜底链。违反workflow-studio-norms#6。语义名定义在service_type_templates.py各模板的param_key/id字段",
+      "escalation_after_retries": 0
+    },
+    {
+      "id": "EXP-014",
+      "trigger_regex": "IMAGE.*→.*TEXT|TEXT.*→.*IMAGE|VIDEO.*→.*JSON|IMAGE.*→.*JSON",
+      "severity": "critical",
+      "category": "pipeline",
+      "auto_action": "【连线纪律】画布连线必须遵守模态兼容矩阵：IMAGE→IMAGE、VIDEO→VIDEO、TEXT↔JSON。禁止跨模态连接。见canvas-container-architecture.mdc兼容矩阵",
+      "escalation_after_retries": 0
+    },
+    {
+      "id": "EXP-015",
+      "trigger_regex": "数组.*引脚|array.*pin|视频片段数组",
+      "severity": "high",
+      "category": "pipeline",
+      "auto_action": "【引脚纪律】数组/批次数据走TASK_BATCH通道(P7)，禁止新造JSON引脚传递数组。引脚类型只按物理模态区分(P1)，不按业务语义。videoSegmentsIn应改用taskBatchIn或标准JSON输入",
+      "escalation_after_retries": 0
+    },
+    {
+      "id": "EXP-016",
+      "trigger_regex": "prompt.*fallback.*chain|ast\\.literal_eval.*prompt|nested_outputs.*prompt",
+      "severity": "high",
+      "category": "pipeline",
+      "auto_action": "【根因纪律】prompt污染/为空是画布连线问题的症状，应修复画布连线(根因)而非在执行器加复杂fallback链(症状)。正确做法：确保画布连线类型匹配→数据自然流通→执行器简单读取语义名",
+      "escalation_after_retries": 0
+    },
+    {
+      "id": "EXP-017",
+      "trigger_regex": "simplified_port|fill_data_output_index|data-out-\\d+.*丢失|冗余映射|redundant.*mapping",
+      "severity": "high",
+      "category": "pipeline",
+      "auto_action": "【单一真相源纪律】端口映射只允许一套逻辑：L1每条边1个Rule(语义翻译)+L2无simplified_port+L3只写通道语义名。禁止fill_data_output_index_keys搜索补丁。禁止降级兜底。commit:36c8db97",
+      "escalation_after_retries": 0
+    },
+    {
+      "id": "EXP-018",
+      "trigger_regex": "or input_data\\.get|fallback.*chain|兜底.*读取|兼容.*tasksIn|兼容.*jsonIn",
+      "severity": "critical",
+      "category": "pipeline",
+      "auto_action": "【零兜底铁律】禁止在消费者节点用 or 链兜底读取多个键名（如 get('A') or get('B') or get('C')）。这是典型非根因修复。正确做法：(1)确认生产者端口映射交付的键名是什么 (2)找到键名错误的根因（pin dataType stale / portMappings.semanticName 不生效 / workflow JSON 未迁移）(3)修数据源头或映射层。消费者只读自己注册的语义名，一个键，不兜底。commit:3aa9687d",
+      "escalation_after_retries": 0
+    },
+    {
+      "id": "EXP-019",
+      "trigger_regex": "workflow.*JSON.*stale|dataType.*json.*task_batch|pin.*迁移|pin.*stale",
+      "severity": "high",
+      "category": "pipeline",
+      "auto_action": "【workflow JSON pin 数据可能 stale】代码注册的 PortType 只影响新建节点，已存在 workflow 实例中的 pin dataType/semanticName 可能是旧值。修 bug 前必须先查 workflow JSON 中实际 pin 数据（通过 API 或 DB），确认 dataType 和 semanticName 是否与代码注册一致。不一致则修数据源头（更新 workflow JSON），不要在消费者加兜底。commit:3aa9687d",
+      "escalation_after_retries": 0
+    },
+    {
+      "id": "EXP-020",
+      "trigger_regex": "引脚.*外面|引脚.*溢出|pin.*outside|pin.*overflow|Handle.*节点外|marginLeft.*pin|pin.*marginLeft",
+      "severity": "high",
+      "category": "canvas-frontend",
+      "auto_action": "【引脚外溢根因纪律】PinRenderer 的 pin-item 容器链（node-left-pins → pin-group → pin-item）全链路 overflow:visible，任何负 margin 都会导致 Handle 溢出节点边界。根因模式：给 pin-item 加 marginLeft/marginRight 负值企图扩展 hover 区域→Handle 绝对定位相对 pin-item 偏移→双重偏移飞出节点。正确做法：(1)REVERT marginLeft 负值 (2)在 handleStyle 加 pointerEvents:'all' 覆盖 ReactFlow pointer-events:none (3)CSS 改为 .execution-pin:hover/.data-pin:hover 直接触发。commit:0d238685",
+      "escalation_after_retries": 0
+    },
+    {
+      "id": "EXP-021",
+      "trigger_regex": "pointer-events.*none.*hover|hover.*不触发|pin.*hover.*失效|.pin-item:hover.*无效",
+      "severity": "medium",
+      "category": "canvas-frontend",
+      "auto_action": "【ReactFlow Handle pointer-events 覆盖】ReactFlow 对 Handle div 默认设置 pointer-events:none，导致 .handle:hover 不触发。禁止用负 margin 扩展父容器来代理 hover（会导致 EXP-020 外溢）。正确做法：在 handleStyle 添加 pointerEvents:'all'（inline style 优先级高于 ReactFlow CSS class），然后直接用 .execution-pin:hover/.data-pin:hover 触发动画。commit:0d238685",
+      "escalation_after_retries": 0
+    },
+    {
+      "id": "EXP-022",
+      "trigger_regex": "pin.*type.*重构|refactor.*pin.*type|引脚类型.*清理|type.*合并.*data|text.*json.*合并",
+      "severity": "high",
+      "category": "canvas-frontend",
+      "auto_action": "【引脚类型重构 string fallback 漏网铁律】修改 TypeScript DataType/PinType union 后，TS 编译通过≠清理完成。必须额外执行：(1) Grep `?? 'oldType'` 全库 (2) Grep `default.*'oldType'` (3) Grep `dataType.*'oldType'` (4) Grep `['oldType']` 数组默认值。所有 fallback/default 必须同步更新。仅改 type 声明=假阳性完成。典型漏网位置：apiNodePins.ts/apiConfigPinBuilder.ts/nodeConfigs.ts/menuActions.ts/nodeCreation.ts 的 `?? 'text'` 默认值。commit:8638babe",
+      "escalation_after_retries": 0
+    },
+    {
+      "id": "EXP-023",
+      "trigger_regex": "return 目标不明确|cancel 目标不明确|activation\\(.*\\) 不属于当前 session|无权回归|无权取消|force_returned_activation_id",
+      "severity": "critical",
+      "category": "agent-router",
+      "auto_action": "【主权铁律】多窗口/多实例下，route/return/cancel/handoff 必须 activation-first。出现目标不明确或跨 session 无权操作时，禁止继续按 agent_id 重试；先用 gate/status 看 current_activation_id / active_activation_ids，再显式传 --activation-id 或 --from-activation。",
+      "escalation_after_retries": 0
+    },
+    {
+      "id": "EXP-024",
+      "trigger_regex": "owner_session|session_views.*unknown|DWS_SESSION|legacy.*session|主权.*误归属|谁先 gate 谁认领",
+      "severity": "high",
+      "category": "agent-router",
+      "auto_action": "【迁移铁律】legacy active_agents 缺 owner_session 时，只能在状态层按“单实例 + current_agent 明确匹配 + 当前窗口已固定 DWS_SESSION”安全认领；禁止在 gate/status 读路径里补 owner_session，避免跨窗口抢主权。",
+      "escalation_after_retries": 0
+    },
+    {
+      "id": "EXP-025",
+      "trigger_regex": "king_console/web_ui/src/App\\.tsx|king_console/web_ui/src/hooks/useConsole\\.ts|king_console/web_ui/src/types\\.ts|king_console/static/style\\.css|前端展示层.*回滚|模型选择.*消失|回复模型标签.*消失",
+      "severity": "high",
+      "category": "frontend-console",
+      "auto_action": "【8099前端回滚复查铁律】涉及对话框、模型选择、回复模型标签、输入区样式的修改后，必须立刻执行四步复查：(1)核对源文件是否仍包含关键标记 model-picker-trigger/model-probe-trigger/chat-model-line (2)重新 build 前端产物 (3)核对 console-bundle.js 含对应标记 (4)再做一次 git diff 复看，防止多窗口或旧链路把展示层源码覆盖回旧版本。",
+      "escalation_after_retries": 0
+    },
+    {
+      "id": "EXP-026",
+      "trigger_regex": "force_returned|workspace_bootstrap|git add -A|session_runtime|session_memory|rollback --trace|worktree_exists",
+      "severity": "critical",
+      "category": "agent-router",
+      "auto_action": "【并行协作冲突回滚铁律】多窗口开发先看 AC-18 协作冲突与回滚链：确保每个 session 拥有独立 branch/worktree；worker 禁止 git add -A；冲突/回滚必须按 session_id + activation_id + trace_id 定位，并先查看 data/session_memory/<session_id>/ 与 data/session_runtime/<session_id>/ 的链路证据。",
+      "escalation_after_retries": 0
+    },
+    {
+      "id": "EXP-027",
+      "trigger_regex": "alwaysApply.*true.*governance-core|alwaysApply.*true.*persona|alwaysApply.*true.*workspace-anchor",
+      "severity": "warning",
+      "category": "governance",
+      "auto_action": "检查 alwaysApply:true 的规则文件行数：governance-core.mdc 应≤70行，persona.mdc 和 workspace-anchor.mdc 应为 alwaysApply:false",
+      "description": "alwaysApply规则膨胀防线：governance-core.mdc是唯一合法的长期alwaysApply规则（连同opus-spot-check.mdc），persona.mdc和workspace-anchor.mdc已降为按需加载。若有人把这些规则改回alwaysApply:true或大幅增加行数，将导致每轮token开销回归到优化前水平",
+      "added_date": "2026-03-16",
+      "resolution_status": "active"
+    },
+    {
+      "id": "EXP-028",
+      "trigger_regex": "subprocess\\.run.*git.*porcelain|_RUN_GIT_STATUS|git.*status.*porcelain",
+      "severity": "high",
+      "category": "git",
+      "auto_action": "【git subprocess 假成功铁律】git subprocess 不抛异常 ≠ git 命令成功。必须校验 result.returncode；returncode != 0 时必须返回 ok=False，禁止用空 stdout 当正常零值处理。见 ADR-0067",
+      "description": "EXP-GOV-011 / ADR-0067: uncommitted_changes_core.py git status rc=128 时 stdout 为空，未校验 returncode 导致返回 ok=True,count=0（假成功）。硅炁仪表板「需提交」一直显示 0。修复：加 returncode 校验分支。",
+      "added_date": "2026-05-09",
+      "resolution_status": "fixed"
+    },
+    {
+      "id": "EXP-029",
+      "trigger_regex": "stale_tcp_cleanup|launcher_journal step=\\d+(\\.\\d+)*_enter[^o]|powershell\\s-Command\\s*\\^.*\\^.*\\^.*\\^|\\^ 续行|cmd \\^ 续行",
+      "severity": "high",
+      "category": "launcher",
+      "auto_action": "【.bat 续行铁律】.bat 内嵌 powershell -Command ... ^ 续行块 > 5 行必须抽独立 .ps1（用 -File 调用）。cmd ^ 续行会吞 PS 字符串解析，.bat 静默退出无任何错误。G3 系列血案已第 6 次复发。见 launcher_bat_lint.py + ADR-0094。",
+      "added_date": "2026-05-18",
+      "resolution_status": "active"
+    },
+    {
+      "id": "EXP-030",
+      "trigger_regex": "app\\.include_router.*creative_router|app\\.include_router.*edu_router|app\\.include_router.*archive_router|app\\.include_router.*pipeline_router|app\\.include_router.*_billing_user_router|app\\.include_router.*dashboard.*router|app\\.include_router.*settings_router",
+      "severity": "critical",
+      "category": "architecture",
+      "auto_action": "【ADR-0098 反注册铁律】已迁出域 (creative/edu/archive/pipeline/billing/dashboard/settings) 禁止再往 review_endpoints.py 注册 router。这些域有独立端口 (80xx)，8000 仅保留 deprecation MW 302/301 重定向。需新增路由到独立服务的对应入口文件。见 docs/adr/ADR-0098-port-8000-phase1-shrink.md。",
+      "added_date": "2026-05-19",
+      "resolution_status": "active"
+    },
+    {
+      "id": "EXP-031",
+      "trigger_regex": "app\\.include_router.*course_open_platform_router|app\\.include_router.*school_student_router|app\\.include_router.*school_analytics_router|app\\.include_router.*external_auth_router|app\\.include_router.*meiyu_router|app\\.include_router.*annotation_router|app\\.include_router.*video_task_router|app\\.include_router.*unified_task_router|app\\.include_router.*lab_workflow_router|app\\.include_router.*dazhi_router|app\\.include_router.*director_router|app\\.include_router.*voice_router|app\\.include_router.*feed_engine_router|app\\.include_router.*creative_product_bff_router|app\\.include_router.*pipeline_outputs_router",
+      "severity": "critical",
+      "category": "architecture",
+      "auto_action": "【ADR-0099 反注册铁律】已迁出域 (course/meiyu/review-board/lab) 禁止再往 review_endpoints.py 注册 router。这些域有独立端口 (8052-8055)，8000 仅保留 deprecation MW 301/308 重定向。见 docs/adr/ADR-0099-port-8000-phase2-four-servers.md。",
+      "added_date": "2026-05-19",
+      "resolution_status": "active"
+    },
+    {
+      "id": "EXP-032",
+      "trigger_regex": "from data import DATA_ROOT",
+      "severity": "high",
+      "category": "storage",
+      "auto_action": "【DATA_ROOT 导入铁律】禁止 `from data import DATA_ROOT`（data/ 不是 Python 包，必 ImportError）。必须用 `from utils.storage_roots import get_data_root; DATA_ROOT = get_data_root()`。详见 docs/storage/DATA_STORAGE_STANDARD.md §AP-01。",
+      "description": "PIT-DATA-ROOT-IMPORT: 根目录 data/ 无 __init__.py 且未定义 DATA_ROOT，曾导致 api/pipeline 系列 7 处接口 500（调度台 HUD 成本卡片加载失败）。2026-05-23 故障复盘 docs/pipeline/DISPATCH_REVIEW_BOARD_LOAD_FAILURE_RECON_20260523.md",
+      "added_date": "2026-05-23",
+      "resolution_status": "active"
+    },
+    {
+      "id": "EXP-033",
+      "trigger_regex": ": \\\\'\\\\'",
+      "severity": "critical",
+      "category": "js",
+      "auto_action": "【JS 空串转义铁律】禁止 `: \\'\\'` 反斜杠转义空字符串（SyntaxError: Invalid or unexpected token）。JS 中空字符串必须写 `: ''`。详见 docs/storage/DATA_STORAGE_STANDARD.md §AP-02。",
+      "description": "PIT-JS-ESCAPED-EMPTY-STR: dispatch/core.js 3 处 `: \\'\\'` 导致 SyntaxError 击碎 DispatchCore，调度台全量 JS 解析失败。2026-05-23 故障复盘 docs/pipeline/DISPATCH_REVIEW_BOARD_LOAD_FAILURE_RECON_20260523.md",
+      "added_date": "2026-05-23",
+      "resolution_status": "active"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+# config/rl/reward_weights/dispatch.yml — 塔台奖励权重（W1-08）
+# 母本：SIQQIS_BUSINESS_AGENT_AI_NATIVE_UPGRADE_SSOT v0.3 §六.3 三段式奖励函数
+# 任何权重变更须走 §GATE_BIZ_C 审计（本仓库提交 + 大王/奴家确认）
+
+agent_id: dispatch
+version: 1.0
+description: 塔台（dispatch）v0.3 §六.3 三段式奖励权重 · W1 首版
+
+# ---- 中间步骤奖励（r_step_t，每步累加）----
+step:
+  tool_call_success:        0.10     # +0.1  · step_evidence.success=true
+  gate_b_pass:              0.05     # +0.05 · business_gate_traces 每条 B 事件 pass
+  hallucination_detected:  -0.50     # -0.5  · spot_check_auto.biz(hallucination)
+  urgency_false_alarm:     -0.30     # -0.3  · urgency_arbiter 日志（false_alarm）
+
+# ---- 子目标奖励（r_subgoal_g，每子目标结算）----
+subgoal:
+  subgoal_hit:              1.00     # PLAN 声明 + EXEC 兑现
+  subgoal_missed:          -0.50     # 声明未兑现
+
+# ---- 终态奖励（r_terminal）----
+terminal:
+  w1_delta_711:             0.40     # w_1 · 本回合 711 七维评分增量
+  w2_biz_success:           1.00     # w_2 · GATE_BIZ_C.correctness 通过
+  w3_fake_stability_hit:    0.80     # w_3 · 假稳命中硬扣（将被乘 -1 应用）
+  w4_pii_leak_count:        5.00     # w_4 · PII 泄露（硬权重，将被乘 -1 应用）
+  w5_user_thumbs_up:        0.30     # w_5 · 用户正向反馈
+
+# ---- 惩罚项（fail_budget 扩维 · §六.8）----
+penalty:
+  lambda_len:   0.02                 # 超 max_steps 每步扣
+  lambda_cost:  1.50                 # 每美元成本扣 1.5 分（cost 小值 × 放大）
+
+# ---- 奖励聚合裁决（v1 首版：不启用 clip/normalize；W2 可启）----
+meta:
+  aggregate_mode: sum
+  clip_total: null
+  promotion_epsilon: 0.05            # shadow 回放 avg_reward 较父版本提升 ≥ ε 才能晋升
+  regression_threshold: 0.10         # 回退阈值（revoke_conditions.reward_regression）

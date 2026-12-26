@@ -1,0 +1,22 @@
+id: evidence_ceiling
+name: 证据天花板
+tier: L2
+origin: SIQQIS_CORE Evidence Ceiling 治理规则
+one_line: 先判证据档位，再决定输出野心，避免超证据承诺。
+when_to_use:
+  - 需要给方案或结论，但证据不完整
+  - 复盘时要区分事实与假设
+  - 行业对标时信息源质量参差
+when_not_to_use:
+  - 已有完备运行证据且目标是执行细节
+  - 纯创意发散阶段，不做决策
+action_template: |
+  1. 给当前输入判证据档位（E0~E3）。
+  2. 明确本轮允许的输出野心上限。
+  3. 超上限内容降级为假设并标注缺证据项。
+  4. 列出把结论升级所需最小补证动作。
+anti_pattern:
+  - 用强措辞掩盖证据不足
+  - 把猜测包装成“已验证”
+linked_nodes: [first_principles, gate_diagnosis, industry_benchmark]
+lineage_tag: evidence-ceiling

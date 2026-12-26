@@ -1,0 +1,47 @@
+{
+  "_comment": "Wave70-T2a: PLANA C1 失败族 F1–F14 与既有 pytest 锚点（见 docs/workflow_studio/PLANA_V2_C1_STUCK_RETRO_6D_AND_TEST_STRATEGY_20260402.md §2）",
+  "families": {
+    "F1": {
+      "pytest_files": ["tests/services/test_data_select_executor.py"]
+    },
+    "F2": {
+      "pytest_files": ["tests/services/test_llm_prompt_resolve.py"]
+    },
+    "F3": {
+      "pytest_files": ["tests/services/test_workflow_flatten_retry_namespace.py"]
+    },
+    "F4": {
+      "pytest_files": ["tests/services/test_io_utils_do9.py"]
+    },
+    "F5": {
+      "pytest_files": ["tests/services/test_task_split_c2_single_chapter_normalize.py"]
+    },
+    "F6": {
+      "pytest_files": ["tests/services/test_qc_result_structure_qc_executor.py"]
+    },
+    "F7": {
+      "pytest_files": ["tests/services/test_task_split_item_payload.py"]
+    },
+    "F8": {
+      "pytest_files": ["tests/workflow_studio/test_checkpoint_resume.py"]
+    },
+    "F9": {
+      "pytest_files": ["tests/services/test_execution_state_query.py"]
+    },
+    "F10": {
+      "pytest_files": ["tests/workflow_studio/test_resume_fanout_complete_log.py"]
+    },
+    "F11": {
+      "pytest_files": ["tests/services/test_port_mapping_input.py"]
+    },
+    "F12": {
+      "pytest_files": ["tests/workflow_studio/test_struct_qc_flow_contracts.py"]
+    },
+    "F13": {
+      "pytest_files": ["tests/test_execution_sse_node_state_e2e.py"]
+    },
+    "F14": {
+      "pytest_files": ["tests/test_api_gateway_self_verify.py"]
+    }
+  }
+}

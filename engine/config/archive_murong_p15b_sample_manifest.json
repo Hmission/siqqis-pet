@@ -1,0 +1,71 @@
+{
+  "contract_version": "archive-murong-p15b-sample-manifest-v1",
+  "updated_at": "2026-05-03T10:27:00Z",
+  "purpose": "P15B live review-page sample expansion coverage for Murong visual twin polishing.",
+  "base_url": "http://127.0.0.1:8001",
+  "capture_report_path": "reports/murong_review_samples_p26/murong_fix_report.json",
+  "required_categories": [
+    {"category": "toc", "minimum_real_pages": 1},
+    {"category": "body", "minimum_real_pages": 1},
+    {"category": "letter", "minimum_real_pages": 1},
+    {"category": "vertical_short_name", "minimum_real_pages": 1},
+    {"category": "figure_mixed", "minimum_real_pages": 1},
+    {"category": "table_toc", "minimum_real_pages": 1}
+  ],
+  "samples": [
+    {
+      "sample_id": "luxun-toc-p5",
+      "label": "鲁迅目录页 p5",
+      "category": "toc",
+      "status": "real",
+      "page_id": "arc-pg-e71ee59a02",
+      "capture_name": "toc",
+      "expected_signals": ["dot_leaders", "toc_month_heading", "provider_ir_line", "line_strip"]
+    },
+    {
+      "sample_id": "luxun-body-p19",
+      "label": "鲁迅正文页 p19",
+      "category": "body",
+      "status": "real",
+      "page_id": "arc-pg-8bbbf9c6bf",
+      "capture_name": "body",
+      "expected_signals": ["first_line_indent", "signature_date_line", "provider_ir_line", "line_strip"]
+    },
+    {
+      "sample_id": "luxun-letter-p15",
+      "label": "鲁迅书信/日记页 p15",
+      "category": "letter",
+      "status": "real",
+      "page_id": "arc-pg-984b2bd22f",
+      "capture_name": "letter",
+      "expected_signals": ["signature_date_line", "provider_ir_line", "line_strip"]
+    },
+    {
+      "sample_id": "luxun-vertical-short-name-p19",
+      "label": "鲁迅书信短姓名竖排样本",
+      "category": "vertical_short_name",
+      "status": "real",
+      "page_id": "arc-pg-8bbbf9c6bf",
+      "capture_name": "vertical_short_name",
+      "expected_signals": ["vertical_short_name_ocr_candidate", "source_available"]
+    },
+    {
+      "sample_id": "archive-graphic-box-p52",
+      "label": "出版物图形边框混排样本",
+      "category": "figure_mixed",
+      "status": "real",
+      "page_id": "arc-pg-062c5f7846",
+      "capture_name": "figure_mixed",
+      "expected_signals": ["ocr_graphic_box", "source_available"]
+    },
+    {
+      "sample_id": "luxun-table-toc-p5-paddle",
+      "label": "复杂目录/表格样本",
+      "category": "table_toc",
+      "status": "real",
+      "page_id": "arc-pg-4470665ebd",
+      "capture_name": "table_toc",
+      "expected_signals": ["dot_leaders", "table_cells", "region_drift_metrics"]
+    }
+  ]
+}

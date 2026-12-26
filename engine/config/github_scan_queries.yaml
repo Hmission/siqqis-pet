@@ -1,0 +1,163 @@
+# GitHub REST Search 分片配置（仓库级检索）
+# 驱动脚本: scripts/research/github_topic_scan.py
+# 文档: docs/platform/GITHUB_EXTERNAL_REPOS_SCAN.md
+#
+# Search API 单条 query 可拉取的结果上限约为 1000（10 页×100）；通过多条 query 分片扩展覆盖面。
+
+version: 2
+schedule_hint: weekly
+notes:
+  lobster_bucket_default: |
+    大王定义：「龙虾类」= OpenClaw 及同类 claw 命名系个人/自托管智能体（例：openclaw/openclaw、名称含 openclaw / moltbot / clawhub 等），
+    与 LangGraph/LangChain 编排框架无关；后者见 queries 中 langgraph_* / langchain_* 分片。
+  rate_limit: |
+    建议设置环境变量 GITHUB_TOKEN（classic PAT 仅勾 read 即可）以提升限额；未认证时易触发次要限额。
+
+defaults:
+  sort: updated
+  order: desc
+  per_page: 100
+  max_pages_per_query: 10
+
+queries:
+  - id: claw_openclaw_upstream
+    q: "repo:openclaw/openclaw"
+    note: "龙虾类 — OpenClaw 主仓定点"
+
+  - id: claw_openclaw_name
+    q: "openclaw in:name stars:>10"
+    note: "龙虾类 — 名称含 openclaw 的 fork/周边"
+
+  - id: claw_moltbot_lineage
+    q: "moltbot in:name stars:>5"
+    note: "龙虾类 — 与 OpenClaw 相关的 moltbot 命名线（易变，按需调 stars 阈值）"
+
+  - id: claw_hub_name
+    q: "clawhub in:name OR claw-hub in:name"
+    note: "龙虾类 — ClawHub / 技能市场命名仓"
+
+  - id: langgraph_topic_active
+    q: "topic:langgraph stars:>300"
+    note: "多智能体框架对照 — LangGraph（非龙虾桶）"
+
+  - id: langchain_agents_topic
+    q: "topic:langchain topic:agents stars:>200"
+    note: "多智能体框架对照 — LangChain × agents topic"
+
+  - id: multi_agent_topic
+    q: "topic:multi-agent stars:>150"
+    note: "多智能体泛 topic"
+
+  - id: crewai_topic
+    q: "topic:crewai stars:>100"
+    note: "CrewAI（与现有调研对照增量）"
+
+  - id: autogen_topic
+    q: "topic:autogen stars:>100"
+    note: "AutoGen / AG2 线"
+
+  - id: knowledge_graph_topic
+    q: "topic:knowledge-graph stars:>100"
+    note: "知识图谱 topic"
+
+  - id: swarm_llm_combo
+    q: "topic:swarm-intelligence topic:llms"
+    note: "MiroFish 近邻：群体智能 × LLM"
+
+  - id: graphrag_readme
+    q: "\"GraphRAG\" in:readme stars:>50"
+    note: "GraphRAG 自述命中（噪声低于纯 ontology）"
+
+  - id: mirofish_anchor
+    q: "MiroFish in:name"
+    note: "名称锚定 MiroFish 系 fork/变体"
+
+  - id: ontology_readme_shard_a
+    q: "ontology in:readme language:Python stars:100..5000"
+    note: "本体论 Python 分片 A（控噪+分 stars 段）"
+
+  - id: ontology_readme_shard_b
+    q: "ontology in:readme language:Python stars:>5000"
+    note: "本体论 Python 分片 B"
+
+  - id: vibe_coding_readme
+    q: "\"vibe coding\" in:readme"
+    note: "Vibe coding 字面命中（量少预期）"
+
+  - id: recent_pushed_multiagent
+    q: "multi-agent in:description pushed:>2026-01-01 stars:>20"
+    note: "2026 来活跃仓库近似 trending 替代"
+
+  # ── 2026-09-09 大王点名波次：IDE/框架正主 + 赛博具身养料桶 ──
+  - id: codex_upstream
+    q: "repo:openai/codex"
+    note: "正主定点 — OpenAI Codex CLI"
+
+  - id: codex_family
+    q: "codex in:name topic:agent pushed:>2026-07-01 stars:>50"
+    note: "Codex 生态周边（近两月活跃）"
+
+  - id: claude_code_upstream
+    q: "repo:anthropics/claude-code"
+    note: "正主定点 — Claude Code"
+
+  - id: claude_agent_sdk
+    q: "repo:anthropics/claude-agent-sdk-python"
+    note: "正主定点 — Claude Agent SDK py（GH search 不支持 repo: OR，2026-09-09 修 422）"
+
+  - id: qoder_family
+    q: "qoder in:name OR qoder in:description"
+    note: "大王点名 — Qoder 可见公开周边/配置仓"
+
+  - id: workbuddy_family
+    q: "workbuddy in:name OR workbuddy in:description"
+    note: "大王点名 — WorkBuddy 同名仓探活"
+
+  - id: dsh_family
+    q: "dsh in:name agent OR dsh in:name ai"
+    note: "大王点名 — dsh 同名仓探活（噪声高，人工辨认）"
+
+  - id: openai_agents_sdk
+    q: "repo:openai/openai-agents-python"
+    note: "主流框架 — OpenAI Agents SDK（py 主仓）"
+
+  - id: google_adk
+    q: "repo:google/adk-python"
+    note: "主流框架 — Google ADK py 主仓"
+
+  - id: huggingface_smolagents
+    q: "repo:huggingface/smolagents"
+    note: "主流框架 — smolagents"
+
+  - id: letta_memgpt
+    q: "repo:letta-ai/letta"
+    note: "记忆框架正主 — Letta/MemGPT（OS 化记忆）"
+
+  - id: hermes_agent
+    q: "hermes-agent in:name stars:>50"
+    note: "写轮眼业界锚 Hermes 线跟进（拆掉 repo: OR）"
+
+  - id: agent_memory_hot
+    q: "agent memory in:readme pushed:>2026-06-01 stars:>30"
+    note: "养料桶 — agent 记忆架构活跃仓（对照 9D）"
+
+  - id: memory_engine_family
+    q: "memory in:name topic:agents pushed:>2026-06-01 stars:>50"
+    note: "养料桶 — 命名 memory × agents（mem0/zep/supermemory 线）"
+
+  - id: self_evolving_agents
+    q: "self-evolving in:name OR self-evolving in:description pushed:>2026-04-01"
+    note: "养料桶 — 自演化 agent（对照写轮眼引擎）"
+
+  - id: embodied_llm_agent
+    q: "embodied agent in:name topic:llms OR embodied in:name llm pushed:>2026-03-01 stars:>20"
+    note: "养料桶 — 具身 × LLM（对照赛博具身观，只要养料不要产品）"
+
+  - id: context_engineering
+    q: "context engineering in:readme pushed:>2026-05-01 stars:>50"
+    note: "养料桶 — 上下文工程（对照 9D 装填/memory_bus 预算）"
+
+  - id: long_running_autonomous
+    q: "autonomous agent in:description long-running OR persistent agent in:description pushed:>2026-06-01 stars:>30"
+    note: "养料桶 — 常驻/长程自主 agent（对照 daemon/心跳/任务续跑）"
+

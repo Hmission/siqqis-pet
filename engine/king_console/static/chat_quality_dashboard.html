@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>对话质量分析 - 硅炁街道办</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛰️</text></svg>">
+<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="style.css?v=10">
+<style>
+.quality-dashboard { padding: 1.5rem; max-width: 1200px; margin: 0 auto; }
+.quality-dashboard h1 { font-size: 1.5rem; margin-bottom: 1rem; color: #1e293b; }
+.quality-dashboard .nav-back { display: inline-block; margin-bottom: 1rem; color: #6366f1; text-decoration: none; }
+.quality-dashboard .nav-back:hover { text-decoration: underline; }
+.quality-dashboard .filters { margin-bottom: 1.5rem; }
+.quality-dashboard .filters select { padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid #e2e8f0; }
+.quality-dashboard .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.quality-dashboard .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+.quality-dashboard .card .label { font-size: 0.85rem; color: #64748b; margin-bottom: 0.25rem; }
+.quality-dashboard .card .value { font-size: 1.5rem; font-weight: 600; color: #1e293b; }
+.quality-dashboard .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+@media (max-width: 768px) { .quality-dashboard .charts { grid-template-columns: 1fr; } }
+.quality-dashboard .chart-wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; }
+.quality-dashboard .chart-wrap h3 { font-size: 1rem; margin-bottom: 0.75rem; color: #475569; }
+.quality-dashboard .error { color: #dc2626; padding: 1rem; }
+</style>
+</head>
+<body>
+<div id="app" class="quality-dashboard">
+  <a href="/" class="nav-back">← 返回街道办</a>
+  <h1>对话质量分析</h1>
+  <div class="filters">
+    <label>统计周期：</label>
+    <select v-model="days" @change="fetch">
+      <option :value="7">最近 7 天</option>
+      <option :value="14">最近 14 天</option>
+      <option :value="30">最近 30 天</option>
+    </select>
+  </div>
+  <div v-if="error" class="error">{{ error }}</div>
+  <template v-else>
+    <div class="cards">
+      <div class="card">
+        <div class="label">日均对话轮数</div>
+        <div class="value">{{ data.daily_avg_messages ?? '-' }}</div>
+      </div>
+      <div class="card">
+        <div class="label">总消息数</div>
+        <div class="value">{{ data.total_messages ?? 0 }}</div>
+      </div>
+      <div class="card">
+        <div class="label">平均响应时间</div>
+        <div class="value">{{ data.avg_latency_ms ? data.avg_latency_ms + ' ms' : '-' }}</div>
+      </div>
+    </div>
+    <div class="charts">
+      <div class="chart-wrap">
+        <h3>意图分布</h3>
+        <canvas ref="intentChart" width="300" height="200"></canvas>
+      </div>
+      <div class="chart-wrap">
+        <h3>模型使用比</h3>
+        <canvas ref="modelChart" width="300" height="200"></canvas>
+      </div>
+    </div>
+    <div class="chart-wrap" style="margin-top: 1rem;">
+      <h3>响应时间趋势</h3>
+      <canvas ref="latencyChart" width="600" height="180"></canvas>
+    </div>
+  </template>
+</div>
+<script>
+const { createApp } = Vue;
+createApp({
+  data() {
+    return { days: 7, data: {}, error: '', intentChart: null, modelChart: null, latencyChart: null };
+  },
+  mounted() { this.fetch(); },
+  methods: {
+    async fetch() {
+      this.error = '';
+      try {
+        const r = await fetch(`/api/chat/quality-metrics?days=${this.days}`);
+        const j = await r.json();
+        if (!j.ok) { this.error = j.message || '获取失败'; return; }
+        this.data = j;
+        this.$nextTick(() => this.renderCharts());
+      } catch (e) { this.error = e.message || '请求失败'; }
+    },
+    renderCharts() {
+      const colors = ['#6366f1','#8b5cf6','#a855f7','#d946ef','#ec4899','#f43f5e','#14b8a6','#22c55e'];
+      if (this.intentChart) this.intentChart.destroy();
+      const intent = this.data.intent_distribution || {};
+      this.intentChart = new Chart(this.$refs.intentChart, {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(intent),
+          datasets: [{ data: Object.values(intent), backgroundColor: colors }]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+      });
+      if (this.modelChart) this.modelChart.destroy();
+      const model = this.data.model_distribution || {};
+      this.modelChart = new Chart(this.$refs.modelChart, {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(model),
+          datasets: [{ data: Object.values(model), backgroundColor: colors }]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+      });
+      if (this.latencyChart) this.latencyChart.destroy();
+      const trend = this.data.latency_trend || [];
+      this.latencyChart = new Chart(this.$refs.latencyChart, {
+        type: 'line',
+        data: {
+          labels: trend.map(t => t.day),
+          datasets: [{ label: '平均响应(ms)', data: trend.map(t => t.avg_ms), borderColor: '#6366f1', fill: false }]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+      });
+    }
+  }
+}).mount('#app');
+</script>
+</body>
+</html>

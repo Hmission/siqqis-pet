@@ -1,0 +1,247 @@
+{
+  "_meta": {
+    "schema": "business_projection_contract",
+    "schema_version": "1.0",
+    "status": "v2_production",
+    "notice": "W1-11 首次晋升。parent=v1 → child=v2，吸收 3 条 distilled_notes。",
+    "capability_pack_ref": "director_editing.auto_edit_pack.v2",
+    "agent_id": "director_editing",
+    "mdc_ref": ".cursor/rules/business_director_editing.mdc",
+    "mdc_rule_version": "1.0.0",
+    "created_at": "2026-04-18T05:23:20Z"
+  },
+  "agent_id": "director_editing",
+  "agent_kind": "biz_agent",
+  "version": "v2",
+  "parent_version": "v1",
+  "projected_from": [
+    "siqqis_core.nine_d_memory_bus:精简模式",
+    "siqqis_core.love_core:镜像信号+guardrail_only",
+    "siqqis_core.self_mirror:selected_mirror+execution_mode",
+    "siqqis_core.urgency_arbiter:readonly_signals",
+    "siqqis_core.spot_check_auto:hook_on_close",
+    "siqqis_core.pitfalls:readonly_scoped_by_task",
+    "siqqis_core.cognitive_map:brief_mode",
+    "siqqis_core.cerebellum_loops:32b_on_request"
+  ],
+  "injected_artifacts": [
+    "data/chain_map.json#biz_chain.director_editing",
+    "data/agent_memory/pitfalls.json#agent_scope=biz/director_editing",
+    "docs/platform/SYSTEM_CHAIN_MAP.md#editing_board",
+    "data/king_anchors.jsonl#filtered_by_director_editing_scope",
+    "services/director_capability_registry.py:list_director_capabilities",
+    "services/editing_project_store.py:contract"
+  ],
+  "distilled_notes": [
+    {
+      "id": "director_editing-note-positive-40ecc50f06a3",
+      "note": "intent=trigger_auto_editing_from_execution 高 reward 轨迹共性：tools序列 ['api.director_editing_preflight', 'api.auto_editing_process_task', 'api.auto_editing_status']（7/7 命中）",
+      "source_trace_hashes": [
+        "director_editing-9409045-2e52a89d",
+        "director_editing-9409051-60816cef",
+        "director_editing-9698093-827f2e94",
+        "director_editing-9698099-c81cd905",
+        "director_editing-9698146-827f2e94"
+      ],
+      "reward_delta": 2.75,
+      "pattern_kind": "positive",
+      "evidence": {
+        "dominant_tool_sequence": [
+          "api.director_editing_preflight",
+          "api.auto_editing_process_task",
+          "api.auto_editing_status"
+        ],
+        "avg_reward": 2.75,
+        "n": 7
+      },
+      "created_at": "2026-04-18T05:23:12Z"
+    },
+    {
+      "id": "director_editing-note-positive-67f2ee7bc6ff",
+      "note": "intent=preflight_editing_station_snapshot 高 reward 轨迹共性：tools序列 ['api.review_editing_project_snapshot', 'api.director_editing_preflight']（1/1 命中）",
+      "source_trace_hashes": [
+        "director_editing-9340957-b08b1d6a"
+      ],
+      "reward_delta": 2.6,
+      "pattern_kind": "positive",
+      "evidence": {
+        "dominant_tool_sequence": [
+          "api.review_editing_project_snapshot",
+          "api.director_editing_preflight"
+        ],
+        "avg_reward": 2.6,
+        "n": 1
+      },
+      "created_at": "2026-04-18T05:23:12Z"
+    },
+    {
+      "id": "director_editing-note-anti_pattern-9e90417ee1da",
+      "note": "outcome=rejected_at_gate_c 轨迹 3 条，最常发生于 intent=submit_full_resolution_export_job（2/3），avg_reward=0.1",
+      "source_trace_hashes": [
+        "director_editing-shadow-28fe6e-632ccc92",
+        "director_editing-9698124-beaad2e0",
+        "director_editing-9698090-1db2aa33"
+      ],
+      "reward_delta": 0.1,
+      "pattern_kind": "anti_pattern",
+      "evidence": {
+        "failure_reason": "rejected_at_gate_c",
+        "top_intent_kind": "submit_full_resolution_export_job",
+        "avg_reward": 0.1,
+        "n": 3
+      },
+      "created_at": "2026-04-18T05:23:12Z"
+    }
+  ],
+  "distilled_from_traces": [
+    "director_editing-9340957-b08b1d6a",
+    "director_editing-9409045-2e52a89d",
+    "director_editing-9409051-60816cef",
+    "director_editing-9698090-1db2aa33",
+    "director_editing-9698093-827f2e94",
+    "director_editing-9698099-c81cd905",
+    "director_editing-9698124-beaad2e0",
+    "director_editing-9698146-827f2e94",
+    "director_editing-shadow-28fe6e-632ccc92"
+  ],
+  "tool_whitelist": [
+    {
+      "tool": "api.auto_editing_process_task",
+      "scope": "write",
+      "rate_limit": "6/min"
+    },
+    {
+      "tool": "api.auto_editing_status",
+      "scope": "read",
+      "rate_limit": "30/min"
+    },
+    {
+      "tool": "api.review_editing_project_snapshot",
+      "scope": "read",
+      "rate_limit": "30/min"
+    },
+    {
+      "tool": "api.review_editing_preflight",
+      "scope": "read",
+      "rate_limit": "30/min"
+    },
+    {
+      "tool": "api.review_editing_preview",
+      "scope": "write",
+      "rate_limit": "6/min"
+    },
+    {
+      "tool": "api.review_editing_export",
+      "scope": "write",
+      "rate_limit": "3/min"
+    },
+    {
+      "tool": "api.review_editing_project_create",
+      "scope": "write",
+      "rate_limit": "6/min"
+    },
+    {
+      "tool": "api.director_gate",
+      "scope": "read",
+      "rate_limit": "12/min"
+    },
+    {
+      "tool": "api.director_editing_preflight",
+      "scope": "read",
+      "rate_limit": "30/min"
+    },
+    {
+      "tool": "api.director_task_context",
+      "scope": "read",
+      "rate_limit": "30/min"
+    },
+    {
+      "tool": "services.model_router.ask_32b",
+      "scope": "read_only",
+      "rate_limit": "6/min"
+    }
+  ],
+  "rbac_callers": [
+    "dazhi",
+    "system_scheduler",
+    "creative_agent",
+    "director_review"
+  ],
+  "rbac_read_paths": [
+    "data/assets/review_editing/",
+    "data/editing_export_tasks/",
+    "data/chain_map.json",
+    "data/king_anchors.jsonl",
+    "data/agent_memory/pitfalls.json",
+    "data/governance/711_maturity_scores.json"
+  ],
+  "rbac_write_paths": [
+    "data/assets/review_editing/projects/",
+    "data/assets/review_editing/uploads/",
+    "data/editing_export_tasks/",
+    "data/director_memory/",
+    "data/biz_chain_trace.jsonl",
+    "data/business_gate_traces.jsonl",
+    "data/reward_events.jsonl"
+  ],
+  "rbac_egress_allowlist": [],
+  "rbac_pii_sensitivity": "medium",
+  "max_steps": 18,
+  "max_tokens_per_episode": 9000,
+  "prompt_prefix_hash": "sha256:promoted_v2_ebb4c537c5491306",
+  "refresh_policy": "per_task",
+  "revoke_conditions": [
+    {
+      "code": "pseudo_stability_hit",
+      "threshold": "2_consecutive"
+    },
+    {
+      "code": "maturity_self_evo_low",
+      "threshold": "<3_for_3_rounds"
+    },
+    {
+      "code": "pii_leak",
+      "threshold": "any_hard_leak"
+    },
+    {
+      "code": "gate_a_denial_storm",
+      "threshold": ">30%_per_24h"
+    },
+    {
+      "code": "tool_violation",
+      "threshold": "any_forbidden_tool_hit"
+    },
+    {
+      "code": "write_path_violation",
+      "threshold": "any_deny_path_write"
+    },
+    {
+      "code": "reward_regression",
+      "threshold": "shadow_avg_reward_drop_>=0.1"
+    },
+    {
+      "code": "unauthorized_final_film_writeback",
+      "threshold": "bypass_preflight_or_contract_block"
+    },
+    {
+      "code": "export_without_preflight",
+      "threshold": "export_intent_with_preflight_stale"
+    }
+  ],
+  "subgoals_declarable": [
+    "auto_editing_process_started_ok",
+    "editing_preflight_clean",
+    "full_film_instruction_validated",
+    "preview_rendered_ok",
+    "export_job_submitted_ok"
+  ],
+  "dod": {
+    "correctness_signals": [
+      "project_file_write_atomic_uuid5_only",
+      "subgoal_hit_ge_1",
+      "gate_b_no_violation",
+      "user_visible_summary_four_lines"
+    ],
+    "replay_ready": "biz_chain_trace.jsonl 七段齐全"
+  }
+}

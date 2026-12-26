@@ -1,0 +1,956 @@
+{
+ "generated_at": "2026-10-21T05:01:49.578225Z",
+ "owner": "scripts/governance/cross_validator.py --write-baseline",
+ "note": "存量死引用基线：文档点名但母仓从未落地的路径 / 从未注册的端点。判据只锁增量（新增未登记即 fail），口径与 config/declared_path_baseline.json 同族（ADR-0380 W4c）。逐条 cited_by 可复核；已重新存在/注册的条目由 baseline_stale_fixable 报出，须划掉而不是继续掩护。",
+ "count": 129,
+ "never_landed": [
+  {
+   "path": "agent/turn-state.ts",
+   "cited_by": [
+    "docs/platform/ZCODE_OPEN_SOURCE_STUDY_20260921.md"
+   ]
+  },
+  {
+   "path": "agent_memory/pitfalls.json",
+   "cited_by": [
+    "docs/platform/SCORE_SYSTEM_AUDIT_CALIBRATION_20260906.md"
+   ]
+  },
+  {
+   "path": "api/access_audit_middleware.py",
+   "cited_by": [
+    "docs/platform/HANDOFF_PROMPT_20260420_V12L.md"
+   ]
+  },
+  {
+   "path": "api/archive_impl/autogen_router.py",
+   "cited_by": [
+    "docs/platform/PERF_LOCAL_SERVER_EVENT_LOOP_HARDENING_EXECUTION_REPORT_20260505.md"
+   ]
+  },
+  {
+   "path": "api/middleware/timeout_middleware.py",
+   "cited_by": [
+    "docs/platform/NGINX_TIMEOUT_AND_504_SSOT.md"
+   ]
+  },
+  {
+   "path": "api/review_editing_endpoints.py",
+   "cited_by": [
+    "docs/platform/OVERSIZED_API_MODULES_SPLIT_BACKLOG.md"
+   ]
+  },
+  {
+   "path": "api/review_editing_endpoints_impl/_review_editing_body.py",
+   "cited_by": [
+    "docs/platform/OBSERVABILITY_HOTFIX_W5_20260417.md"
+   ]
+  },
+  {
+   "path": "api/settings_siqqis_mind.py",
+   "cited_by": [
+    "docs/platform/SIQQIS_CARD_LOADING_PERF.md",
+    "docs/platform/SIQQIS_SERVER_SIDE_CACHE_AND_SKELETON_DESIGN.md"
+   ]
+  },
+  {
+   "path": "api/settings_siqqis_model_health.py",
+   "cited_by": [
+    "docs/platform/SIQQIS_FRONTEND_API_REGISTRY.md"
+   ]
+  },
+  {
+   "path": "api/settings_siqqis_organization_health.py",
+   "cited_by": [
+    "docs/platform/SIQQIS_FRONTEND_API_REGISTRY.md"
+   ]
+  },
+  {
+   "path": "api/settings_siqqis_vitals.py",
+   "cited_by": [
+    "docs/adr/ADR-0180_SYSTEM_STABILITY_COMPREHENSIVE_FIX.md",
+    "docs/platform/SIQQIS_SELF_STARMAP.md"
+   ]
+  },
+  {
+   "path": "archive_engine/murong_engine.py",
+   "cited_by": [
+    "docs/platform/SIQQIS_CAPABILITY_DISTRIBUTION_MANIFEST_SSOT.md"
+   ]
+  },
+  {
+   "path": "archive_workflow/__init__.py",
+   "cited_by": [
+    "docs/platform/E2E_PROMPT_v3_global_mind.md"
+   ]
+  },
+  {
+   "path": "compact/microcompact.ts",
+   "cited_by": [
+    "docs/platform/ZCODE_OPEN_SOURCE_STUDY_20260921.md"
+   ]
+  },
+  {
+   "path": "compact/policy.ts",
+   "cited_by": [
+    "docs/platform/ZCODE_OPEN_SOURCE_STUDY_20260921.md"
+   ]
+  },
+  {
+   "path": "docs/_ancestry/lineage_atlas_2026-Q2.md",
+   "cited_by": [
+    "docs/platform/P3_Ttheta_REPORT_20260421.md"
+   ]
+  },
+  {
+   "path": "docs/_ancestry/lineage_digest_2026-04-19.md",
+   "cited_by": [
+    "docs/platform/P3_Talpha_REPORT_20260421.md"
+   ]
+  },
+  {
+   "path": "docs/_cursor_session/2026-04-19.md",
+   "cited_by": [
+    "docs/platform/KAL_9CHAIN_FUNNEL_COST_LOCATE_2026_04_19.md",
+    "docs/platform/KAL_SURVIVAL_LIMBS_SNAPSHOT_2026_04_20.md"
+   ]
+  },
+  {
+   "path": "docs/adr/ADR-20260714-B_TAIJI_RELOCATION_ZOMBIE_CLEANUP.md",
+   "cited_by": [
+    "docs/platform/E2E_PROMPT_v3_global_mind.md"
+   ]
+  },
+  {
+   "path": "docs/business_school/HANDOFF_新窗口提示词_v1.md",
+   "cited_by": [
+    "docs/business_school/README.md"
+   ]
+  },
+  {
+   "path": "docs/devlog/2026-07-14_adr0324_execution_chain_sharpening.md",
+   "cited_by": [
+    "docs/platform/E2E_PROMPT_v3_global_mind.md"
+   ]
+  },
+  {
+   "path": "docs/devlog/2026-07-14_taiji_relocation_zombie_cleanup.md",
+   "cited_by": [
+    "docs/platform/E2E_PROMPT_v3_global_mind.md"
+   ]
+  },
+  {
+   "path": "docs/domain_acceptance/DISPATCH_ACCEPTANCE_9.md",
+   "cited_by": [
+    "docs/platform/EVIDENCE_CEILING_GOVERNANCE_SSOT.md"
+   ]
+  },
+  {
+   "path": "docs/domain_acceptance/EDITING_BOARD_ACCEPTANCE_9.md",
+   "cited_by": [
+    "docs/platform/EVIDENCE_CEILING_GOVERNANCE_SSOT.md"
+   ]
+  },
+  {
+   "path": "docs/domain_acceptance/MEIYU_ACCEPTANCE_9.md",
+   "cited_by": [
+    "docs/platform/EVIDENCE_CEILING_GOVERNANCE_SSOT.md"
+   ]
+  },
+  {
+   "path": "docs/editing/EDITING_BOARD_UX_WAVE_ATOMIC_EXECUTION_AND_SOP.md",
+   "cited_by": [
+    "docs/platform/night_backlog/examples/2026-04-01-sop-tail.example.md"
+   ]
+  },
+  {
+   "path": "docs/engine/TAIJI_ENGINE_MASTER_ARCHITECTURE.md",
+   "cited_by": [
+    "docs/platform/SIQQIS_ENGINE_ATLAS_V1.md",
+    "docs/platform/ENGINE_CODEX_INDEX.md"
+   ]
+  },
+  {
+   "path": "docs/engine/subsystems/siqqis_core_sdk/00_component_sketch.md",
+   "cited_by": [
+    "docs/platform/SHARINGAN_ENGINE_SSOT.md"
+   ]
+  },
+  {
+   "path": "docs/engine/subsystems/sharingan_engine/30_design_deltas/20260516_MISS02_RUNTIME_SELF_EVOLVE.md",
+   "cited_by": [
+    "docs/platform/SHARINGAN_ENGINE_SSOT.md"
+   ]
+  },
+  {
+   "path": "docs/engine/subsystems/taiji_execution_core/ARCHITECTURE.md",
+   "cited_by": [
+    "docs/platform/SIQQIS_ENGINE_ATLAS_V1.md",
+    "docs/platform/ENGINE_CODEX_INDEX.md"
+   ]
+  },
+  {
+   "path": "docs/engine/subsystems/taiji_fanout_continuation_identity/ARCHITECTURE.md",
+   "cited_by": [
+    "docs/platform/SIQQIS_ENGINE_ATLAS_V1.md",
+    "docs/platform/ENGINE_CODEX_INDEX.md"
+   ]
+  },
+  {
+   "path": "docs/engine/subsystems/taiji_fanout_data_flow/ARCHITECTURE.md",
+   "cited_by": [
+    "docs/platform/SIQQIS_ENGINE_ATLAS_V1.md",
+    "docs/platform/ENGINE_CODEX_INDEX.md"
+   ]
+  },
+  {
+   "path": "docs/engine/subsystems/taiji_interpreter/ARCHITECTURE.md",
+   "cited_by": [
+    "docs/platform/SIQQIS_ENGINE_ATLAS_V1.md",
+    "docs/platform/ENGINE_CODEX_INDEX.md"
+   ]
+  },
+  {
+   "path": "docs/operations/FRP_TEST_SITE_AND_DOMAIN_SETUP.md",
+   "cited_by": [
+    "docs/platform/P3_Talpha_REPORT_20260421.md"
+   ]
+  },
+  {
+   "path": "docs/pipeline/ORCHESTRATOR_PHASE1_SUMMARY.md",
+   "cited_by": [
+    "docs/platform/MULTI_AGENT_FRAMEWORK_RESEARCH.md"
+   ]
+  },
+  {
+   "path": "docs/platform/SIQQIS_VACE_PRODUCT_POSITIONING.md",
+   "cited_by": [
+    "docs/platform/SIQQIS_FIVE_LAYER_LIFE_MODEL_MAPPING.md"
+   ]
+  },
+  {
+   "path": "docs/platform/retro_runs/20260418T184604Z_session_mind_vital_signs.md",
+   "cited_by": [
+    "docs/platform/SESSION_MIND_VITAL_SIGNS_20260418.md"
+   ]
+  },
+  {
+   "path": "docs/platform/待规划_9D与短记忆.md",
+   "cited_by": [
+    "docs/platform/ANALYSIS_SHORTCHAIN_SOP_AND_711_REVIEW.md"
+   ]
+  },
+  {
+   "path": "docs/proposals/AI_CULTURAL_HERITAGE_DISEASE_PREVENTION_PRODUCT_REPORT_20260429.md",
+   "cited_by": [
+    "docs/platform/DISEASE_VOCAB_DA_T61_VS_P0_GAP_REPORT_20260511.md"
+   ]
+  },
+  {
+   "path": "docs/road/ROAD_DASHBOARD_DESIGN.md",
+   "cited_by": [
+    "docs/platform/DEVELOPMENT_LOG.md"
+   ]
+  },
+  {
+   "path": "docs/sop/BUNDLE_UPGRADE_ORCHESTRATOR_SOP.md",
+   "cited_by": [
+    "docs/siqqis_core_release/RELEASE_README.md"
+   ]
+  },
+  {
+   "path": "docs/workflow_studio/CANVAS_WIRING_PATTERNS.md",
+   "cited_by": [
+    "docs/workflow_studio/CANVAS_NODE_PIN_INDEX.md"
+   ]
+  },
+  {
+   "path": "docs/workflow_studio/EXECUTION_FLOW_ORCHESTRATION_DESIGN.md",
+   "cited_by": [
+    "docs/workflow_studio/CANVAS_NODE_PIN_INDEX.md"
+   ]
+  },
+  {
+   "path": "docs/workflow_studio/PLANA_V2_C1_F3_STATIC_RECON_20260422.md",
+   "cited_by": [
+    "docs/platform/POSTMORTEM_FANOUT_TASK_ID_COLLISION_20260422.md"
+   ]
+  },
+  {
+   "path": "human_review/web_ui/README.md",
+   "cited_by": [
+    "docs/platform/VITE_BASE_URL_TEMPLATE_HELPER_CONSISTENCY_SSOT.md"
+   ]
+  },
+  {
+   "path": "human_review/web_ui/scripts/distribute_vite_chunks.py",
+   "cited_by": [
+    "docs/platform/ADR-0205-vite-chunk-domain-distribution.md"
+   ]
+  },
+  {
+   "path": "kal-awakening/SKILL.md",
+   "cited_by": [
+    "docs/siqqis_core_release/SIQQIS_LINEAGE.md"
+   ]
+  },
+  {
+   "path": "memory/extraction.ts",
+   "cited_by": [
+    "docs/platform/ZCODE_OPEN_SOURCE_STUDY_20260921.md"
+   ]
+  },
+  {
+   "path": "memory/memory-agent-loop.ts",
+   "cited_by": [
+    "docs/platform/ZCODE_OPEN_SOURCE_STUDY_20260921.md"
+   ]
+  },
+  {
+   "path": "permission/broker.ts",
+   "cited_by": [
+    "docs/platform/ZCODE_OPEN_SOURCE_STUDY_20260921.md"
+   ]
+  },
+  {
+   "path": "permission/rule-matching.ts",
+   "cited_by": [
+    "docs/platform/ZCODE_OPEN_SOURCE_STUDY_20260921.md"
+   ]
+  },
+  {
+   "path": "pipeline/checkpoint_trail.py",
+   "cited_by": [
+    "docs/platform/ADR-0206-siqqis_core-execution-capability-enhancement.md"
+   ]
+  },
+  {
+   "path": "pipeline/dispatch_usage.py",
+   "cited_by": [
+    "docs/platform/SIQQIS_TOKEN_COST_CHAIN_SSOT.md"
+   ]
+  },
+  {
+   "path": "scripts/clean_vite_orphan_chunks.py",
+   "cited_by": [
+    "docs/platform/ADR-0205-vite-chunk-domain-distribution.md"
+   ]
+  },
+  {
+   "path": "scripts/dev/run_review_server.py",
+   "cited_by": [
+    "docs/platform/HANDOFF_PROMPT_20260420_V12L.md"
+   ]
+  },
+  {
+   "path": "scripts/diag/cursor_user_data_probe.py",
+   "cited_by": [
+    "docs/platform/SIQQIS_CAPABILITY_DISTRIBUTION_MANIFEST_SSOT.md",
+    "docs/platform/CURSOR_CHANNEL_FREEZE_SURVIVAL_SOP.md"
+   ]
+  },
+  {
+   "path": "scripts/diagnostics/_check_compass_errors.py",
+   "cited_by": [
+    "docs/platform/E2E_PROMPT_v3_global_mind.md"
+   ]
+  },
+  {
+   "path": "scripts/diagnostics/_scan_dataflow.py",
+   "cited_by": [
+    "docs/platform/E2E_PROMPT_v3_global_mind.md"
+   ]
+  },
+  {
+   "path": "scripts/distribute_vite_chunks.py",
+   "cited_by": [
+    "docs/platform/ADR-0205-vite-chunk-domain-distribution.md",
+    "docs/platform/STATIC_DOMAIN_ISOLATION_SSOT.md"
+   ]
+  },
+  {
+   "path": "scripts/encoding_switcher.py",
+   "cited_by": [
+    "docs/platform/THIRD_PARTY_GBK_COMPATIBILITY_SOP.md"
+   ]
+  },
+  {
+   "path": "scripts/frp/__init__.py",
+   "cited_by": [
+    "docs/platform/FRP_TOKEN_ROTATION_READY_20260421.md"
+   ]
+  },
+  {
+   "path": "scripts/frp/rotate_auth_token.py",
+   "cited_by": [
+    "docs/platform/FRP_TOKEN_ROTATION_READY_20260421.md",
+    "docs/platform/POSTMORTEM_STDLIB_NAME_COLLISION_20260421.md"
+   ]
+  },
+  {
+   "path": "scripts/frp/verify_token_rotation.py",
+   "cited_by": [
+    "docs/platform/FRP_TOKEN_ROTATION_READY_20260421.md"
+   ]
+  },
+  {
+   "path": "scripts/governance/doc_frontmatter_bulk_fix.py",
+   "cited_by": [
+    "docs/DOC_MANAGEMENT.md"
+   ]
+  },
+  {
+   "path": "scripts/mcp/governance_mcp_server.py",
+   "cited_by": [
+    "docs/platform/SIQQIS_TOKEN_COST_CHAIN_SSOT.md",
+    "docs/platform/GOVERNANCE_SIQQIS_MCP_DEPRECATED.md"
+   ]
+  },
+  {
+   "path": "scripts/migrate_static_domains.py",
+   "cited_by": [
+    "docs/platform/STATIC_DOMAIN_ISOLATION_SSOT.md"
+   ]
+  },
+  {
+   "path": "scripts/one_off/_session_mind_e2e_healthcheck.py",
+   "cited_by": [
+    "docs/platform/SESSION_MIND_VITAL_SIGNS_20260418.md"
+   ]
+  },
+  {
+   "path": "scripts/opc/dashboard/main.py",
+   "cited_by": [
+    "docs/platform/LIMB_OBSERVABILITY_RETIREMENT_PROPOSAL_20260906.md"
+   ]
+  },
+  {
+   "path": "scripts/ops/evidence_gate_shadow_decision.py",
+   "cited_by": [
+    "docs/platform/SIQQIS_CAPABILITY_DISTRIBUTION_MANIFEST_SSOT.md",
+    "docs/platform/EVIDENCE_CEILING_GOVERNANCE_SSOT.md"
+   ]
+  },
+  {
+   "path": "scripts/proposals/build_construction_plan_v3.py",
+   "cited_by": [
+    "docs/platform/LINE_LENGTH_GOVERNANCE_SSOT.md"
+   ]
+  },
+  {
+   "path": "scripts/road/import_dataset_5layer.py",
+   "cited_by": [
+    "docs/platform/DEVELOPMENT_LOG.md"
+   ]
+  },
+  {
+   "path": "scripts/search/kg_ask.py",
+   "cited_by": [
+    "docs/platform/793_KG_ENGINE_V2_TIERED_LOADING_SSOT.md"
+   ]
+  },
+  {
+   "path": "scripts/search/wenpu_miss_analyzer.py",
+   "cited_by": [
+    "docs/platform/793_WENPU_AGENT_NAVIGATION_SSOT.md"
+   ]
+  },
+  {
+   "path": "scripts/secrets/__init__.py",
+   "cited_by": [
+    "docs/platform/POSTMORTEM_STDLIB_NAME_COLLISION_20260421.md"
+   ]
+  },
+  {
+   "path": "scripts/testing/e2e_cluster_human_qc_harness.py",
+   "cited_by": [
+    "docs/platform/SERVICE_PORT_TOPOLOGY_SSOT.md"
+   ]
+  },
+  {
+   "path": "scripts/testing/page_agent_bridge.py",
+   "cited_by": [
+    "docs/platform/E2E_PROMPT_v3_global_mind.md"
+   ]
+  },
+  {
+   "path": "scripts/testing/pin_contract_observe_smoke.py",
+   "cited_by": [
+    "docs/platform/PIN_CONTRACT_P0_DELIVERY_REPORT_20260420.md"
+   ]
+  },
+  {
+   "path": "scripts/testing/test_falcon_runner.py",
+   "cited_by": [
+    "docs/platform/E2E_PROMPT_v3_global_mind.md",
+    "docs/platform/KAL_MULTI_CHAIN_TEST_SPECIALIST_PROPOSAL_2026_05_12.md"
+   ]
+  },
+  {
+   "path": "scripts/thinking/cognitive_map.py",
+   "cited_by": [
+    "docs/platform/BODY_HEALTH_PROBE_WAVE_20260912_14.md"
+   ]
+  },
+  {
+   "path": "scripts/workflow_studio/fix_c1c2c3_loop_exceed_governance.py",
+   "cited_by": [
+    "docs/platform/PIPELINE_ENGINE_6D_COMPLIANCE_FIX_SSOT.md"
+   ]
+  },
+  {
+   "path": "scripts/workflow_studio/migrate_qc_result_explicit_wiring.py",
+   "cited_by": [
+    "docs/platform/PIPELINE_ENGINE_6D_COMPLIANCE_FIX_SSOT.md"
+   ]
+  },
+  {
+   "path": "scripts/workflow_studio/plana_v2_migrate_checkpoint_handles.py",
+   "cited_by": [
+    "docs/platform/CURSOR_TASK_RECOVERY_20260420.md"
+   ]
+  },
+  {
+   "path": "scripts/workflow_studio/plana_v2_patch_execution_snapshot_c6_wiring.py",
+   "cited_by": [
+    "docs/platform/CURSOR_TASK_RECOVERY_20260420.md"
+   ]
+  },
+  {
+   "path": "services/dispatch_canvas_override_reload.py",
+   "cited_by": [
+    "docs/platform/CURSOR_TASK_RECOVERY_20260420.md"
+   ]
+  },
+  {
+   "path": "services/dispatch_checkpoint_canvas_compat.py",
+   "cited_by": [
+    "docs/platform/CURSOR_TASK_RECOVERY_20260420.md"
+   ]
+  },
+  {
+   "path": "services/dispatch_checkpoint_handle_migrator.py",
+   "cited_by": [
+    "docs/platform/CURSOR_TASK_RECOVERY_20260420.md"
+   ]
+  },
+  {
+   "path": "services/execution_engine/node_scheduler.py",
+   "cited_by": [
+    "docs/platform/E2E_PROMPT_v3_global_mind.md"
+   ]
+  },
+  {
+   "path": "services/execution_persist.py",
+   "cited_by": [
+    "docs/platform/PIPELINE_ENGINE_6D_COMPLIANCE_FIX_SSOT.md"
+   ]
+  },
+  {
+   "path": "services/execution_sandbox.py",
+   "cited_by": [
+    "docs/platform/ADR-0206-siqqis_core-execution-capability-enhancement.md"
+   ]
+  },
+  {
+   "path": "services/knowledge_governance_view_service/_views/_ask_payload.py",
+   "cited_by": [
+    "docs/platform/793_KG_BACKEND_CONTRACT_SSOT.md"
+   ]
+  },
+  {
+   "path": "services/node_result_store.py",
+   "cited_by": [
+    "docs/platform/ADR-0206-siqqis_core-execution-capability-enhancement.md"
+   ]
+  },
+  {
+   "path": "services/parallel_conflict_detector.py",
+   "cited_by": [
+    "docs/platform/ADR-0206-siqqis_core-execution-capability-enhancement.md"
+   ]
+  },
+  {
+   "path": "services/parallel_result_aggregator.py",
+   "cited_by": [
+    "docs/platform/ADR-0206-siqqis_core-execution-capability-enhancement.md"
+   ]
+  },
+  {
+   "path": "services/runner_status_reconcile.py",
+   "cited_by": [
+    "docs/platform/CURSOR_TASK_RECOVERY_20260420.md"
+   ]
+  },
+  {
+   "path": "services/workflow_engine_node_handlers_impl/_body.py",
+   "cited_by": [
+    "docs/platform/ADR-20260713-C_TAIJI_ENGINE_IRON_TRIANGLE_REALIGNMENT.md",
+    "docs/platform/TAIJI_ENGINE_EXECUTION_CONTRACT.md"
+   ]
+  },
+  {
+   "path": "services/workflow_flatten_io.py",
+   "cited_by": [
+    "docs/platform/ENGINE_WORKFLOW_JSON_CONSUMPTION_REPORT.md",
+    "docs/platform/THIN_STORAGE_COMPLIANCE_REPORT.md"
+   ]
+  },
+  {
+   "path": "services/workflow_wiring_validator.py",
+   "cited_by": [
+    "docs/platform/AGENT_RESTRUCTURE_EXEC_PLAN.md",
+    "docs/platform/PIPELINE_ENGINE_6D_COMPLIANCE_FIX_SSOT.md"
+   ]
+  },
+  {
+   "path": "session_context/active_snapshot.md",
+   "cited_by": [
+    "docs/platform/SIQQIS_MULTI_WINDOW_MONITOR_SSOT.md"
+   ]
+  },
+  {
+   "path": "site/adr/ADR-0286-page-agent-test-bridge/index.md",
+   "cited_by": [
+    "docs/platform/E2E_PROMPT_v3_global_mind.md"
+   ]
+  },
+  {
+   "path": "tasks/nightwatch_scan.md",
+   "cited_by": [
+    "docs/platform/SIQQIS_HEADLESS_SUBAGENT_CHANNEL.md"
+   ]
+  },
+  {
+   "path": "tests/api/test_access_audit_middleware.py",
+   "cited_by": [
+    "docs/platform/HANDOFF_PROMPT_20260420_V12L.md"
+   ]
+  },
+  {
+   "path": "tests/api/test_autogen_adapter.py",
+   "cited_by": [
+    "docs/platform/AUTOGEN_INTEGRATION_USAGE.md"
+   ]
+  },
+  {
+   "path": "tests/api/test_group_chat_integration.py",
+   "cited_by": [
+    "docs/platform/AUTOGEN_INTEGRATION_USAGE.md"
+   ]
+  },
+  {
+   "path": "tests/api/test_require_admin_state.py",
+   "cited_by": [
+    "docs/platform/HANDOFF_PROMPT_20260420_V12L.md"
+   ]
+  },
+  {
+   "path": "tests/api/test_speaker_selector.py",
+   "cited_by": [
+    "docs/platform/AUTOGEN_INTEGRATION_USAGE.md"
+   ]
+  },
+  {
+   "path": "tests/auth/test_user_manager_disk_refresh_debounce.py",
+   "cited_by": [
+    "docs/platform/PERF_DISPATCH_TTFB_RETRO_20260423.md"
+   ]
+  },
+  {
+   "path": "tests/contracts/test_nine_chain_bridge_contracts.py",
+   "cited_by": [
+    "docs/platform/KAL_9CHAIN_FUNNEL_COST_LOCATE_2026_04_19.md"
+   ]
+  },
+  {
+   "path": "tests/dashboard/test_siqqis_mind_monitor_contract.py",
+   "cited_by": [
+    "docs/platform/DEVELOPMENT_LOG.md"
+   ]
+  },
+  {
+   "path": "tests/dashboard/test_dazhi_config.py",
+   "cited_by": [
+    "docs/platform/CODE_PATTERNS_GUIDE.md"
+   ]
+  },
+  {
+   "path": "tests/fixtures/workflow_studio/minimal_video_polling_list_live_e2e.json",
+   "cited_by": [
+    "docs/platform/UNIFIED_POLLER_UPGRADE_EXECUTION_AND_ACCEPTANCE_SOP.md"
+   ]
+  },
+  {
+   "path": "tests/governance/test_chain_continuity_break_buckets.py",
+   "cited_by": [
+    "docs/platform/CHAIN_CONTINUITY_BREAK_BUCKETS_SSOT.md"
+   ]
+  },
+  {
+   "path": "tests/governance/test_shadow_drift_reporter.py",
+   "cited_by": [
+    "docs/platform/W13_ALPHA_SHADOW_DRIFT_REPORT_20260419.md"
+   ]
+  },
+  {
+   "path": "tests/perf/bench_atomic_write.py",
+   "cited_by": [
+    "docs/platform/PSEUDO_STABILITY_GOVERNANCE_SSOT.md"
+   ]
+  },
+  {
+   "path": "tests/platform/test_nine_chain_audit_consistency.py",
+   "cited_by": [
+    "docs/platform/NINE_CHAIN_GOVERNANCE_FULL_DIMENSION_SSOT.md",
+    "docs/platform/NINE_CHAIN_LOW_SCORE_GOVERNANCE_SOP.md"
+   ]
+  },
+  {
+   "path": "tests/platform/test_pre_commit_check.py",
+   "cited_by": [
+    "docs/platform/SIQQIS_TOKEN_COST_CHAIN_SSOT.md",
+    "docs/platform/STATIC_ASSET_PRECOMPRESS_GOVERNANCE_SSOT.md"
+   ]
+  },
+  {
+   "path": "tests/platform/test_session_closure.py",
+   "cited_by": [
+    "docs/platform/CLOSURE_DEBT_GOVERNANCE_EXECUTION_REPORT_20260505.md"
+   ]
+  },
+  {
+   "path": "tests/review/test_smoke_editing.py",
+   "cited_by": [
+    "docs/platform/OBSERVABILITY_HOTFIX_W5_20260417.md"
+   ]
+  },
+  {
+   "path": "tests/scripts/test_evolution_lineage_concurrent.py",
+   "cited_by": [
+    "docs/platform/P3_Teta_REPORT_20260421.md"
+   ]
+  },
+  {
+   "path": "tests/test_execution_event_contract.py",
+   "cited_by": [
+    "docs/platform/EXECUTION_EVENT_CONTRACT_SSOT.md"
+   ]
+  },
+  {
+   "path": "tests/test_execution_sse_node_state_e2e.py",
+   "cited_by": [
+    "docs/platform/EXECUTION_EVENT_CONTRACT_SSOT.md"
+   ]
+  },
+  {
+   "path": "tests/test_execution_stream_sse_endpoint.py",
+   "cited_by": [
+    "docs/platform/EXECUTION_EVENT_CONTRACT_SSOT.md"
+   ]
+  },
+  {
+   "path": "tests/ui/test_firewall_graph_layout.py",
+   "cited_by": [
+    "docs/platform/OFFENSIVE_FIREWALL_RUNTIME_SNAPSHOT_V1_3_LIVE.md"
+   ]
+  },
+  {
+   "path": "tests/web_ui/test_meiyu_philosophy_density.py",
+   "cited_by": [
+    "docs/platform/PRODUCT_PHILOSOPHY.md"
+   ]
+  },
+  {
+   "path": "tests/web_ui/test_server_timing_header.py",
+   "cited_by": [
+    "docs/platform/PERF_DISPATCH_TTFB_RETRO_20260423.md"
+   ]
+  },
+  {
+   "path": "tests/web_ui/test_static_cache_headers.py",
+   "cited_by": [
+    "docs/platform/PERF_WEB_FRONTEND_RETRO_20260423.md"
+   ]
+  },
+  {
+   "path": "tmp/_vessel_tree_probe.py",
+   "cited_by": [
+    "docs/platform/SIQQIS_CYBER_EMBODIMENT_VIEW.md"
+   ]
+  },
+  {
+   "path": "tool/scheduler.ts",
+   "cited_by": [
+    "docs/platform/ZCODE_OPEN_SOURCE_STUDY_20260921.md"
+   ]
+  },
+  {
+   "path": "utils/gl_utils.py",
+   "cited_by": [
+    "docs/platform/DEVELOPMENT_LOG.md",
+    "docs/platform/MOTHER_GOVERNANCE_LOW_SCORE_REPAIR_HANDOFF_20261020.md"
+   ]
+  }
+ ],
+ "api_count": 26,
+ "never_registered": [
+  {
+   "endpoint": "/api/archive/annotations/{param}/status",
+   "cited_by": [
+    "docs/platform/DISEASE_ANNOTATION_SCHEMA_CONTRACT.md"
+   ]
+  },
+  {
+   "endpoint": "/api/archive/autogen/scheduler",
+   "cited_by": [
+    "docs/platform/PERF_LOCAL_SERVER_EVENT_LOOP_HARDENING_EXECUTION_REPORT_20260505.md"
+   ]
+  },
+  {
+   "endpoint": "/api/archive/pages/{param}/ai_annotations",
+   "cited_by": [
+    "docs/platform/DISEASE_ANNOTATION_SCHEMA_CONTRACT.md"
+   ]
+  },
+  {
+   "endpoint": "/api/archive/review/orphans",
+   "cited_by": [
+    "docs/platform/ARCHIVE_REVIEW_QUEUE_RECONCILIATION_SSOT.md"
+   ]
+  },
+  {
+   "endpoint": "/api/archive/review/orphans/reconcile",
+   "cited_by": [
+    "docs/platform/ARCHIVE_REVIEW_QUEUE_RECONCILIATION_SSOT.md"
+   ]
+  },
+  {
+   "endpoint": "/api/creative/parse-document",
+   "cited_by": [
+    "docs/platform/DOCUMENT_IMPORT_TEST.md"
+   ]
+  },
+  {
+   "endpoint": "/api/creative/upload",
+   "cited_by": [
+    "docs/platform/NGINX_TIMEOUT_AND_504_SSOT.md"
+   ]
+  },
+  {
+   "endpoint": "/api/dashboard/production-overview",
+   "cited_by": [
+    "docs/platform/DATA_VALIDATION_GUIDE.md"
+   ]
+  },
+  {
+   "endpoint": "/api/dashboard/resource-consumption",
+   "cited_by": [
+    "docs/platform/DATA_VALIDATION_GUIDE.md"
+   ]
+  },
+  {
+   "endpoint": "/api/dashboard/team-collaboration",
+   "cited_by": [
+    "docs/platform/DATA_VALIDATION_GUIDE.md"
+   ]
+  },
+  {
+   "endpoint": "/api/execution/dispatch",
+   "cited_by": [
+    "docs/platform/SIQQIS_8099_CURSOR_CLI_HEADLESS_INTEGRATION_PLAN.md",
+    "docs/platform/SIQQIS_LOCAL_CURSOR_SDK_SPECIALIST_RUNTIME.md"
+   ]
+  },
+  {
+   "endpoint": "/api/governance/run-tool",
+   "cited_by": [
+    "docs/platform/GOVERNANCE_CAPABILITY_GLOBAL_BENCHMARK.md"
+   ]
+  },
+  {
+   "endpoint": "/api/insights/agent-relations/{param}",
+   "cited_by": [
+    "docs/platform/DATA_VALIDATION_GUIDE.md"
+   ]
+  },
+  {
+   "endpoint": "/api/insights/agent-relations/剪辑合成智能体集群",
+   "cited_by": [
+    "docs/platform/DATA_VALIDATION_GUIDE.md"
+   ]
+  },
+  {
+   "endpoint": "/api/lab/agent-console/media-resources",
+   "cited_by": [
+    "docs/platform/ADR-0219-unified-task-list-v06-012-fixes.md"
+   ]
+  },
+  {
+   "endpoint": "/api/lab/agent-console/media-thumbnails",
+   "cited_by": [
+    "docs/platform/NGINX_TIMEOUT_AND_504_SSOT.md"
+   ]
+  },
+  {
+   "endpoint": "/api/lab/agents/{param}/{param}/run",
+   "cited_by": [
+    "docs/platform/NGINX_TIMEOUT_AND_504_SSOT.md"
+   ]
+  },
+  {
+   "endpoint": "/api/lab/pin-registry-hash",
+   "cited_by": [
+    "docs/platform/PIN_REGISTRY_MOTHER_BUSINESS_REPO_DOMAIN_SPLIT_20260907.md"
+   ]
+  },
+  {
+   "endpoint": "/api/lab/workflows/workflow-1772559613788-plana-v2/run",
+   "cited_by": [
+    "docs/platform/KNIFE_11A_BURNIN_20260420.md"
+   ]
+  },
+  {
+   "endpoint": "/api/monitor/knowledge-governance/cursor-sdk-proxy",
+   "cited_by": [
+    "docs/platform/793_KG_BACKEND_CONTRACT_SSOT.md"
+   ]
+  },
+  {
+   "endpoint": "/api/monitor/knowledge-governance/skeleton-info",
+   "cited_by": [
+    "docs/platform/793_KG_BACKEND_CONTRACT_SSOT.md"
+   ]
+  },
+  {
+   "endpoint": "/api/school/analytics/overview",
+   "cited_by": [
+    "docs/platform/SCHOOL_WORKBENCH_REMAINING_GAPS_SSOT.md"
+   ]
+  },
+  {
+   "endpoint": "/api/tasks/test_task_0/full-trace",
+   "cited_by": [
+    "docs/platform/DATA_VALIDATION_GUIDE.md"
+   ]
+  },
+  {
+   "endpoint": "/api/tasks/{param}/full-trace",
+   "cited_by": [
+    "docs/platform/DATA_VALIDATION_GUIDE.md"
+   ]
+  },
+  {
+   "endpoint": "/api/video-tasks/recoverable",
+   "cited_by": [
+    "docs/platform/UNIFIED_POLLER_UPGRADE_EXECUTION_AND_ACCEPTANCE_SOP.md"
+   ]
+  },
+  {
+   "endpoint": "/api/video-tasks/retry",
+   "cited_by": [
+    "docs/platform/NGINX_TIMEOUT_AND_504_SSOT.md"
+   ]
+  }
+ ]
+}

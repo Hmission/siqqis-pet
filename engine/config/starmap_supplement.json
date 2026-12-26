@@ -1,0 +1,76 @@
+{
+  "_type": "siqqis_core.starmap_supplement.v1",
+  "_note": "ADR-0402 U1/U2 补充声明单源：scanner 扫不到的记忆链后半段器官。只声明已知真相，truth_source 为已核实真实路径，不臆造。builder 合并进 manifest 同形处理；重复 ID 显式冲突并拒绝投影。",
+  "dimensions": {
+    "memory_bus": {
+      "name": "memory_bus",
+      "capabilities": [
+        {
+          "id": "nine_d_memory_store",
+          "file": "scripts/agent/nine_d_memory_store.py",
+          "dimension": "memory_bus",
+          "truth_source": "data/agent_memory/nine_d_memories.json",
+          "owner": "nine_d_memory_bus",
+          "lifecycle": "active",
+          "activation_state": "active",
+          "health_probe": {"method": "file_fresh", "target": "data/agent_memory/nine_d_memories.json", "threshold_hours": 168},
+          "711_checks": null,
+          "upstream": [],
+          "downstream": ["qoder_memory_bridge"]
+        },
+        {
+          "id": "qoder_memory_bridge",
+          "file": "scripts/agent/qoder_memory_bridge.py",
+          "dimension": "memory_bus",
+          "truth_source": "data/memory_bus_state/qoder_sync.json",
+          "owner": "nine_d_memory_bus",
+          "lifecycle": "dormant",
+          "activation_state": "dormant",
+          "health_probe": {"method": "file_fresh", "target": "data/memory_bus_state/qoder_sync.json", "threshold_hours": 168},
+          "711_checks": null,
+          "upstream": ["nine_d_memory_store"],
+          "downstream": []
+        },
+        {
+          "id": "nine_d_memories",
+          "file": "scripts/agent/nine_d_context_injector.py",
+          "dimension": "memory_bus",
+          "truth_source": "scripts/agent/nine_d_context_injector.py",
+          "owner": "nine_d_memory_bus",
+          "lifecycle": "active",
+          "activation_state": "active",
+          "health_probe": {"method": "function_exists", "target": "inject_memory_context", "file": "scripts/agent/nine_d_context_injector.py"},
+          "711_checks": null,
+          "upstream": ["nine_d_memory_store"],
+          "downstream": []
+        },
+        {
+          "id": "qoder_memory_index",
+          "file": "scripts/agent/qoder_memory_importer.py",
+          "dimension": "memory_bus",
+          "truth_source": "C:/Users/<USER>/.qoder-cn/projects/f--SIQQIS_CORE/memory/MEMORY.md",
+          "owner": "native",
+          "lifecycle": "active",
+          "activation_state": "active",
+          "health_probe": {"method": "file_fresh", "target": "C:/Users/<USER>/.qoder-cn/projects/f--SIQQIS_CORE/memory/MEMORY.md", "threshold_hours": 168},
+          "711_checks": null,
+          "upstream": [],
+          "downstream": []
+        },
+        {
+          "id": "memory_index_budget",
+          "file": "scripts/governance/memory_index_budget.py",
+          "dimension": "memory_bus",
+          "truth_source": "C:/Users/<USER>/.qoder-cn/projects/f--SIQQIS_CORE/memory/MEMORY.md",
+          "owner": "nine_d_memory_bus",
+          "lifecycle": "active",
+          "activation_state": "active",
+          "health_probe": {"method": "function_exists", "target": "audit", "file": "scripts/governance/memory_index_budget.py"},
+          "711_checks": null,
+          "upstream": ["qoder_memory_index"],
+          "downstream": []
+        }
+      ]
+    }
+  }
+}

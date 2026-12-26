@@ -149,6 +149,7 @@ async function main() {
     ...process.env,
     SIQQIS_PET_PORT: String(PORT),
     SIQQIS_ACTIVITY_ROOT: DATA_ROOT,
+    SIQQIS_CORE_AUTOSTART: "off",
     PET_WORKSHOP_LOCAL_CONFIG: path.join(WORK, "missing-workshop.local.json"),
   };
   delete env.ELECTRON_RUN_AS_NODE;

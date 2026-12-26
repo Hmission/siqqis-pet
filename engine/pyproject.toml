@@ -1,0 +1,44 @@
+[tool.uv.workspace]
+members = ["siqqis_core", "apps/onetake", "apps/demo"]
+
+[tool.black]
+line-length = 120
+target-version = ["py311"]
+exclude = '''
+/(
+  third_party
+  | \.tmp
+  | migrations
+  | data
+  | logs
+)/
+'''
+
+# pytest-leela — 变异测试（v1.0.0 · 2026-05-13 · 14专工工具链开源落地 C3）
+# pip install pytest-leela 后可用: pytest tests/api/ --leela --leela-samples 20
+# Optional plugin configuration stays CLI-only. Without pytest-leela installed,
+# a nested ``leela`` table is interpreted as an unknown pytest ini option.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-v --tb=short -q"
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+asyncio_mode = "auto"
+
+# Coverage configuration
+[tool.coverage.run]
+source = ["contracts", "database", "agents", "api", "api_gateway", "core", "pipeline", "quality_control", "services", "utils"]
+omit = [
+    "*/test_*",
+    "*/__pycache__/*",
+    "*/migrations/*",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 30
+# Baseline: 22% (2026-02-10). Raised to 30% (2026-02-16, TEST-COV-1). Target: raise 5% per month.

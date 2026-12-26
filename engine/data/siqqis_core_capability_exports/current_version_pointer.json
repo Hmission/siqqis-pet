@@ -1,0 +1,8 @@
+{
+  "dispatch": "dispatch.queue_strategy_pack.v2",
+  "director_editing": "director_editing.auto_edit_pack.v2",
+  "director_review": "director_review.decision_flow_pack.v2",
+  "dazhi": "dazhi.summary_pack.v2",
+  "plumber": "plumber.wiring_diagnosis.v2",
+  "written_at": "2026-04-18T06:38:26Z"
+}

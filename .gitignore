@@ -50,3 +50,23 @@ data/
 
 # 本机工坊配置覆盖（路径/本机服务，不入库）
 config/workshop.local.json
+
+# ── 硅炁核心（engine/）运行期产物：数据/日志/缓存永不入库 ──────────
+engine/data/
+engine/logs/
+engine/_hot_data/
+engine/**/__pycache__/
+engine/.pytest_cache/
+.pytest_cache/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.bak
+*.bak-*
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.keystore

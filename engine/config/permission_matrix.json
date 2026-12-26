@@ -1,0 +1,154 @@
+{
+  "_comment": "V12-B · 权限矩阵 SSOT · 身份定界×权限立规 · V12-C 追加 risk_level + sod_policy 两维 · 由 /api/admin/permission-matrix 暴露 · UI 落点: /settings/security · 修改后即时生效（无需重启，除非改了端点结构）",
+  "version": "v1.1",
+  "updated_at": "2026-04-19",
+  "doc": "docs/platform/USER_MGMT_RELEASE_REPORT_V11_20260419.md#v12-c",
+  "rule_legend": {
+    "allow": {"symbol": "\u2713", "label": "允许", "tone": "green"},
+    "deny": {"symbol": "\u2717", "label": "拒绝", "tone": "red"},
+    "read_only": {"symbol": "\u25d0", "label": "只读", "tone": "cyan"},
+    "conditional": {"symbol": "\u26a0\ufe0f", "label": "条件式", "tone": "amber"},
+    "script_only": {"symbol": "\u2699\ufe0f", "label": "仅脚本", "tone": "slate"}
+  },
+  "risk_level_meta": {
+    "low":      {"label": "低",     "symbol": "\u25cb", "tone": "slate",  "desc": "只读或无副作用 · 默认可执行"},
+    "medium":   {"label": "中",     "symbol": "\u25d0", "tone": "cyan",   "desc": "会改变状态但可撤销 / 影响范围有限"},
+    "high":     {"label": "高",     "symbol": "\u25cf", "tone": "amber",  "desc": "影响面广或不易撤销 · 建议二次确认"},
+    "critical": {"label": "极高",   "symbol": "\u26d4", "tone": "red",    "desc": "破坏性 / 不可逆 · 必须走受控路径"}
+  },
+  "sod_policy_meta": {
+    "single_admin":      {"label": "单点",         "symbol": "\u26ab", "tone": "slate",  "desc": "单个 admin 可执行 · 最小权限下的默认态"},
+    "confirm_required":  {"label": "需二次确认",   "symbol": "\u26a0\ufe0f", "tone": "amber", "desc": "执行前必须持有来自 /permission-matrix/confirm-token 的短期 HMAC token（60s 内有效）"},
+    "script_only":       {"label": "仅脚本",       "symbol": "\u2699\ufe0f", "tone": "slate", "desc": "只能走 CLI/cron · 天然的职责分离（不暴露在 HTTP 层）"},
+    "dual_admin":        {"label": "双人协同",     "symbol": "\u21c4", "tone": "red",    "desc": "（预留）需要另一位 admin 审批 · V12-C-2 实现"}
+  },
+  "canonical_roles": ["guest", "viewer", "editor", "pipeline_admin", "admin", "owner"],
+  "role_meta": {
+    "guest":  {"display": "访客",   "icon": "\ud83d\udd12", "rank": 10, "tone": "slate",  "desc": "未认证 / 最小权限"},
+    "viewer": {"display": "查看者", "icon": "\ud83d\udc41\ufe0f", "rank": 50, "tone": "amber", "desc": "只读 · 可看内容与监控"},
+    "editor": {"display": "编辑者", "icon": "\u270f\ufe0f", "rank":  80, "tone": "green",  "desc": "内容创作与编辑 · 不默认可改实验室画布（见 pipeline_admin）"},
+    "pipeline_admin": {"display": "流水线管理员", "icon": "\ud83e\udde9", "rank": 85, "tone": "cyan", "desc": "实验室流水线/模板/编排写权限"},
+    "admin":  {"display": "管理员", "icon": "\ud83d\udc51", "rank": 100, "tone": "purple", "desc": "组织内全管理面（与 owner 有重叠）"},
+    "owner":  {"display": "租户所有者", "icon": "\ud83c\udfe2", "rank": 110, "tone": "purple", "desc": "组织顶层（计费/转让等后续挂专用 action）"}
+  },
+  "special_modes": [
+    {"id": "local_exempt", "label": "本地豁免", "desc": "auth_mode=local_exempt 时当前会话临时视作 admin（仅开发环境 DEV_SKIP_AUTH=1）"},
+    {"id": "view_as",      "label": "视角切换", "desc": "真实 admin 可切换 UI 视角；写操作仍按真实身份生效（不降级）"}
+  ],
+  "groups": [
+    {
+      "id": "identity",
+      "label": "身份与会话",
+      "actions": [
+        {"id": "auth.me",       "label": "查看自己身份",     "endpoint": "GET /api/auth/me",        "risk_level": "low",    "sod_policy": "single_admin",    "rule": {"admin": "allow", "editor": "allow", "viewer": "allow", "guest": "allow"}},
+        {"id": "auth.login",    "label": "登录",             "endpoint": "POST /api/auth/login",    "risk_level": "low",    "sod_policy": "single_admin",    "rule": {"admin": "allow", "editor": "allow", "viewer": "allow", "guest": "allow"}},
+        {"id": "auth.logout",   "label": "登出",             "endpoint": "POST /api/auth/logout",   "risk_level": "low",    "sod_policy": "single_admin",    "rule": {"admin": "allow", "editor": "allow", "viewer": "allow", "guest": "deny"}},
+        {"id": "auth.view_as",  "label": "切换视角（调试）", "endpoint": "POST /api/view-as",       "risk_level": "medium", "sod_policy": "single_admin",    "rule": {"admin": "allow", "editor": "deny",  "viewer": "deny",  "guest": "deny"}, "notes": {"admin": "写操作仍按真实 admin 身份生效"}}
+      ]
+    },
+    {
+      "id": "features",
+      "label": "业务功能入口",
+      "actions": [
+        {"id": "feature.dashboard", "label": "仪表盘",   "risk_level": "low", "sod_policy": "single_admin", "rule": {"admin": "allow", "editor": "allow",     "viewer": "allow",     "guest": "deny"}},
+        {"id": "feature.studio",    "label": "创编中心", "risk_level": "low", "sod_policy": "single_admin", "rule": {"admin": "allow", "editor": "allow",     "viewer": "read_only", "guest": "deny"}},
+        {"id": "feature.meiyu",     "label": "美育创学", "risk_level": "low", "sod_policy": "single_admin", "rule": {"admin": "allow", "editor": "allow",     "viewer": "read_only", "guest": "deny"}},
+        {"id": "feature.review",    "label": "审校中心", "risk_level": "low", "sod_policy": "single_admin", "rule": {"admin": "allow", "editor": "allow",     "viewer": "read_only", "guest": "deny"}},
+        {"id": "feature.videos",    "label": "视频中心", "risk_level": "low", "sod_policy": "single_admin", "rule": {"admin": "allow", "editor": "allow",     "viewer": "read_only", "guest": "deny"}},
+        {"id": "feature.scheduler", "label": "调度中心", "risk_level": "low", "sod_policy": "single_admin", "rule": {"admin": "allow", "editor": "conditional","viewer": "read_only", "guest": "deny"}, "notes": {"editor": "仅本 tenant 内任务可干预"}},
+        {"id": "feature.lab",       "label": "实验室",   "risk_level": "low", "sod_policy": "single_admin", "rule": {"admin": "allow", "editor": "allow",     "viewer": "read_only", "guest": "deny"}}
+      ]
+    },
+    {
+      "id": "settings",
+      "label": "设置页访问",
+      "actions": [
+        {"id": "settings.account",        "label": "个人设置",   "risk_level": "low",    "sod_policy": "single_admin", "rule": {"admin": "allow", "editor": "allow",       "viewer": "allow",     "guest": "deny"}},
+        {"id": "settings.security",       "label": "安全边界",   "risk_level": "medium", "sod_policy": "single_admin", "rule": {"admin": "allow", "editor": "read_only",   "viewer": "deny",      "guest": "deny"}},
+        {"id": "settings.siqqis",     "label": "硅炁内核", "risk_level": "medium", "sod_policy": "single_admin", "rule": {"admin": "allow", "editor": "deny",        "viewer": "deny",      "guest": "deny"}},
+        {"id": "settings.events",         "label": "事件日志",   "risk_level": "low",    "sod_policy": "single_admin", "rule": {"admin": "allow", "editor": "deny",        "viewer": "deny",      "guest": "deny"}},
+        {"id": "settings.trace",          "label": "链路追踪",   "risk_level": "low",    "sod_policy": "single_admin", "rule": {"admin": "allow", "editor": "deny",        "viewer": "deny",      "guest": "deny"}},
+        {"id": "settings.api",            "label": "API 配置",   "risk_level": "medium", "sod_policy": "single_admin", "rule": {"admin": "allow", "editor": "deny",        "viewer": "deny",      "guest": "deny"}},
+        {"id": "settings.governance",     "label": "治理策略",   "risk_level": "medium", "sod_policy": "single_admin", "rule": {"admin": "allow", "editor": "deny",        "viewer": "deny",      "guest": "deny"}},
+        {"id": "settings.aigc-labeling",  "label": "内容标识",   "risk_level": "low",    "sod_policy": "single_admin", "rule": {"admin": "allow", "editor": "deny",        "viewer": "deny",      "guest": "deny"}},
+        {"id": "settings.data",           "label": "数据管理",   "risk_level": "medium", "sod_policy": "single_admin", "rule": {"admin": "allow", "editor": "deny",        "viewer": "deny",      "guest": "deny"}},
+        {"id": "settings.database",       "label": "数据库",     "risk_level": "medium", "sod_policy": "single_admin", "rule": {"admin": "allow", "editor": "deny",        "viewer": "deny",      "guest": "deny"}},
+        {"id": "settings.notifications",  "label": "通知管理",   "risk_level": "low",    "sod_policy": "single_admin", "rule": {"admin": "allow", "editor": "deny",        "viewer": "deny",      "guest": "deny"}},
+        {"id": "settings.kg",             "label": "知识图谱",   "risk_level": "low",    "sod_policy": "single_admin", "rule": {"admin": "allow", "editor": "deny",        "viewer": "deny",      "guest": "deny"}},
+        {"id": "settings.admin-tenants",  "label": "租户管理",   "risk_level": "medium", "sod_policy": "single_admin", "rule": {"admin": "allow", "editor": "deny",        "viewer": "deny",      "guest": "deny"}},
+        {"id": "settings.tenant-members", "label": "成员与邀请", "risk_level": "medium", "sod_policy": "single_admin", "rule": {"admin": "allow", "editor": "conditional", "viewer": "read_only", "guest": "deny"}, "notes": {"editor": "tenant_admin 子权限；非 tenant_admin 只读"}},
+        {"id": "settings.user-groups",    "label": "用户与组",   "risk_level": "medium", "sod_policy": "single_admin", "rule": {"admin": "allow", "editor": "deny",        "viewer": "deny",      "guest": "deny"}}
+      ]
+    },
+    {
+      "id": "audit",
+      "label": "审计与治理",
+      "actions": [
+        {"id": "audit.list_events",       "label": "查询审计事件",     "endpoint": "GET /api/admin/audit-events",                 "risk_level": "low",      "sod_policy": "single_admin",     "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}},
+        {"id": "audit.verify_chain",      "label": "校验审计哈希链",   "endpoint": "POST /api/admin/audit-events/verify-chain",   "risk_level": "high",     "sod_policy": "confirm_required", "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}, "notes": {"admin": "动作会被记录到 admin_action_log · action=audit.verify_chain · 大数据量时可能耗时"}},
+        {"id": "admin_actions.list",      "label": "查询运维动作日志", "endpoint": "GET /api/admin/admin-actions",                "risk_level": "low",      "sod_policy": "single_admin",     "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}},
+        {"id": "admin_action_log.purge",  "label": "清理运维动作日志", "endpoint": "scripts/governance/purge_admin_action_log.py","risk_level": "critical", "sod_policy": "script_only",      "rule": {"admin": "script_only", "editor": "deny", "viewer": "deny", "guest": "deny"}, "notes": {"admin": "仅 CLI/cron · 不走 HTTP · 天然 SoD · 自审计"}}
+      ]
+    },
+    {
+      "id": "ops",
+      "label": "运维动作",
+      "actions": [
+        {"id": "dazhi.cache_stats.read", "label": "查看 dazhi 缓存状态", "endpoint": "GET /api/dazhi/_cache_stats",    "risk_level": "low",  "sod_policy": "single_admin",     "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}},
+        {"id": "dazhi.cache_clear",      "label": "清理 dazhi 缓存",     "endpoint": "DELETE /api/dazhi/_cache_stats", "risk_level": "high", "sod_policy": "confirm_required", "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}, "notes": {"admin": "影响所有在线会话的上下文缓存 · 短时可能引发 API 重算抖动"}}
+      ]
+    },
+    {
+      "id": "org",
+      "label": "组织管理",
+      "actions": [
+        {"id": "invite.create",    "label": "创建邀请",   "endpoint": "POST /api/admin/invites",           "risk_level": "medium", "sod_policy": "single_admin",     "rule": {"admin": "allow", "editor": "conditional", "viewer": "deny",      "guest": "deny"}, "notes": {"editor": "需要 tenant_admin 子权限"}},
+        {"id": "invite.accept",    "label": "接受邀请",   "endpoint": "POST /api/invites/{token}/accept",  "risk_level": "low",    "sod_policy": "single_admin",     "rule": {"admin": "allow", "editor": "allow",       "viewer": "allow",     "guest": "allow"}},
+        {"id": "groups.list",      "label": "列出用户组", "endpoint": "GET /api/admin/user-groups",        "risk_level": "low",    "sod_policy": "single_admin",     "rule": {"admin": "allow", "editor": "read_only",   "viewer": "read_only", "guest": "deny"}},
+        {"id": "groups.create",    "label": "创建用户组", "endpoint": "POST /api/admin/user-groups",       "risk_level": "medium", "sod_policy": "single_admin",     "rule": {"admin": "allow", "editor": "deny",        "viewer": "deny",      "guest": "deny"}},
+        {"id": "groups.modify",    "label": "编辑用户组", "endpoint": "PATCH /api/admin/user-groups/{id}", "risk_level": "high",   "sod_policy": "confirm_required", "rule": {"admin": "allow", "editor": "deny",        "viewer": "deny",      "guest": "deny"}, "notes": {"admin": "可能改变 admin 组成员资格 · 带权限升降效应"}},
+        {"id": "system.users.owner_grant", "label": "授予租户 owner", "endpoint": "PUT /api/system/users/{uid}/role", "risk_level": "critical", "sod_policy": "confirm_required", "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}, "notes": {"admin": "HTTP 仍须 platform super_admin；矩阵仅用于签发 confirm-token（ADR-0033 · K2）"}},
+        {"id": "system.users.bulk_role", "label": "批量改派租户角色", "endpoint": "POST /api/admin/users/bulk/role", "risk_level": "high", "sod_policy": "confirm_required", "rule": {"admin": "allow", "owner": "allow", "pipeline_admin": "deny", "editor": "deny", "viewer": "deny", "guest": "deny"}},
+        {"id": "system.users.bulk_delete", "label": "批量软删用户", "endpoint": "POST /api/admin/users/bulk/delete", "risk_level": "high", "sod_policy": "confirm_required", "rule": {"admin": "allow", "owner": "allow", "pipeline_admin": "deny", "editor": "deny", "viewer": "deny", "guest": "deny"}},
+        {"id": "system.users.bulk_restore", "label": "批量恢复用户", "endpoint": "POST /api/admin/users/bulk/restore", "risk_level": "medium", "sod_policy": "confirm_required", "rule": {"admin": "allow", "owner": "allow", "pipeline_admin": "deny", "editor": "deny", "viewer": "deny", "guest": "deny"}},
+        {"id": "system.users.bulk_revoke_sessions", "label": "批量撤销会话", "endpoint": "POST /api/admin/users/bulk/revoke-sessions", "risk_level": "high", "sod_policy": "confirm_required", "rule": {"admin": "allow", "owner": "allow", "pipeline_admin": "deny", "editor": "deny", "viewer": "deny", "guest": "deny"}},
+        {"id": "system.users.bulk_reset_password", "label": "批量重置密码", "endpoint": "POST /api/admin/users/bulk/reset-password", "risk_level": "critical", "sod_policy": "confirm_required", "rule": {"admin": "allow", "owner": "allow", "pipeline_admin": "deny", "editor": "deny", "viewer": "deny", "guest": "deny"}},
+        {"id": "system.users.bulk_hard_delete", "label": "批量永久删除用户", "endpoint": "POST /api/admin/users/bulk/hard-delete", "risk_level": "critical", "sod_policy": "confirm_required", "rule": {"admin": "allow", "owner": "deny", "pipeline_admin": "deny", "editor": "deny", "viewer": "deny", "guest": "deny"}, "notes": {"admin": "须 platform super_admin；仅回收站超保留期或显式合规清理"}}
+      ]
+    },
+    {
+      "id": "admin_tenants",
+      "label": "平台租户管理",
+      "_comment": "V12-J-2 · 本地可全量预演 · read 端 single_admin · 写端 confirm_required(HMAC 60s)",
+      "actions": [
+        {"id": "admin_tenants.list",         "label": "列出所有租户",       "endpoint": "GET /api/admin/admin-tenants",                   "risk_level": "low",    "sod_policy": "single_admin",     "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}},
+        {"id": "admin_tenants.read",         "label": "查看单个租户",       "endpoint": "GET /api/admin/admin-tenants/{tid}",             "risk_level": "low",    "sod_policy": "single_admin",     "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}},
+        {"id": "admin_tenants.members.read", "label": "查看租户成员",       "endpoint": "GET /api/admin/admin-tenants/{tid}/members",     "risk_level": "low",    "sod_policy": "single_admin",     "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}},
+        {"id": "admin_tenants.create",       "label": "新建租户",           "endpoint": "POST /api/admin/admin-tenants",                  "risk_level": "high",   "sod_policy": "confirm_required", "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}, "notes": {"admin": "影响计费/统计边界 · 建议线下沟通后操作 · 写入 admin_action_log"}},
+        {"id": "admin_tenants.suspend",      "label": "停用租户(软删)",     "endpoint": "PATCH /api/admin/admin-tenants/{tid}/suspend",   "risk_level": "high",   "sod_policy": "confirm_required", "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}, "notes": {"admin": "软删 · status=suspended + deleted_at · 所有 tenant 内成员会被拦截"}},
+        {"id": "admin_tenants.resume",       "label": "恢复已停用租户",     "endpoint": "PATCH /api/admin/admin-tenants/{tid}/resume",    "risk_level": "medium", "sod_policy": "single_admin",     "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}, "notes": {"admin": "suspend 的反向 · 可撤回 · 不要求二次确认"}},
+        {"id": "admin_tenants.entitlements.read", "label": "读租户模块套餐", "endpoint": "GET /api/admin/admin-tenants/{tid}/entitlements", "risk_level": "low", "sod_policy": "single_admin", "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}},
+        {"id": "admin_tenants.entitlements.write", "label": "写租户模块套餐", "endpoint": "PUT /api/admin/admin-tenants/{tid}/entitlements", "risk_level": "high", "sod_policy": "confirm_required", "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}},
+        {"id": "admin_tenants.owner_transfer", "label": "转让租户所有权", "endpoint": "POST /api/admin/admin-tenants/{tid}/owner/transfer", "risk_level": "critical", "sod_policy": "confirm_required", "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}},
+        {"id": "admin_tenants.billing_placeholder", "label": "计费 webhook 占位", "endpoint": "POST /api/admin/admin-tenants/{tid}/billing/ping", "risk_level": "low", "sod_policy": "single_admin", "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}}
+      ]
+    },
+    {
+      "id": "admin_billing",
+      "label": "计费控制台（平台 admin）",
+      "description": "OneTake 统一计费系统 admin 操作集合 · Phase 2 W1/W2/W3 · 端点在 api/admin_billing_endpoints.py",
+      "actions": [
+        {"id": "admin_billing.health.read",               "label": "读计费健康状态",         "endpoint": "GET /api/admin/billing/health",                                            "risk_level": "low",      "sod_policy": "single_admin",     "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}},
+        {"id": "admin_billing.cost_tiers.read",           "label": "读成本档位映射",         "endpoint": "GET /api/admin/billing/cost-tiers",                                        "risk_level": "low",      "sod_policy": "single_admin",     "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}},
+        {"id": "admin_billing.summary.read",              "label": "读租户计费总览",         "endpoint": "GET /api/admin/billing/tenants/{tid}/summary",                             "risk_level": "low",      "sod_policy": "single_admin",     "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}},
+        {"id": "admin_billing.price_change.submit",       "label": "提交价格变更审批单",     "endpoint": "POST /api/admin/billing/tenants/{tid}/price-change-requests",              "risk_level": "medium",   "sod_policy": "single_admin",     "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}},
+        {"id": "admin_billing.price_change.approve",      "label": "批准价格变更（双签）",   "endpoint": "POST /api/admin/billing/price-change-requests/{rid}/approve",              "risk_level": "high",     "sod_policy": "confirm_required", "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}, "notes": {"admin": "SoD 强校验：approver != proposed_by"}},
+        {"id": "admin_billing.price_change.reject",       "label": "拒绝价格变更",           "endpoint": "POST /api/admin/billing/price-change-requests/{rid}/reject",              "risk_level": "medium",   "sod_policy": "single_admin",     "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}},
+        {"id": "admin_billing.price_change.cancel",       "label": "撤回价格变更",           "endpoint": "POST /api/admin/billing/price-change-requests/{rid}/cancel",              "risk_level": "medium",   "sod_policy": "single_admin",     "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}},
+        {"id": "admin_billing.price_change.apply",        "label": "落地价格变更（双签）",   "endpoint": "POST /api/admin/billing/price-change-requests/{rid}/apply",               "risk_level": "critical", "sod_policy": "confirm_required", "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}, "notes": {"admin": "写 billing_price_versions · 同 sku 旧 active 行置 superseded"}},
+        {"id": "admin_billing.reconcile.trigger",         "label": "手动触发 wallet 对账",   "endpoint": "POST /api/admin/billing/tenants/{tid}/reconcile",                          "risk_level": "medium",   "sod_policy": "single_admin",     "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}},
+        {"id": "admin_billing.wallet.topup",              "label": "admin 手动充值 wallet",  "endpoint": "POST /api/admin/billing/tenants/{tid}/topup",                             "risk_level": "high",     "sod_policy": "confirm_required", "rule": {"admin": "allow", "editor": "deny", "viewer": "deny", "guest": "deny"}, "notes": {"admin": "W3 新增 · 写 credit ledger entry · 触发 reconcile · 幂等键防重"}}
+      ]
+    }
+  ]
+}

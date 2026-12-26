@@ -1,0 +1,96 @@
+# siqqis_core_manifest/shared.txt — 基础设施共享层（~11 MB · 按 profile 分级进 bundle）
+# v0.1 · 2026-04-21
+# 语义: SIQQIS_CORE + 业务都依赖的通用基础设施 · lite 档精选 / full 档全量
+# 依据: docs/platform/SIQQIS_BOUNDARY_INVENTORY.md §一.2 + §二.2/§二.3 灰区决策
+
+# ═══════════════════════════════════════════════════════════════
+# 工具函数 / 存储桥接 / 配置 / schema（SIQQIS_CORE 基础依赖）
+# ═══════════════════════════════════════════════════════════════
+utils/**                  # 有 2 条 business_exclusions: node_enrichment / register_module_health
+database/bridges/**
+database/migrations/**
+database/__init__.py
+database/manifest.py
+database/session.py
+database/storage_bridge.py
+database/_storage_parts/**      # storage_bridge.py 的直接依赖（from ._storage_parts import *）← 2026-07-28 补入
+config/**
+schemas/**
+observability/**
+events/**
+deploy/**
+models/**
+sdk/**
+.github/**                # CI workflows（siqqis_core-release-gate / auth-ci / nine-chain-governance / settings-ux-gate）
+
+# 配置文档蓝图（蓝图是"SIQQIS_CORE 怎么读 config/" 的 SSOT，属 shared）
+docs/config/**
+
+# ═══════════════════════════════════════════════════════════════
+# 平台文档 / SOP / 治理细则（治理 SSOT）
+# ═══════════════════════════════════════════════════════════════
+docs/platform/**          # 598 files / 7.6 MB · 治理 SSOT
+docs/siqqis_core/**              
+docs/siqqis_core_release/**       # ADR-0365 发行态入口区（第一读+架构门户+发行仓镜像）              # SIQQIS_CORE 自身能力文档（DSH 增强设计等）← 2026-08-17 补入
+docs/sop/**
+docs/king_console/**
+docs/adr/**               # 架构决策记录
+docs/governance/**
+docs/runbooks/**
+docs/troubleshooting/**
+docs/rules/**
+docs/DOC_GOVERNANCE_SPEC.md
+docs/DOC_MANAGEMENT.md
+
+# ═══════════════════════════════════════════════════════════════
+# 治理辅助脚本（docs + audit · 非 core 硬锚但 SIQQIS_CORE 治理需要）
+# ═══════════════════════════════════════════════════════════════
+scripts/docs_tools/**
+scripts/apply_doc_governance.py
+scripts/audit_chain_verify.py
+scripts/audit_manifests.py
+
+# ═══════════════════════════════════════════════════════════════
+# 根目录元文件
+# ═══════════════════════════════════════════════════════════════
+pyproject.toml
+requirements.txt
+requirements-code-facts.txt
+ruff.toml
+alembic.ini
+docker-compose.yaml
+AGENTS.md
+README.md
+README_QUICK_START.md
+RULE.md
+LICENSE
+NOTICE
+SECURITY.md
+PROJECT_STRUCTURE.md
+CODEBASE_INDEX.md
+TROUBLESHOOTING.md
+QUICK_FIX_LOGIN_401.md
+.gitignore
+.gitattributes
+# 注：.env.development.example / .env.production.example 是主仓业务（PG + 火山 + meiyu）模板
+# 不再进 bundle（v0.9.1 治理）；bundle 侧的 SIQQIS_CORE 版本由
+# siqqis_core_manifest/siqqis_core_env_default.example 做 SSOT，installer 重命名注入
+.env.production.example
+
+# ═══════════════════════════════════════════════════════════════
+# data/ 下 SIQQIS_CORE 运行态种子（空目录占位 + 基线 JSON · shared 级别）
+# ═══════════════════════════════════════════════════════════════
+data/siqqis_core/**
+data/siqqis_core_capability_exports/**
+data/thinking_framework/**
+data/config/**
+data/agent_memory/**             # SIQQIS_CORE 记忆基线（pitfalls 等）
+data/cip_baseline.json
+data/dna_registry.json
+data/module_registry.json
+data/agent_profiles.json
+
+# ═══════════════════════════════════════════════════════════════
+# siqqis_core_manifest 自身（让发行包里也有一份清单 · 方便定位自己的血脉）
+# ═══════════════════════════════════════════════════════════════
+siqqis_core_manifest/**

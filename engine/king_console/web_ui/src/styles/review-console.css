@@ -1,0 +1,489 @@
+/**
+ * ReviewConsolePage — 审核中心样式 (B2-2)
+ */
+
+.review-page {
+  padding: 24px 32px;
+  min-height: 100vh;
+  background: var(--bg, #0f172a);
+  color: var(--text, #e2e8f0);
+  font-size: 13px;
+}
+
+.review-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.review-header h2 {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.review-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── 提示 Toast ── */
+
+.review-toast {
+  padding: 8px 16px;
+  border-radius: 6px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.review-toast.ok {
+  background: rgba(74, 222, 128, 0.12);
+  border: 1px solid rgba(74, 222, 128, 0.3);
+  color: #4ade80;
+}
+
+.review-toast.error {
+  background: rgba(248, 113, 113, 0.12);
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  color: #f87171;
+}
+
+.review-toast-close {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 2px 6px;
+}
+
+/* ── 主区域 ── */
+
+.review-main {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 900px) {
+  .review-main {
+    grid-template-columns: 1fr;
+  }
+}
+
+.review-section {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.review-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.review-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 12px;
+  color: var(--text, #e2e8f0);
+}
+
+.review-section-title:last-child {
+  margin-bottom: 0;
+}
+
+.review-filter-bar {
+  display: flex;
+  gap: 6px;
+}
+
+.review-empty {
+  color: #64748b;
+  font-size: 12px;
+  text-align: center;
+  padding: 32px 0;
+}
+
+/* ── QC 摘要 ── */
+
+.review-qc-summary {
+  display: flex;
+  gap: 12px;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 6px;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+
+.review-qc-summary span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rqs-pending { color: #94a3b8; }
+.rqs-approved { color: #4ade80; }
+.rqs-rejected { color: #facc15; }
+
+/* ── 任务列表 ── */
+
+.review-task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.review-task-card {
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.review-task-card:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.review-task-card.selected {
+  border-color: #60a5fa;
+  background: rgba(96, 165, 250, 0.08);
+}
+
+.rtc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.rtc-node-id {
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 10px;
+  color: #64748b;
+}
+
+.rtc-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.rtc-node-name {
+  font-weight: 600;
+  color: var(--text, #e2e8f0);
+}
+
+.rtc-agent, .rtc-type {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.rtc-foot {
+  display: flex;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.rtc-wait { color: #facc15; }
+.rtc-reviewer { color: #94a3b8; }
+
+/* ── 状态徽标 ── */
+
+.review-status-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+/* ── 详情面板 ── */
+
+.review-detail-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.review-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 6px;
+}
+
+.review-action-label {
+  font-size: 12px;
+  color: #94a3b8;
+  margin-right: 4px;
+}
+
+.review-status-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.rsi-reviewer { color: #94a3b8; }
+.rsi-time { color: #64748b; }
+.rsi-comments {
+  width: 100%;
+  color: var(--text, #e2e8f0);
+  padding: 6px 8px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+  margin-top: 4px;
+}
+
+/* ── 对比视图 ── */
+
+.review-compare-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.review-compare-section {
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.rcs-title {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rcs-score {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.rcs-score.score-high {
+  color: #4ade80;
+  background: rgba(74, 222, 128, 0.1);
+}
+
+.rcs-score.score-mid {
+  color: #facc15;
+  background: rgba(250, 204, 21, 0.1);
+}
+
+.rcs-score.score-low {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.1);
+}
+
+.rcs-conclusion {
+  font-size: 12px;
+  color: #94a3b8;
+  margin: 0 0 8px;
+  line-height: 1.5;
+}
+
+.rcs-detail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+
+.rcs-detail-name {
+  width: 80px;
+  flex-shrink: 0;
+  color: var(--text, #e2e8f0);
+}
+
+.rcs-detail-bar-wrap {
+  flex: 1;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.rcs-detail-bar {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s;
+}
+
+.rcs-detail-score {
+  width: 28px;
+  text-align: right;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  color: #64748b;
+}
+
+.rcs-detail-comment {
+  flex: 1;
+  color: #94a3b8;
+}
+
+.rcs-professional {
+  margin-top: 8px;
+  padding: 8px;
+  background: rgba(96, 165, 250, 0.06);
+  border-radius: 4px;
+  font-size: 11px;
+  color: #94a3b8;
+  line-height: 1.5;
+}
+
+.rcs-json {
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #94a3b8;
+  background: rgba(0, 0, 0, 0.3);
+  padding: 8px 10px;
+  border-radius: 4px;
+  overflow-x: auto;
+  max-height: 300px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.rcs-human-result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ── 通用控件 ── */
+
+.rc-input {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  color: var(--text, #e2e8f0);
+  padding: 6px 10px;
+  font-size: 12px;
+  width: 240px;
+  font-family: "SFMono-Regular", Consolas, monospace;
+}
+
+.rc-input:focus {
+  outline: none;
+  border-color: #60a5fa;
+}
+
+.rc-input::placeholder {
+  color: #475569;
+}
+
+.rc-select {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  color: var(--text, #e2e8f0);
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.rc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text, #e2e8f0);
+  cursor: pointer;
+  font-size: 12px;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.rc-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.rc-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.rc-btn-link {
+  background: transparent;
+  border: none;
+  color: #60a5fa;
+}
+
+.rc-btn-link:hover {
+  text-decoration: underline;
+  background: transparent;
+}
+
+.rc-btn-accept {
+  background: rgba(74, 222, 128, 0.12);
+  border-color: rgba(74, 222, 128, 0.3);
+  color: #4ade80;
+}
+
+.rc-btn-accept:hover {
+  background: rgba(74, 222, 128, 0.2);
+}
+
+.rc-btn-reject {
+  background: rgba(250, 204, 21, 0.12);
+  border-color: rgba(250, 204, 21, 0.3);
+  color: #facc15;
+}
+
+.rc-btn-reject:hover {
+  background: rgba(250, 204, 21, 0.2);
+}
+
+.rc-btn-redo {
+  background: rgba(249, 115, 22, 0.12);
+  border-color: rgba(249, 115, 22, 0.3);
+  color: #f97316;
+}
+
+.rc-btn-redo:hover {
+  background: rgba(249, 115, 22, 0.2);
+}
+
+.rc-btn-terminate {
+  background: rgba(248, 113, 113, 0.12);
+  border-color: rgba(248, 113, 113, 0.3);
+  color: #f87171;
+}
+
+.rc-btn-terminate:hover {
+  background: rgba(248, 113, 113, 0.2);
+}

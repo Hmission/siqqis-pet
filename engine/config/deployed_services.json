@@ -1,0 +1,85 @@
+{
+  "_manifest": "本机部署形态声明表（SSOT）。巡检互保/内核研判/健康投影一律读本表驱动，禁止逐服务在代码里写 if 补丁。deployed=false 的服务：健康态一律投影为 None(未部署≠故障)，互保/复活静默跳过。",
+  "services": {
+    "main_service_8001": {
+      "deployed": false,
+      "probe": {"type": "file_exists", "path": "start_production_server.py"},
+      "note": "OneTake 业务主服务属子仓产品形态；母仓 SIQQIS_CORE 系统仓不部署（2026-09-05 P4 收编自 kernel_judge/health.py 两处硬编补丁）。2026-11-25 W4 实测 127.0.0.1:8001 CLOSED，与本条 deployed=false 一致；daemon 长盯（dispatch_review_longrun）以此口为观测源，故任务租约在无 8001 时只能记 UNKNOWN/归档，不得靠刷心跳维持新鲜。"
+    },
+    "legacy_api_domain": {
+      "deployed": false,
+      "probe": {"type": "module_resolvable", "module": "api"},
+      "note": "业务仓(OneTakeMVP)分层遗留：api/* 路由族与中间件（voice/siqqis_core/agent-router/taiji/road/__admin/eggshell/etag/outbox 回落）属肢体域，母仓不部署——ADR-0377 母子分域 + C9（分身仓能力不挂母仓账）。king_console/app.py 已改为读本表驱动并出声（2026-09-15 批量清债）；禁止再写 try/except ImportError 静默吞（MOTHER_REPO_LINK_AUDIT D5-2 定其为存量病）。"
+    },
+    "king_console_8099": {
+      "deployed": true,
+      "probe": {"type": "port_listen", "host": "127.0.0.1", "port": 8099},
+      "note": "调度台，HKCU Run 抓手自启"
+    },
+    "siqqis_core_admin_8888": {
+      "deployed": true,
+      "probe": {"type": "port_listen", "host": "127.0.0.1", "port": 8888},
+      "note": "SIQQIS_CORE Admin(天体仪+配置中心)。大王定调固定 8888 废止 8100（2026-09-04 端口/2026-09-05 路径 /siqqis 统一；P3 收编杀 8100 冗余实例）"
+    },
+    "postgres_local": {
+      "deployed": true,
+      "probe": {"type": "port_listen", "host": "127.0.0.1", "port": 5432},
+      "note": "原生便携版 PG 17.6（数据治理三件套硬依赖，2026-09-05 大王裁定；F:\\PostgreSQL，HKCU Run _start_pg.bat 自启）"
+    },
+    "execution_worker": {
+      "deployed": true,
+      "probe": {"type": "manager_status", "module": "services.execution_worker_manager", "func": "get_execution_worker_status"},
+      "note": "母仓执行引擎 worker（dispatch longrun 任务实跑者，2026-09-06 风险审计 R2 登记）"
+    },
+    "video_task_worker": {
+      "deployed": false,
+      "probe": {"type": "manager_status", "module": "services.video_task_worker_manager", "func": "get_video_task_worker_status"},
+      "note": "视频任务 worker 属 OneTake 业务产品形态；母仓 SIQQIS_CORE 系统仓不部署（风险审计 R2：未部署≠故障，PATROL-28 改表驱动后告警止）"
+    },
+    "background_scheduler": {
+      "deployed": false,
+      "probe": {"type": "manager_status", "module": "services.background_scheduler_manager", "func": "get_background_scheduler_status"},
+      "note": "业务形态调度器；母仓自有 daemon/PATROL 承担同职，不双跑（2026-09-06 R2 登记）"
+    },
+    "health_monitor_worker": {
+      "deployed": false,
+      "probe": {"type": "manager_status", "module": "services.health_monitor_manager", "func": "get_health_monitor_status"},
+      "note": "业务形态健康监控 worker；母仓由 guardian/PATROL 承担（2026-09-06 R2 登记）"
+    },
+    "startup_recovery_worker": {
+      "deployed": false,
+      "probe": {"type": "manager_status", "module": "services.startup_recovery_manager", "func": "get_startup_recovery_status"},
+      "note": "业务形态启动恢复 worker；母仓自启走 HKCU Run 三件套（2026-09-06 R2 登记）"
+    },
+    "frpc_reverse_proxy": {
+      "deployed": false,
+      "probe": {"type": "none"},
+      "note": "内网穿透属业务演示形态；母仓无远端无穿透需求（2026-09-06 R2 登记；铁律：不推送任何远端）"
+    },
+    "siqqis_core_api_serve_8100": {
+      "deployed": false,
+      "probe": {"type": "port_listen", "host": "127.0.0.1", "port": 8100},
+      "note": "已退役：python -m siqqis_core.api.serve --port 8100（API 面）原登记于 2026-09-06 风险审计补登记，但 2026-09-04 大王定调固定 8888 并废止 8100（见 siqqis_core_admin_8888 note；P3 已收编删冗余实例）。2026-11-25 W4 实测 127.0.0.1:8100 CLOSED，与 deployed=false 一致；旧登记 deployed=true 会让网络形态健康分每轮报‘在形端口未开放’并扣分，故按真值改为未部署（未部署≠故障，健康投影 None）。重启 API 面请走 8888 单入口。"
+    }
+  },
+  "_capability_nodes_manifest": "九链/天体仪能力节点的部署形态声明（2026-09-06 评分体检 SSOT）。scope=product 的器官不在母仓此体：compute_node_health 一律投影 health=None + data_class=out_of_scope，链聚合/跨链桥/盲区计数全部排除（未部署≠故障，与 R2 五 worker 同纪律）。evidence 列为 2026-09-06 实测探针路径存在性，禁凭印象登记。2026-09-17 扩展（SIQQIS_SELF_STARMAP §4.2）：star map 节点 ref（capability/panel）亦可在此登记，星图投影与双向对齐检查消费该声明排除 product 域节点（孤儿定册唯一入口）。",
+  "capability_nodes": {
+    "creative_center": {"scope": "product", "evidence": "探针 human_review/web_ui/templates/creative-center.html 母仓不存在（human_review/web_ui/templates 仅 base/settings_siqqis 等 5 件）；创编中心 UI 属 OneTake 产品仓"},
+    "workflow_studio": {"scope": "product", "evidence": "探针 lab/templates/lab_workflow_studio.html；母仓无 lab/ 顶层目录（EXP-031 已迁出域）"},
+    "dispatch_tower": {"scope": "product", "evidence": "探针 dispatch/templates/dispatch.html；母仓无 dispatch/ 顶层目录（EXP-030 已迁出域）"},
+    "video_center": {"scope": "product", "evidence": "探针 video_center/templates/video_center.html；母仓无 video_center/ 顶层目录"},
+    "editing_board": {"scope": "product", "evidence": "探针 data/assets/review_editing/projects；母仓不存在该数据根（剪辑工程属业务形态）"},
+    "meiyu_chuangxue": {"scope": "product", "evidence": "探针 api/meiyu_endpoints.py；母仓无 api/ 顶层目录（EXP-031 美育创学已迁出）"},
+    "dazhi_console": {"scope": "product", "evidence": "探针 api/dazhi_endpoints.py；母仓无 api/ 顶层目录（大致总控属产品入口）"},
+    "plumber_workshop": {"scope": "product", "evidence": "探针 api/dazhi_plumber_tickets.py；母仓无 api/ 顶层目录"},
+    "review_board": {"scope": "product", "evidence": "探针误指 video_center/templates/video_center.html；审校板前端属产品仓，母仓 human_review 仅存后端与硅炁设置模板（static/js 目录为空）"},
+    "multimodal_qc": {"scope": "product", "evidence": "多模态质检服务于 OneTake 创作链路；母仓无该 task_type 调用样本（model_usage_unified 今日 0 条）"},
+    "taiji_engine": {"scope": "product", "probe_paths": ["tests/services/workflow_flatten_execution_impl/", "tests/scripts/test_taiji_longchain_joint_report.py", "tests/services/test_fanout_parent_continue.py", "tests/services/test_observer_bus_migration.py", "scripts/governance/taiji_longchain_gate.py", "scripts/governance/taiji_cip_gate.py"], "evidence": "太极引擎为业务引擎（大王 2026-09-09 定调：母仓为 SIQQIS_CORE 治理仓，理应无实体）。探针（2026-09-09 实测）：.github/workflows/taiji-cip-gate.yml 引用的 15 个路径（tests/services/workflow_flatten_execution_impl/*、tests/services/test_fanout_parent_continue.py、scripts/governance/taiji_cip_gate.py 等）与 taiji-longchain-gate.yml 引用的 scripts/governance/taiji_longchain_gate.py、tests/scripts/test_taiji_longchain_joint_report.py 在母仓均不存在；两条 workflow 触发分支为 develop 不含母仓 master，且母仓 NO_REMOTE。probe_paths 为 ADR-0384 E2 形态门执法点而补的结构化探针（供 scope_gate 路径→器官反查）。待确认项：母仓 services/execution_engine/（37 个 tracked .py，compass-711-gate.py / ADR-0240 所辖）与太极业务引擎是否同一器官，未确认前**故意不入 probe_paths**，也不据此对 services/execution_engine 发缺失告警"},
+    "creative_project_bridge": {"scope": "product", "evidence": "探针（2026-09-17 星图孤儿定册）：桥接壳文件在母仓 services/ 目录（见 capability_manifest 该条 file 字段）；下游 creative_quality_gate/creative_duration_tiers、上游「批量剪辑API」实体均属 OneTake 产品链（repo_registry: onetake-mvp owns creative_editing），母仓星图不含这些实体 → 链路骨架归产品仓，母仓图不产节点（跨仓接缝非欠账）"},
+    "video_generation_client": {"scope": "product", "evidence": "探针（2026-09-17 星图孤儿定册）：桥接壳文件在母仓 services/ 目录；上游「外部视频API」、下游 video_task_poller/execution_final_video_artifact 均为产品链实体（业务仓），母仓无登记 → 链路骨架归产品仓，星图不产节点"},
+    "review_editing_board_shell_panel": {"scope": "product", "evidence": "探针（2026-09-17 星图孤儿定册）：human_review/api/review_editing_board_shell.py 在母仓不存在；剪辑台属业务形态（对齐 editing_board 既有登记：剪辑工程属业务形态）→ 观测面不在母仓此体"},
+    "review_editing_board_backend_panel": {"scope": "product", "evidence": "探针（2026-09-17 星图孤儿定册）：editing_center/app.py 在母仓不存在（编辑中心属 OneTake 业务仓）；capability_ref editing_center_app 无母仓登记 → 观测面不在母仓此体"},
+    "review_editing_board_aggregator": {"scope": "product", "evidence": "探针（2026-09-17 星图孤儿定册）：聚合面 parent of shell+backend 两子面板均判 product（ADR-EDITING-BOARD-STARMAP-004 分拆后骨架归产品仓）；capability_ref review_editing_board 无母仓登记 → 整体不在母仓此体"},
+    "settings_kg": {"scope": "product", "evidence": "探针（2026-09-17 星图孤儿定册 · 去留裁定=软去）：human_review/web_ui/templates/settings_kg.html 在母仓不存在（模板仅 base/settings_siqqis 等 5 件）；知识治理四门已裁剪（SIQQIS_FRONTEND_API_REGISTRY 已裁剪端点节）；capability_ref api_knowledge_governance_endpoints 无登记实体；kg 前台脚本在 admin_ui/king_console 零消费 → 观测面在母仓已无躯壳，星图不产节点（系母仓裁剪，非产品仓迁移）"}
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://onetake.local/schema/projection_contract.schema.json",
+  "title": "L2 业务智能体投影契约 schema",
+  "description": "对齐 SIQQIS_BUSINESS_AGENT_AI_NATIVE_UPGRADE_SSOT v0.3 §三.2 字段表。W1-03 首版。",
+  "type": "object",
+  "required": [
+    "_meta",
+    "agent_id",
+    "agent_kind",
+    "version",
+    "projected_from",
+    "injected_artifacts",
+    "distilled_notes",
+    "tool_whitelist",
+    "rbac_callers",
+    "rbac_read_paths",
+    "rbac_write_paths",
+    "rbac_egress_allowlist",
+    "rbac_pii_sensitivity",
+    "max_steps",
+    "max_tokens_per_episode",
+    "refresh_policy",
+    "revoke_conditions"
+  ],
+  "properties": {
+    "_meta": {
+      "type": "object",
+      "required": ["schema", "schema_version", "status", "capability_pack_ref", "agent_id", "mdc_ref"],
+      "properties": {
+        "schema":          {"type": "string", "const": "business_projection_contract"},
+        "schema_version":  {"type": "string"},
+        "status":          {"type": "string", "enum": ["w0_skeleton", "v1_production", "v2_production", "deprecated"]},
+        "notice":          {"type": "string"},
+        "capability_pack_ref": {"type": "string"},
+        "agent_id":        {"type": "string"},
+        "mdc_ref":         {"type": "string"},
+        "mdc_rule_version":{"type": "string"},
+        "created_at":      {"type": "string"}
+      }
+    },
+    "agent_id":   {"type": "string", "minLength": 1},
+    "agent_kind": {"type": "string", "enum": ["biz_agent"]},
+    "version":    {"type": "string", "pattern": "^v\\d+$"},
+    "parent_version": {"type": ["string", "null"], "pattern": "^v\\d+$"},
+    "projected_from":     {"type": "array", "items": {"type": "string"}},
+    "injected_artifacts": {"type": "array", "items": {"type": "string"}},
+    "distilled_notes":    {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "note", "source_trace_hashes"],
+        "properties": {
+          "id":                  {"type": "string"},
+          "note":                {"type": "string"},
+          "source_trace_hashes": {"type": "array", "items": {"type": "string"}},
+          "reward_delta":        {"type": "number"},
+          "pattern_kind":        {"type": "string", "enum": ["positive", "anti_pattern", "neutral"]},
+          "created_at":          {"type": "string"}
+        }
+      }
+    },
+    "distilled_from_traces": {"type": "array", "items": {"type": "string"}},
+    "tool_whitelist": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "required": ["tool", "scope", "rate_limit"],
+        "properties": {
+          "tool":       {"type": "string"},
+          "scope":      {"type": "string", "enum": ["read", "write", "read_only", "read_write"]},
+          "rate_limit": {"type": "string"}
+        }
+      }
+    },
+    "rbac_callers":          {"type": "array", "items": {"type": "string"}, "minItems": 1},
+    "rbac_read_paths":       {"type": "array", "items": {"type": "string"}},
+    "rbac_write_paths":      {"type": "array", "items": {"type": "string"}},
+    "rbac_egress_allowlist": {"type": "array", "items": {"type": "string"}},
+    "rbac_pii_sensitivity":  {"type": "string", "enum": ["low", "medium", "high"]},
+    "max_steps":             {"type": "integer", "minimum": 1, "maximum": 64},
+    "max_tokens_per_episode":{"type": "integer", "minimum": 100, "maximum": 50000},
+    "prompt_prefix_hash":    {"type": ["string", "null"]},
+    "refresh_policy":        {"type": "string", "enum": ["per_turn", "per_task", "per_wave", "per_day"]},
+    "revoke_conditions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "threshold"],
+        "properties": {
+          "code":      {"type": "string"},
+          "threshold": {"type": "string"}
+        }
+      }
+    },
+    "subgoals_declarable": {"type": "array", "items": {"type": "string"}},
+    "dod": {
+      "type": "object",
+      "properties": {
+        "correctness_signals": {"type": "array", "items": {"type": "string"}},
+        "replay_ready":        {"type": "string"}
+      }
+    }
+  }
+}

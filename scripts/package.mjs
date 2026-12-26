@@ -1,13 +1,20 @@
 #!/usr/bin/env node
-// 源发布包：跑 verify 门后，把独立仓打成 tar.gz。
+// 源发布包：跑 verify 门后，把「单发行包」（桌宠壳 + 内嵌 siqqis 核心）打成 tar.gz。
 //
-// 三档资产口径（2026-12-14 起）：
-//   默认        只带 index.json + 默认形象包 + _platforms/_skins/_motions，其余包由 sync-assets 按需拉
+// 单发行包口径（0.5.0 起）：本仓即全部发行内容 ——
+//   apps/ 桌宠壳 · engine/ 硅炁核心（core 8899 + 数据根 engine/data）· ui/ 身体窗口
+//   install.py / launch.py / scan_purity.py / tests/ / scripts/ · 设计文档
+//
+// 三档资产口径：
+//   默认        只带 index.json + 默认形象包 + _platforms/_skins/_motions/_expressions
 //   --all-assets 带全量形象包（内部/离线分发用）
 //   --no-assets  不带任何形象与 dist（CI 快速验结构用）
 //
-// 打完做包内容自检：必含件在、被裁的包不在。只看 tar 退出码等于没验。
+// 文件清单来源 = git ls-files（tracked 文件）+ 未跟踪的形象资产（按口径裁剪）；
+// 运行期数据（engine/data 未跟踪部分、日志、密钥、备份）永不入包。
+// 打完做包内容自检：必含件在、被裁的包与运行期/密钥文件不在。只看 tar 退出码等于没验。
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -57,33 +64,55 @@ const packDirs = fs
   .readdirSync(PACKS_DIR, { withFileTypes: true })
   .filter((d) => d.isDirectory() && !d.name.startsWith("_"))
   .map((d) => d.name);
+const sharedPackDirs = fs
+  .readdirSync(PACKS_DIR, { withFileTypes: true })
+  .filter((d) => d.isDirectory() && d.name.startsWith("_"))
+  .map((d) => d.name);
 const distDirs = fs.existsSync(DIST_DIR)
   ? fs.readdirSync(DIST_DIR, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
   : [];
 
-const dropPacks = noAssets ? packDirs : allAssets ? [] : packDirs.filter((id) => !defaultPacks.includes(id));
-const dropDist = noAssets ? distDirs : allAssets ? [] : distDirs.filter((id) => !defaultPacks.includes(id));
+const includePackDirs = noAssets
+  ? []
+  : allAssets
+    ? [...sharedPackDirs, ...packDirs]
+    : [...sharedPackDirs, ...defaultPacks.filter((id) => packDirs.includes(id))];
+const includeDistDirs = noAssets
+  ? []
+  : allAssets
+    ? distDirs
+    : distDirs.filter((id) => defaultPacks.includes(id));
+const dropPacks = packDirs.filter((id) => !includePackDirs.includes(id));
+const dropDist = distDirs.filter((id) => !includeDistDirs.includes(id));
 
 fs.mkdirSync(OUT, { recursive: true });
 const name = `siqqis-pet-${version}${noAssets ? "-no-assets" : allAssets ? "-full" : ""}`;
 const archive = path.join(OUT, `${name}.tar.gz`);
 
-// 发行必含件：缺一件就是发出去装不上/用不了
-const entries = [
+// ── 单发行包必含顶层（缺一件就是发出去装不上/用不了）──
+const requiredTop = [
   "apps/pet",
+  "engine",
+  "ui",
+  "social",
+  "adapters",
+  "tests",
   "vendor",
   "tools/workshop",
   "tools/launcher",
-  "tools/brand",
-  "tools/gen_brand_icons.py",
   "providers",
   "config",
+  "docs/design",
   "docs/ai",
   "docs/ui",
-  "docs/distribution",
-  "docs/INDEX.md",
-  "docs/APP_INTRO_COPY.md",
   "install.md",
+  "install.py",
+  "launch.py",
+  "scan_purity.py",
+  "siqqis.plugin.json",
+  "quickstart.json",
+  ".version",
+  "NOTICE",
   "launcher.env",
   "start_pet.cmd",
   "restart_pet.cmd",
@@ -92,63 +121,133 @@ const entries = [
   "package-lock.json",
   "README.md",
   "CHANGELOG.md",
-  "CONTRIBUTING.md",
-  "CODE_OF_CONDUCT.md",
-  "SECURITY.md",
   "LICENSE",
   "ASSETS_LICENSE",
   "THIRD_PARTY_NOTICES.md",
   "TRADEMARK",
-  "scripts/doctor.mjs",
-  "scripts/pet_build.py",
-  "scripts/sync_assets.mjs",
-  "scripts/moc3_mesh.py",
-  "scripts/petpack_import.py",
-  "scripts/lint_frontend.mjs",
-  "scripts/restart_pet.ps1",
+  "scripts/verify.mjs",
   "scripts/hooks",
 ];
-for (const entry of entries) {
+for (const entry of requiredTop) {
   if (!fs.existsSync(path.join(ROOT, entry))) {
     console.error(`[package] missing entry: ${entry}`);
     process.exit(1);
   }
 }
 
-const tarArgs = ["-czf", path.relative(ROOT, archive).split(path.sep).join("/"), "--exclude=*.bak*"];
-if (noAssets) {
-  tarArgs.push("--exclude=apps/pet/public/petpacks/*", "--exclude=apps/pet/dist/*");
-} else {
-  for (const id of dropPacks) {
-    tarArgs.push(`--exclude=apps/pet/public/petpacks/${id}`);
-    tarArgs.push(`--exclude=apps/pet/public/petpacks/${id}/*`);
-  }
-  for (const id of dropDist) {
-    tarArgs.push(`--exclude=apps/pet/dist/${id}`);
-    tarArgs.push(`--exclude=apps/pet/dist/${id}/*`);
+function toPosix(rel) {
+  return rel.split(path.sep).join("/");
+}
+
+function isSecretLike(rel) {
+  const base = rel.split("/").pop();
+  if (base === ".env") return true;
+  if (base.startsWith(".env.") && !base.endsWith(".example")) return true;
+  if (base === "model_config.json") return true;
+  return false;
+}
+
+function isRuntimeNoise(rel) {
+  return (
+    rel.startsWith(".github/") ||
+    rel === ".gitignore" ||
+    rel.includes("/__pycache__/") ||
+    rel.endsWith(".pyc") ||
+    rel.endsWith(".bak") ||
+    rel.includes(".bak-") ||
+    rel.includes(".bak.") ||
+    rel.startsWith("engine/logs/") ||
+    rel.startsWith("engine/_hot_data/") ||
+    rel.includes("/.pytest_cache/") ||
+    /(^|\/)\.pytest_cache\//.test(rel) ||
+    /\.db($|-)/.test(baseOf(rel)) ||
+    /\.sqlite3?$/.test(baseOf(rel))
+  );
+}
+
+function baseOf(rel) {
+  return rel.split("/").pop();
+}
+
+function walkFiles(absDir, out) {
+  if (!fs.existsSync(absDir)) return;
+  for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
+    const abs = path.join(absDir, entry.name);
+    if (entry.isDirectory()) {
+      walkFiles(abs, out);
+    } else if (entry.isFile()) {
+      const rel = toPosix(path.relative(ROOT, abs));
+      if (isRuntimeNoise(rel) || isSecretLike(rel)) continue;
+      out.push(rel);
+    }
   }
 }
-tarArgs.push(...entries);
 
+// ── 清单 = git tracked（去掉开发/运行噪声）+ 未跟踪形象资产 ──
+const trackedRun = spawnSync("git", ["ls-files", "-z"], {
+  cwd: ROOT,
+  maxBuffer: 256 * 1024 * 1024,
+});
+if (trackedRun.status !== 0) {
+  console.error(`[package] git ls-files failed: ${(trackedRun.stderr || "").toString().slice(0, 200)}`);
+  process.exit(1);
+}
+const trackedFiles = trackedRun.stdout
+  .toString("utf8")
+  .split("\0")
+  .filter(Boolean)
+  .map(toPosix);
+
+const files = new Set();
+for (const rel of trackedFiles) {
+  if (isRuntimeNoise(rel) || isSecretLike(rel)) continue;
+  if (!fs.existsSync(path.join(ROOT, rel))) continue;
+  files.add(rel);
+}
+
+// 未跟踪形象资产（按资产口径裁剪）
+const assetFiles = [];
+for (const id of includePackDirs) {
+  const dir = path.join(PACKS_DIR, id);
+  if (fs.existsSync(dir)) walkFiles(dir, assetFiles);
+}
+for (const id of includeDistDirs) {
+  const dir = path.join(DIST_DIR, id);
+  if (fs.existsSync(dir)) walkFiles(dir, assetFiles);
+}
+for (const rel of assetFiles) files.add(rel);
+
+const fileList = [...files].sort();
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "siqqis-pkg-"));
+const manifest = path.join(tmpDir, "files.txt");
+fs.writeFileSync(manifest, fileList.join("\n") + "\n", "utf8");
+
+const relArchive = toPosix(path.relative(ROOT, archive));
 const mode = noAssets ? "no assets" : allAssets ? "all assets" : "default pack only";
-console.log(`[package] tar (${mode}) -> ${archive}`);
-if (run("tar", tarArgs) !== 0) {
+console.log(`[package] tar (${mode}) ${fileList.length} files -> ${archive}`);
+const tarRc = run("tar", ["-czf", relArchive, "-T", manifest]);
+fs.rmSync(tmpDir, { recursive: true, force: true });
+if (tarRc !== 0) {
   console.error("[package] tar failed");
   process.exit(1);
 }
 
 // ── 包内容自检（退出码 0 不代表包对）──
-const listing = spawnSync("tar", ["-tzf", path.relative(ROOT, archive).split(path.sep).join("/")], {
+const listing = spawnSync("tar", ["-tzf", relArchive], {
   cwd: ROOT,
   encoding: "utf8",
-  maxBuffer: 256 * 1024 * 1024,
+  maxBuffer: 512 * 1024 * 1024,
 });
 if (listing.status !== 0) {
   console.error(`[package] 无法读取包清单: ${(listing.stderr || "").slice(0, 200)}`);
   process.exit(1);
 }
 const members = listing.stdout || "";
-const mustHave = [
+const memberSet = new Set(members.split(/\r?\n/).filter(Boolean));
+const hasMember = (rel) => memberSet.has(rel);
+const hasPrefix = (prefix) => members.includes(prefix);
+
+const mustHaveFiles = [
   "config/platforms.json",
   "config/status_contract.json",
   "config/petpack_import.json",
@@ -157,36 +256,77 @@ const mustHave = [
   "docs/ai/ASSET_IMPORT_CONTRACT.md",
   "docs/ai/TOOLCHAIN_CONTRACT.md",
   "docs/ai/HOOK_INSTALL_CONTRACT.md",
-  "vendor/mochi2d",
+  "docs/design/CORE_RUNTIME.md",
+  "docs/BRAND_NEUTRALITY_CONTRACT.md",
+  "engine/scripts/ops/siqqis_core_supervisor.py",
+  "engine/siqqis_core/src/siqqis_core/api/serve.py",
+  "engine/siqqis_core/src/siqqis_core/api/siqqis_core_router.py",
+  "engine/siqqis_core/src/siqqis_core/model_config.py",
+  "engine/config/repo_registry.json",
+  "engine/requirements.txt",
+  "engine/LICENSE",
+  "ui/index.html",
+  "ui/body.js",
+  "tests/test_core_profile.py",
+  "install.py",
+  "launch.py",
+  "scan_purity.py",
+  "siqqis.plugin.json",
+  "apps/pet/embodiment/core_lifecycle.js",
+  "apps/pet/embodiment/model_config.js",
+  "apps/pet/embodiment/panel_bounds.js",
+  "apps/pet/main.js",
   "硅炁桌宠.exe",
   "launcher.env",
   "install.md",
 ];
-const missing = mustHave.filter((m) => !members.includes(m));
+const missing = mustHaveFiles.filter((m) => !hasMember(m));
 if (missing.length) {
   console.error(`[package] 包内缺必含件: ${missing.join(", ")}`);
   process.exit(1);
 }
-if (members.includes("petpacks/index.json") && !noAssets) {
+if (!hasPrefix("vendor/mochi2d/")) {
+  console.error("[package] 包内缺 vendor/mochi2d");
+  process.exit(1);
+}
+if (!noAssets) {
   for (const id of defaultPacks) {
-    if (!members.includes(`petpacks/${id}/`)) {
+    if (!hasPrefix(`apps/pet/public/petpacks/${id}/`)) {
       console.error(`[package] 默认包未入包: ${id}`);
       process.exit(1);
     }
   }
 }
-const leaked = dropPacks.filter((id) => members.includes(`petpacks/${id}/`));
+const leaked = [];
+for (const id of dropPacks) {
+  if (hasPrefix(`apps/pet/public/petpacks/${id}/`)) leaked.push(`petpacks/${id}`);
+  if (hasPrefix(`apps/pet/dist/${id}/`)) leaked.push(`dist/${id}`);
+}
+for (const id of dropDist) {
+  if (hasPrefix(`apps/pet/dist/${id}/`)) leaked.push(`dist/${id}`);
+}
 if (leaked.length) {
-  console.error(`[package] 被裁的包仍在包里: ${leaked.join(", ")}`);
+  console.error(`[package] 被裁的包仍在包里: ${[...new Set(leaked)].join(", ")}`);
   process.exit(1);
 }
-const backups = members.split("\n").filter((m) => m.includes(".bak"));
-if (backups.length) {
-  console.error(`[package] 包内混入开发期备份: ${backups.slice(0, 5).join(", ")}`);
+
+const forbidden = [];
+for (const m of memberSet) {
+  const base = baseOf(m);
+  if (m.includes(".bak")) forbidden.push(m);
+  else if (base === ".env" || (base.startsWith(".env.") && !base.endsWith(".example"))) forbidden.push(m);
+  else if (base === "model_config.json") forbidden.push(m);
+  else if (/\.db($|-)/.test(base) || /\.sqlite3?$/.test(base)) forbidden.push(m);
+  else if (m.includes("__pycache__") || m.endsWith(".pyc")) forbidden.push(m);
+  else if (m.startsWith("engine/logs/") || m.startsWith("engine/_hot_data/")) forbidden.push(m);
+  else if (m.startsWith("node_modules/") || m.startsWith("social/node_modules/")) forbidden.push(m);
+}
+if (forbidden.length) {
+  console.error(`[package] 包内混入运行期/密钥/备份文件: ${forbidden.slice(0, 5).join(", ")}`);
   process.exit(1);
 }
 
 const size = fs.statSync(archive).size;
 console.log(`[package] RESULT OK ${archive} (${(size / 1024 / 1024).toFixed(1)} MiB, mode=${mode})`);
 console.log(`[package] 默认包: ${defaultPacks.join(",") || "(none)"} · 裁掉: ${dropPacks.length} 个形象包`);
-console.log("[package] 安装：解包后 npm install && npm start（Electron 为 devDependency；缺的形象由 sync-assets 或 ASSET_IMPORT_CONTRACT 补）");
+console.log("[package] 安装：解包到目标目录（建议 D 盘独立目录，如 D:\\siqqis）→ npm install → npm start（或双击 硅炁桌宠.exe）；模型 Key 在桌宠「模型」面板填写；详见 install.md");

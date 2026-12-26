@@ -1,0 +1,31 @@
+{
+  "_meta": {
+    "schema": "business_projection_contract",
+    "schema_version": "0.1",
+    "status": "w0_skeleton",
+    "notice": "W0 骨架版：所有空数组/null 值由 W4 真实填充。creative pack 在 W4 合流（创编 5 业务智能体）。对齐 SIQQIS_BUSINESS_AGENT_AI_NATIVE_UPGRADE_SSOT v0.3 §三.2 + CREATIVE_BUSINESS_AGENT_EXECUTION_WAVES。",
+    "capability_pack_ref": "creative.task_structuring.v1",
+    "agent_id": "creative",
+    "mdc_ref": "docs/creative/CREATIVE_BUSINESS_AGENT_EXECUTION_WAVES.md",
+    "w4_mdc_plan": "W4 为 5 个创编业务智能体各补一份 business_creative_*.mdc"
+  },
+  "agent_id": "creative",
+  "agent_kind": "biz_agent",
+  "version": "v0",
+  "projected_from": [],
+  "injected_artifacts": [],
+  "distilled_notes": [],
+  "tool_whitelist": [],
+  "rbac_callers": ["dazhi", "system_scheduler"],
+  "rbac_read_paths": [],
+  "rbac_write_paths": [],
+  "rbac_egress_allowlist": [],
+  "rbac_pii_sensitivity": "medium",
+  "max_steps": 14,
+  "max_tokens_per_episode": 8000,
+  "prompt_prefix_hash": null,
+  "refresh_policy": "per_task",
+  "revoke_conditions": [],
+  "parent_version": null,
+  "distilled_from_traces": []
+}

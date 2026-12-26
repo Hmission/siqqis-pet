@@ -1,0 +1,134 @@
+# 单软件核心运行时设计（siqqis-core）
+
+> 状态：0.4.1 实施基线 · 2026-12-25
+> 关联：[LIFE_SERVICE_RUNTIME.md](LIFE_SERVICE_RUNTIME.md) · [../BRAND_NEUTRALITY_CONTRACT.md](../BRAND_NEUTRALITY_CONTRACT.md) · [../SYNC_BASELINE_0.4.0.md](../SYNC_BASELINE_0.4.0.md)
+
+## 1. 铁律
+
+- **一个用户 = 一个核心 = 一个数据根**：`siqqis-core` 默认只监听 `127.0.0.1:8899`，数据根默认 `engine/data/`。
+- **单一常驻后端**：不再拉起 8099 生命守护进程；后台周期任务由 core 进程内 `core_scheduler` 承担。
+- **诚实失败**：缺数据/缺库/缺配置一律 `fail`/`unknown`/`missing`，不补绿、不写 0 冒充。
+- **路由白名单**：core 剖面只挂桌宠具身桥与公开投影真实消费的接口；dev 面板/治理路由不进 core。
+
+## 2. 剖面与路由
+
+`engine/siqqis_core/src/siqqis_core/api/serve.py` 提供两个剖面：
+
+| 剖面 | 入口 | 用途 |
+|---|---|---|
+| `full`（默认） | `python -m siqqis_core.api.serve serve` | 8888 身体窗口后端（全量路由） |
+| `siqqis-core` | `python -m siqqis_core.api.serve serve --profile siqqis-core --host 127.0.0.1 --port 8899` | 单软件核心（18 条：`/healthz` + 15 数据路由 + 2 条 core LLM 路由） |
+
+core 路由由 `api/siqqis_core_router.py` **显式**构建（只导入 6 个子路由体 + observation/chat 投影），不加载全量 `siqqis_router`，也不加载 8 个 dev body（`mind_body`/`north_star_body`/`blocks_body`/`nodes_body`/`model_health_body`/`organization_health_body`/`life_chain_body`/`dashboard_snapshot`）。契约测试：`tests/test_core_profile.py`。
+
+core 18 路由：`/healthz`；数据 15 条 —— `/api/siqqis/observation`、`/api/siqqis/skyeye`、`/api/siqqis/vitals`、`/api/siqqis/firewall/situation`、`/api/siqqis/evolution/{pending,accept/{id},reject/{id}}`、`/api/siqqis/chat/{stream,history}`、`/api/siqqis/outbox`（含 `/{item_id}/ack`、`ack-all`、`ack-batch`、`restore-batch`、`stream`）；core LLM 2 条 —— `POST /api/llm/ask`、`POST /api/llm/think-stream`（`chat*` 的推理后端；模型解析链见 §3，未配置返回 503/SSE error `model_not_configured`，不假装回答）。
+
+### 2.1 core 内置 LLM 模型解析链（`siqqis_core.model_config`）
+
+1. **显式覆盖**：`SIQQIS_MODEL_ENDPOINT` + `SIQQIS_MODEL_NAME`（可选 `SIQQIS_MODEL_API_KEY`/`SIQQIS_MODEL_PROVIDER`）。
+2. **本机用户配置（发行产品主路径）**：`<data_root>/model_config.json`（默认 `engine/data/model_config.json`，`SIQQIS_MODEL_CONFIG_FILE` 可覆盖）。由桌宠左栏「模型」面板写入（`POST /api/pet/model-config`，本机写闸门），schema `siqqis.model_config.v1`：`{provider, endpoint, model, api_key, updated_at}`。**发行包不携带任何 Key**（`data/` 不进 payload、不进 git）；密钥不回显、不打印。每次调用时解析（保存即生效，无需重启 core）。
+3. **API 配置中心卡片（母仓/开发态兼容）**：读 `data/gateway/configs.json`（路径可按 §3 覆盖）→ 选卡（`SIQQIS_MODEL_CONFIG_ID` → `config/sub_brain.py::SUB_BRAIN_CONFIG_ID` → 首个可用 chat-completions LLM 卡；跳过停用/非 llm/仅 `/responses` 卡）→ 用加密钥匙解密 `credentials.encrypted_data` 得 `api_key` → 归一 endpoint → OpenAI 兼容 `POST {endpoint}` + `Authorization: Bearer`。
+4. **都没有** → `503 model_not_configured` / SSE `model_not_configured`；卡片显式指定 `/responses` 或凭证解密失败 → `503 model_config_error`（诚实，不补绿）。
+5. 响应携带 `model_source`（`env_override` / `local_file` / `config_center:<config_id>`），便于观测模型来源；不输出密钥。
+6. **后台调用共用**：`local_llm_client`（RSI `EVO-TRIAGE` 的 sub_brain / cerebellum 调用）在无 `api_gateway` 配置中心时回落同一份本机用户模型配置（endpoint / model / api_key）；母仓有完整配置中心时保持配置中心单一真源。桌宠侧契约见 `F:\SiqqisPet\docs\ui\MODEL_CONFIG_CONTRACT.md`。
+
+## 3. 环境变量（统一 `SIQQIS_*`）
+
+| 变量 | 默认 | 含义 |
+|---|---|---|
+| `SIQQIS_CORE_HOME` | 本仓根（单发行包 0.5.0 起；`core_lifecycle.js` 的 `REPO_ROOT`） | 核心根（桌宠壳定位 `<home>/engine/scripts/ops/siqqis_core_supervisor.py`） |
+| `SIQQIS_CORE_PORT` | `8899` | core 监听端口（仅回环） |
+| `SIQQIS_CORE_URL` | `http://127.0.0.1:8899` | 客户端（桌宠桥/预检/验收）访问地址 |
+| `SIQQIS_CORE_AUTOSTART` | 开 | `off/0/false/disabled/no` 关闭桌宠自动拉起 |
+| `SIQQIS_CORE_PYTHON` | `pythonw.exe`/`python3` | supervisor 使用的解释器 |
+| `SIQQIS_CORE_STORE_BACKEND` | supervisor 默认注入 `sqlite` | 数据桥后端 |
+| `SIQQIS_CORE_STORE_DB` | `engine/data/siqqis_core.db` | SQLite 单库路径 |
+| `SIQQIS_CORE_SCHEDULER` | 开 | `off` 关闭 core 后台调度 |
+| `SIQQIS_CORE_SCHEDULE_INTERVAL_S` / `SIQQIS_CORE_SCHEDULER_INITIAL_DELAY_S` | `7200` / `30` | 调度周期/初始延迟 |
+| `SIQQIS_SERVE_PROFILE` | `full`（`launch.py` 显式传参） | 剖面选择（core 由 supervisor 显式传 `--profile siqqis-core`） |
+| `SIQQIS_PORT` | `8888` | 身体窗口端口（`launch.py`） |
+| `SIQQIS_HOME` | `engine/` | 数据根（身体窗口/调度共用；与 `engine/data` 运行数据一致） |
+| `SIQQIS_ACTIVITY_ROOT` | 本仓根 + `engine`（与 core 数据根同源） | 桌宠/活动 hook 读写的数据根（其下固定 `data/runtime/`） |
+| `SIQQIS_FIREWALL_ADMIN_TOKEN` | — | 防壁控制接口令牌（仅本机） |
+| `SIQQIS_MODEL_ENDPOINT` / `SIQQIS_MODEL_NAME` / `SIQQIS_MODEL_API_KEY` / `SIQQIS_MODEL_PROVIDER` | — | core 内置 LLM 的**显式覆盖**（最高优先级，开发/运维用） |
+| `SIQQIS_MODEL_CONFIG_FILE` | `<data_root>/model_config.json` | 本机用户模型配置路径（默认由桌宠「模型」面板写入 `engine/data/model_config.json`） |
+| `SIQQIS_MODEL_CONFIG_ID` | `config/sub_brain.py::SUB_BRAIN_CONFIG_ID` | 从 API 配置中心选定 LLM 模型卡（默认卡：`dashscope_1789791881836` / deepseek-v4.1-flash；母仓/开发态兼容） |
+| `SIQQIS_MODEL_CONFIGS_PATH` / `API_GATEWAY_CONFIG_PATH` | `<storage_root>/data/gateway/configs.json` | API 配置中心模型卡文件路径 |
+| `SIQQIS_GATEWAY_ENCRYPTION_KEY` / `API_GATEWAY_ENCRYPTION_KEY` | 产品/engine 根 `.env.development` → `.env.production` → `.env` → 机器指纹开发密钥 | 解密配置中心卡片 `credentials.encrypted_data`（Fernet，同上游 EncryptionService 口径） |
+
+## 4. 数据层（SQLite 单库）
+
+- 库：`engine/data/siqqis_core.db`；8 表 + 视图 `core_todos_pending`：
+  `feedback_events` / `hourly_agg` / `metric_snapshots` / `daily_agg` + `core_outbox_items` / `core_evolution_suggestions` / `core_evolution_triage_events` / `core_mind_health_scores`；`_siqqis_migration_meta` 记录溯源。
+- 桥：`engine/database/bridges/{feedback,metrics,rules}_bridge.py`（`SIQQIS_CORE_STORE_BACKEND=sqlite` 时走单库）。
+- 表名迁移：`engine/scripts/governance/migrate_core_table_names.py`（dry-run 默认；`--apply` 先备份、事务内 `ALTER TABLE ... RENAME TO`、行数前后核对、写报告；`--update-reports` 同步迁移报告字段）。
+- 哨兵：`engine/scripts/governance/siqqis_core_store_sentinel.py`（只读 `mode=ro`；`--live` 允许增长，shortfall 才 drift；缺库/缺报告 → `unknown` 不补绿）。
+
+## 5. 调度与 8 条产品硬不变量
+
+`core_scheduler` 每周期（默认 7200s，初始延迟 30s）在 core 进程内执行：
+
+1. `governance_health_check.py --quick --json`（健康快照）
+2. `product_invariants_probe.py`（8 条硬不变量，**产品自包含**）
+3. `feedback_analyzer.py health --days 1`（反馈健康）
+4. due 门控：PATROL-33 记忆镜像（6h）、PATROL-40 周度复盘（7d）
+5. 有界 RSI 五相位：`EVO-STEP` / `EVO-TRIAGE` / `EVO-VERIFY` / `METHOD-CADENCE` / `INTENT-METRICS`（每相位子进程，只记 rc）
+
+状态落 `engine/data/runtime/siqqis_core_scheduler_state.json`（原子替换）；单周期异常只记 `error` 不杀进程。
+
+`product_invariants_probe.py` 的 8 条判据（产品自包含，不依赖 dev 全检快照）：
+
+| id | label | 判据（pass 条件） |
+|---|---|---|
+| `db_health` | 数据层健康 | SQLite 库可只读打开；8 张表存在且 `COUNT(*)` 可查询 |
+| `disk_health` | 磁盘容量 | 数据盘可用 ≥ 512 MiB 且 ≥ 1% |
+| `state_file_split` | 状态文件单源 | DB/状态/锁/治理目录均在 `engine/data` 内；若设 `SIQQIS_HOME`/`SIQQIS_STORAGE_ROOT`/`SIQQIS_DATA_ROOT` 须解析到 `engine/` 或 `engine/data/` |
+| `declared_path_resolvable` | 声明路径可解析 | `siqqis.plugin.json` 声明的 `entry`/`ui_path`/`install`/`adapter_docs` 及核心运行时文件（serve/siqqis_core_router/supervisor/sentinel/brand/invariants/budget 配置）全部存在 |
+| `routes_subset` | 路由⊆能力注册 | core 剖面路由集合 == 契约 18 条（无缺、无多） |
+| `monitoring_blind_spots` | 可观测覆盖 | 调度 state 存在、≤24h、`cycles≥1`、`last_run.executed` 含 3 项核心步骤 + RSI 五相位、`rsi` 五键可读 |
+| `feedback_system` | 反馈回路健康 | `feedback_events` 可读且行数 > 0 且最新 `created_at` ≤ 30 天 |
+| `agent_sovereignty` | 主权与边界 | supervisor 默认监听回环（`--host default 127.0.0.1`）、单实例锁 owner alive、数据根无越界覆盖 |
+
+状态规则：全 pass → `pass`；任一 fail/error → `fail`；配置缺失/无法解析 → `unknown`。`core_scheduler` 记录 `probe_rc`（`pass`/`unknown` → 0，`fail` → 1）。
+
+## 6. 生命周期与监督器
+
+- `engine/scripts/ops/siqqis_core_supervisor.py`：原子单实例锁（`engine/data/runtime/siqqis_core_supervisor.lock`）→ 拉起 core 子进程（`-m siqqis_core.api.serve serve --profile siqqis-core`，注入 `SIQQIS_CORE_STORE_BACKEND=sqlite` / `SIQQIS_CORE_STORE_DB`）→ 轮询 `/healthz` → 子进程退出自动重启（默认上限 3 次）→ 干净收尾删锁。
+- 第二实例同锁启动 → 非零退出并报告 owner pid/port；被活进程占用不抢占。
+- 崩溃恢复验收：杀 core 子进程后 supervisor 约 0.5s 重启、约 3s 恢复 `healthy`。
+
+## 7. 启动入口
+
+### 7.1 桌宠壳（主运行路径，`F:\SiqqisPet`）
+
+单发行包（0.5.0）：core 内嵌于本仓 `engine/`，`launcher.env` 出厂态不写任何本机绝对路径；`core_lifecycle.js` 在 `SIQQIS_CORE_HOME` 未设时默认 `REPO_ROOT`（本仓根），活动根默认 `<repo>/engine`（`main.js` 与 `pet_activity_hook.py`/`install_hook.py` 同源）。Electron 主进程在 `whenReady` 检查 `/healthz`，未起则拉起 `<home>/engine/scripts/ops/siqqis_core_supervisor.py`，退出时收尾；`embodiment_bridge.js` 经 `/api/siqqis/*` 消费 core；所有消费面不可达报 `unavailable` 不装 `connected`。
+
+### 7.2 宿主插件 / 身体窗口入口（本仓 `launch.py`）
+
+`python launch.py` 的 0.4.1 行为：
+
+1. 确保 core 8899 在线（先查 `/healthz`；未起则 detached 启动本仓 supervisor，等待健康；端口被非本仓进程占用 → 明确报错，不抢杀）；
+2. 启动身体窗口 `8888`（UI + 身体/成长/聊天投影 + 公共数据面，`/api/siqqis/health` 报 core 在线状态）；
+3. 不再启动 `8099` 生命守护进程；窗口退出不终止 core（core 独立存活）；
+4. 单实例：身体窗口用命名锁 `siqqis-ui`；core 由 supervisor 单实例锁保证。
+
+| 变量 | 默认 | 含义 |
+|---|---|---|
+| `SIQQIS_PORT` | `8888` | 身体窗口端口 |
+| `SIQQIS_CORE_PORT` | `8899` | core 端口（`launch.py` 拉起 supervisor 时透传） |
+| `SIQQIS_NO_CORE_SERVICE` | 空 | 开发用：不自动拉起 core（只起窗口） |
+| `SIQQIS_ALLOW_FOREIGN_CORE` | 空 | 开发用：允许 attach 非本仓 core |
+
+## 8. 验收门禁
+
+- `python scan_purity.py --include-engine`：tracked 文本/路径零违禁词（含扫描器正负对照 `--self-test`）。
+- `python scripts/verify_engine.py`、`python -m unittest discover -s tests -q`、`python scripts/release_check.py`（版本/测试/worktree/payload/purity/payload-audit/release）。
+- `python scripts/siqqis_release_preflight.py`（7 项：health / route_surface / store_sentinel / scheduler_freshness / single_instance / resource_budget / backup_restore）。
+- `python scripts/siqqis_release_acceptance.py`（8 项：core_loopback / pet_connected / forbidden_ports_closed / resource_budget / backup_restore / honest_failure / single_instance / scheduler_freshness）。
+- `scheduler_freshness` 在 0.4.1 起额外要求：`product_invariants_probe` 的 `invariants` 为 `pass` 且 `failed=0`。
+
+## 9. 不做 / 边界
+
+- 不随产品下发 dev 治理面（全量治理检查、星图/知识图谱 dev 面板、30 个 dev 面板、旧 pg/daemon/admin/guardian）。
+- 不把 core 代码复制进桌宠壳；壳只做 Electron 窗口 + 本机代理 + 消费桥。
+- 不在仓库/日志/用户面回显本机路径与内部代号；品牌词由 `scan_purity` 双档（默认/`--include-engine`）把关。

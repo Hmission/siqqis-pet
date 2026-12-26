@@ -1,0 +1,65 @@
+{
+  "version": "2.0",
+  "schema": "siqqis_core.repo_registry.v3",
+  "description": "SIQQIS_CORE 连仓唯一真源：谁是具身母仓、谁是肢体、各仓按什么强度采。repo_pulse（原 PATROL-30）与 /api/siqqis/subrepos 共用本表，不得另有第二份仓清单。",
+  "created": "2026-09-06",
+  "updated": "2026-11-24",
+  "scan_roots": [],
+  "unregistered_scan_depth": 2,
+  "evidence_max_age_days": 30,
+  "_scan_note": "自检在 scan_roots 下按 unregistered_scan_depth 层做 .git 存在性探测（已是仓的目录不钻进去）。扫到却没登记、也没写进 unregistered_watch 挂账 → 自检 fail；两者都不等于自动纳入。血证：旧的单层扫描漏掉了第二层的 <外部仓>",
+  "unregistered_watch": [],
+  "authority": {
+    "mother_repo_id": "siqqis_core-mother",
+    "rule": "role=mother 全表只允许 1 条（自检 fail 级）；肢体健康永不进入 nine_chain_scores / governance_score / 技能树分（具身与肢体分域呈现）",
+    "boundary_source": "docs/adr/ADR-0297-subrepo-worktree-integrity-patrol.md §2.5（只读子仓 git 三态、禁读文件内容、禁执行子仓脚本、禁代修）",
+    "decision_source": "ADR-0377 母子仓治理监测架构升级（提案 W1）"
+  },
+  "patrol": {
+    "daemon_phase": "cycle % 240 == 120",
+    "alert_consecutive": 3,
+    "git_timeout_seconds": 30,
+    "repo_budget_seconds": 60,
+    "pulse_stale_after_hours": 6,
+    "registry_check_phase": "cycle % 720 == 300",
+    "registry_check_stale_after_hours": 24,
+    "registry_check_note": "ADR-0377 W8-E：本自检由 daemon PATROL-31 每 720 cycles（≈6h）自跑一次，产物 data/governance/repo_registry_health.json 不得再靠人手动 --write；自检会反解 king_agent_daemon.py 里 _patrol_repo_registry_health 的调用点比对相位（未声明/未接线/不一致均为 fail）。registry_check_stale_after_hours = 读方判「自检没在跑」的龄期上限（6h 相位 × 4 次未更新），阈值住本表而非硬编在读方里（同 pulse_stale_after_hours 口径）",
+    "note": "本字段必须写当下真值（自检会反解 king_agent_daemon.py 调用点比对，不一致则 fail）；W2 已把肢体脉动降频到 2h（cycle%240==120），声明与代码同批翻迁",
+    "pulse_stale_note": "pulse_stale_after_hours = 产物年龄超此值则矩阵标 stale（2h 相位 × 3 次未更新）；阈值住本表而非硬编在视图里（同 export_contract.max_age_hours 口径）"
+  },
+  "export_contract": {
+    "filename": "SIQQIS_SUBSTATUS.json",
+    "schema": "siqqis_core.substatus.v1",
+    "max_age_hours": 24,
+    "max_bytes": 262144,
+    "required_fields": [
+      "schema",
+      "repo_id",
+      "pulse_at"
+    ],
+    "whitelist": [
+      "schema",
+      "repo_id",
+      "pulse_at",
+      "git",
+      "services",
+      "ports",
+      "tests",
+      "build",
+      "notes",
+      "learning"
+    ],
+    "max_items": 20,
+    "max_str_len": 120,
+    "note": "分身自愿 export：子仓主动写自己仓根，母仓只读这一份 + git 三态 + 声明过的端口。缺失=export_missing，过期=export_stale，二者都不算故障也不算健康",
+    "_whitelist_rule": "白名单外只报键名不摄值（分身能决定晒什么）；repo_id 与本仓身份不符 → export_repo_mismatch（防一个仓冒充另一个仓）；长度/条数均封顶，防分身把母仓产物当邮箱"
+  },
+  "repos": [],
+  "ignore": [],
+  "dead_copy_watch": [],
+  "superseded": {
+    "config/subrepo_registry.json": "v1（2 仓 / 仅 path+vcs / interval_minutes 零消费者），由本表取代；W2 切换读方后删除",
+    "SIQQIS_REPO_LINK_ENGINE_SYNC_SOP.md §十二 markdown 表": "改为由本表投影生成，禁止手改（母仓 3 条与子仓 4 条已实测漂移；投影脚本 scripts/governance/render_repo_registry.py，幂等 + --check）"
+  },
+  "_schema_note": "v3（ADR-0403）：capability_source=能力内容从哪来；runtime_depends_on=跑起来必须找谁；kind=仓型；lifecycle=active/paused/archived。旧 engine_source 已废弃，禁双轨。tier 仍表巡检强度，四者正交。 【裁定·大王 2026-11-24】仓级能力不裁剪：轻量仓共享母仓完整专工名单（28）是设计意图，不设 allowed_agents、不做每仓注册表视图、不改筛选语义；真出现误用再按事件针对性加，不为未发生的事预建机制（黑名单#16）。"
+}

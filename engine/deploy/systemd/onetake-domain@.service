@@ -1,0 +1,23 @@
+[Unit]
+Description=OneTake Domain Service (%i)
+After=network.target
+Wants=onetake.target
+PartOf=onetake.target
+
+[Service]
+Type=simple
+User=onetake
+Group=onetake
+WorkingDirectory=/opt/onetake/repo
+EnvironmentFile=/opt/onetake/.env.production
+ExecStartPre=/opt/onetake/venv/bin/python /opt/onetake/repo/scripts/ops/port_guard.py --ensure-domain %i
+ExecStart=/opt/onetake/venv/bin/python /opt/onetake/repo/start_%i_server.py
+ExecStop=/bin/kill -s TERM $MAINPID
+Restart=always
+RestartSec=5
+StandardOutput=append:/opt/onetake/logs/domain_%i_output.log
+StandardError=append:/opt/onetake/logs/domain_%i_error.log
+SyslogIdentifier=onetake-domain-%i
+
+[Install]
+WantedBy=onetake.target

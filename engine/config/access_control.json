@@ -1,0 +1,12 @@
+{
+  "rate_limiting": {
+    "enabled": true
+  },
+  "tier_limits": {
+    "data_query": 96,
+    "siqqis_read": 192,
+    "glass_bridge": 144,
+    "static": 240,
+    "default": 48
+  }
+}

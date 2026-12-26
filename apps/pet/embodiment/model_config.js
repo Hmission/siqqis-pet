@@ -1,6 +1,6 @@
 "use strict";
 // 桌宠「模型配置」本机存取（API Key / 模型名 / Base URL / Provider）。
-// 写产品数据根 <SIQQIS_CORE_HOME>/engine/data/model_config.json（gitignore / 不进 payload）。
+// 写产品数据根 <SIQQIS_CORE_HOME>/engine/data/model_config.json（单发行包默认 <repo>/engine；gitignore / 不进 payload）。
 // 状态响应永不含 api_key 明文；api_key 留空表示保持已有值，不回显。
 const fs = require("fs");
 const path = require("path");

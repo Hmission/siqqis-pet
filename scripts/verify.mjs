@@ -92,6 +92,28 @@ const requiredFiles = [
   'apps/pet/pet.ico',
   'tools/brand/siqqis-logo-master.png',
   'tools/gen_brand_icons.py',
+  // 单发行包（0.5.0）：内嵌 siqqis 核心，本仓即全部发行内容
+  'engine/scripts/ops/siqqis_core_supervisor.py',
+  'engine/siqqis_core/src/siqqis_core/api/serve.py',
+  'engine/siqqis_core/src/siqqis_core/api/siqqis_core_router.py',
+  'engine/siqqis_core/src/siqqis_core/model_config.py',
+  'engine/config/repo_registry.json',
+  'engine/requirements.txt',
+  'engine/LICENSE',
+  'ui/index.html',
+  'ui/body.js',
+  'install.py',
+  'launch.py',
+  'scan_purity.py',
+  'siqqis.plugin.json',
+  '.version',
+  'NOTICE',
+  'apps/pet/embodiment/core_lifecycle.js',
+  'apps/pet/embodiment/model_config.js',
+  'apps/pet/embodiment/panel_bounds.js',
+  'docs/design/CORE_RUNTIME.md',
+  'docs/BRAND_NEUTRALITY_CONTRACT.md',
+  'tests/test_core_profile.py',
 ];
 
 for (const f of requiredFiles) {
@@ -127,7 +149,7 @@ if (fs.existsSync(pkgPath)) {
     } else {
       fail('package.json verify script missing');
     }
-    for (const name of ['doctor', 'build', 'build:verify', 'package', 'e2e:clean-boot', 'test:status']) {
+    for (const name of ['doctor', 'build', 'build:verify', 'package', 'e2e:clean-boot', 'test:status', 'test:core', 'verify:engine', 'verify:core', 'release:check']) {
       if (typeof scripts[name] === 'string' && scripts[name].length > 0) {
         pass(`package.json script exists: ${name}`);
       } else {
@@ -340,6 +362,44 @@ for (const [script, label] of [
   const run = spawnSync(process.execPath, [path.join(ROOT, script)], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
   if (run.status === 0) pass(`${label}: ${script}`);
   else fail(`${label} failed: ${script} (exit ${run.status})`);
+}
+
+// 5c) 单发行包接线（0.5.0）：core 内嵌本仓，默认路径不依赖任何 dev 机绝对路径
+{
+  const launcherEnvPath = path.join(ROOT, 'launcher.env');
+  if (fs.existsSync(launcherEnvPath)) {
+    const lines = fs.readFileSync(launcherEnvPath, 'utf8').split(/\r?\n/);
+    const active = lines.filter((l) => l.trim() && !l.trim().startsWith('#'));
+    const abs = active.filter((l) => /^[A-Za-z]:[\\/]/.test(l.split('=').slice(1).join('=').trim()));
+    if (abs.length) fail(`launcher.env 含本机绝对路径（单发行包应留默认值）: ${abs.join(' ; ')}`);
+    else pass('launcher.env 无本机绝对路径（默认解析到本仓 engine/）');
+  } else {
+    fail('launcher.env missing');
+  }
+  const lifecyclePath = path.join(ROOT, 'apps/pet/embodiment/core_lifecycle.js');
+  if (fs.existsSync(lifecyclePath)) {
+    const lc = fs.readFileSync(lifecyclePath, 'utf8');
+    for (const [needle, label] of [
+      ['const REPO_ROOT = path.resolve(__dirname, "..", "..", "..")', 'core_lifecycle 默认 core home = 本仓根'],
+      ['|| REPO_ROOT;', 'SIQQIS_CORE_HOME 未设时回落本仓根'],
+    ]) {
+      if (lc.includes(needle)) pass(label);
+      else fail(`core_lifecycle missing: ${label}`);
+    }
+  } else {
+    fail('apps/pet/embodiment/core_lifecycle.js missing');
+  }
+  const hookPath = path.join(ROOT, 'scripts/hooks/pet_activity_hook.py');
+  if (fs.existsSync(hookPath)) {
+    const hook = fs.readFileSync(hookPath, 'utf8');
+    if (hook.includes('(_REPO_ROOT / "engine")')) pass('活动 hook 默认根 = <repo>/engine（与 core 数据根同源）');
+    else fail('活动 hook 未回落 <repo>/engine 数据根');
+  } else {
+    fail('scripts/hooks/pet_activity_hook.py missing');
+  }
+  const mainSrc = fs.existsSync(mainPath) ? fs.readFileSync(mainPath, 'utf8') : '';
+  if (mainSrc.includes('path.join(repoRoot, "engine")')) pass('main.js 活动根默认 <repo>/engine');
+  else fail('main.js 活动根未默认到 <repo>/engine');
 }
 
 // 6) release-chain files must be present now (previously I0 warnings)

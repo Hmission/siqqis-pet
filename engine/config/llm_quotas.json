@@ -1,0 +1,8 @@
+{
+  "dazhi": {"daily_tokens": 500000, "rpm": 30},
+  "tower": {"daily_tokens": 200000, "rpm": 20},
+  "director": {"daily_tokens": 300000, "rpm": 20},
+  "plumber": {"daily_tokens": 100000, "rpm": 10},
+  "king_evolution": {"daily_tokens": 50000, "rpm": 5},
+  "background": {"daily_tokens": 100000, "rpm": 5}
+}

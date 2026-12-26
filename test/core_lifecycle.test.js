@@ -16,10 +16,16 @@ function makeHome() {
   return home;
 }
 
-test("resolveCoreConfig: disabled when home missing or autostart off", () => {
+test("resolveCoreConfig: defaults to repo root; disabled when supervisor missing or autostart off", () => {
   const c0 = LIFECYCLE.resolveCoreConfig({});
-  assert.equal(c0.enabled, false);
+  assert.equal(c0.home, LIFECYCLE.REPO_ROOT);
+  assert.equal(c0.supervisorScript, path.join(LIFECYCLE.REPO_ROOT, "engine", "scripts", "ops", "siqqis_core_supervisor.py"));
+  assert.equal(c0.enabled, fs.existsSync(c0.supervisorScript));
   assert.equal(c0.port, 8899);
+  const empty = fs.mkdtempSync(path.join(os.tmpdir(), "siqqis-core-empty-"));
+  const cMissing = LIFECYCLE.resolveCoreConfig({ SIQQIS_CORE_HOME: empty });
+  assert.equal(cMissing.enabled, false);
+  assert.equal(cMissing.home, empty);
   const home = makeHome();
   const c1 = LIFECYCLE.resolveCoreConfig({ SIQQIS_CORE_HOME: home });
   assert.equal(c1.enabled, true);

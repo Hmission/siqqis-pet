@@ -1,0 +1,9 @@
+[Unit]
+Description=OneTake Production Services Target
+Requires=onetake-main.service onetake-kconsole.service onetake-worker.service onetake-daemon.service
+Requires=onetake-domain@pipeline.service onetake-domain@creative.service
+Requires=onetake-domain@kg.service onetake-domain@edu.service
+Requires=onetake-domain@billing.service onetake-domain@archive.service
+Requires=onetake-domain@editing.service
+After=network.target postgresql.service
+Wants=nginx.service

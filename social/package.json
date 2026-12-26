@@ -1,0 +1,17 @@
+{
+  "name": "siqqis-social",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Nostr resonance social capability migrated from SiqqisPet. Self-contained, zero engine dependencies. Lane C Node test gate.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "nostr-tools": "^2.26.1",
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

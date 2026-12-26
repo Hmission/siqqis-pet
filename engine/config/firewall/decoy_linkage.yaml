@@ -1,0 +1,33 @@
+meta:
+  version: '0.8'
+  purpose: |
+    攻性防壁 · 式二 · 诱饵典籍受控链接 SSOT（v0.8 · G14）
+    作用：声明"哪些消费端有权读取 decoy_scripture/latest.json"。
+    合规硬约束（不可覆盖）：
+      1. 默认 enabled=false · 必须管理员手动改
+      2. activated_by 必须是 admin 身份凭据（双保险：king_phrase + confirm_token）
+      3. 单次链接产物写 data/firewall/decoy_linkage/activation-<timestamp>.json
+         · 只记账 · 不代表运行时真的"注入"——由消费端自己按需读 latest.json
+      4. 消费端白名单：仅以下模块允许被链接
+         - honey_trap_endpoint   · 做伪入口响应
+         - fake_vuln_endpoints   · 做虚构漏洞页面
+         - honey_skill_decoys    · 做工具/技能伪装响应
+    Design 归档：docs/platform/SIQQIS_OFFENSIVE_FIREWALL_DESIGN.md §阶段 7
+    SOP：docs/sop/OFFENSIVE_FIREWALL_SOP.md §场景 Z
+  design_doc: docs/platform/SIQQIS_OFFENSIVE_FIREWALL_DESIGN.md
+  updated: '2026-04-22'
+
+linkage:
+  enabled: false
+  source: data/firewall/decoy_scripture/latest.json
+  consumers: []
+  last_activation_ts: null
+  last_activated_by: null
+
+policy:
+  allowed_consumers:
+    - honey_trap_endpoint
+    - fake_vuln_endpoints
+    - honey_skill_decoys
+  require_king_phrase: true
+  require_confirm_token: true

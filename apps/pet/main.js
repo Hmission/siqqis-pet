@@ -705,7 +705,7 @@ function startServer() {
         const { probeProcessNames, warmProcessProbe } = require("./status/process_probe");
         warmProcessProbe();
         sendJson(res, 200, buildStatus({
-          root: process.env.SIQQIS_ACTIVITY_ROOT || repoRoot,
+          root: process.env.SIQQIS_ACTIVITY_ROOT || path.join(repoRoot, "engine"),
           registry: JSON.parse(fs.readFileSync(path.join(repoRoot, "config", "platforms.json"), "utf8")),
           probe: probeProcessNames,
         }));
@@ -721,7 +721,7 @@ function startServer() {
           status: {
             available: true,
             platforms_enabled: registry.platforms.filter((p) => p.enabled).length,
-            hook_root: process.env.SIQQIS_ACTIVITY_ROOT || repoRoot,
+            hook_root: process.env.SIQQIS_ACTIVITY_ROOT || path.join(repoRoot, "engine"),
           },
         });
         return;

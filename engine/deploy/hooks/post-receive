@@ -1,0 +1,194 @@
+#!/bin/bash
+# OneTake MVP Git Post-Receive Hook
+# Installed to /opt/onetake/repo/.git/hooks/post-receive
+# Triggered by: git push to production server
+#
+# === 分支策略 ===
+# 开发全在 develop 分支；main 只用作 release tag 基底，不会推送到此。
+# post-receive 仅响应 develop 分支推送，推 main 直接跳过。
+# 若需要从 main 部署（hotfix），手动上服务器操作。
+#
+# This script:
+# 1. Pulls latest code
+# 2. Reinstalls dependencies if requirements.txt changed
+# 3. Reloads systemd if unit files changed
+# 4. Restarts affected services only
+
+set -euo pipefail
+
+LOG_FILE="/opt/onetake/repo/deploy/hooks/post-receive.log"
+REPO_DIR="/opt/onetake/repo"
+VENV_DIR="/opt/onetake/venv"
+ENV_FILE="/opt/onetake/.env.production"
+BRANCHES="develop"         # 仅 develop 可触发自动部署
+ACTIVE_BRANCH=""
+
+log() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" | tee -a "$LOG_FILE"
+}
+
+log "=== Hot update triggered ==="
+
+# 1. Navigate to repo
+cd "$REPO_DIR"
+
+# 2. Get the old/new refs from stdin (standard post-receive input)
+while read oldrev newrev refname; do
+    for allowed in $BRANCHES; do
+        if [[ "$refname" == "refs/heads/$allowed" ]]; then
+            ACTIVE_BRANCH="$allowed"
+            log "Received push: $oldrev -> $newrev on $ACTIVE_BRANCH"
+            break 2
+        fi
+    done
+done
+
+if [ -z "$ACTIVE_BRANCH" ]; then
+    log "Push to non-deploy branch — skipping hot update."
+    exit 0
+fi
+
+# 3. Pull latest code
+log "Pulling latest code..."
+git pull origin "$ACTIVE_BRANCH" 2>&1 | tee -a "$LOG_FILE"
+
+# 4. Detect changed files between old and new HEAD
+CHANGED_FILES=$(git diff --name-only "$oldrev..$newrev" 2>/dev/null || git diff --name-only HEAD@{1} HEAD)
+log "Changed files:"
+echo "$CHANGED_FILES" | tee -a "$LOG_FILE"
+
+# 5. Handle requirements change
+if echo "$CHANGED_FILES" | grep -q "^requirements.txt$"; then
+    log "requirements.txt changed — reinstalling dependencies..."
+    "$VENV_DIR/bin/pip" install -r requirements.txt 2>&1 | tee -a "$LOG_FILE"
+    log "Dependencies updated."
+fi
+
+# 6. Handle systemd unit file change
+if echo "$CHANGED_FILES" | grep -q "^deploy/systemd/"; then
+    log "Systemd unit files changed — reloading daemon..."
+    systemctl daemon-reload
+    log "Systemd daemon reloaded."
+fi
+
+# 7. Check for nginx config change — reload nginx if needed
+NGINX_CHANGED=false
+if echo "$CHANGED_FILES" | grep -q "^deploy/nginx/"; then
+    NGINX_CHANGED=true
+fi
+
+if [ "$NGINX_CHANGED" = true ]; then
+    log "Nginx config changed — reloading nginx..."
+    NGINX_CONF="/etc/nginx/sites-available/onetake"
+    if [ -f "$REPO_DIR/deploy/nginx/onetake.conf" ]; then
+        cp "$REPO_DIR/deploy/nginx/onetake.conf" "$NGINX_CONF"
+        ln -sf "$NGINX_CONF" /etc/nginx/sites-enabled/onetake 2>/dev/null || true
+        if nginx -t 2>&1 | tee -a "$LOG_FILE"; then
+            nginx -s reload 2>&1 | tee -a "$LOG_FILE"
+            log "Nginx reload: SUCCESS"
+        else
+            log "Nginx reload: FAILED (config test failed — keeping old config)"
+        fi
+    else
+        log "Nginx reload: SKIP (onetake.conf not found in repo)"
+    fi
+fi
+
+# 8. Determine which services to restart
+RESTART_MAIN=false
+RESTART_KCONSOLE=false
+RESTART_DOMAINS=""
+
+for file in $CHANGED_FILES; do
+    case "$file" in
+        api/*|services/*|human_review/web_ui/*.py|human_review/api/*)
+            RESTART_MAIN=true
+            ;;
+        king_console/*)
+            RESTART_KCONSOLE=true
+            ;;
+        start_pipeline_server.py|pipeline/*)
+            RESTART_DOMAINS="$RESTART_DOMAINS pipeline"
+            ;;
+        start_creative_server.py|creative/*)
+            RESTART_DOMAINS="$RESTART_DOMAINS creative"
+            ;;
+        start_kg_server.py|kg/*)
+            RESTART_DOMAINS="$RESTART_DOMAINS kg"
+            ;;
+        start_edu_server.py|edu/*)
+            RESTART_DOMAINS="$RESTART_DOMAINS edu"
+            ;;
+        start_billing_server.py|billing/*)
+            RESTART_DOMAINS="$RESTART_DOMAINS billing"
+            ;;
+        start_archive_server.py|archive/*)
+            RESTART_DOMAINS="$RESTART_DOMAINS archive"
+            ;;
+        start_settings_server.py|settings_center/*)
+            RESTART_DOMAINS="$RESTART_DOMAINS settings"
+            ;;
+        start_editing_server.py|editing_center/*)
+            RESTART_DOMAINS="$RESTART_DOMAINS editing"
+            ;;
+    esac
+done
+
+# 8. Execute restarts
+if [ "$RESTART_MAIN" = true ]; then
+    log "Restarting onetake-main..."
+    systemctl restart onetake-main
+    log "onetake-main restarted."
+fi
+
+if [ "$RESTART_KCONSOLE" = true ]; then
+    log "Restarting onetake-kconsole..."
+    systemctl restart onetake-kconsole
+    log "onetake-kconsole restarted."
+fi
+
+for domain in $RESTART_DOMAINS; do
+    log "Restarting onetake-domain@${domain}..."
+    systemctl restart "onetake-domain@${domain}"
+    log "onetake-domain@${domain} restarted."
+    sleep 2
+done
+
+# 9. Verify health of restarted services
+log "Verifying health checks..."
+if [ "$RESTART_MAIN" = true ]; then
+    sleep 2
+    if curl -sf http://127.0.0.1:8001/health >/dev/null 2>&1; then
+        log "Main health check: PASS"
+    else
+        log "Main health check: FAIL"
+    fi
+fi
+
+if [ "$RESTART_KCONSOLE" = true ]; then
+    sleep 1
+    if curl -sf http://127.0.0.1:8099/health >/dev/null 2>&1; then
+        log "KConsole health check: PASS"
+    else
+        log "KConsole health check: FAIL"
+    fi
+fi
+
+for domain in $RESTART_DOMAINS; do
+    sleep 1
+    PORT_MAP="pipeline:8020 creative:8040 kg:8030 edu:8050 billing:8060 archive:8010 settings:8080 editing:8051"
+    for mapping in $PORT_MAP; do
+        d="${mapping%%:*}"
+        p="${mapping##*:}"
+        if [ "$d" = "$domain" ]; then
+            if curl -sf "http://127.0.0.1:$p/health/live" >/dev/null 2>&1; then
+                log "Domain $domain health check: PASS"
+            else
+                log "Domain $domain health check: FAIL (port $p)"
+            fi
+            break
+        fi
+    done
+done
+
+log "=== Hot update complete ==="

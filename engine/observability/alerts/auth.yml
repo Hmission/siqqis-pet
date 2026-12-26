@@ -1,0 +1,60 @@
+# D-FORMAT:v1
+# OneTake Auth / Multi-tenant Prometheus 告警规则（as code）
+#
+# 部署：放进 Prometheus 的 rule_files 目录（或 Grafana Mimir `rules` 目录），
+# reload 后即生效；联动 Alertmanager 路由到企业微信 / 钉钉 / 邮箱。
+#
+# 阈值（AUTH_SLO.md）：
+#   - 登录成功率：5m 窗口 > 99%
+#   - refresh_reuse_detected：任何非零即告警
+#   - MFA 失败率：5m > 5%
+#   - Argon2id p95 > 1s
+#
+groups:
+  - name: onetake-auth
+    rules:
+      - alert: OneTakeLoginSuccessRateLow
+        expr: |
+          sum(rate(auth_login_total{outcome="success"}[5m])) /
+          sum(rate(auth_login_total[5m])) < 0.99
+        for: 10m
+        labels:
+          severity: page
+          team: platform
+        annotations:
+          summary: "登录成功率 < 99% 持续 10m"
+          description: "过去 10 分钟登录成功率 {{ $value | humanizePercentage }}，可能存在密码错误、速率限制或下游依赖异常。"
+          runbook: "docs/runbooks/AUTH_LOGIN_DEGRADED.md"
+
+      - alert: OneTakeRefreshReuseDetected
+        expr: increase(auth_refresh_rotation_total{outcome="reuse_detected"}[5m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+          team: security
+        annotations:
+          summary: "检测到 refresh_token 重放"
+          description: "过去 5 分钟出现 {{ $value }} 次 refresh reuse，整链已被自动 revoke；请立刻 review 审计日志。"
+          runbook: "docs/runbooks/AUTH_REFRESH_REUSE.md"
+
+      - alert: OneTakeMFAChallengeFailureRateHigh
+        expr: |
+          sum(rate(auth_mfa_challenge_total{outcome="failure"}[5m]))
+          / sum(rate(auth_mfa_challenge_total[5m])) > 0.05
+        for: 15m
+        labels:
+          severity: warn
+          team: platform
+        annotations:
+          summary: "MFA 失败率 > 5%"
+          description: "可能是时钟漂移、用户设备问题或爆破攻击；结合 IP 分布判断。"
+
+      - alert: OneTakeArgon2Slow
+        expr: histogram_quantile(0.95, sum(rate(auth_argon2_seconds_bucket[5m])) by (le)) > 1
+        for: 10m
+        labels:
+          severity: warn
+          team: platform
+        annotations:
+          summary: "Argon2id p95 > 1s"
+          description: "CPU / 参数强度失衡，可能影响登录吞吐；考虑下调 time_cost 或扩容 CPU。"

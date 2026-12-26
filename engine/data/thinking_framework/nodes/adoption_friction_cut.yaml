@@ -1,0 +1,24 @@
+id: adoption_friction_cut
+name: 采纳摩擦削减
+tier: L3
+origin: 工具“有能力但不用”问题治理
+one_line: 提升调用率先降摩擦：触发可见、动作一步到位、反馈可证明。
+when_to_use:
+  - 推荐有了但采纳率低
+  - 用户要手工走太多步骤
+  - 同类问题反复出现却不走能力链
+  - suggested 很高但 adopted 很低
+  - 联想脉搏反复提醒却没人执行下一步
+when_not_to_use:
+  - 能力本身错误率高（应先修正确性）
+  - 合规场景必须人工多步审批
+action_template: |
+  1. 量化采纳漏斗：建议→采纳→命中。
+  2. 找最大阻力点（触发、理解、执行、反馈）。
+  3. 为阻力点加最小自动化（默认建议、快捷命令、可视反馈）。
+  4. 周回顾看采纳率是否改善。
+anti_pattern:
+  - 一味加新能力，不修入口摩擦
+  - 用“用户懒”解释低采纳
+linked_nodes: [pulse_break_diagnosis, reflex_arc_design, graph_modeling]
+lineage_tag: adoption-friction

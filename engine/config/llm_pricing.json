@@ -1,0 +1,123 @@
+{
+  "_doc": "LLM/API 定价表 — token_pricing/per_call_pricing 单位: 美元或人民币/1K tokens 或按次；credit_pricing 为百炼 credits 相对倍率",
+  "_updated": "2026-09-07",
+  "token_pricing": {
+    "doubao": {
+      "name": "豆包 (字节跳动)",
+      "input_per_1k": 0.0008,
+      "output_per_1k": 0.002,
+      "currency": "CNY",
+      "note": "Doubao-pro-256k: ¥0.0008/1K input, ¥0.002/1K output"
+    },
+    "gemini": {
+      "name": "Gemini (Google)",
+      "input_per_1k": 0.00025,
+      "output_per_1k": 0.001,
+      "currency": "USD",
+      "note": "Gemini 2.0 Flash: $0.10/1M input, $0.40/1M output"
+    },
+    "gemini_enterprise": {
+      "name": "Gemini Enterprise (Google)",
+      "input_per_1k": 0.00125,
+      "output_per_1k": 0.005,
+      "currency": "USD",
+      "note": "Gemini 2.0 Pro: $1.25/1M input, $5.00/1M output"
+    },
+    "openai_compatible": {
+      "name": "OpenAI Compatible (DeepSeek/Qwen/etc)",
+      "input_per_1k": 0.001,
+      "output_per_1k": 0.002,
+      "currency": "USD",
+      "note": "默认估算; 请按实际模型调整"
+    },
+    "deepseek_v4_pro_volc": {
+      "name": "DeepSeek V4 Pro (火山引擎)",
+      "input_per_1k": 0.00055,
+      "output_per_1k": 0.0015,
+      "currency": "CNY",
+      "note": "火山引擎 DeepSeek V4 Pro (估算)"
+    },
+    "deepseek_v4_flash_volc": {
+      "name": "DeepSeek V4 Flash (火山引擎)",
+      "input_per_1k": 0.00028,
+      "output_per_1k": 0.0008,
+      "currency": "CNY",
+      "note": "火山引擎 DeepSeek V4 Flash (估算)"
+    },
+    "glm_5_2": {
+      "name": "GLM 5.2 (火山引擎)",
+      "input_per_1k": 0.001,
+      "output_per_1k": 0.001,
+      "currency": "CNY",
+      "note": "火山引擎 GLM 5.2 (估算)"
+    }
+  },
+  "per_call_pricing": {
+    "jimeng": {
+      "name": "即梦 AI 图片 (字节)",
+      "cost_per_call_cny": 0.06,
+      "currency": "CNY",
+      "note": "即梦图片生成 约¥0.06/张"
+    },
+    "jimeng_video": {
+      "name": "即梦 AI 视频 (字节)",
+      "cost_per_call_cny": 0.50,
+      "currency": "CNY",
+      "note": "即梦视频生成 约¥0.50/次"
+    },
+    "gemini_image": {
+      "name": "Gemini Image Generation",
+      "cost_per_call_usd": 0.04,
+      "currency": "USD",
+      "note": "Imagen 3: ~$0.04/image"
+    },
+    "sora": {
+      "name": "Sora (OpenAI)",
+      "cost_per_call_usd": 0.10,
+      "currency": "USD",
+      "note": "Sora: ~$0.10/video (估算)"
+    },
+    "veo": {
+      "name": "Veo (Google)",
+      "cost_per_call_usd": 0.08,
+      "currency": "USD",
+      "note": "Veo 2: ~$0.08/video (估算)"
+    },
+    "volcengine_image_qc": {
+      "name": "火山引擎图片质检",
+      "cost_per_call_cny": 0.01,
+      "currency": "CNY",
+      "note": "火山引擎图片审核 约¥0.01/次"
+    },
+    "custom_image": {
+      "name": "自定义图片服务",
+      "cost_per_call_usd": 0.02,
+      "currency": "USD",
+      "note": "默认估算"
+    }
+  },
+  "credit_pricing": {
+    "_doc": "阿里百炼 DashScope 按 credits 计费的相对倍率（非绝对单价）。1.0x 基准对应的 ¥/credit 单价由大王侧账本管理，本仓未持；故仅录模型间相对成本，不折算绝对价。",
+    "source": "大王 2026-09-07 口径 (ADR-0378)",
+    "unit": "credit_multiplier",
+    "pending": "credit→¥ 基准单价未提供；qwen3.8 系列的绝对 token 单价待补录后方可进 gateway 成本核算",
+    "models": {
+      "qwen3.8-flash": {
+        "name": "Qwen3.8 Flash (阿里百炼)",
+        "credit_multiplier": 0.04,
+        "config_id": "dashscope_1788522576959",
+        "note": "v1.2 人格榜第一(98±0.6★) + 最低倍率；ADR-0378 定为双脑统一卡"
+      },
+      "qwen3.8-max": {
+        "name": "Qwen3.8 Max (阿里百炼)",
+        "credit_multiplier": 0.2,
+        "config_id": "dashscope_1788522542342",
+        "note": "倍率 = flash 的 5 倍；ADR-0378 后不再是副脑默认卡"
+      }
+    }
+  },
+  "exchange_rate": {
+    "CNY_to_USD": 0.14,
+    "USD_to_CNY": 7.15
+  }
+}

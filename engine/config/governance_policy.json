@@ -1,0 +1,676 @@
+{
+  "version": "2.5",
+  "updated": "2026-09-09",
+  "description": "治理策略卡：机器可读的治理规则。守护进程和 pre-commit 读此文件执法，.mdc 规则给 AI 读。v2.3: file_max_lines 不阻断 commit，仅 report/debt 分级。v2.4: subconscious gate patrol 自动清理 session 分片文件；KG documented_by 反向边补全 + doc_section same_as_candidate 去重合并；猎隼 pre-commit advisory 提醒；谛听 thinking_chain_audit return hook 确认激活；D-FORMAT 触发词统一(v2→v3)。v2.5(ADR-0383/0384): 守卫状态必须落盘可核且写失败出声；可阻断判定必须在可阻断时机（事后钩子不得声称已拒绝）；评分维度无数据一律 None 不得常量顶替；谛听 D7（声明 vs 实际）已实装；獬豸 four_leadership_inspection return hook 已补齐并注册；新增 GT01-GT10 治理域铁律与三个执法点（形态门 scope_gate / GT 自描述门禁 / 坑注入判型词）；经验库落点归一到 data/agent_memory/pitfalls.json。",
+  "discipline_enforcement": {
+    "adr": ["ADR-0383", "ADR-0384"],
+    "ssot": "docs/platform/GOVERNANCE_IRON_RULES_GT_SSOT.md",
+    "dev_log": "docs/platform/GT_DISCIPLINE_ENFORCEMENT_DEV_LOG_20260909.md",
+    "iron_rules": {
+      "GT01": "产物写失败不得静默（禁 except OSError: pass 吞写入，必 warning + 留痕事件）",
+      "GT02": "无数据不得常量顶替（三态：值 / None+out_of_scope / 断供；禁调阈值消音）",
+      "GT03": "判型前先走形态门（先问这器官属哪一仓，再问存不存在）",
+      "GT04": "结论必标 fact/inference（实测字样必须能指出当轮命令与输出）",
+      "GT05": "拒绝型守卫必带正负对照，按可执行 argv 形态判定而非按词",
+      "GT06": "状态必须落盘可核（不落盘的计数器等于没有守卫；目录名过 safe_path_segment）",
+      "GT07": "声明必须有实体（宣称的 hook/落点/维度不可指认即改口径）",
+      "GT08": "删 tracked 必留痕并写原因（git rm + 审计台账 + 提交信息）",
+      "GT09": "他窗在途不得吞（精确 stage / --own-hunks / 提交后核 git status）",
+      "GT10": "文档=实体（改实体必同批改口径；自动生成区不手工写）"
+    },
+    "enforcement_points": {
+      "GT03_form_gate": "scripts/governance/scope_gate.py（--path → in_scope|out_of_scope|unregistered，--strict 供 hook/CI）",
+      "GT03_form_gate_ssot": "config/deployed_services.json → capability_nodes（含 probe_paths）+ utils/deployed_services.find_capability_node_by_path",
+      "GT04_claim_vs_reality": "scripts/hooks/thinking_chain_audit.py::_score_d7_claim_vs_reality（谛听 D7）",
+      "GT07_four_leadership": "scripts/hooks/four_leadership_inspection.py → data/governance/supervision_alerts.jsonl",
+      "GT10_selfdesc": ".qoder/hooks/gt-selfdesc-guard.py（PostToolUse Edit/Write 提醒式，豁免见 config/gt_selfdesc_exemptions.json）",
+      "GT05_GT06_GT07_wiring": "tests/hooks/test_guard_wiring_contract.py + tests/governance/test_scope_gate.py + tests/governance/test_discipline_enforcement.py",
+      "GT02_tristate": "scripts/hooks/thinking_chain_audit.py（D1/D3/D5/D6/D7 无数据返回 None，聚合排除，measurement=insufficient）"
+    },
+    "recall_path": ".qoder/hooks/pitfall_matcher.py（GT02/GT03/GT04/GT07 判型词，上限 3）+ .qoder/hooks/zero-shot-inject.py（非首轮也注入判型类）+ data/agent_memory/pitfalls.json（project_search --pitfall governance|scope|evidence）",
+    "domain_boundary": "711(BT01-BT10) 属引擎执行器域（services/execution_engine，模板见 COMPASS_711_TEMPLATE_SSOT.md）；GT(GT01-GT10) 属治理仓主体（.qoder/hooks · scripts/hooks · scripts/governance · utils）。**两域不得互相外推**（ADR-0384 §1.2 判型转向）"
+  },
+  "agent_router_session": {
+    "multi_window_independent": true,
+    "require_git_worktree": false,
+    "primary_anchor_env": "DWS_SESSION",
+    "mandatory_next_if_env_missing": "执行 gate 返回的 session_init.env_cmd，再在本窗内 route；多窗每窗 DWS_SESSION 必须不同。",
+    "rationale": "关闭 git worker worktree 时无法从仓库路径唯一推断会话；会话分片仍按 data/king_evolution/sessions/<id>.json 隔离，窗口主权靠环境变量。"
+  },
+  "window_identity": {
+    "mode": "shadow",
+    "modes": ["legacy", "shadow", "host"],
+    "window_id_sources": ["SIQQIS_HOST_SESSION", "payload.session_id", "_window_map"],
+    "bucket_id_rule": "uuid-first-8-else-sha256-8; collision->12",
+    "legacy_bucket_env": "DWS_SESSION",
+    "cutover_note": "W0c 切 host；W0d BUGSX 移植；W0e 收口；见 ADR-0399 W0 增补"
+  },
+  "gate_enforcement": {
+    "description": "LLM门禁强制：每次收到用户消息后第一个tool_call必须是agent_router.py gate",
+    "command": "python scripts/agent_router.py gate",
+    "exempt_message_types": [
+      "纯闲聊",
+      "纯问答（不涉及代码/文档/分析/设计）"
+    ],
+    "forbidden_before_gate": [
+      "Read",
+      "Write",
+      "Grep",
+      "Shell(非gate)",
+      "Task",
+      "StrReplace",
+      "Glob",
+      "SemanticSearch"
+    ],
+    "gate_responses": {
+      "idle": "必须先route再工作",
+      "agent_active": "继续执行，读skill_path",
+      "governance_blocked": "只能路由到required中的治理智能体"
+    }
+  },
+  "design_first_sop": {
+    "description": "太极引擎设计先行 SOP — pre-commit 双门禁（子系统三件套 + 设计溯源）。SSOT: docs/engine/SOP_DESIGN_FIRST.md",
+    "mode": "hard",
+    "subsystem_docs_root": "docs/engine/subsystems",
+    "escape_hatch": "SIQQIS_DESIGN_FIRST_SOP_MODE=warn|off 覆盖 policy.mode；warn=仅打印不阻塞；off=应急跳过"
+  },
+  "runtime_self_description": {
+    "description": "Layer1 拦截点与 INTERCEPT_POINT_REGISTRY 对账；见 docs/engine/RUNTIME_SELF_DESCRIPTION_SOP.md",
+    "mode": "warn",
+    "escape_hatch": "SIQQIS_SELF_DESC_COVERAGE_MODE=hard|off 覆盖；hard=缺 marker 时 exit 1"
+  },
+  "kg_preflight": {
+    "description": "793 引擎发布前硬化：阻断坏边、三铁律缺口和 raw twin 越权确认。SSOT: docs/platform/KG_REFRESH_ENGINE_SSOT.md",
+    "enabled": true,
+    "mode": "hard",
+    "command": "python scripts/search/kg_preflight.py --json",
+    "ci_workflow": ".github/workflows/nine-chain-governance-smoke.yml",
+    "blocks": [
+      "confirm",
+      "train",
+      "publish",
+      "activate",
+      "merge"
+    ],
+    "escape_hatch": "仅紧急诊断可在本地传入临时 policy.enabled=false；CI 不提供跳过入口"
+  },
+  "server_pulse": {
+    "enabled": true,
+    "cpu_threshold": 85,
+    "queue_depth_threshold": 200,
+    "heartbeat_age_threshold_seconds": 45,
+    "ttfb_p95_threshold_seconds": 2.0,
+    "recovery_seconds": 60,
+    "whitelist_paths": [
+      "/api/system/",
+      "/api/archive/",
+      "/archive",
+      "/health",
+      "/static/",
+      "/dashboard",
+      "/settings/siqqis",
+      "/api/siqqis/"
+    ],
+    "yellow": {
+      "brotli_quality": 1,
+      "rate_limit_tier": "strict"
+    },
+    "orange": {
+      "stop_companions": [
+        "background_scheduler"
+      ]
+    }
+  },
+  "route_context_enforcement": {
+    "description": "执行型 route 必须带显式任务上下文或继承已有 task_context；纯分析允许只读侦查。",
+    "mode": "warn",
+    "require_context_for_execution_route": true,
+    "allow_inherited_task_context": true,
+    "analysis_only_exempt": true,
+    "hint_doc": "docs/platform/SIQQIS_TASK_ENTRY_EPEV_AND_SUCCESS_CRITERIA.md §二"
+  },
+  "governance_health_check": {
+    "description": "治理健康检查预算：quick 只做轻量态势（单条 1.5s），full 做完整巡检（单条 30s，重检查按深检尺子判，不因跑得慢被当有问题）。",
+    "budgets": {
+      "quick_total_seconds": 15,
+      "quick_per_check_seconds": 1.5,
+      "full_total_seconds": 120,
+      "full_per_check_seconds": 30,
+      "forbid_subprocess_in_quick": true,
+      "escape_hatch_env": "SIQQIS_GOVERNANCE_QUICK_ALLOW_HEAVY"
+    }
+  },
+  "action_classification": {
+    "description": "动作分类：治理类直接执行，开发类需大王确认。persona.mdc ④收尾 引用此节。",
+    "always_execute": {
+      "description": "治理/收尾逻辑——无论大王是否说了'不执行开发'，这些都必须跑",
+      "triggers": [
+        {
+          "on": "wrote docs/**/*.md",
+          "do": "python scripts/governance/doc_governance_sync.py"
+        },
+        {
+          "on": "wrote backend .py",
+          "do": "auto-restart dev server (per auto-restart-server.mdc)"
+        },
+        {
+          "on": "wrote .mdc or SKILL.md",
+          "do": "self-check relates consistency (per ye-xiao SKILL)"
+        },
+        {
+          "on": "governance_health_check due",
+          "do": "python scripts/governance_health_check.py --quick"
+        },
+        {
+          "on": "git_commit_due signal (uncommitted >= threshold)",
+          "do": "daemon直接执行 git_governance_async.py --auto-message（不路由专工）"
+        }
+      ]
+    },
+    "need_confirmation": {
+      "description": "代码开发/破坏性操作——大王没明确说做/改/修/执行，就不做",
+      "triggers": [
+        {
+          "on": "new feature / bug fix / refactor",
+          "confirm": "大王明确说做/改/执行/修"
+        },
+        {
+          "on": "debug fix code (after root cause located)",
+          "confirm": "大王确认修复方案后才动代码"
+        },
+        {
+          "on": "git push / merge to main / force操作",
+          "confirm": "大王说推送/合并/force"
+        },
+        {
+          "on": "delete / reset / migration",
+          "confirm": "大王明确说删/迁移/重置"
+        },
+        {
+          "on": "design or architecture change",
+          "confirm": "大王拍板"
+        }
+      ]
+    }
+  },
+  "proactive_ask": {
+    "description": "主动提问触发条件——命中任一则必须问大王，不猜不默认",
+    "triggers": [
+      {
+        "condition": "user request conflicts with existing norms/specs",
+        "ask": "哪个优先、是否例外"
+      },
+      {
+        "condition": "scope ambiguity (e.g. '不执行' scope unclear)",
+        "ask": "具体范围是什么"
+      },
+      {
+        "condition": "multiple approaches with different consequences",
+        "ask": "选哪个 + 后果对比"
+      },
+      {
+        "condition": "routing ambiguity (multiple specialists match)",
+        "ask": "更偏哪个方向"
+      }
+    ],
+    "exception": "action_classification.always_execute 类动作不需要问，直接执行"
+  },
+  "doc_format": {
+    "description": "AI读取的规则/SKILL/规划文档格式规范：结构化极简，读到白话版顺手压缩",
+    "format": "structured_minimal",
+    "style": "key:value + tables + symbols, no prose",
+    "compress_on_read": true,
+    "compress_action": "读到白话版→压缩写回原文件→走治理收尾(always_execute)",
+    "new_file_rule": "新建.mdc/SKILL.md/planning docs一律D格式",
+    "backup_before_compress": true,
+    "backup_dir": "backups/pre-compression-{date}/",
+    "marker_line": "<!-- D-FORMAT:v1 | 本文档已为D格式。未标记文档应按governance_policy.json#doc_format压缩后标记 -->",
+    "marker_position": "after_frontmatter_first_line",
+    "marker_version": "v3",
+    "marker_detection": "grep D-FORMAT → 有=已压缩 | 无=需压缩"
+  },
+  "aigc_labeling": {
+    "description": "STD-05: AI 生成内容标识策略（符合《生成式人工智能服务管理暂行办法》）",
+    "enabled": true,
+    "label_format": {
+      "provider": "OneTakeMVP",
+      "model": "auto",
+      "generated_at": "iso8601"
+    },
+    "inject_points": [
+      "gateway_response",
+      "asset_metadata"
+    ],
+    "frontend_visible": true,
+    "frontend_text": "AI 生成"
+  },
+  "doc_lifecycle": {
+    "status_values": [
+      "active",
+      "draft",
+      "superseded",
+      "archived",
+      "unknown"
+    ],
+    "auto_archive_days": 90,
+    "review_cycle_days": 30,
+    "required_frontmatter": [
+      "doc_id",
+      "status",
+      "updated"
+    ],
+    "superseded_action": "add_redirect_note_and_move_to_archive"
+  },
+  "data_retention": {
+    "description": "STD-05: 数据保留策略",
+    "audit_logs_days": 90,
+    "chain_logs_days": 30,
+    "session_checkpoints_hours": 24,
+    "chat_messages_days": 365,
+    "governance_scores_days": 90,
+    "gate_audit_days": 7
+  },
+  "debug_snapshots": {
+    "max_age_days": 7,
+    "min_keep": 10,
+    "max_total_mb": 50
+  },
+  "trace_id": {
+    "description": "STD-06: 全链路追踪标识",
+    "header_name": "X-Trace-Id",
+    "format": "uuid4",
+    "propagate_to": [
+      "execution_context",
+      "audit_log",
+      "gateway_response"
+    ]
+  },
+  "input_limits": {
+    "description": "SEC-DOS-1: LLM 输入长度限制",
+    "max_prompt_chars": 100000,
+    "max_message_count": 200,
+    "max_single_message_chars": 50000
+  },
+  "knowledge_graph_calls_edges": true,
+  "graph_scan_relations": [
+    "imports",
+    "calls"
+  ],
+  "feedback_risk_in_perception": true,
+  "check_scope": {
+    "_note": "观测作用域声明（ADR-0377 W3）：只声明已读码确认的项；其余一律 unclassified 并计入报告里的 scope_coverage 缺口。不给默认值当兜底——「看不出作域」必须是可见的欠债，而不是被一个漂亮但假的标签掩盖。键名必须与全检实际 check 名严格一致（初稿曾照抄调研报告的 cross_chain_bridge_health，实名为 cross_chain_bridge）。",
+    "enum": ["mother_only", "cross_repo", "unclassified"],
+    "mother_only": {
+      "nine_chain_scores": "具身九链聚合分（genome 真源）；铁律：肢体健康永不并入本分",
+      "cross_chain_bridge": "六桥聚合分（由 genome 节点 health 派生）；同上",
+      "monitoring_blind_spots": "盲区计数来自具身 genome 的 in-scope/out-of-scope 三态判型",
+      "engine_codex_health": "引擎丛林 Codex 是母仓具身器官台账",
+      "daemon_code_freshness": "具身 daemon 自身代码新鲜度（子仓 daemon 不属本项）",
+      "module_knowledge_clarity": "母仓模块知识报告（产物也属具身面）",
+      "test_server_health": "只判母仓部署面服务；deployed=false 的产品仓服务已排除不计分",
+      "evaluation_surface_matrix": "母仓评测面 spec 的覆盖度"
+    },
+    "cross_repo": {},
+    "_cross_repo_note": "本轮暂无全检项属跨仓：仓维度脉动住在 repo_pulse（daemon 巡逻面，独立产物与预算），不进 52 项全检也不改治理分——这是 ADR-0377 刻意分域，不是漏声明"
+  },
+  "rules": {
+    "file_max_lines": {
+      "description": "单文件行数可维护性：warn/debt 分级记录，不阻断 commit；由 git_advisory JSONL 与集中治理消化",
+      "warn_threshold": 2000,
+      "block_threshold": 3000,
+      "scan_extensions": [
+        ".py",
+        ".js",
+        ".html",
+        ".css"
+      ],
+      "exclude_patterns": [
+        "vendor/*",
+        "third_party/**",
+        "*.min.js",
+        "*.min.css",
+        ".worktrees/*",
+        "build_launcher/**",
+        "backups/*",
+        "data/debug_snapshots/*",
+        "data/session_runtime/*",
+        "data/session_memory/*",
+        "data/browser_profiles/**",
+        "data/_browser_profiles/**",
+        "data/_chrome_session_*/**",
+        "data/backup/**",
+        "bin/python_pkgs/**",
+        "bin/playwright_driver/**",
+        "build/**",
+        "*/dispatch.css",
+        "human_review/web_ui/static/**",
+        "human_review/web_ui/templates/**",
+        "king_console/static/**",
+        "*/*_impl/*",
+        "site/**",
+        "**/storybook-static/**",
+        "*/static/vendor/*",
+        "editing_center/static/**",
+        "editing_center/templates/**",
+        "meiyu/static/**",
+        "archive/static/**",
+        "video_center/static/**",
+        "creative/static/**",
+        "dispatch/static/**",
+        "siqqis_core/static/**",
+        "courses/static/**",
+        "settings_center/static/**",
+        "lab/static/**",
+        "tests/*",
+        "scripts/testing/*",
+        "scripts/creative/*"
+      ],
+      "action_on_warn": "report",
+      "action_on_block": "report"
+    },
+    "session_memory_max_lines": {
+      "description": "短记忆单日文件最大行数",
+      "warn_threshold": 200,
+      "scan_dir": "docs/_cursor_session",
+      "action_on_warn": "notify_agent_inbox"
+    },
+    "index_staleness_hours": {
+      "description": "INDEX.md 最后修改距今超过此小时数告警",
+      "warn_threshold": 72,
+      "targets": [
+        "docs/INDEX.md"
+      ],
+      "action_on_warn": "notify_agent_inbox"
+    },
+    "ssot_staleness_hours": {
+      "description": "SSOT 文档最后修改距今超过此小时数告警（保鲜检查）",
+      "warn_threshold": 168,
+      "targets": [
+        "docs/creative/CREATIVE_SMART_WORKBENCH_SSOT.md",
+        "docs/creative/CREATIVE_SMART_WORKBENCH_V1_UPGRADE_DESIGN.md"
+      ],
+      "action_on_warn": "notify_agent_inbox"
+    },
+    "uncommitted_changes_warn_files": {
+      "description": "未提交文件数超过此值告警",
+      "warn_threshold": 20,
+      "exclude_patterns": [
+        "data/**",
+        "reports/**",
+        "out/**",
+        "events_data/**",
+        "creative_storage/**",
+        "logs/**",
+        "review_data/**",
+        "docs/_cursor_session/**",
+        "docs/platform/retro_runs/**",
+        "docs/platform/RETRO_*.md",
+        "docs/platform/*9D*.md",
+        ".cursor/rules/subconscious.mdc",
+        "config/background_tasks.json",
+        "config/capability_manifest.json",
+        "config/governance_policy.json",
+        "docs/api/API_CREATIVE_CENTER_ENDPOINTS.md",
+        "docs/api/README.md",
+        "docs/workflow_studio/NODE_REGISTRY.md",
+        "docs/workflow_studio/README.md",
+        "human_review/web_ui/static/js/*",
+        "editing_center/static/**/*.br",
+        "editing_center/static/**/*.gz",
+        "_hot_data/**",
+        "human_review/web_ui/tests/**",
+        "**/__pycache__/**",
+        "*.pyc",
+        ".worktrees/**",
+        "data/**/events.jsonl"
+      ],
+      "action_on_warn": "notify_both"
+    },
+    "gate_branch_status_warning": {
+      "description": "gate 非阻塞分支状态告警：当前分支不等于 expected_branch 时写入 perception.warnings",
+      "expected_branch": "develop",
+      "warn_on_mismatch": true,
+      "action_on_warn": "gate_warning_only"
+    },
+    "git_commit_due": {
+      "description": "全自动git提交：daemon检测阈值→直接调用git_governance_async.py",
+      "trigger_threshold": 20,
+      "action": "daemon_auto_commit",
+      "scope": "commit_only_no_push",
+      "push_requires": "大王明确说推送/push",
+      "_change_note": "2026-05-09: threshold 3→20，防止 data/ 日常变更频繁写触发文件导致 git index.lock 雪崩"
+    },
+    "multi_window_commit_isolation": {
+      "description": "多窗口并发提交隔离：发现无关新变更不阻断，但提交时只能提交当前窗口负责文件",
+      "enabled": true,
+      "ignore_unrelated_dirty_changes": true,
+      "commit_scope": "owned_files_only",
+      "forbid_git_add_all": true,
+      "shared_generated_files": "deny_by_default",
+      "same_file_overlap_action": "stop_and_report",
+      "unclear_ownership_action": "skip_commit",
+      "merge_requires_branch_clean_for_owned_scope": true
+    },
+    "test_pass_rate_min": {
+      "description": "测试通过率最低阈值（0~1）",
+      "warn_threshold": 0.95,
+      "action_on_warn": "notify_both"
+    },
+    "coverage_min_percent": {
+      "description": "TEST-COV-1: 测试覆盖率最低阈值（百分比），与 pyproject.toml fail_under 同步",
+      "warn_threshold": 30,
+      "action_on_warn": "notify_both"
+    },
+    "doc_registration_check": {
+      "exclude_patterns": [
+        "docs/_cursor_session/**",
+        "docs/devlog/2026-07-09*",
+        "docs/platform/retro_runs/**"
+      ]
+    },
+    "governance_check_interval_minutes": {
+      "description": "守护进程治理轮询间隔（分钟）",
+      "value": 15
+    },
+    "health_ping_interval_seconds": {
+      "description": "守护进程 ping 测试服务器的间隔（秒）",
+      "value": 60,
+      "target_url": "http://127.0.0.1:8001/health",
+      "fail_threshold": 3
+    },
+    "production_health_ping": {
+      "description": "生产服务器健康检查配置（端口 8001）",
+      "target_url": "http://127.0.0.1:8001/health",
+      "timeout": 5,
+      "enabled": true
+    },
+    "agent_inbox_max_pending": {
+      "description": "AI 收件箱待处理消息上限",
+      "value": 20,
+      "max_body_chars": 500
+    },
+    "metrics_retention_days": {
+      "description": "度量历史保留天数",
+      "value": 30
+    },
+    "log_health": {
+      "description": "日志文件健康检查策略",
+      "max_file_mb": 50,
+      "warn_file_mb": 20,
+      "stale_hours": 24,
+      "scan_dirs": [
+        "logs"
+      ],
+      "scan_data_dirs": [
+        "data/king_evolution",
+        "data/governance"
+      ],
+      "alert_file": "data/governance/log_alerts.jsonl",
+      "exclude_patterns": [
+        "*.meta.json",
+        "logs/subprocess_popup_tracker.jsonl",
+        "logs/pytest-*/*"
+      ],
+      "server_jsonl_max_mb": 100,
+      "server_jsonl_warn_mb": 50,
+      "server_jsonl_glob": "logs/server_*.jsonl",
+      "stdout_log_glob": [
+        "logs/siqqis_core_admin_8888*.log",
+        "logs/king_daemon_stdout*.log"
+      ],
+      "stdout_log_max_mb": 100,
+      "stdout_log_warn_mb": 60,
+      "dated_jsonl_stale_exempt": true,
+      "rotation_ref": "scripts/governance/log_governance.py"
+    },
+    "dformat_exclude": {
+      "description": "不需要D-FORMAT标记的文件类型/路径（机器日志、JSON状态、自动生成文件）",
+      "patterns": [
+        "*.jsonl",
+        "*.json",
+        "data/**",
+        "cost_data/**",
+        "events_data/**",
+        "logs/**",
+        "output/**",
+        "lab/**",
+        "test_reports/**"
+      ]
+    },
+    "manifest_711": {
+      "description": "711 模块 manifest 治理策略",
+      "core_modules": [
+        "database",
+        "agents",
+        "pipeline",
+        "api",
+        "core",
+        "quality_control",
+        "services",
+        "utils",
+        "search"
+      ],
+      "coverage_threshold_pass": 50,
+      "coverage_threshold_warn": 30,
+      "required_711_keys": [
+        "self_describe",
+        "self_verify",
+        "self_diagnose",
+        "self_heal",
+        "self_evolve",
+        "self_organize",
+        "self_program",
+        "human_in_loop",
+        "party_guidance"
+      ],
+      "human_in_loop_required": true,
+      "party_guidance_required_for_core": true,
+      "scaffold_command": "python scripts/scaffold_manifest.py --module {module}",
+      "contract_check_command": "python scripts/check_manifest_contracts.py"
+    },
+    "action_levels": {
+      "description": "治理动作分级（三级递进）",
+      "levels": {
+        "auto": {
+          "description": "自动执行：无需确认，路由后自动完成",
+          "examples": [
+            "doc_sync",
+            "index_update",
+            "d_format_check",
+            "kb_sync",
+            "session_archive",
+            "git_commit_due"
+          ]
+        },
+        "review": {
+          "description": "需大王审阅：执行后展示结果等确认，不自动合入",
+          "examples": [
+            "large_file_split",
+            "pitfall_expire",
+            "schema_migration",
+            "config_change"
+          ]
+        },
+        "block": {
+          "description": "阻断：必须大王明确指令才可执行",
+          "examples": [
+            "delete_file",
+            "force_push",
+            "rename_agent",
+            "drop_table"
+          ]
+        }
+      }
+    },
+    "nine_chain_scores": {
+      "description": "九链健康分数预警阈值",
+      "warn_threshold": 60,
+      "min_representative_coverage": 0.5,
+      "coverage_note": "2026-09-06 评分体检新增：链分仅由「母仓在形且有数据」的成员均值。覆盖（在形有数成员/全成员）< min_representative_coverage 时该链不出代表分数（不具代表性），改发『九链覆盖不足』专项告警——不静默、不调 warn_threshold。",
+      "chains": [
+        "intelligence",
+        "trust",
+        "cognitive",
+        "governance",
+        "evolution",
+        "business",
+        "observable",
+        "dev",
+        "infra"
+      ],
+      "exempt_chains": [
+        "governance"
+      ],
+      "exempt_note": "governance 槽位分数来自业务内核当日 metrics 合成，硅炁治理巡检可豁免以免与中台流水线噪声耦合",
+      "action_on_warn": "notify_agent_inbox"
+    },
+    "cross_chain_bridge": {
+      "description": "跨链桥健康度预警阈值。2026-09-06 评分体检修正旧描述：历史文本声称『inference_engine/database_infra 属基础链路，健康基线定为 48』但代码从无该特判（文档-实现漂移），已删该伪规则；分级基线若要上需先落代码再写文档。endpoint 为 out_of_scope/blind 的桥一律计入 na_bridges（不计入 fail）。",
+      "warn_threshold": 44,
+      "action_on_warn": "notify_agent_inbox"
+    },
+    "inference_latency_slo": {
+      "description": "推理引擎延迟健康基线（按调用类别分层）。2026-09-06 评分体检：旧基线 target=500ms/ceiling=5000ms 对本地副脑/daemon 后台推理（实测 14 条样本 p50≈10s、0 失败）会永久钉在 0.2 地板，属度量口径错配而非器官衰弱 → 换分层 SLO（非放宽阈值；失败率已由 model_router/model_health 承担，不重复计分）。无样本一律 health=None（断供）不得记满分。",
+      "default": {
+        "target_ms": 500,
+        "ceiling_ms": 5000
+      },
+      "classes": [
+        {
+          "match": ["subbrain", "local_", "daemon_llm", "embedding"],
+          "target_ms": 20000,
+          "ceiling_ms": 120000,
+          "note": "本地副脑 / 守护后台推理（大模型串行）"
+        },
+        {
+          "match": ["multimodal", "image", "video", "tts", "asr"],
+          "target_ms": 15000,
+          "ceiling_ms": 180000,
+          "note": "多模态生成类"
+        }
+      ]
+    },
+    "embodied_rollout": {
+      "description": "具身升级灰度上线策略：只允许围绕 execution_stability SSOT 做巡检、展示与回滚判定",
+      "enabled": true,
+      "phase": "gray",
+      "emotion_bias_enabled": true,
+      "emotion_projection_enabled": true,
+      "emotion_learning_enabled": false,
+      "required_execution_fields": [
+        "love_core",
+        "emotion_posture",
+        "self_mirror",
+        "recovery_status",
+        "old_wounds",
+        "cerebellum_loop",
+        "specialist_projection",
+        "proprioceptive_pulse"
+      ],
+      "required_feedback_type": "embodied_state",
+      "feedback_hours": 24,
+      "rollback_on_missing_core": true,
+      "rollback_on_feedback_gap": false
+    }
+  }
+}

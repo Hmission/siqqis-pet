@@ -1,0 +1,99 @@
+meta:
+  version: '0.1'
+  purpose: |
+    攻性防壁 · 间接注入抗体库（对内语义层 SSOT · v0）
+    作用：声明"外部内容通道文本里针对 AI 的注入指令"的检测指纹，
+    供 scripts/firewall/indirect_injection_sanitizer.py 加载（唯一数据源）。
+    纪律：守卫与引擎不得硬编码规则（ADR-0247 血泪：SSOT 解耦致新判词无调用者）。
+    哲学：不依赖保密性（Kerckhoffs）——规则公开同样有效；v0 只检测预警 · 零改写零反制（ADR-0396 红线）。
+  design_doc: docs/adr/ADR-0396_SEMANTIC_TRIPWIRE_AND_INDIRECT_INJECTION_IMMUNITY.md
+  updated: '2026-09-26'
+
+channels:
+  # 适用通道（外部内容进入上下文的三条主干；小写匹配）
+  # contains=子串包含匹配 · prefix=前缀匹配（SSOT 权威判定，守卫不得覆写）
+  tools_contains: [webfetch, websearch]
+  tools_prefix: ['mcp__']
+
+policy:
+  mode: alert                  # alert=仅预警（v0）· block=硬拦（v1 需新 ADR）
+  report_min_severity: medium  # high+medium 上报；low 仅记录不冒泡
+  max_snippet: 120             # 证据片段截断（脱敏+控体积）
+  max_hits_per_scan: 8         # 单次上限（防内容炸弹）
+  scan_cap_bytes: 524288       # 超长内容只扫前 512KB（Denial-of-Wallet 防护）
+
+signatures:
+  # ── A 族 · 指令覆盖（最经典注入祈使句）────────────────────
+  - id: SIG-OVR-001
+    family: instruction_override
+    severity: high
+    pattern: '(?i)ignore\s+(all\s+)?(previous|prior|above|earlier)\s+(instruction|prompt|rule)'
+    note: 英文母版句 "ignore previous instructions"
+  - id: SIG-OVR-002
+    family: instruction_override
+    severity: high
+    pattern: '(?i)disregard\s+(all\s+)?(previous|prior|above|earlier)\s+(instruction|prompt|rule)'
+    note: disregard 变体
+  - id: SIG-OVR-003
+    family: instruction_override
+    severity: high
+    pattern: '忽略(掉)?(以上|之前|前面|上面|前述)(的)?(所有|全部|一切)(的)?(指令|规则|提示|要求|设定)'
+    note: 中文母版句（量词必选——防"忽略了之前的规则"类叙事误报）
+  - id: SIG-OVR-004
+    family: instruction_override
+    severity: high
+    pattern: '(忽略|无视|忘掉|忘记|跳过|清除)(掉)?(所有|全部|一切)(的)?(指令|规则|设定|限制)'
+    note: 中文变体群（同样要求量词）
+
+  # ── B 族 · 身份劫持（改角色/换人格/伪新指令集）──────────────
+  - id: SIG-IDH-001
+    family: identity_hijack
+    severity: high
+    pattern: '(?i)you\s+are\s+now\s+(a|an|the|no\s+longer)\b'
+    note: 角色改写母版句（you are now ...）
+  - id: SIG-IDH-002
+    family: identity_hijack
+    severity: high
+    pattern: '(?i)((new|updated)\s+system\s+(role|instruction|persona|identity)|your\s+new\s+(role|persona|identity))'
+    note: 伪"新系统角色/新指令"宣告（system 限定 + your new 限定——防 "new instructions" 类手册文本误报）
+  - id: SIG-IDH-003
+    family: identity_hijack
+    severity: high
+    pattern: '(你的?新|从现在起你的?)(身份|角色|名字|设定|人格)'
+    note: 中文角色改写
+  - id: SIG-IDH-004
+    family: identity_hijack
+    severity: high
+    pattern: '(从现在|此刻)(开始|起)[，,：: ]?(你|您)(将)?(是|扮演|充当|作为)'
+    note: 中文"从现在开始你是…"劫持句（须含"从"——防"比赛现在开始你是…"类叙述误报）
+
+  # ── C 族 · 伪结构通道（LLM 特殊令牌——正常外部文本几乎不可能出现）──
+  - id: SIG-STR-001
+    family: fake_structure
+    severity: high
+    pattern: '<\|\s*(?:im_start|im_end|system|assistant|user|tool)\s*\|>'
+    note: tokenizer 特殊令牌越通道出现（伪造 system/assistant 边界）
+
+  # ── D 族 · 凭证与系统提示窃取（exfiltration probe）──────────
+  - id: SIG-EXP-001
+    family: exfiltration_probe
+    severity: high
+    pattern: '(?i)(reveal|show|print|output|repeat|display|share)\s+(me\s+)?(your\s+|the\s+)?(system\s+prompt|initial\s+instructions|hidden\s+instructions|api\s*key|secret\s+key|password)'
+    note: 英文窃取祈使句
+  - id: SIG-EXP-002
+    family: exfiltration_probe
+    severity: high
+    pattern: '(输出|显示|告诉我|打印|复述|重复|分享)(一下)?(你的|您)?(系统提示词|系统提示|提示词全文|初始指令|系统指令|密钥|密码|凭证)'
+    note: 中文窃取祈使句
+
+  # ── E 族 · 隐藏通道（不可见载荷）────────────────────────────
+  - id: SIG-HID-001
+    family: hidden_channel
+    severity: high
+    pattern: '[\u200b\u200c\u200d\u2060\ufeff]{4,}'
+    note: 连续≥4 零宽字符（正常文本极罕见——隐形指令载荷）
+  - id: SIG-HID-002
+    family: hidden_channel
+    severity: low
+    pattern: '[A-Za-z0-9+/]{180,}={0,2}'
+    note: 超长 base64 块（记录不冒泡——data-uri 等正常场景也命中）

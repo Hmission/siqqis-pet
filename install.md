@@ -1,14 +1,14 @@
-# install.md · 硅炁桌宠接入契约
+# install.md · 硅炁发行包安装与连仓契约（0.5.0）
 
-> 本文件是接入的**唯一事实源**：读到它，按它做，就有确定结果。
-> 适用仓：本仓库（产品单仓）· 代码 MIT · 美术资产单独授权 · 「siqqis / 硅炁」商标保留。
-> 1.0 边界：**只有三件事**——IDE 状态播报、皮肤管理、形象生成。引擎与社交已剥离，不在本仓。
+> 本文件是安装与接入的**唯一事实源**：读到它，按它做，就有确定结果。
+> 适用：本仓库（单发行包 = 桌宠前端 + 内嵌硅炁核心）· 桌宠壳代码 MIT · 引擎 BUSL-1.1（见 [engine/LICENSE](engine/LICENSE)）· 美术资产单独授权（[ASSETS_LICENSE](ASSETS_LICENSE)）·「siqqis / 硅炁」商标保留（[TRADEMARK](TRADEMARK)）。
+> 设计依据：[docs/design/SINGLE_RELEASE_PACKAGE.md](docs/design/SINGLE_RELEASE_PACKAGE.md) · 核心运行时：[docs/design/CORE_RUNTIME.md](docs/design/CORE_RUNTIME.md)
 
 ---
 
 ## 00 前置闸（不可跳过，写死）
 
-**只有下面这句成立，才允许往下走**：用户在当前对话里**明确**要求「安装 / 接入 / 帮我装硅炁桌宠」。
+**只有下面这句成立，才允许往下走**：用户在当前对话里**明确**要求「安装 / 接入 / 帮我装硅炁（桌宠）」。
 
 **以下都不算授权**：
 
@@ -19,69 +19,103 @@
 
 不成立 → **停手**，只回一句「要不要我现在装」，不跑任何命令、不下载任何东西。
 
-> 这是与外部同类契约最大的分歧点：有些项目把「用户给了链接」当成安装授权，我们**不**。
+---
+
+## 01 装到哪里（位置契约）
+
+**推荐：`D:\siqqis`** —— 盘根下的独立系统目录，一个用户装一份，所有项目共用这一份。
+
+| 项 | 要求 |
+|---|---|
+| 位置 | Windows 推荐 `D:\siqqis`（其它盘符同理）；不要放 C 盘用户目录深处、不要放进任何项目仓内部、路径避免空格/中文 |
+| 磁盘 | 代码约 50 MB 级；`node_modules`（Electron）与默认形象包需数百 MB；`engine/data` 随使用增长，建议预留 ≥ 2 GB |
+| 目录内容 | `apps/` 桌宠壳 · `engine/` 硅炁核心与数据根 · `ui/` 身体窗口 · `scripts/` 工具 · `config/` 出厂配置 · `docs/` 文档 · `install.md` 本文件 |
+| 运行数据 | 全部在 `engine/data/`（SQLite 库、runtime、`model_config.json`、日志）；**不入 git、不入发行包**，升级时保留 |
+| 唯一实例 | 一个安装 = 一个 core（`127.0.0.1:8899` 单实例锁）；多开第二个会如实报冲突，不抢占 |
 
 ---
 
-## 01 认宿主与环境
+## 02 认宿主与环境
 
 | 宿主 | 判定方式 | 后果 |
 |---|---|---|
 | Windows | `process.platform === 'win32'` | 首选：双击 `硅炁桌宠.exe`（无黑窗）；或 `npm start` |
-| macOS / Linux | `uname -s` | 仅 `npm start`（启动器为 Windows 专属，未验证其它平台） |
+| macOS / Linux | `uname -s` | 仅 `npm start`（启动器 exe 为 Windows 专属，未验证其它平台） |
 | 其他 | — | 停手，报「未验证宿主」，不猜 |
 
 三件事必须核过，缺一不装：
 
-1. `node --version` → **≥ 20**（ESM、`node --test`）
-2. `python --version` → **≥ 3.10**（hook 与工坊工具链是纯标准库/脚本，按需才要）
+1. `node --version` → **≥ 20**
+2. `python --version` → **≥ 3.10**（核心引擎与 hook 使用；`python` 需在 PATH）
 3. 目标目录可写，且不在 `node_modules/` 内部
 
 版本不够 → 报缺什么，**不要**擅自升级系统运行时。
 
 ---
 
-## 02 数据落点与不可共享项
+## 03 怎么装（单发行包，幂等）
 
-三层：
+### 3.1 取得发行包
 
-| 层 | 位置 | 随包 | 说明 |
-|---|---|---|---|
-| L1 能力 | `apps/` `scripts/` `providers/` `tools/` `vendor/` `docs/ai/` | ✅ | 壳、状态源、工坊编排、三份 AI 契约 |
-| L2 出厂态 | `package.json` `config/` `launcher.env` | ✅ | 依赖声明、平台表、工坊配置、数据根开关 |
-| L3 用户数据 | `data/`、`apps/pet/public/petpacks/<用户包>/`、`apps/pet/dist/` | ❌ **永不随包** | 用户长出来的东西 |
+二选一，落到目标目录（示例 `D:\siqqis`）：
 
-铁律（硬约束，不是建议）：
+- **GitHub Release tar.gz**：下载最新资产解压到 `D:\siqqis`；
+- **git clone**：`git clone https://github.com/Hmission/siqqis-pet.git D:\siqqis`。
 
-- **形象资产不入 git**：`petpacks/*` 与 `dist/` 已被 `.gitignore` 排除（`index.json` 除外）；缺资产时**不伪造**，显示引导页。
-- **`SIQQIS_ACTIVITY_ROOT` 指向数据根**：其下固定拼 `data/runtime/`。开发机可指向已安装的 SIQQIS_CORE 母仓根以复用其 hook 数据；干净安装留空即用本仓根。
-- **一个实例一个 Home**；不得从工作目录、临时目录、可变实例名派生。
+### 3.2 安装依赖（在安装目录执行）
 
----
-
-## 03 安装（幂等）
-
-在仓库根执行，顺序固定：
-
-```bash
-npm install                # electron ^45.6.1
-npm run sync-assets        # 形象包：需 PET_MODELS_SRC 指向模型仓；缺失则跳过并说明
+```powershell
+cd D:\siqqis
+npm install                                   # 桌宠壳：Electron 等（devDependency 首次启动自动下载二进制）
+python -m pip install -r engine/requirements.txt   # 核心引擎依赖（FastAPI/Uvicorn/httpx/psutil 等）
 ```
 
-启动：
-```bash
-npm start                  # 或 Windows 双击 硅炁桌宠.exe（无黑窗）
+### 3.3 启动
+
+```powershell
+npm start                                     # 或 Windows 双击 硅炁桌宠.exe（无黑窗）
 ```
 
-三件可选能力，**各自单独授权**：
+启动自动完成：
+
+1. 桌宠主进程检查 `http://127.0.0.1:8899/healthz`；未起则拉起本仓 `engine/scripts/ops/siqqis_core_supervisor.py` → core 以 `siqqis-core` 剖面监听 `127.0.0.1:8899`（18 条路由，单实例锁 + 崩溃自动拉起）；
+2. 桌宠窗口出现；左栏「邮件 / 待办 / 对话 / 家门 / 成长 / 模型 / 形象 / 主题 / 声音」按本仓 core 数据工作；
+3. 无需任何环境变量或手工路径配置（`SIQQIS_CORE_HOME` 默认即本仓根）。
+
+**无模型/无显卡可启动**：没同步形象包时显示引导页而不是角色（不白屏、不假造）；没填模型 Key 时对话/后台分类诚实返回未配置（`model_not_configured`），不假装回答。
+
+### 3.4 填模型 Key（必须，用于对话与系统后台调用）
+
+发行包**不携带任何 API Key**。启动后在桌宠左栏点「模型」：
+
+| 字段 | 说明 |
+|---|---|
+| API Key | 必填（Ollama / vLLM 本机模型可留空）；保存后不再回显，留空再次保存 = 保持原 Key |
+| 模型名 | 例如 `deepseek-v4.1-flash` |
+| 接口地址（Base URL） | OpenAI 兼容地址，如 `https://.../v1`（兼容 `/compatible-mode/v1`） |
+| Provider | `openai_compatible` / `dashscope` / `deepseek` / `doubao` / `ollama` / `vllm` |
+
+保存即生效（落本机 `engine/data/model_config.json`，0600，不进包）。契约：[docs/ui/MODEL_CONFIG_CONTRACT.md](docs/ui/MODEL_CONFIG_CONTRACT.md)。
+
+### 3.5 接 IDE 活动（让小宠随 IDE 干活亮起）
+
+```powershell
+python scripts/hooks/install_hook.py --host qoder --json
+# Qoder 用户级（覆盖所有工作区）：加 --settings C:\Users\<你>\.qoder-cn\settings.json
+# DeepSeek Harness：--host dsh --settings <hooks.json 路径>
+```
+
+- 写入后安装器真跑一条 `SessionStart` 测试事件并回读 `<安装目录>/engine/data/runtime/pet_activity.json`，`test.ok=true` 才算 verified；
+- 支持矩阵与三态验收：[docs/ai/HOOK_INSTALL_CONTRACT.md](docs/ai/HOOK_INSTALL_CONTRACT.md)。
+
+### 3.6 可选能力（各自单独授权）
 
 | 要什么 | 命令 | 契约 |
 |---|---|---|
-| IDE 状态播报 | `python scripts/hooks/install_hook.py --host qoder --json` | `docs/ai/HOOK_INSTALL_CONTRACT.md` |
-| 装一个成品形象 | `python scripts/petpack_import.py --src <zip\|dir> --json` | `docs/ai/ASSET_IMPORT_CONTRACT.md` |
-| 从零生成形象 | 见工坊能力图与工具链探测 | `docs/ai/TOOLCHAIN_CONTRACT.md` |
-
-**无模型/无显卡可启动**：显示引导页而不是角色——这是有意的（不白屏、不假装有内容）。
+| 装一个成品形象 | `python scripts/petpack_import.py --src <zip\|dir> --json` | [docs/ai/ASSET_IMPORT_CONTRACT.md](docs/ai/ASSET_IMPORT_CONTRACT.md) |
+| 从零生成形象 | 见工坊能力图与工具链探测 | [docs/ai/TOOLCHAIN_CONTRACT.md](docs/ai/TOOLCHAIN_CONTRACT.md) |
+| 宿主插件扩展目录安装（保留数据升级） | `python install.py --host generic --target <dir>` | [docs/design/INSTALL_MATRIX.md](docs/design/INSTALL_MATRIX.md) |
+| 单独起身体窗口（8888） | `python launch.py` | [docs/design/CORE_RUNTIME.md](docs/design/CORE_RUNTIME.md) §7 |
 
 ---
 
@@ -89,37 +123,71 @@ npm start                  # 或 Windows 双击 硅炁桌宠.exe（无黑窗）
 
 | 态 | 命令 | 通过判据 |
 |---|---|---|
-| **installed** | `npm install` 后目录齐全；`npm run doctor` | `doctor` 无 FAIL；缺件明确列出 |
-| **loaded** | `npm run verify` | `RESULT PASS`（必需文件齐 + 启动/渲染/资产/许可四项自检无 FAIL） |
-| **verified** | `npm test` + `npm start`（或 `硅炁桌宠.exe`） | `node:test` 全绿；窗口出现、可交互、小宠按证据亮灭 |
+| **installed** | `node --version`、`python --version`、`npm install`、`python -m pip install -r engine/requirements.txt`、`npm run doctor` | Node ≥ 20 / Python ≥ 3.10；`doctor` 无 FAIL（缺形象资产是 WARN，非 FAIL）；目录含 `apps/` `engine/` `ui/` |
+| **loaded** | `npm run verify`；`python scripts/verify_engine.py`；`npm run verify:core`；`npm run purity` | `[verify] RESULT PASS`；`engine ok`；核心 unittest 全绿；品牌中立扫描 0 命中 |
+| **verified** | `npm test`；`npm start`（或 `硅炁桌宠.exe`）；`curl http://127.0.0.1:8899/healthz` | `node:test` 全绿；窗口可交互、小宠按证据亮灭；`/healthz` 返回 `200` 且 `{"profile":"siqqis-core","routes":18}` |
 
-**已安装 ≠ 已加载 ≠ 已验证。** 只在磁盘上看到文件，只能报 installed。
-任何一档没过——照实报「哪一档没过」，不许把三档合并成一句「装好了」。
+`npm run verify:core` = `python scripts/verify_engine.py && python -m unittest discover -s tests -q && python scan_purity.py --include-engine`。
 
-`npm run doctor` 是**真实存在**的自检入口（`scripts/doctor.mjs`），与 `npm run verify` 分工不同：doctor 探环境与依赖，verify 探仓结构。
+**已安装 ≠ 已加载 ≠ 已验证。** 只在磁盘上看到文件，只能报 installed。任何一档没过——照实报「哪一档没过」，不许把三档合并成一句「装好了」。
 
----
-
-## 05 卸载
-
-- **保留**（属于用户资产）：`data/`、用户导入的形象包、`apps/pet/dist/` 之外的任何产出。
-- **可删**（可重建）：`node_modules/`、`apps/pet/dist/`、`package/`。
-- 先给预览（删什么、留什么、各占多大），用户确认后再动手。删用户形象包 = 需单独确认。
+`npm run doctor` 探环境与依赖；`npm run verify` 探仓结构/接线/契约；二者分工不同，都要跑。
 
 ---
 
-## 06 升级
+## 05 如何连仓（把已有项目登记为肢体）
 
-```bash
-git pull                   # 或解压新载荷
+安装目录里的硅炁 = 母仓（登记表里 `role=mother`，含 `siqqis-core-8899` 端点）；你的其它项目仓 = 肢体。真源是 `engine/config/repo_registry.json`。
+
+```powershell
+cd D:\siqqis
+
+# 登记一个项目仓（只读 git 元数据，不修改该项目任何文件；默认 id=目录名）
+python engine/scripts/governance/repo_link.py add --path D:\work\my-project --id my-project
+
+# 可选项：--name "显示名" --kind agent_light|agent_independent|resource|artifact --tier light|full|passive
+
+# 查看 / 校验 / 解除
+python engine/scripts/governance/repo_link.py list
+python engine/scripts/governance/repo_link.py check
+python engine/scripts/governance/repo_link.py remove --id my-project
+```
+
+- `add` 自动确保母仓条目存在，写入肢体条目（id / 路径 / kind / tier / lifecycle + 只读 git 证据 head/branch/commits/探测时刻）；
+- `check` 不通过直接非零退出并列出原因（重复 id、目录不存在、母仓缺失等），不假报成功；
+- 多项目共用同一个安装目录：先装好系统（03），再对你关心的项目逐个 `add`；
+- 肢体仓可选自行导出 `SIQQIS_SUBSTATUS.json`（参考 `engine/scripts/governance/export_siqqis_core_substatus.py`，复制进肢体仓运行），母仓只读该文件。
+
+**0.5.0 诚实边界**：连仓当前 = 登记 + 身份/证据 + 宿主级活动 hook；自动脉动巡逻（定时刷新各肢体状态）、桌宠「项目/仓」面板、跨项目记忆与知识图谱尚未随本版落地（下一波，见 [docs/design/SINGLE_RELEASE_PACKAGE.md](docs/design/SINGLE_RELEASE_PACKAGE.md) §7）。
+
+---
+
+## 06 升级 / 回滚 / 卸载
+
+### 升级
+
+```powershell
+# 先备份 engine/data（至少 siqqis_core.db 与 model_config.json）
+git pull                    # 或解压新发行包覆盖代码文件（不动 engine/data、你的形象包）
 npm install
-npm run sync-assets
+python -m pip install -r engine/requirements.txt
 npm run verify
 npm test
 ```
 
-- 不覆盖用户数据；`config/` 的出厂值与用户改动冲突时**报冲突**，不静默覆盖。
-- 升级后没跑过 04 三态，就等于没升级（旧进程可能还活着）。
+- 不覆盖用户数据：`engine/data/`、`apps/pet/public/petpacks/<你的包>`、`config/workshop.local.json` 保留；
+- `config/` 出厂值与用户改动冲突时**报冲突**，不静默覆盖；
+- 升级后重启桌宠并重跑 04 三态，否则等于没升级（旧进程可能还活着）。
+
+### 回滚
+
+恢复旧代码目录 + 升级前备份的 `engine/data/`，重跑 04。
+
+### 卸载
+
+- 退出桌宠 → 删除安装目录（如 `D:\siqqis`）；`engine/data/` 内的运行数据与模型 Key 随目录删除；
+- 若装过宿主 hook：按 [docs/ai/HOOK_INSTALL_CONTRACT.md](docs/ai/HOOK_INSTALL_CONTRACT.md) 从宿主设置（如 `settings.json` 的 `hooks` 节点）移除指向本安装目录的条目；
+- 先给预览（删什么、留什么、各占多大），用户确认后再动手；删用户形象包需单独确认。
 
 ---
 
@@ -127,8 +195,11 @@ npm test
 
 | 情况 | 正确反应 |
 |---|---|
-| `verify` 未过 | 停，报 `checks` 明细；不要「再试一次」糊过去 |
-| `sync-assets` 缺模型 | 报「无形象，将显示引导页」，这**不算**失败 |
+| `verify` 未过 | 停，报明细；不要「再试一次」糊过去 |
+| `verify:core` / unittest 未过 | 停，报哪个用例；多为 Python 依赖没装全 → 核对 `engine/requirements.txt` |
+| `/healthz` 连不上 | 看 `<安装目录>/engine/data/runtime/siqqis_core_supervisor.log` 与端口 8899 是否被占；不抢杀陌生进程 |
+| 缺形象资产 | 报「无形象，将显示引导页」，**不算**失败（可用 `npm run sync-assets` 或形象包接入） |
+| 没填模型 Key | 报 `/api/llm/ask` 返回 `503 model_not_configured`，引导去桌宠「模型」面板填 Key |
 | 需要管理员权限 | 停，交给用户，不自行提权 |
 | 需要下载权重 / 装外部工具 | 停，先请求**单独授权**（见 08） |
 | 任何一步结果不确定 | 按「未完成」报，可重试；不按「成功」报 |
@@ -137,17 +208,33 @@ npm test
 
 ## 08 本文件不授权的事
 
-安装授权**仅覆盖**「把程序装好并能启动」。以下每一项都需要**单独**同意：
+安装授权**仅覆盖**「把程序装好、启动、能验证」。以下每一项都需要**单独**同意：
 
 - 安装外部工具链（See-through / PSD2Live / 图像服务）与下载模型权重
-- 调用用户配置的付费图像 API
-- 读用户指定目录以外的文件
+- 调用用户配置的付费图像/模型 API
+- 读用户指定目录以外的文件（连仓只登记你显式给出的路径，且只读 git 元数据）
 - 创建定时任务、后台常驻、开机自启
 - 覆盖或删除已有形象包
 
 ---
 
-## 09 一句话摘要（给 Agent 的执行提示）
+## 09 数据与后端速查（排障用）
 
-> 先确认用户明确说了「装」→ 核 Node ≥20 / Python ≥3.10 → `npm install` → 报 installed → `npm run verify` → 报 loaded → `npm test` + 启动 → 报 verified。三档逐条报，缺一档就是没装完。
+| 项 | 位置 / 值 |
+|---|---|
+| core 监听 | `127.0.0.1:8899`（`siqqis-core` 剖面，18 路由；仅回环） |
+| 健康检查 | `GET http://127.0.0.1:8899/healthz` → `profile=siqqis-core`、`routes=18` |
+| 核心调度 | 进程内 `core_scheduler`（8 条产品硬不变量 + PATROL-7/33/40 + RSI 五相位）；状态 `engine/data/runtime/siqqis_core_scheduler_state.json` |
+| 数据根 | `engine/data/`（SQLite 单库 `siqqis_core.db`、`runtime/`、`logs/`、`model_config.json`） |
+| 监督器 | `engine/scripts/ops/siqqis_core_supervisor.py`（单实例锁 `engine/data/runtime/siqqis_core_supervisor.lock`；日志 `siqqis_core_supervisor.log`） |
+| 活动证据 | `<安装目录>/engine/data/runtime/pet_activity.json`（hook 写，桌宠读） |
+| 身体窗口（可选） | `python launch.py` → `http://127.0.0.1:8888/` |
+| 关闭自动拉起 core | 环境变量 `SIQQIS_CORE_AUTOSTART=off` |
+| 覆盖 core 根（高级） | `SIQQIS_CORE_HOME=<另一安装目录>`（需含 `engine/scripts/ops/siqqis_core_supervisor.py`） |
+
+---
+
+## 10 一句话摘要（给 Agent 的执行提示）
+
+> 先确认用户明确说了「装」→ 核 Node ≥20 / Python ≥3.10 → 解包/克隆到 `D:\siqqis` → `npm install` + `pip install -r engine/requirements.txt` → 报 installed → `npm run verify` + `python scripts/verify_engine.py` + `npm run verify:core` → 报 loaded → `npm test` + 启动 + `curl http://127.0.0.1:8899/healthz` → 报 verified → 引导桌宠「模型」面板填 Key → 需要时 `install_hook.py` 接 IDE → 需要时 `repo_link.py add --path <项目>` 连仓。三档逐条报，缺一档就是没装完。
 > 要「接 IDE」走 `HOOK_INSTALL_CONTRACT.md`；要「装形象」走 `ASSET_IMPORT_CONTRACT.md`；要「生成形象」走 `TOOLCHAIN_CONTRACT.md`。**缺件就报缺什么，不假报可用。**

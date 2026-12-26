@@ -1,0 +1,383 @@
+{
+  "_type": "ide_hosts_registry",
+  "_d_format": "v1",
+  "version": "1.0",
+  "created": "2026-09-17",
+  "description": "SIQQIS_CORE IDE 宿主唯一真源（IDE接管统一方案 W1）：谁是什么宿主、投影到哪、会话身份怎么来、接线在哪个文件。所有宿主表面由 scripts/agent/export_ide_assets.py 从母仓单源投影生成，禁止手工分叉。",
+  "sources": {
+    "skills": ".cursor/skills",
+    "rules": ".cursor/rules",
+    "commands": ".cursor/commands",
+    "agents": "scripts/agent/agent_router_registry.py::AGENT_REGISTRY",
+    "hooks_bodies": ".qoder/hooks",
+    "hook_wiring_ssot": ".qoder/settings.json",
+    "host_contract": "AGENTS.md"
+  },
+  "_source_note": "技能/规则/命令源保留 .cursor/ 物理路径（语义升格为宿主中立源；否决新建中性目录——路由映射与上百处文档指针不动，避免 555 节点级联；2026-09-28 大王令'全面独立'后复核：全仓 348 文件引用 .cursor/rules 路径，物理搬家=348 级联改造不可轻动；独立以「语义登记（本表）+投影机制+依赖审计（self_sense_scan --ide）」达成，物理布局沿用 W1 决策）。.cursor/ 为磁盘面资产（d111324 决议不入库），生成物同属磁盘面，由 data/governance/ide_assets_manifest.json 对账。",
+  "_marker_note": "agents 生成物沿用既有 SIQQIS_GENERATED_CURSOR_AGENT 标记与 export_cursor_agents.render_agent 单一实现（Qoder 版仅做 model→tools 的 frontmatter 行替换）；skills/commands 为逐字节镜像、不加标记，以 hash 三方对账（源=生成物=manifest）代替标记。",
+  "_ssot_doc": "docs/platform/IDE_HOST_UNIFICATION_SSOT.md",
+  "hosts": [
+    {
+      "id": "qoder",
+      "display": "Qoder",
+      "status": "active",
+      "surface_dir": ".qoder",
+      "projection": {
+        "enabled": true,
+        "skills": ".qoder/skills",
+        "agents": ".qoder/agents",
+        "commands": ".qoder/commands",
+        "agent_format": "qoder",
+        "wiring": ".qoder/settings.json"
+      },
+      "session_identity": "env:DWS_SESSION（Bash 持久会话导出，跨 tool call 存活）",
+      "notes": "主战场（2026-09-12 定调）。hooks 30 条接线实账；W1 由本表驱动补齐 skills/agents/commands 三件套。"
+    },
+    {
+      "id": "qoder-cn",
+      "display": "Qoder CN",
+      "status": "active",
+      "surface_dir": ".qoder",
+      "projection": {
+        "enabled": false,
+        "skills": ".qoder/skills",
+        "agents": ".qoder/agents",
+        "commands": ".qoder/commands",
+        "agent_format": "qoder",
+        "_face_note": "零复制复用 .qoder 兼容面：运行时常量 BRAND_LEGACY_PROJECT_CONFIG_DIR='.qoder' 实证直读（本窗 skills 62/agents 27/commands 5/hooks 30 条全部生效在册）。不建 .qoder-cn/ 项目面，避免双真源。",
+        "wiring": ".qoder/settings.json（项目级 hooks·实证生效）+ ~/.qoder-cn/settings.json（用户级安全线·host_wire qoder-cn --user 渲染·实证生效）+ ~/.qoder-cn/mcp.json（SSOT 已归根，但复验证伪=app 不消费此位，真读取位待 W8b）",
+        "user_config_root": "C:/Users/<USER>/.qoder-cn"
+      },
+      "session_identity": "hook payload session_id（Qoder CN 会话 uuid，实测 5da81532-4f18-4a87-…）；注意 Bash 侧 DWS_SESSION 由 profile 继承、非本窗派生 → 与 hook 桶存在双轨，须经 guard_refresh/桥接对齐（W8 已知欠账）",
+      "runtime_evidence": {
+        "sdk": "@qoder-ai/qoder-cn-agent-sdk（Claude-Code 血统换牌，cli_version 1.1.64）",
+        "brand_constants": "BRAND_CONFIG_DIR=.qoder-cn / legacy=.qoder / GLOBAL_CONFIG_FILE=~/.qoder-cn.json / ignore=.qoder-cnignore / env 前缀 QODERCN_",
+        "hook_events_supported": [
+          "PreToolUse",
+          "PostToolUse",
+          "UserPromptSubmit",
+          "SessionStart",
+          "SessionEnd",
+          "Stop",
+          "SubagentStop",
+          "PreCompact",
+          "PostCompact",
+          "Notification",
+          "PostToolUseFailure",
+          "Setup",
+          "QueryEnd"
+        ],
+        "mcp_injection": "app 侧仅以 --mcp-config 注入 plugin:* server；仓内 server 原 0 生效。复验 2026-10-10：11 个 server 按真源写入 ~/.qoder-cn/mcp.json 后，新会话仍只连 plugin:* → 该文件位被证伪、非 app 读取位，真读取位待 W8b 以 GUI 正对照取证",
+        "memory_tool_gap": "运行时零命中 search_memory/UpdateMemory → 原 §0 解锁动作在本宿主不存在（W8-2 已修：mind_anchor 五要素锚点 + SessionStart 落账）",
+        "w8_reverified": {
+          "user_level_hooks": "生效（绝对 _guard_runner 形态本窗实拦裸 nssm 写操作；仓外 cwd 四探针不误伤）",
+          "session_start_anchor": "生效（host_session_ledger.jsonl 落真实 sid + source=resume）",
+          "host_owned_keys": "保真（~/.qoder-cn/settings.json 的 enabledPlugins 16 项未被吃掉）",
+          "user_level_mcp": "位点证伪（见 mcp_injection）",
+          "compass_encoding": "钩子中文 stderr 在本宿主回显乱码，执法可用、可读性受损（W8b）"
+        }
+      },
+      "notes": "W8（2026-10-09 登记 · 2026-10-10 复验）全面接管波：宿主登记 + 用户级安全线 + §0 解锁适配 + SessionStart 身份登记四面已实证；MCP 面文件已归根但 app 不消费该位，判为未接管（W8b 取真读取位）。"
+    },
+    {
+      "id": "cursor",
+      "display": "Cursor",
+      "status": "frozen",
+      "surface_dir": ".cursor",
+      "projection": {
+        "enabled": false,
+        "agent_format": "cursor",
+        "note": "代理生成继续走既有 scripts/agent/export_cursor_agents.py（已带防手改护栏）；本表不为 Cursor 恢复全量治理（冻结遗产决议）。"
+      },
+      "session_identity": "env:DWS_SESSION（Shell 会话内持久）",
+      "notes": "冻结遗产；.cursor/skills 同时是宿主中立技能源所在地。"
+    },
+    {
+      "id": "dsh",
+      "display": "DeepSeek Harness",
+      "status": "registered",
+      "surface_dir": null,
+      "projection": {
+        "enabled": false,
+        "note": "复用 .cursor/skills 源目录直读（无需投影）；详见 config/siqqis_core_host_bootstrap.md §3.6。"
+      },
+      "session_identity": "env:DSH_SESSION_ID → HOST=dsh；pwsh 不跨调用保留 env，需命令内联 $env:DWS_SESSION",
+      "notes": "ADR-0372 已登记宿主；发行实例 <外部仓> 见 repo_registry.unregistered_watch。"
+    },
+    {
+      "id": "workbuddy",
+      "display": "WorkBuddy",
+      "status": "active",
+      "surface_dir": ".workbuddy",
+      "projection": {
+        "enabled": true,
+        "contract": "WORKBUDDY.md",
+        "skills": null,
+        "agents": null,
+        "commands": null,
+        "_face_note": "技能/代理面支持度待 WorkBuddy 首会话探针实证（W2b）；未证不投。",
+        "wiring": "~/.workbuddy/settings.json（用户级·2026-09-18 已重定位）+ .workbuddy/settings.json（项目级）",
+        "hook_runner_target": "<母仓>/.qoder/hooks/_guard_runner.py"
+      },
+      "session_identity": "先证后定：host_payload_probe 采集中（P0 遗留=hook 子进程不继承 Bash export）；定案后二选一，不做三层兜底",
+      "notes": "W2 进行中（手册 WORKBUDDY_HOST_TAKEOVER_PLAYBOOK.md）。"
+    },
+    {
+      "id": "opencode",
+      "display": "OpenCode",
+      "status": "active",
+      "surface_dir": ".opencode",
+      "projection": {
+        "enabled": true,
+        "skills": ".opencode/skills",
+        "agents": ".opencode/agents",
+        "agent_format": "opencode",
+        "commands": ".opencode/commands",
+        "command_format": "opencode",
+        "contract": ".opencode/AGENTS.md",
+        "wiring": ".opencode/hooks.json（host_wire 渲染）"
+      },
+      "session_identity": "先证后定：探针已嵌 hooks.json；定案后增补强纪律钩子（W3b）",
+      "notes": "W3 进行中（手册 OPENCODE_SIQQIS_PARALLEL_SETUP.md V2）。agents 以 registry 16 为准（业务仓 15 缺员）。"
+    },
+    {
+      "id": "codex",
+      "display": "Codex (ChatGPT IDE)",
+      "status": "active",
+      "surface_dir": ".codex",
+      "projection": {
+        "enabled": false,
+        "skills": null,
+        "agents": null,
+        "commands": null,
+        "_face_note": "Codex 不纳投影器域：项目技能根=.agents/skills、agent 根=.codex/agents（W6c 实证），以 junction 直读 .cursor/skills 与 .cursor/agents（单源零复制，由 host_wire.py codex --project 管理）。.cursor/* 本身对 Codex 不可见。",
+        "wiring": ".codex/config.toml [hooks]（host_wire.py codex --project 渲染；合并式写入，仅动 hooks 段）",
+        "dry_read": {
+          "skills": ".agents/skills -> .cursor/skills（junction）",
+          "agents": ".codex/agents -> .cursor/agents（junction）"
+        }
+      },
+      "session_identity": "hook payload 原生 session_id（形态 01a0b598-…）；hook 子进程不继承 env → 身份须从 payload 桥接（守卫脚本 _session_id 已优先读 session_id）。",
+      "notes": "W6/W6b/W6c（2026-09-19）：项目级 hooks 接线 + 实证触发（7 payload）+ 守卫兼容 5/5 + 会话身份定案 + 技能/代理 junction 直读（W6c 复查修正 v0.3 技能层误判）。"
+    },
+    {
+      "id": "reasonix",
+      "display": "Reasonix",
+      "status": "active",
+      "surface_dir": ".reasonix",
+      "projection": {
+        "enabled": false,
+        "_enabled_note": "false=不参与母仓默认全宿主投影（母仓无 .reasonix 面）；跨仓由 --repo profile.hosts 显式选中。skills 面含 <id>-agent 变体生成，agents 面为 subagents/<id>.prompt.md；两者归属均跟随技能源分区。bian-ju 家族 8 内部位已于本轮收编：role/duty 模板搬入 config/bianju_roles.json，由投影器 _role_template_units 单源渲染，_bianju_team_sync_to_child_20261004.py 对应面已标退役；exclude_skills 随之由 35 减到 27（只留 plain 形态不投，-agent 形态改由 role 包生成）。2026-11-23 实测 8 件均在盘且带生成标记。",
+        "skills": ".reasonix/skills",
+        "agents": ".reasonix/subagents",
+        "agent_format": "reasonix"
+      },
+      "session_identity": "TBD-W0（探针实证）",
+      "notes": "实盘在役（连仓 .reasonix/settings.json + hooks + commands 实存，inbox 不存在），旧登记 planned 属表滞后于实盘。REASONIX_FULL_IMPL_PLAN 已标 62 skills 镜像与 15 专工 -agent subagent 完成。适配层依据：47 个共享技能中 39 个在路径前缀改写+行尾归一后与母仓完全等价（纯 CRLF/LF 差），故投影必须带适配，否则整份镜像会打断这 39 个正确适配。manju「.reasonix 仅 inbox」规则与实盘不符，不适用。",
+      "scope": "cross_repo_only",
+      "adaptation": {
+        "line_endings": "lf",
+        "generated_marker": true,
+        "_generated_marker_note": "P9-3 验收条：纳入分发的技能卡须为生成件且档头标 do not edit by hand。opt-in 只对本宿主生效，母仓三宿主逐字节镜像不变。标记插在 frontmatter 之后（SKILL.md 的 --- 必须仍在字节 0，否则宿主报未启用）；prompt 面无 frontmatter 故置首行。",
+        "path_prefix_rewrite": {
+          ".cursor/skills/": ".reasonix/skills/"
+        },
+        "skill_variant": {
+          "suffix": "-agent",
+          "host_line": "你运行在 Reasonix 宿主中。遵循 rules/query/skill/check/exec 指引；超出 not-my-domain 的请求礼貌拒绝并建议正确的专工。"
+        },
+        "role_template_source": "config/bianju_roles.json"
+      }
+    }
+  ],
+  "baseline_roots": [
+    "<母仓>/.cursor/skills",
+    "<母仓>/.cursor/agents",
+    "<母仓>/.cursor/commands",
+    "<母仓>/.qoder",
+    "<业务仓>/.qoder/skills",
+    "<业务仓>/.cursor/skills",
+    "<业务仓>/.opencode",
+    "<业务仓>/.reasonix",
+    "C:/Users/<USER>/.workbuddy/settings.json",
+    "C:/Users/<USER>/.qoder-cn/settings.json",
+    "C:/Users/<USER>/.qoder-cn/mcp.json"
+  ],
+  "_baseline_note": "W0 冻结快照面（export_ide_assets.py baseline 只读抓 hash）——用于三向漂移基线固化与回滚参照；外仓只读，不改业务仓。",
+  "wiring_policy": {
+    "safety_all_hosts": [
+      "nssm-guard",
+      "git-global-reset-guard"
+    ],
+    "search_hosts": [
+      "tool-sequence-combined",
+      "scope-filename-guard",
+      "funnel-enforce-guard",
+      "post-edit-lint-hint",
+      "search-depth-guard",
+      "pitfall-inject-guard"
+    ],
+    "session_critical": [
+      "mind-bootstrap-guard",
+      "gate-guard",
+      "zero-shot-inject"
+    ],
+    "scope_onetake_mvp_only": [
+      "nginx-restart-guard",
+      "nav-height-guard",
+      "engine-worker-stale-guard",
+      "browser-lease-guard"
+    ],
+    "_policy_note": "hook 逻辑只有一套（.qoder/hooks/*.py）；本表只声明各宿主接哪些、以什么格式接。scope_onetake_mvp_only 类守卫不投非业务宿主。",
+    "business_hosts": [
+      "workbuddy",
+      "qoder",
+      "qoder-cn"
+    ],
+    "_business_hosts_note": "business_hosts = 面向业务开发场景的宿主（其接线面可含 scope_onetake_mvp_only 业务专属守卫）。qoder=主战场（含 OneTakeMVP 业务链）；qoder-cn=同一 .qoder 兼容面的国内宿主（W8 登记，守卫集直接解析 .qoder/settings.json 真实接线参与对账）；workbuddy=业务开发宿主（W2 手册明列 nginx/engine-worker）。其余宿主（cursor/dsh/opencode/codex/reasonix）不投业务专属守卫。",
+    "_conformance_exemptions": {
+      "opencode": {
+        "session_critical": [
+          "gate-guard",
+          "mind-bootstrap-guard"
+        ],
+        "reason": "会话身份 TBD-W0：gate-guard/mind-bootstrap-guard 为 exit2 硬阻断，身份未定案前接入会误拦；W3b 身份定案后撤销豁免。"
+      }
+    }
+  },
+  "repos": {
+    "bugshangxue": {
+      "hosts": [
+        "reasonix"
+      ],
+      "_partition_evidence": "docs/platform/SIQQIS_MOTHER_LIMB_CAPABILITY_LINK_PLAN.md §十三.6（47 技能归一比对 + 6 契约内容包含率实测）",
+      "exclude_skills": [
+        "bian-ju",
+        "bian-ju-agent",
+        "bian-ju-continuity",
+        "bian-ju-frame",
+        "bian-ju-plan",
+        "bian-ju-polish",
+        "bian-ju-review-set",
+        "bian-ju-review-story",
+        "bian-ju-review-text",
+        "bian-ju-write",
+        "bridge-test-probe",
+        "canvas-auto-test",
+        "canvas-performance-profiler",
+        "cursor-cleanup",
+        "cursor-driver",
+        "dispatch-visual-regression",
+        "drc-remote-debug",
+        "guan-zhu",
+        "kg-governor",
+        "kg-governor-agent",
+        "memory-bridge",
+        "qoder-memory-sync",
+        "self-heal-medic",
+        "self-heal-medic-agent",
+        "song-shi",
+        "xian-he",
+        "xian-he-agent"
+      ],
+      "exclude_agents": [
+        "bian-ju",
+        "guan-zhu",
+        "hong-yan",
+        "nv-yao",
+        "xian-he",
+        "zhuo-mu-niao"
+      ],
+      "_partition": {
+        "_note": "显式登记，禁靠 -agent 后缀或名字启发式猜归属",
+        "child_richer_do_not_overwrite": [
+          "bian-ju",
+          "guan-zhu",
+          "xian-he"
+        ],
+        "child_owned_business": [
+          "canvas-auto-test",
+          "canvas-performance-profiler",
+          "memory-bridge"
+        ],
+        "pending_qualification": [
+          "self-heal-medic"
+        ],
+        "owned_by_1004_driver": [
+          "bian-ju-agent",
+          "kg-governor-agent",
+          "self-heal-medic-agent",
+          "xian-he-agent"
+        ],
+        "form_difference_child_has_agent_variant": [
+          "bian-ju-continuity",
+          "bian-ju-frame",
+          "bian-ju-plan",
+          "bian-ju-polish",
+          "bian-ju-review-set",
+          "bian-ju-review-story",
+          "bian-ju-review-text",
+          "bian-ju-write"
+        ],
+        "mother_or_host_specific_no_target_in_child": {
+          "bridge-test-probe": "母仓 API 测试基建；子仓无 api/ 面，且 scripts/testing/qoder_bridge_test_runner.py 子仓缺失",
+          "cursor-cleanup": "宿主专属(Cursor)；子仓 .cursor 面不存在",
+          "cursor-driver": "母仓执行链器官(keywords 空·显式 route)；子仓无 .cursor 面",
+          "dispatch-visual-regression": "母仓业务专属(Dispatch 页面)；子仓无 api/services/daemon",
+          "drc-remote-debug": "母仓业务专属(小黄鸡 App)；scripts/drc/* 三件子仓全缺",
+          "qoder-memory-sync": "与 W0.2 B 案冲突：连仓不自建沉淀链，记忆走摘要 export",
+          "song-shi": "母仓专属业务；其 scope 明写「本仓案情」"
+        },
+        "child_owned_local_increment": [
+          "kg-governor"
+        ],
+        "_kg_governor_evidence": "子仓多出的 knowledge_graph_cleanup.py / kg_north_star.py 两脚本母仓不存在、子仓存在 ⇒ 连仓自持 KG 治理增量，母仓不得覆盖",
+        "qualified_stale_dispatch": [
+          "di-ting",
+          "xie-zhi",
+          "zhuo-mu-niao",
+          "session-mind"
+        ],
+        "_self_heal_evidence": "子仓 description 为旧简版且 rule 引用断链，但**子仓自愈实现在 scripts/agent/self_heal，母仓在 scripts/self_heal/**，母仓版技能引用 medic_entry.py 与两份母仓 SOP（子仓三者全缺）。不假定两侧实现等价 ⇒ 暂不下发，先定性路径与实现是否同构。",
+        "released_to_projector": [
+          "chuan-shan-jia-agent",
+          "di-ting-agent",
+          "hei-xiong-jing-agent",
+          "hong-yan-agent",
+          "hu-mei-ren-agent",
+          "lao-gui-agent",
+          "liu-yi-fei-agent",
+          "nv-yao-agent",
+          "qing-she-ya-tou-agent",
+          "test-falcon-agent",
+          "xie-zhi-agent",
+          "ye-xiao-agent",
+          "zhuo-mu-niao-agent"
+        ],
+        "_release_evidence": "26 个既有 -agent 变体逐字节复现普查：10 个完全复现；15 个差异全部另有已定性原因（9 bian-ju 家族另一套模板/3 子仓陈旧/3 子仓自持），无一格式误差。释放 13 个（源技能未被排除者）给投影器，保留 12 个。",
+        "migrated_role_template": [
+          "bian-ju-continuity-agent",
+          "bian-ju-frame-agent",
+          "bian-ju-plan-agent",
+          "bian-ju-polish-agent",
+          "bian-ju-review-set-agent",
+          "bian-ju-review-story-agent",
+          "bian-ju-review-text-agent",
+          "bian-ju-write-agent"
+        ],
+        "_migration_evidence": "搬前以驱动渲染器对子仓既有16件产物逐字节复现16/16通过(证明ROLES表是当前的,非旧表);提取到config/bianju_roles.json后再以投影器复现16/16通过;故接管无损。注意首次比对曾误用路径归一方向得出0/16,纠正后为16/16。"
+      }
+    },
+    "onetake-mvp": {
+      "hosts": [],
+      "exclude_skills": [
+        "guan-zhu"
+      ],
+      "_note": "2026-11-24 大王令「先动 OneTakeMVP 登记自持」。实测依据：本仓 .cursor/.qoder/.reasonix 三处技能面均无 guan-zhu 卡，且其镜像里 guan-zhu 仍是母仓口径 .cursor/skills/guan-zhu/SKILL.md（同步早于源侧改 limb:）。故声明 guan-zhu 为自持区：不参与投影、不参与漂移判定、分发冒烟按 excluded_missing 单独对账。hosts 留空＝不做宿主改写（源口径原样），与其 .cursor/skills 实况一致。**边界：登记只消除分发冒烟误判，不使本仓能路由 guan-zhu** —— 其 resolver 无 limb: 解析补丁，且观主能力正文在 bugshangxue。路由 guan-zhu 须先走「给补丁」那条路。"
+    },
+    "zhangdan": {
+      "skill_root": ".cursor/skills",
+      "_note": "2026-11-24 大王令「做 P2-1」：本仓 enginescripts/agent 是 junction 回母仓，BASE_DIR 会被 resolve 成 <母仓>，导致它自己那 52 张卡（含 song-shi）永远读不到——今天靠与母仓逐字节相同才没出事。故声明 skill_root=.cursor/skills：解析时先把源技能根前缀换成该值、到**逻辑仓根**（<外部仓>）下找，找到即用（source=repo_skill_root）；找不到则继续走母仓供给（source 如实标 worktree）。本仓不持有的专工（8 组员/仙鹤/观主）行为不变。"
+    }
+  }
+}

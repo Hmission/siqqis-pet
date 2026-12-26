@@ -1,0 +1,94 @@
+{
+  "_meta": {
+    "schema": "business_projection_contract",
+    "schema_version": "1.0",
+    "status": "v1_production",
+    "notice": "W1-02 生产版。对齐 SIQQIS_BUSINESS_AGENT_AI_NATIVE_UPGRADE_SSOT v0.3 §三.2 字段表 + §四.3 dispatch 行。所有 rbac_*/tool_whitelist/write_paths 与 .cursor/rules/business_dispatch.mdc v1 一一对应；修改本文件 = 改策略真相源 = 必须同步 mdc 与 §四.3。",
+    "capability_pack_ref": "dispatch.queue_strategy_pack.v1",
+    "agent_id": "dispatch",
+    "mdc_ref": ".cursor/rules/business_dispatch.mdc",
+    "mdc_rule_version": "1.0.0",
+    "created_at": "2026-04-18T00:00:00Z"
+  },
+  "agent_id": "dispatch",
+  "agent_kind": "biz_agent",
+  "version": "v1",
+  "parent_version": null,
+  "projected_from": [
+    "siqqis_core.nine_d_memory_bus:精简模式",
+    "siqqis_core.love_core:镜像信号+guardrail_only",
+    "siqqis_core.self_mirror:selected_mirror+execution_mode",
+    "siqqis_core.urgency_arbiter:readonly_signals",
+    "siqqis_core.spot_check_auto:hook_on_close",
+    "siqqis_core.pitfalls:readonly_scoped_by_task",
+    "siqqis_core.cognitive_map:brief_mode",
+    "siqqis_core.cerebellum_loops:32b_on_request"
+  ],
+  "injected_artifacts": [
+    "data/chain_map.json#biz_chain.dispatch",
+    "data/agent_memory/pitfalls.json#agent_scope=biz/dispatch",
+    "docs/platform/SYSTEM_CHAIN_MAP.md#dispatch_center",
+    "data/king_anchors.jsonl#filtered_by_dispatch_scope"
+  ],
+  "distilled_notes": [],
+  "distilled_from_traces": [],
+  "tool_whitelist": [
+    {"tool": "api.queue_lookup",           "scope": "read",  "rate_limit": "60/min"},
+    {"tool": "api.queue_rebalance",        "scope": "write", "rate_limit": "6/min"},
+    {"tool": "api.queue_pin",              "scope": "write", "rate_limit": "12/min"},
+    {"tool": "api.queue_drain",            "scope": "write", "rate_limit": "3/min"},
+    {"tool": "api.lane_config_lookup",     "scope": "read",  "rate_limit": "30/min"},
+    {"tool": "api.lane_throttle_update",   "scope": "write", "rate_limit": "6/min"},
+    {"tool": "api.failure_route_lookup",   "scope": "read",  "rate_limit": "30/min"},
+    {"tool": "api.failure_route_dispatch", "scope": "write", "rate_limit": "12/min"},
+    {"tool": "services.model_router.ask_32b", "scope": "read_only", "rate_limit": "6/min"}
+  ],
+  "rbac_callers": ["king", "dazhi", "system_scheduler"],
+  "rbac_read_paths": [
+    "data/queue/",
+    "data/task/",
+    "data/chain_map.json",
+    "data/king_anchors.jsonl",
+    "data/agent_memory/pitfalls.json",
+    "data/governance/711_maturity_scores.json"
+  ],
+  "rbac_write_paths": [
+    "data/queue/lane_state.json",
+    "data/queue/rebalance_log.jsonl",
+    "data/queue/pin_registry.json",
+    "data/biz_chain_trace.jsonl",
+    "data/business_gate_traces.jsonl",
+    "data/reward_events.jsonl"
+  ],
+  "rbac_egress_allowlist": [],
+  "rbac_pii_sensitivity": "low",
+  "max_steps": 12,
+  "max_tokens_per_episode": 6000,
+  "prompt_prefix_hash": "sha256:w1_seed_dispatch_v1_placeholder",
+  "refresh_policy": "per_task",
+  "revoke_conditions": [
+    {"code": "pseudo_stability_hit",       "threshold": "2_consecutive"},
+    {"code": "maturity_self_evo_low",      "threshold": "<3_for_3_rounds"},
+    {"code": "pii_leak",                   "threshold": "any_hard_leak"},
+    {"code": "gate_a_denial_storm",        "threshold": ">30%_per_24h"},
+    {"code": "tool_violation",             "threshold": "any_forbidden_tool_hit"},
+    {"code": "write_path_violation",       "threshold": "any_deny_path_write"},
+    {"code": "reward_regression",          "threshold": "shadow_avg_reward_drop_>=0.1"}
+  ],
+  "subgoals_declarable": [
+    "lane_rebalance_converged",
+    "failed_task_rerouted_ok",
+    "overload_lane_throttled",
+    "pin_honored_without_starvation",
+    "drain_completed_clean"
+  ],
+  "dod": {
+    "correctness_signals": [
+      "lane_state_mutation_in_allowed_paths",
+      "subgoal_hit_ge_1",
+      "gate_b_no_violation",
+      "user_visible_summary_four_lines"
+    ],
+    "replay_ready": "biz_chain_trace.jsonl 七段齐全"
+  }
+}

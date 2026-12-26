@@ -1,0 +1,96 @@
+# SIQQIS_CORE 24h Guardian · 守护配置 v0.1
+#
+# 修改后立即生效（每 tick 开头重读）
+
+meta:
+  version: "0.1"
+  design_doc: docs/platform/SIQQIS_24H_GUARDIAN_ARCHITECTURE.md
+
+# 心跳节律
+heartbeat:
+  interval_normal_s: 60      # ADR-0193: 180→60s 加速 L3 检测闭环
+  interval_low_power_s: 180  # 夜间保持 3 分钟一 tick，确保远端保活请求不中断
+  low_power_hours_local:     # 本地时区进入 low_power 的小时
+    - [22, 23]
+    - [0, 6]
+
+# 远端保活：只允许通过 API 配置中心解析 endpoint / api_key。
+# 禁止在 guardian 代码或本配置里写入模型 key；远端更新 key 后，下一个 tick 会重新 resolve_credentials。
+remote_heartbeat:
+  enabled: false  # 2026-09-18 大王定调：当前无远端、纯本地，停掉远端保活（http_error 告警断根）；恢复改回 true
+  api_config_id: deepseek_1778054316788  # 2026-06-18: 对齐 sub_brain.py CEREBELLUM_CONFIG_ID，原 vLLM 80B 已下线
+  every_n_tick: 1
+  run_on_low_power: true
+  timeout_s: 15
+  max_tokens: 1
+  temperature: 0
+
+# AI 健康诊断（cerebellum 分析体征 → 推 outbox）
+# 2026-09-18 暂停：_collect_vitals 与各 step 实际产出字段错位（heartbeat 无 total/age_sec、
+# daemon_guard 5tick 节流、service_health SSOT 在无 NSSM 形态下合法为 0），诊断永久误判
+# important → 每 tick 一条通知刷屏大王收件简。修复字段映射后再启用。
+ai_health_diagnosis:
+  enabled: false
+
+# 呼吸节律器
+breathing:
+  enabled: true
+  bigram_repeat_threshold: 0.3
+  latency_warn_ms: 60000
+  context_usage_warn: 0.80
+  commit_gap_warn_h: 4
+
+# 情绪日记
+emotion_ledger:
+  enabled: true
+  write_every_n_tick: 5      # 每 5 tick 触发一次自我反思（仅 daemon 刻意留白 · 实际内容 agent 写）
+  retention_days: 90
+
+# 兄弟协调
+brotherhood:
+  enabled: true
+  stuck_threshold_minutes: 30        # 超过这个分钟 status 没更新 → alert
+  advisory_cooldown_minutes: 15
+  auto_nudge_enabled: true           # daemon 主动给卡住兄弟投 followup
+  nudge_stuck_minutes: 45            # 超过这个分钟 · 且 phase 不在 idle/done · 投 nudge
+  nudge_cooldown_minutes: 90         # 同一兄弟两次 nudge 最小间隔
+  # nudge 规则 · 见 guardian_loop.py::_step_brotherhood
+  # 兄弟如已有 pending followup · 跳过（不重复烦他）
+
+# 安全巡检联动
+firewall:
+  run_detector_every_n_tick: 5
+  # v1.4 · G32/G34 · 与 dual_track 同频默认 288 tick（≈24h @3min interval）· tick#1 必跑一次验收
+  predictive_drift_kl_enabled: true
+  predictive_drift_kl_every_n_tick: 288
+  reverse_drift_audit_enabled: true
+  reverse_drift_audit_every_n_tick: 288
+
+# 成本链路
+cost_chain:
+  snapshot_every_n_tick: 10
+
+# 无明指数 · 盲区扫描 (SYSTEM_SELF_HEAL_SOP §I · v0.8)
+# 周期调 scripts/governance/governance_health_misc_checks.check_unknown_unknowns
+# 刷新 data/governance/unknown_unknowns_summary.json · 让硅炁面板看到真数据
+ignorance_probe:
+  enabled: true
+  every_n_tick: 20          # normal 模式 3min*20 ≈ 1 小时一刷; low_power 跳过
+  timeout_s: 90             # 三引擎实测 50-55s · 留 1.5 倍余量 (slow 是软告警 · 不中断)
+  run_on_low_power: false   # 低功耗档不跑（三引擎有点重）
+
+# 熄火开关
+kill_switch:
+  flag_path: data/control/guardian_off.flag
+  master_off_env: SIQQIS_GUARDIAN
+  master_off_values: ["off", "0", "false"]
+
+# 收件箱分流（策略与阈值在 rules_file 指向的单一配置内）
+inbox_triage:
+  rules_file: config/inbox_triage.json
+  guardian_mode: shadow
+
+# 自述身份
+identity:
+  agent_id: kal-daemon
+  persona_doc: docs/platform/KAL_CORE_COGNITION_CODEX.md

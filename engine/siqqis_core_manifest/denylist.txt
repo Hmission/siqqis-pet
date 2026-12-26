@@ -1,0 +1,526 @@
+﻿# siqqis_core_manifest/denylist.txt — 兜底红线（永不进 bundle）
+# v0.1 · 2026-04-21
+# 语义: 最高优先级 · 命中即丢 · 即使白名单误列也不进
+# 依据: docs/platform/SIQQIS_BOUNDARY_INVENTORY.md §一.3-1.6（business / data / vendor / noise）
+
+# ═══════════════════════════════════════════════════════════════
+# 【1】VENDOR · 三方 / 构建产物 / 虚拟环境
+# ═══════════════════════════════════════════════════════════════
+**/node_modules/**
+**/__pycache__/**
+**/.pytest_cache/**
+**/.mypy_cache/**
+**/.ruff_cache/**
+**/dist/**
+**/build/**
+**/.venv/**
+**/venv/**
+**/.cache/**
+**/.worktrees/**
+**/.git/**
+**/*.pyc
+**/*.exe
+**/*.dll
+**/*.so
+**/*.dylib
+**/*.tgz
+**/*.tar.gz
+**/*.zip
+tools/**
+OneTake启动器.exe
+volcengine-tts-*.tgz
+
+# ═══════════════════════════════════════════════════════════════
+# 【2】BUSINESS · OneTake 业务代码/数据
+# ═══════════════════════════════════════════════════════════════
+# v0.9.1 · env 业务模板（PG + 火山 + meiyu 凭证占位）
+# SIQQIS_CORE 单包用的 env 模板由 siqqis_core_manifest/siqqis_core_env_default.example SSOT，
+# 由 installer.refresh_bundle 重命名注入 bundle/.env.development.example
+.env.development.example
+human_review/**
+pipeline/**
+quality_control/**
+api_gateway/**
+api_gateway_data/**
+api/**
+creative_storage/**
+assets/**
+services/**
+apps/**
+operations/**
+optimization/**
+prompts/**
+prompt_templates/**
+assistants/**
+third_party/**
+plugin/**
+frp/**
+nginx/**
+tests/**
+
+# 业务专工（虽路径在 agents/ 下走 business_exclusions，这里兜底）
+agents/business/**
+agents/auto_editing_agent/**
+agents/meiyu*/**
+agents/dazhi*/**
+agents/dispatch*/**
+agents/plumber*/**
+agents/director_*/**
+agents/narration*/**
+agents/canvas*/**
+agents/creative*/**
+agents/splitbook*/**
+
+# 业务 scripts/
+scripts/workflow_studio/**
+scripts/creative/**
+scripts/canvas/**
+scripts/generation/**
+scripts/dispatch/**
+scripts/narration/**
+scripts/editing/**
+scripts/meiyu/**
+scripts/dazhi/**
+scripts/plumber/**
+scripts/pipeline/**
+scripts/splitbook/**
+scripts/review/**
+scripts/video/**
+scripts/test_scripts/**
+scripts/testing/**
+scripts/_archive/**
+scripts/search/**
+scripts/browser/**
+scripts/browser_debug/**
+scripts/dev/**
+scripts/e2e/**
+scripts/workers/**
+scripts/maintenance/**
+scripts/rl/**
+scripts/experiments/**
+scripts/research/**
+scripts/proposals/**
+scripts/migration/**
+scripts/one_off/**
+scripts/ops/**
+scripts/database/**
+scripts/mcp/**
+scripts/qa/**
+scripts/api_gateway_data/**
+scripts/frp/**
+scripts/storage/**
+scripts/utils/**
+scripts/startup/**        # 业务启动器（start_*_server.py）← 2026-08-17 补入
+scripts/diagnostics/**   # 运维诊断（nssm/cmdlines 检查）← 2026-08-17 补入
+scripts/archive/**       # 历史归档 ← 2026-08-17 补入
+scripts/tools/**         # 杂项工具 ← 2026-08-17 补入
+
+# scripts/ 根目录裸 .py · .bat · .sh（130+ 历史副本/业务工具）
+# 例外: scripts/siqqis_core_experience_init.py · scripts/workspace_init.py · scripts/preflight_auth.py
+# 这三个具名文件在 core.txt 中，validator 的 literal priority 会压过这里的 glob
+scripts/*.py
+scripts/*.bat
+scripts/*.sh
+
+# 业务根脚本
+start_review_server*.py
+start_production_server.py
+# v0.9.2 business worker 启动器 · 补剥离
+start_background_scheduler.py
+start_health_monitor_worker.py
+start_startup_recovery_worker.py
+start_video_task_worker.py
+
+# v0.9.4 W2 · 顶层硬依赖 api_gateway / human_review 的开发态 CLI · 具名剥离
+# 依据: ADR-0016 W2 · 这些脚本顶层 import 业务层 · 发行包内 ImportError 且是开发态工具 · 用户不需要
+# 扫描源: bundle grep '^(from|import)\s+(api_gateway|human_review|api)' 命中的顶层硬依赖条目
+run_gateway_server.py
+# v0.9.4 W2 · agents/executors/ 业务 API 节点执行器 · 顶层硬依赖 api_gateway + services/
+# 理由: 发行包无 api_gateway/services · executor 实例化必崩 · 整目录剥让静态债不留 bundle
+# register_api_nodes.py 顶层 from agents.executors 传递 · 一并剥避免加载崩
+agents/executors/**
+agents/register_api_nodes.py
+scripts/governance/migrate_api_config_alignment.py
+scripts/governance/audit_api_config_alignment.py
+scripts/governance/api_config_alignment_common.py
+scripts/governance/scan_reference_image_groups_contracts.py
+scripts/governance/migrate_default_agent_pin_configs.py
+scripts/governance/inventory_default_agent_pin_configs.py
+scripts/governance/audit_api_pin_contracts.py
+scripts/model/seed_local_models.py
+scripts/deploy/smoke_openmaic.py
+
+# v0.9.2 · release scripts SSOT 模板 · 只走 installer._inject_release_scripts() 注入到 bundle 根
+# 不让它们作为 siqqis_core/** tracked-as-untracked 出现在 bundle/siqqis_core/release_scripts/ 造成双份副本
+siqqis_core/release_scripts/**
+
+diagnose_login_401.py
+tenant_gc.py
+migrate_assets_to_tenant_layout.py
+install_video_dependencies.sh
+auto_git_commit.py
+auto_startup_cleanup.py
+auto_test_*.py
+batch_dformat_*.py
+backup_runtime_data.py
+stats_code_doc_log.py
+test_and_save_pipeline_template.py
+gen_sdk.py
+create_test_user.bat
+setup_test_user.bat
+start_all_services.bat
+quick_start_production.bat
+start_dev_and_test.bat
+start_production_one_click.bat
+start_production_with_vpn.bat
+test_login_and_register.bat
+governance_check.bat
+ensure-king-daemon-8099.bat
+package.json
+package-lock.json
+playwright.config.ts
+
+# 业务 cursor 规则 / 技能（也在 business_exclusions，这里兜底）
+.cursor/rules/business_*.mdc
+.cursor/rules/business-*.mdc
+.cursor/rules/canvas-*.mdc
+.cursor/rules/workflow-studio-*.mdc
+.cursor/skills/canvas-*/**
+
+# 业务 docs
+docs/dashboard/**
+docs/testing/**
+docs/lab/**
+docs/proposals/**
+docs/research/**
+docs/debug/**
+docs/_ancestry/**
+docs/_strategy_sessions/**
+docs/meiyu/**
+docs/workflow_studio/**
+docs/creative/**
+docs/pipeline/**
+docs/review/**
+docs/api/**
+docs/operations/**
+docs/storage/**
+docs/wireframes/**       # 业务原型稿
+docs/video_center/**     # 业务模块文档
+# 2026-08-17 补入：业务/历史/生成文档目录
+editing_center/**
+creative/**
+settings_center/**
+dashboard_center/**
+dispatch/**
+site/**
+archive/**
+meiyu/**
+courses/**
+backup/**
+.playwright-mcp/**
+docs/engine/**
+docs/editing/**
+docs/devlog/**
+docs/screenshots/**
+docs/archive/**
+docs/courses/**
+docs/_scratch/**
+docs/ops/**
+docs/road/**
+docs/design/**
+docs/training/**
+docs/ui/**
+docs/evidence/**
+docs/qa/**
+docs/dispatch/**
+docs/diagnosis/**
+docs/domain_acceptance/**
+docs/_index/**
+
+# 业务 lab / test_scripts
+lab/**
+test_scripts/**
+
+# ═══════════════════════════════════════════════════════════════
+# 【3】DATA · 运行态 / 业务数据 / 日志 / 临时产物
+# ═══════════════════════════════════════════════════════════════
+data/video_center_imports/**
+data/editing_projects/**
+data/narration_exports/**
+data/meiyu/**
+data/dazhi/**
+data/assets/**
+data/_trash/**
+data/_governance/**
+data/pipeline_monitor/**
+data/e2e_screenshots/**
+data/maintenance/**
+data/biz_chain_trace.jsonl
+data/reward_events.jsonl
+data/data_changelog.jsonl
+data/temp_workflow_plana_v2.json
+data/business_gate_traces.jsonl
+data/canvas_manifest_index.json
+data/migration_backups/**
+data/compositing_drill/**
+data/cognitive_self_test/**
+data/diag/**
+data/metrics/**
+data/module_knowledge_report.json
+data/session_context/**
+data/review/**
+data/workflow_studio/**
+data/review_ui/**
+data/pin_contract/**
+data/voice_usage/**
+data/brotherhood/**
+data/kal_inner_life/**
+data/secrets/**
+data/private/**
+data/task_graph/**
+data/guardian/**
+data/governance_reports/**
+data/governance_health_*.json
+data/sharingan/**         # 写轮眼自学习运行态（chain_decisions / deep_analysis）← 2026-08-17 补入
+data/nightly_distill/**
+data/king_evolution/**
+data/rl/**
+data/family_crypto/**
+data/family_doorbell/**
+data/debug/**
+data/backups/**
+data/deep_memory/**
+data/moe_e2e_verify_result.json
+data/optimization_advisor.py
+data/pipeline_engine_living_kg.json
+data/pipeline_engine_living_kg_snapshot.md
+data/workflow_storage.py
+data/storage_base.py
+data/business_capabilities/**
+data/cursor_user_data_index/**
+data/__init__.py
+data/asset_manager.py
+data/metrics_collector.py
+data/auto_editing_agent/**
+data/canvas_manifest_audit.json
+data/canvas_perf_baseline.json
+data/cost/**
+data/creative_center/**
+data/telemetry/**
+data/artifacts/**
+data/edu/**
+data/models/**
+data/github_scan/**
+data/nightwatch/**
+# 2026-08-17 补入：运行态数据（SIQQIS_CORE 代码进 bundle，运行数据不进）
+data/archive/**
+data/rag/**
+data/firewall/**
+data/launcher_journal/**
+data/test_falcon/**
+data/devlog/**
+data/backup/**
+data/review_data/**
+data/screenshots/**
+data/gateway/**
+data/feed_engine/**
+data/experiments/**
+data/materialized_snapshots/**
+data/party/**
+data/raw_twins/**
+data/document_kg/**
+data/skill_library/**
+data/auth/**
+data/auth_prod/**
+data/self_heal/**
+data/smoke_reports/**
+data/agent_mesh/**
+data/business_library/**
+data/emobank/**
+# data/ 根级图片/截图（SIQQIS_CORE 需要的种子已在 shared.txt 具名列出）
+data/*.jpg
+data/*.jpeg
+data/*.png
+data/*.gif
+data/*.webp
+# data/ 根级临时文件 · 日志 · 散落 json（核心 .json 已具名 literal 在 shared.txt · 压过本 glob）
+data/*.txt
+data/*.jsonl
+data/*.json
+data/*.log
+data/*.md
+
+# 顶层数据目录
+output/**
+logs/**
+**/.logs/**
+tmp/**
+tmp_screenshots/**
+temp_backup/**
+backups/**
+artifacts/**
+test_reports/**
+playwright-report/**
+reports/**
+_worktrees/**
+ab_tests/**
+lab/external/**
+lab/workflow_executions/**
+docs/_cursor_session/**
+review_data/**
+auth_data/**
+auth_data_prod/**
+events_data/**
+cost_data/**
+metrics_data/**
+storage/**
+temp_browser_test_report.md
+screenshots/**
+
+# 媒体资产
+**/*.mp4
+**/*.mov
+**/*.mkv
+**/*.webm
+**/*.flv
+**/*.avi
+**/*.wav
+**/*.mp3
+**/*.m4a
+
+# ═══════════════════════════════════════════════════════════════
+# 【4】NOISE · 根目录杂物 / 调试 / 截图 / 临时
+# ═══════════════════════════════════════════════════════════════
+# 仅根目录生效的截图（PurePosixPath.match 语义）
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.webp
+*.log
+_tmp_*
+_debug_*
+_check_*
+.tmp_*
+tmp_*.txt
+.git-msg-*
+.git_commit_msg.*
+.commit_msg*.txt
+.ph.txt
+.recon_query*
+.trace_tmp.json
+acceptance_*.png
+acceptance_result.json
+screenshot_*.png
+verify-*.png
+canvas_modal_regression*
+dispatch_*.png
+debug-*.log
+menu_screenshot.jpg
+studio_screenshot.jpg
+node_menu*.jpg
+node_right_click.jpg
+right_click_menu.jpg
+win2_screenshot.jpg
+zoomed.jpg
+test2_system_status.jpeg
+temp_menu_check_screenshot.png
+tmp_node_timeline.txt
+tmp_r3_events_before.txt
+tmp_screenshot_*.png
+mcp_stderr.log
+commit_msg.txt
+temp_c2_node1.json
+temp_console_logs.json
+.cursor_exec_log.jsonl
+.w15_p5_*.py
+
+# 中文启动器/文案（根目录）
+一键*.bat
+奴家在这里.bat
+幽灵进程杀手.bat
+开始测试.txt
+测试指南_*.md
+Cursor*.bat
+get_my_ip.bat
+_canvas_verification_report.md
+
+# 工具目录 / session 临时
+agent-tools/**
+.tmp/**
+.tmp_*/**
+.p02_server.*
+.llm_server.*
+
+# 宿主投影层（bundle 主宿主=Qoder/Cursor；Reasonix/OpenCode 投影层不进包防臃肿 · 能力在母仓不丢）← 2026-08-17
+.opencode/**
+.reasonix/**
+
+# 宿主中立化瘦身（v0.9.10 · 2026-08-19）：第三方 IDE 冠名的开发态资产不进发行包
+# 判据："新生孪生醒来需不需要读它" = 否 → 开发态，留母仓
+# 保留：.cursor/** .qoder/** 投影激活层（宿主硬约束）+ cursor_sdk_local_bridge/qoder_memory_bridge/cursor_driver 能力链
+siqqis_core/cursor_defaults/**
+docs/CURSOR_*.md
+docs/platform/CURSOR_*.md
+docs/platform/8099_PROJECTION_VS_CURSOR_CAPABILITY_CHAIN_SSOT.md
+docs/platform/waves/WAVE_23_CURSOR_DRIVER.md
+docs/sop/CURSOR_TASK_RECOVERY_SOP.md
+docs/runbooks/qodercn-session-cleanup.md
+scripts/agent/cursor_cleanup_wizard.py
+scripts/agent/cursor_factory_reset.py
+scripts/agent/cursor_main_db_slim.py
+scripts/agent/cursor_user_data_archive.py
+scripts/agent/cursor_user_data_to_graph.py
+scripts/agent/export_cursor_agents.py
+scripts/agent/qoder_deep_cleanup.py
+scripts/agent/qoder_localdb_probe.py
+scripts/agent/qoder_session_cleanup.py
+scripts/diag/cursor_freeze_probe.py
+scripts/diag/cursor_user_data_probe.py
+scripts/governance/cursor_link_sentry.py
+scripts/governance/measure_cursor_rule_budget.py
+scripts/hooks/cursor_monitor.py
+.cursorignore
+# 部署包产物永不进 bundle（v0.9.12）
+siqqisSIQQIS_CORE-*.zip
+*.zip
+# 逃生 marker 永不入发行面（v0.9.10 · 2026-08-19）：hook/gate 逃生开关是开发态特权，不是产品
+.qoder/hooks/.skip-*
+.cursor/hooks/.skip-*
+**/.skip-*
+
+# docs/platform 瘦身（2026-08-17 · bundle 只带 SIQQIS_CORE 治理核心文档，排除业务/规划/二进制/架构图）
+docs/platform/diagrams/**
+docs/platform/architecture-diagram/**
+docs/platform/evidence/**
+docs/platform/*.docx
+docs/platform/*.png
+docs/platform/*.html
+docs/platform/_manual*
+docs/platform/SIQQIS_*
+docs/platform/USER_MGMT_*
+docs/platform/UI_*
+docs/platform/BP_*
+docs/platform/FOUR_AGENTS*
+docs/platform/KING_AND_FOUR_*
+docs/platform/SYSTEM_MANAGEMENT*
+docs/platform/SYSTEM_ADMIN*
+docs/platform/W14_*
+docs/platform/CHRONIC_DEBT*
+docs/platform/MULTI_USER_*
+docs/platform/OneTake*
+docs/platform/*USER_MANUAL*
+docs/platform/IMPLEMENTATION_ORDER*
+docs/platform/AI_NATIVE_IMPROVEMENT*
+docs/platform/PIPELINE_ENGINE_VERSIONED*
+docs/platform/SESSION_TECH_DEBT_LEDGER*
+
+# ── 发行包纯净度治理（2026-09-20 · 大王令「发行包要干净」）──
+# 判据：开发过程记忆（计划/使用记录）与母机专属语境（错误身份/错误基础设施）不属于
+# 「新生孪生醒来需要的能力」→ 留母仓；机器路径痕迹由 installer sanitize 投影治理
+# （规则表见发行包 bundle_manifest.json#sanitize_projection，实现见 src/siqqissiqqis_core/installer.py）
+.qoder/plans/**                              # 母仓开发计划（宿主硬约束只需 hooks/skills/agents/commands/settings/mcp）
+data/thinking_framework/usage.jsonl          # 真实使用记录（运行时 append 自建，发行包不带种子）
+data/thinking_framework/sand_jar/usage.jsonl # 沙罐绘制记录（同上）
+.cursor/rules/workspace-anchor.mdc           # 母仓工作区身份锚定（发行包身份=siqqisSIQQIS_CORE，带入即错误指令）
+.cursor/rules/data-nas-only.mdc              # 母机 NAS 专属规则（发行包无此基础设施，带入即错误规则）

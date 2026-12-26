@@ -1,0 +1,19 @@
+[
+  {
+    "issuer": "https://canvas.example.com",
+    "client_id": "onetake_lti_platform",
+    "auth_login_url": "https://canvas.example.com/api/lti/authorize_redirect",
+    "auth_token_url": "https://canvas.example.com/login/oauth2/token",
+    "jwks_url": "https://canvas.example.com/api/lti/security/jwks",
+    "deployment_ids": ["deployment-001", "deployment-002"],
+    "role_mapping": {
+      "http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor": "editor",
+      "http://purl.imsglobal.org/vocab/lis/v2/membership#Learner": "viewer",
+      "http://purl.imsglobal.org/vocab/lis/v2/membership#Administrator": "admin",
+      "http://purl.imsglobal.org/vocab/lis/v2/membership#ContentDeveloper": "editor",
+      "http://purl.imsglobal.org/vocab/lis/v2/membership#Mentor": "viewer"
+    },
+    "enabled": false,
+    "note": "示范条目。Canvas LMS 作为 LTI Platform 的例子。enabled=false 表示未激活。"
+  }
+]

@@ -1,0 +1,23 @@
+{
+  "schema": "kg_eval_golden.v1",
+  "description": "SIQQIS_CORE 知识检索金标准集（P3 评测闸门 · 2026-11-17）。被测=Wenpu 公共检索方法（lite-first 产品口径）。expect_any=期望子串（id/path, 不区分大小写, top-k 内）；expect_miss=诚实 miss 断言；allow_miss=已知 lite-first 盲区，miss 容忍、命中即加分。SAG 借鉴=只借度量纪律，不引超边架构。",
+  "k": 5,
+  "queries": [
+    {"id": "F01", "kind": "find", "query": "问谱", "expect_any": ["wenpu"], "note": "中文概念→问谱 SSOT"},
+    {"id": "F02", "kind": "find", "query": "星图", "expect_any": ["starmap"], "note": "中文概念→星图文档"},
+    {"id": "F03", "kind": "find", "query": "门禁", "expect_any": ["gate"], "note": "门禁体系→测试门/网关 ADR"},
+    {"id": "F04", "kind": "find", "query": "保鲜", "expect_any": ["adr-0249", "nine_d-memory-bus", "task_preservation"], "note": "保鲜概念→任务保鲜/记忆总线"},
+    {"id": "F05", "kind": "find", "query": "评测闸门", "expect_any": ["kg_sharpening"], "note": "本轮手术方案命中文档"},
+    {"id": "F06", "kind": "find", "query": "kg_route", "expect_any": ["kg_route"], "note": "英文文件名→代码节点"},
+    {"id": "F07", "kind": "find", "query": "graph_retriever_tool", "expect_any": ["graph_retriever_tool"], "note": "工具包装件"},
+    {"id": "F08", "kind": "find", "query": "safe_commit", "expect_any": ["safe_commit"], "note": "提交治理脚本"},
+    {"id": "I01", "kind": "impact", "query": "kg_route", "expect_any": ["knowledge_graph_query", "kg_wenpu"], "note": "kg_route 影响面（lite 层）"},
+    {"id": "I02", "kind": "impact", "query": "safe_commit", "expect_any": ["safe_stage", "index_lock"], "note": "safe_commit 影响面（lite 层）"},
+    {"id": "R01", "kind": "related_docs", "query": "safe_commit", "expect_any": ["governance", "git-stage-isolation", "safe_commit"], "note": "相关文档召回；2026-11-20 复查轮重校：git-stage-isolation 技能文档入库后挤占 top-5（内容切题），期望族扩至提交治理文档族"},
+    {"id": "W01", "kind": "who_calls", "query": "kg_route_blast", "expect_any": ["agent_router_route_result_support"], "allow_miss": true, "note": "调用方定位；lite-first 当前盲区，升阶改善后自动转真命中"},
+    {"id": "W02", "kind": "who_depends", "query": "wenpu_core", "expect_any": ["wenpu"], "allow_miss": true, "note": "依赖方定位；同上"},
+    {"id": "M01", "kind": "find", "query": "量子纠缠校准器", "expect_miss": true, "note": "诚实 miss：无关中文"},
+    {"id": "M02", "kind": "find", "query": "zzz_nonexistent_symbol_9271", "expect_miss": true, "note": "诚实 miss：不存在符号"},
+    {"id": "M03", "kind": "impact", "query": "zzz_nonexistent_symbol_9271", "expect_miss": true, "note": "诚实 miss：impact 空"}
+  ]
+}

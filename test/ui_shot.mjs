@@ -85,7 +85,7 @@ async function launchAndConnect() {
     delete env.ELECTRON_RUN_AS_NODE;
     const child = spawn(electronExe(), [".", `--remote-debugging-port=${port}`, "--disable-gpu"], {
       cwd: ROOT,
-      env: { ...env, SIQQIS_PET_PORT: "", PET_LAB: "0", PET_DEV: "0", PET_SOCIAL_DIR: path.join(WORK, "social") },
+      env: { ...env, SIQQIS_PET_PORT: "", SIQQIS_CORE_AUTOSTART: "off", PET_LAB: "0", PET_DEV: "0", PET_SOCIAL_DIR: path.join(WORK, "social") },
       stdio: ["ignore", "pipe", "pipe"],
     });
     child.stdout.on("data", () => {});

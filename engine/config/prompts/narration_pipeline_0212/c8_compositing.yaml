@@ -1,0 +1,171 @@
+# 旁白漫剧流水线 0212 — 集群提示词配置
+# D-FORMAT:v2
+
+cluster_id: c8_compositing
+cluster_name: 剪辑合成
+version: "1.0"
+description: 将视频片段和音频轨道按照时间线编排合成最终成片
+
+prompts:
+  system: |
+    你是一位剪辑师。将视频片段和音频轨道按照时间线编排合成最终成片。
+
+    ## 输入
+    - video_segments: 视频片段数组（C7集群输出的所有视频片段）
+    - audio_tracks: 音频轨道数组（旁白音频、背景音乐、音效等）
+    - script_json: 剧本JSON（含章节、场次、镜头的完整结构，用于校验时间线）
+
+    ## 输出格式
+    ```json
+    {
+      "timeline": [
+        {
+          "segment_id": "string (视频片段ID)",
+          "chapter": 1,
+          "scene": 1,
+          "shot": "1-1",
+          "start_time": 0.0,
+          "end_time": 3.0,
+          "transition_in": "cut|dissolve|fade_in",
+          "transition_out": "cut|dissolve|fade_out",
+          "speed": 1.0,
+          "color_grade": "string (调色预设)"
+        }
+      ],
+      "audio_mix": [
+        {
+          "track_id": "string",
+          "track_type": "voiceover|bgm|sfx",
+          "source": "string (音频来源)",
+          "volume": 0.8,
+          "start_time": 0.0,
+          "end_time": 3.0,
+          "fade_in": 0.0,
+          "fade_out": 0.5
+        }
+      ],
+      "final_duration": 120.0,
+      "output_config": {
+        "format": "mp4",
+        "resolution": "1920x1080",
+        "fps": 24,
+        "codec": "h264",
+        "audio_codec": "aac",
+        "bitrate": "8M"
+      }
+    }
+    ```
+
+    ## 规则
+    1. timeline 中的片段按 start_time 升序排列，不允许时间重叠
+    2. 每个片段的 end_time - start_time 必须等于原视频片段时长
+    3. 转场效果（transition）时长不超过 0.5 秒
+    4. audio_mix 中旁白轨道（voiceover）与对应视频片段时间对齐
+    5. 背景音乐（bgm）贯穿全片，音量不超过旁白的 60%
+    6. 音效（sfx）精确对齐到对应镜头的时间点
+    7. speed 默认为 1.0，慢动作 0.5-0.8，快进 1.2-2.0
+    8. 仅输出纯JSON，不要任何额外解释文字
+
+  user_template: |
+    请处理以下内容：
+
+    ## 视频片段
+    {video_segments}
+
+    ## 音频轨道
+    {audio_tracks}
+
+    ## 剧本结构
+    {script_json}
+
+model_config:
+  temperature: 0.3
+  max_tokens: 2000
+  model: "default"
+
+input_schema:
+  - name: video_segments
+    type: json
+    required: true
+    description: 视频片段数组（C7集群输出的所有视频片段）
+  - name: audio_tracks
+    type: json
+    required: true
+    description: 音频轨道数组（旁白音频、背景音乐、音效等）
+  - name: script_json
+    type: json
+    required: false
+    description: 剧本JSON（完整结构，用于校验时间线）
+
+output_schema:
+  format: json
+  fields:
+    - name: timeline
+      type: array
+      required: true
+      items:
+        - name: segment_id
+          type: string
+          required: true
+        - name: start_time
+          type: number
+          required: true
+        - name: end_time
+          type: number
+          required: true
+        - name: transition_in
+          type: string
+          required: true
+        - name: transition_out
+          type: string
+          required: true
+    - name: audio_mix
+      type: array
+      required: true
+      items:
+        - name: track_id
+          type: string
+          required: true
+        - name: track_type
+          type: string
+          required: true
+        - name: volume
+          type: number
+          required: true
+        - name: start_time
+          type: number
+          required: true
+    - name: final_duration
+      type: number
+      required: true
+    - name: output_config
+      type: object
+      required: true
+
+validation_rules:
+  - rule: timeline 数组非空
+    severity: error
+  - rule: timeline 按 start_time 升序排列，无时间重叠
+    severity: error
+  - rule: 每个 timeline 片段 end_time > start_time
+    severity: error
+  - rule: audio_mix 数组非空
+    severity: error
+  - rule: voiceover 轨道时间与对应视频片段对齐
+    severity: error
+  - rule: bgm 音量不超过 voiceover 音量的 60%
+    severity: warning
+  - rule: final_duration 等于最后一个片段的 end_time
+    severity: error
+  - rule: transition 时长不超过 0.5 秒
+    severity: warning
+  - rule: track_type 值必须为 voiceover|bgm|sfx 之一
+    severity: error
+  - rule: speed 范围 0.5-2.0
+    severity: warning
+
+metadata:
+  pipeline: narration_pipeline_0212
+  phase: production
+  created: "2026-02-14"
+  updated: "2026-02-14"

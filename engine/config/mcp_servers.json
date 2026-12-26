@@ -1,0 +1,346 @@
+{
+  "_schema": "mcp_server_registry/v1.1",
+  "_description": "SIQQIS_CORE MCP Server注册中心 — 所有专工按需发现的MCP工具清单SSOT（v1.1 · 2026-05-12 · 开源替代版）",
+  "_created": "2026-05-12",
+  "_updated": "2026-05-12",
+  "_governance": "新增MCP Server必须同时注册到此文件；移除须通知所有引用专工；Token工具→已降级并标注开源替代",
+
+  "servers": {
+    "test_debug": {
+      "test_sprite": {
+        "name": "TestSprite MCP",
+        "description": "AI测试用例自主生成，IDE内运行，93%基准通过率",
+        "consumers": ["zhuo-mu-niao"],
+        "protocol": "MCP",
+        "status": "downgraded_token",
+        "priority": "P0",
+        "downgrade_reason": "需API Token，降级为开源替代",
+        "open_source_alternative": "pytest-leela 变异测试 + Coverage.py + 自有visual_test_analyzer.py"
+      },
+      "prowl_qa": {
+        "name": "Prowl QA",
+        "description": "YAML定义E2E测试，确定性JSON输出，CI友好 — 开源零Token",
+        "consumers": ["zhuo-mu-niao"],
+        "protocol": "CLI + MCP",
+        "status": "planned_oss",
+        "priority": "P0",
+        "token_required": false
+      },
+      "applitools_eyes": {
+        "name": "Applitools Eyes MCP",
+        "description": "[已降级] AI视觉回归测试",
+        "consumers": [],
+        "protocol": "MCP",
+        "status": "downgraded_token",
+        "priority": "P0",
+        "downgrade_reason": "需APPLITOOLS_API_KEY，降级为开源替代",
+        "open_source_alternative": "BackstopJS + visual_test_analyzer.py + Storybook"
+      },
+      "backstopjs": {
+        "name": "BackstopJS",
+        "description": "开源视觉回归（puppeteer截图+像素对比+差异报告）— 零Token",
+        "consumers": ["zhuo-mu-niao", "test-falcon"],
+        "protocol": "CLI",
+        "status": "planned_oss",
+        "priority": "P0",
+        "token_required": false
+      }
+    },
+    "api_backend": {
+      "open_canary": {
+        "name": "OpenCanary MCP",
+        "description": "[已降级] API对AI agent的可达性测试",
+        "consumers": [],
+        "protocol": "MCP",
+        "status": "downgraded_token",
+        "priority": "P0",
+        "downgrade_reason": "需AI Token触发agent可达性测试，降级为开源替代",
+        "open_source_alternative": "Schemathesis 模糊测试 + Bruno CLI + curl timing基准"
+      },
+      "insomnia_ai": {
+        "name": "Insomnia AI-native",
+        "description": "[已降级] BYO-LLM协作API开发",
+        "consumers": [],
+        "protocol": "Desktop + CLI",
+        "status": "downgraded_token",
+        "priority": "P0",
+        "downgrade_reason": "需BYO-LLM API Key实现AI特性，降级为开源替代",
+        "open_source_alternative": "Bruno CLI — 开源API client，纯文本Git版本控制"
+      },
+      "flowtest": {
+        "name": "Flowtest",
+        "description": "[已降级] 可视化API工作流监控",
+        "consumers": [],
+        "protocol": "SaaS + CLI",
+        "status": "downgraded_token",
+        "priority": "P2",
+        "downgrade_reason": "SaaS收费，降级",
+        "open_source_alternative": "Bruno CI + Schemathesis周期性模糊测试 + 自有monitor告警"
+      },
+      "schemathesis": {
+        "name": "Schemathesis",
+        "description": "基于OpenAPI schema的自动化API模糊测试 — 开源零Token",
+        "consumers": ["hei-xiong-jing"],
+        "protocol": "CLI",
+        "status": "planned_oss",
+        "priority": "P0",
+        "token_required": false
+      },
+      "bruno": {
+        "name": "Bruno CLI",
+        "description": "开源API客户端，集合存为纯文本文件，天然Git版本控制 — 零Token",
+        "consumers": ["hei-xiong-jing"],
+        "protocol": "CLI",
+        "status": "planned_oss",
+        "priority": "P0",
+        "token_required": false
+      }
+    },
+    "engine_pipeline": {
+
+    },
+    "frontend_ui": {
+      "threejs_devtools": {
+        "name": "threejs-devtools-mcp",
+        "description": "59个MCP工具，实时检查/修改Three.js场景 — 开源零项目修改",
+        "consumers": ["hu-mei-ren"],
+        "protocol": "MCP",
+        "status": "planned_oss",
+        "priority": "P1",
+        "token_required": false
+      },
+      "needle_inspector": {
+        "name": "Needle Inspector",
+        "description": "Chrome扩展+Three.js调试 — 免费",
+        "consumers": ["hu-mei-ren"],
+        "protocol": "Chrome Extension + MCP",
+        "status": "planned_oss",
+        "priority": "P1",
+        "token_required": false
+      },
+      "chromatic": {
+        "name": "Chromatic",
+        "description": "[已降级] 组件级像素视觉回归（免费版限5000 snapshots/月）",
+        "consumers": [],
+        "protocol": "SaaS + CLI",
+        "status": "downgraded_token",
+        "priority": "P1",
+        "downgrade_reason": "免费版配额有限（5000/月），大项目可能不够，降级为开源替代",
+        "open_source_alternative": "Storybook + @storybook/addon-storyshots（零Token，自有Git管理基线）"
+      },
+      "storybook_storyshots": {
+        "name": "Storybook + addon-storyshots",
+        "description": "组件截图对比，自动化视觉回归，Git管理基线 — 零Token",
+        "consumers": ["hu-mei-ren", "test-falcon", "liu-yi-fei"],
+        "protocol": "CLI",
+        "status": "planned_oss",
+        "priority": "P1",
+        "token_required": false
+      }
+    },
+    "governance": {
+      "langfuse": {
+        "name": "Langfuse MCP",
+        "description": "LLM可观测性平台，trace/评分/成本追踪 — 开源自托管可选",
+        "consumers": ["di-ting"],
+        "protocol": "MCP",
+        "status": "planned_oss",
+        "priority": "P2",
+        "token_required": false,
+        "note": "可自托管（开源版）零Token，SaaS版需Token"
+      },
+      "opentelemetry": {
+        "name": "OpenTelemetry MCP",
+        "description": "标准化trace/metrics/log采集 — 开源零Token",
+        "consumers": ["di-ting", "xie-zhi"],
+        "protocol": "MCP",
+        "status": "planned_oss",
+        "priority": "P2",
+        "token_required": false
+      },
+      "semgrep": {
+        "name": "Semgrep MCP",
+        "description": "自定义规则模式匹配安全扫描 — 开源零Token",
+        "consumers": ["ye-xiao"],
+        "protocol": "MCP",
+        "status": "planned_oss",
+        "priority": "P2",
+        "token_required": false
+      },
+      "renovate": {
+        "name": "Renovate MCP",
+        "description": "依赖自动更新管理 — 开源零Token",
+        "consumers": ["ye-xiao"],
+        "protocol": "MCP",
+        "status": "planned_oss",
+        "priority": "P2",
+        "token_required": false
+      }
+    },
+    "config_yaml": {
+      "yaml_ls": {
+        "name": "YAML Language Server (MCP)",
+        "description": "实时YAML schema校验+自动补全+文档提示 — 零Token",
+        "consumers": ["chuan-shan-jia"],
+        "protocol": "LSP + MCP",
+        "status": "planned_oss",
+        "priority": "P1",
+        "token_required": false
+      }
+    },
+    "docs_knowledge": {
+      "joggr": {
+        "name": "Joggr",
+        "description": "[已降级] SaaS知识库自动构建",
+        "consumers": [],
+        "protocol": "SaaS + MCP",
+        "status": "downgraded_token",
+        "priority": "P2",
+        "downgrade_reason": "SaaS收费，降级为开源替代",
+        "open_source_alternative": "MkDocs Material + Sphinx + auto-doc-from-diff Skill + build_all_indexes.py"
+      },
+      "on_push": {
+        "name": "OnPush",
+        "description": "[已降级] AI文档生成CLI（需Claude/GitHub Copilot API）",
+        "consumers": [],
+        "protocol": "CLI",
+        "status": "downgraded_token",
+        "priority": "P2",
+        "downgrade_reason": "需LLM API Key，降级为自有替代",
+        "open_source_alternative": "auto-doc-from-diff Skill（本地git diff分析，零外部API）"
+      },
+      "mkdocs_material": {
+        "name": "MkDocs + Material for MkDocs",
+        "description": "Python原生.md → 静态站 — 零Token",
+        "consumers": ["lao-gui"],
+        "protocol": "CLI",
+        "status": "planned_oss",
+        "priority": "P2",
+        "token_required": false
+      }
+    },
+    "infra_monitoring": {
+      "prometheus": {
+        "name": "Prometheus/Grafana MCP",
+        "description": "[已降级] 系统级metrics采集+告警触发",
+        "consumers": [],
+        "protocol": "MCP",
+        "status": "downgraded_token",
+        "priority": "P2",
+        "downgrade_reason": "需容器化部署Grafana，当前项目无容器化基础设施",
+        "open_source_alternative": "自有 /vitals API + anomaly_detector.py（统计分析替代）"
+      },
+      "healthcheck_io": {
+        "name": "healthcheck.io MCP",
+        "description": "[已降级] 外部健康检查cron监控（需API Key）",
+        "consumers": [],
+        "protocol": "MCP",
+        "status": "downgraded_token",
+        "priority": "P2",
+        "downgrade_reason": "需API Key，降级为自有替代",
+        "open_source_alternative": "自有 /api/siqqis/vitals + guardian heartbeat 自检"
+      }
+    }
+  },
+
+  "cross_cutting_mcp": {
+    "playwright": {
+      "name": "Playwright MCP",
+      "description": "标准化浏览器自动化接口 — 开源零Token，33M/周下载量",
+      "consumers": ["zhuo-mu-niao", "test-falcon", "hu-mei-ren"],
+      "protocol": "MCP",
+      "status": "active",
+      "token_required": false
+    },
+    "chrome_devtools": {
+      "name": "Chrome DevTools MCP (已就绪)",
+      "description": "浏览器调试/Console/网络/DOM — 免费",
+      "consumers": ["zhuo-mu-niao", "test-falcon"],
+      "protocol": "MCP",
+      "status": "active",
+      "token_required": false
+    },
+    "filesystem": {
+      "name": "Filesystem MCP (已就绪)",
+      "description": "读写文件/目录操作",
+      "consumers": ["*"],
+      "protocol": "MCP",
+      "status": "active",
+      "token_required": false
+    }
+  },
+
+  "downgrade_summary": {
+    "_description": "所有因Token/API Key降级的工具及其开源替代方案一览",
+    "tools_downgraded": [
+      {
+        "tool": "Applitools Eyes MCP",
+        "reason": "需APPLITOOLS_API_KEY",
+        "alternative": "BackstopJS + visual_test_analyzer.py + Storybook",
+        "cost_saved": "$40+/月"
+      },
+      {
+        "tool": "TestSprite MCP",
+        "reason": "需API Token触发AI测试生成",
+        "alternative": "pytest-leela + Coverage.py + 自有visual_test_analyzer.py",
+        "cost_saved": "$29+/月"
+      },
+      {
+        "tool": "OpenCanary MCP",
+        "reason": "需AI Token触发agent可达性测试",
+        "alternative": "Schemathesis + Bruno CLI + curl timing",
+        "cost_saved": "$30+/月"
+      },
+      {
+        "tool": "Insomnia AI-native",
+        "reason": "需BYO-LLM API Key",
+        "alternative": "Bruno CLI",
+        "cost_saved": "$0（已用免费层）"
+      },
+      {
+        "tool": "Flowtest",
+        "reason": "SaaS收费",
+        "alternative": "Bruno CI + Schemathesis周期性 + 自有monitor",
+        "cost_saved": "$50+/月"
+      },
+      {
+        "tool": "Chromatic",
+        "reason": "免费版5000 snapshots/月，大项目不够",
+        "alternative": "Storybook + addon-storyshots",
+        "cost_saved": "$149+/月"
+      },
+      {
+        "tool": "Joggr",
+        "reason": "SaaS收费",
+        "alternative": "MkDocs Material + Sphinx + auto-doc-from-diff Skill",
+        "cost_saved": "$30+/月"
+      },
+      {
+        "tool": "OnPush",
+        "reason": "需Claude/GitHub Copilot API",
+        "alternative": "auto-doc-from-diff Skill",
+        "cost_saved": "$20+/月"
+      },
+      {
+        "tool": "Prometheus/Grafana MCP",
+        "reason": "需容器化部署Grafana",
+        "alternative": "自有 /vitals API + anomaly_detector.py",
+        "cost_saved": "免容器化运维"
+      },
+      {
+        "tool": "healthcheck.io MCP",
+        "reason": "需API Key",
+        "alternative": "自有 /api/siqqis/vitals + guardian heartbeat",
+        "cost_saved": "$20+/月"
+      }
+    ],
+    "total_monthly_saved": "~$370/月（粗略估算）",
+    "token_free_tools_kept": [
+      "Prowl QA", "BackstopJS", "Schemathesis", "Bruno CLI",
+      "threejs-devtools-mcp", "Needle Inspector",
+      "YAML Language Server", "Langfuse (自托管)", "OpenTelemetry",
+      "Semgrep", "Renovate", "MkDocs Material", "Storybook + storyshots",
+      "Playwright MCP", "Chrome DevTools MCP", "Filesystem MCP"
+    ]
+  }
+}

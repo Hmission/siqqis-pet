@@ -1,0 +1,194 @@
+# 音效生成智能体集群
+# 根据分镜脚本生成音效（环境声、动作音效）
+# 单一数据源：此文件为集群引脚定义的唯一权威数据源
+
+cluster_id: sfx_cluster
+name: 音效生成智能体集群
+description: 根据分镜脚本生成音效
+version: "1.0.0"
+icon: "🔊"
+color: "#13c2c2"
+
+# ========== 输入端口（画布左侧/顶部） ==========
+
+input_ports:
+  - name: exec_in
+    type: execution
+    label: 执行输入
+    description: 执行输入端口
+    required: true
+
+  - name: qc_retry_in
+    type: execution
+    label: 质检打回输入
+    description: 质检失败时从下游打回重试
+    required: false
+
+  - name: manual_review_in
+    type: execution
+    label: 人工质检输入
+    description: 人工质检完成后的返回入口
+    required: false
+
+  - name: dataIn
+    type: data
+    label: 数据
+    description: 通用数据输入通道
+    data_type: data
+    required: false
+
+  - name: imageIn
+    type: data
+    label: 图像
+    description: 图像数据输入通道
+    data_type: image
+    required: false
+
+  - name: audioIn
+    type: data
+    label: 音频
+    description: 音频数据输入通道
+    data_type: audio
+    required: false
+
+  - name: videoIn
+    type: data
+    label: 视频
+    description: 视频数据输入通道
+    data_type: video
+    required: false
+
+output_ports:
+  - name: exec_out_default
+    type: execution
+    label: 顺序
+    description: 默认执行输出（成功时）
+    branch_type: default
+
+  - name: qc_retry_out
+    type: execution
+    label: 质检打回输出
+    description: 质检失败时向上游打回
+    branch_type: qc_retry
+
+  - name: manual_review_out
+    type: execution
+    label: 人工质检输出
+    description: 发送到人工质检队列
+    branch_type: manual_review
+
+  - name: dataOut
+    type: data
+    label: 数据
+    description: 通用数据输出通道
+    data_type: data
+
+  - name: imageOut
+    type: data
+    label: 图像
+    description: 图像数据输出通道
+    data_type: image
+
+  - name: audioOut
+    type: data
+    label: 音频
+    description: 音频数据输出通道
+    data_type: audio
+
+  - name: videoOut
+    type: data
+    label: 视频
+    description: 视频数据输出通道
+    data_type: video
+
+internal_agents:
+  - agent_id: sfx_generator
+    agent_type: sfx_generation_agent
+    name: 音效生成智能体
+    role: generation
+    order: 1
+    checkpoint_config:
+      enabled: true
+      interval_seconds: 60
+      node_type: audio
+    input_ports:
+      - name: scene_list
+        type: data
+        label: 场景列表
+        data_type: json
+      - name: storyboard_json
+        type: data
+        label: 分镜脚本
+        data_type: json
+    output_ports:
+      - name: audio_assets
+        type: data
+        label: 音效资产
+        data_type: json
+      - name: audio_sequence
+        type: data
+        label: 音频序列
+        data_type: json
+
+  - agent_id: sfx_qc
+    agent_type: quality_control_agent
+    name: 音效质检智能体
+    role: quality_control
+    order: 2
+    checkpoint_config:
+      enabled: true
+      interval_seconds: 30
+      node_type: audio
+    input_ports:
+      - name: audio_assets
+        type: data
+        label: 音效资产
+        data_type: json
+    output_ports:
+      - name: qc_result
+        type: data
+        label: 质检结果
+        data_type: json
+      - name: qc_passed
+        type: data
+        label: 是否通过
+        data_type: text
+
+execution_flow:
+  - from: sfx_generator
+    to: sfx_qc
+    condition: always
+  - from: sfx_qc
+    to: "[output]"
+    condition: qc_passed == true
+  - from: sfx_qc
+    to: "[review_queue]"
+    condition: qc_passed == false AND retry_count >= max_retries
+
+data_flow:
+  - from: "[input].text_input"
+    to: sfx_generator.scene_list
+    mapping: direct
+  - from: sfx_generator.audio_assets
+    to: sfx_qc.audio_assets
+    mapping: direct
+  - from: sfx_generator.audio_assets
+    to: "[output].sfx_audio_output"
+    mapping: direct
+
+qc_config:
+  enabled: true
+  max_retries: 3
+  retry_strategy: prompt_optimization
+  qc_threshold: 0.7
+
+dependencies:
+  - cluster_id: storyboard_cluster
+    required: true
+    data_dependency:
+      source_port: text_output
+      target_port: text_input
+
+metadata:
+  tags: ["audio", "sfx", "sound_effects"]
+  category: "generation"

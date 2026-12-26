@@ -1,0 +1,27 @@
+{
+  "enabled": true,
+  "cycle_interval_hours": 6,
+  "max_tasks_per_cycle": 5,
+  "qc_threshold": 0.6,
+  "roi_fuse_threshold": 0.1,
+  "roi_fuse_consecutive": 20,
+  "target_verticals": ["低幼亲子", "知识科普", "游戏攻略"],
+  "platforms": ["bilibili"],
+  "vertical_template_map": {
+    "低幼亲子": "default_aigc_template",
+    "知识科普": "default_aigc_template",
+    "游戏攻略": "default_aigc_template",
+    "default": "default_aigc_template"
+  },
+  "account_pool": [],
+  "rate_limits": {
+    "bilibili": {
+      "max_per_day": 5,
+      "min_interval_minutes": 8
+    },
+    "youtube": {
+      "max_per_day": 3,
+      "min_interval_minutes": 20
+    }
+  }
+}

@@ -1,0 +1,82 @@
+# siqqis_core_manifest/business_exclusions.txt — 路径命中 core/shared 硬锚但语义是业务的强制排除清单
+# v0.1 · 2026-04-21
+# 语义: 这些文件虽然目录上在 core/shared 白名单下，但语义是业务；强制剔出 bundle
+# 依据: docs/platform/SIQQIS_BOUNDARY_INVENTORY.md §三.1.5 + §三.2.2
+
+# ═══════════════════════════════════════════════════════════════
+# §三.1.5 · shared utils 层 import 业务（2 条 · 降级为 business）
+# ═══════════════════════════════════════════════════════════════
+utils/node_enrichment.py              # import pipeline,api_gateway
+utils/register_module_health.py       # import pipeline,quality_control
+
+# ═══════════════════════════════════════════════════════════════
+# §三.2.2 · core 路径下的业务治理/UI/守护脚本（8 条）
+# ═══════════════════════════════════════════════════════════════
+daemon/dispatch_review_longrun.py     # 业务 review 长跑守护
+king_console/web_ui/src/components/DistillReviewPanel.tsx  # UI review 业务组件
+scripts/governance/canvas_do_snapshot.py         # 治理 canvas 业务
+scripts/governance/canvas_full_closure.py
+scripts/governance/dispatch_console_smoke.py     # 业务 smoke
+scripts/governance/dispatch_four_dimensions_health_check.py
+scripts/governance/migrate_veo_model_contracts.py # veo 业务
+scripts/governance/sync_editing_project_membership.py # editing 业务
+
+# ═══════════════════════════════════════════════════════════════
+# .cursor/rules/ 下的业务规则（在 core 硬锚 .cursor/rules/** 下）
+# ═══════════════════════════════════════════════════════════════
+.cursor/rules/business_*.mdc
+.cursor/rules/business-*.mdc
+.cursor/rules/canvas-*.mdc
+.cursor/rules/workflow-studio-*.mdc
+.cursor/skills/canvas-*/**
+
+# ═══════════════════════════════════════════════════════════════
+# agents/ 下的业务专工（在 core 硬锚 agents/** 下）
+# ═══════════════════════════════════════════════════════════════
+agents/business/**
+agents/auto_editing_agent/**
+agents/meiyu*/**
+agents/dazhi*/**
+agents/dispatch*/**
+agents/plumber*/**
+agents/director_*/**
+agents/narration*/**
+agents/canvas*/**
+agents/creative*/**
+agents/splitbook*/**
+
+# ═══════════════════════════════════════════════════════════════
+# 评估中 · 暂排除（Phase 2 复查这条是否确实是业务）
+# ═══════════════════════════════════════════════════════════════
+# agents/register_preview_nodes.py  # kw=review · 实际若是通用 preview 节点注册，可恢复入 core
+
+# ═══════════════════════════════════════════════════════════════
+# §v0.9.10 宿主中立化瘦身（2026-08-19）：命中 core/shared glob 的开发态 IDE 资产强制剔除
+# 判据：新生孪生醒来不需要 → 开发态留母仓（与 denylist.txt 中立化段对齐）
+# ═══════════════════════════════════════════════════════════════
+siqqis_core/cursor_defaults/**
+docs/CURSOR_*.md
+docs/platform/CURSOR_*.md
+docs/platform/8099_PROJECTION_VS_CURSOR_CAPABILITY_CHAIN_SSOT.md
+docs/platform/waves/WAVE_23_CURSOR_DRIVER.md
+docs/sop/CURSOR_TASK_RECOVERY_SOP.md
+docs/runbooks/qodercn-session-cleanup.md
+scripts/agent/cursor_cleanup_wizard.py
+scripts/agent/cursor_factory_reset.py
+scripts/agent/cursor_main_db_slim.py
+scripts/agent/cursor_user_data_archive.py
+scripts/agent/cursor_user_data_to_graph.py
+scripts/agent/export_cursor_agents.py
+scripts/agent/qoder_deep_cleanup.py
+scripts/agent/qoder_localdb_probe.py
+scripts/agent/qoder_session_cleanup.py
+scripts/diag/cursor_freeze_probe.py
+scripts/diag/cursor_user_data_probe.py
+scripts/governance/cursor_link_sentry.py
+scripts/governance/measure_cursor_rule_budget.py
+scripts/hooks/cursor_monitor.py
+.cursorignore
+# 逃生 marker（v0.9.10 · 命中 .qoder/** core glob，强制剔出）
+.qoder/hooks/.skip-*
+.cursor/hooks/.skip-*
+**/.skip-*

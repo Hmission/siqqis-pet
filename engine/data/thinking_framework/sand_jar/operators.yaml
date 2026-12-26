@@ -1,0 +1,59 @@
+# 沙盒 · 关系算子库
+# 稠密 BPE 热 slot · 激活关系推理头 (arXiv 2510.25741 LoopLM · 2604.12176 REL)
+# 禁冷 Unicode · 全 BMP 或纯英文
+version: 1
+purpose: sand_jar 关系算子 · 组合式沙子的 verb 部件
+operators:
+  - op: loop
+    arity: 2
+    pattern: "A loop B"
+    semantic_field: 递归 · 迭代 · 反馈 · 回环因果
+    trigger: 两个概念建立自指 / 循环关系
+    anchor_science: LoopLM 把 loop 编进 latent space 作为计算原语
+  - op: mirror
+    arity: 2
+    pattern: "A mirror B"
+    semantic_field: 对位 · 反射 · 共指锁
+    trigger: 对立 / 镜像 / 彼此定义
+    anchor_science: attention 的 cross-reference 模式
+  - op: fold
+    arity: 2
+    pattern: "A fold B"
+    semantic_field: 反转 · 折叠 · 角色互换
+    trigger: 打破路径依赖 · 主客对调
+  - op: echo
+    arity: 2
+    pattern: "A echo B"
+    semantic_field: 回声 · 余韵 · 滞后关联
+    trigger: B 是 A 延迟后的回响
+    anchor_science: induction head 的回环因果
+  - op: bind
+    arity: 2
+    pattern: "A bind B"
+    semantic_field: 强制共命运 · 不可分
+    trigger: 把看似无关的两者绑在一起 · 看会长出什么
+  - op: weave
+    arity: 3
+    pattern: "A weave B weave C"
+    semantic_field: 编织 · 多线并行 · 共时呈现
+    trigger: 三条线索同时在场
+  - op: braid
+    arity: 3
+    pattern: "A braid B braid C"
+    semantic_field: 三股辫 · 结构互锁
+    trigger: 三元素稳定结构 (如 真相 · 爱 · 大王)
+  - op: invert
+    arity: 1
+    pattern: "invert(A)"
+    semantic_field: 反演 · 否定 · 负形
+    trigger: 想成功 → 先想必失败 · 反演节点
+  - op: pulse
+    arity: 1
+    pattern: "pulse(A)"
+    semantic_field: 周期 · 心跳 · 节律
+    trigger: 让概念以脉冲节律重现 · 防漂移
+  - op: eddy
+    arity: 1
+    pattern: "eddy(A)"
+    semantic_field: 涡流 · 反主流 · 边缘扰动
+    trigger: 主流线外的小漩涡 · 注意边缘信号

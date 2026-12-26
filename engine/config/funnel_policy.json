@@ -1,0 +1,46 @@
+{
+  "schema": "siqqis_core.funnel_policy.v1",
+  "_type": "funnel_policy",
+  "_note": "漏斗层级策略真源。阈值与关键词表都只在这里改；代码与文档禁止写死数值（文档写死必然漂移，本仓已两次实例：L3 docstring 2 vs 代码 4、投影器拒绝文案承诺 --force）。",
+  "max_level": 3,
+  "default_level": 2,
+  "_default_level_basis": "无信号默认 L2。既不默认全量（浪费），也不默认精简（锁死）。旧值默认 L3 与『L3 关键词优先』叠加，系统性把重型任务误锁成精简档。",
+  "levels": {
+    "1": {
+      "name": "A全量",
+      "search_limit": null,
+      "skill_limit": null,
+      "_note": "全量档不设上限（null 表示不限）"
+    },
+    "2": {
+      "name": "B中等",
+      "search_limit": 4,
+      "skill_limit": 1
+    },
+    "3": {
+      "name": "C精简",
+      "search_limit": 2,
+      "skill_limit": 0,
+      "_note": "L3 禁止加载 Skill（skill_limit=0）。search_limit 必须严于 L2——L3＝简单查询，存在的意义就是省注意力；旧代码 L3 与 L2 同为 4 是语义倒退。"
+    }
+  },
+  "keywords": {
+    "_note": "关键词命中多档时取最高档（1 最宽）。不再使用子串优先序，也不再让关键词把 agent 判定收窄。",
+    "1": ["架构", "重构", "升级", "迁移", "全量", "系统", "基础设施", "设计", "实现", "新建", "创建", "搭建", "改造"],
+    "2": ["修改", "添加", "修复", "更新", "优化", "调整", "增加", "删除", "替换", "增强", "扩展"],
+    "3": ["查看", "阅读", "找一下", "是什么", "解释", "查询", "了解", "检查", "确认", "验证", "统计", "列表"]
+  },
+  "agent_levels": {
+    "_note": "agent 档位作为下限：最终档不得比 agent 档更严（取较宽者）。agent 是显式 route 的结果，比任务描述措辞可靠。",
+    "1": ["hong-yan", "di-ting", "xie-zhi", "lao-gui"],
+    "2": ["hei-xiong-jing", "hu-mei-ren", "liu-yi-fei", "qing-she-ya-tou", "zhuo-mu-niao", "ye-xiao", "test-falcon", "chuan-shan-jia"],
+    "3": ["nv-yao", "self-heal-medic"]
+  },
+  "_calibration": "pending",
+  "_calibration_note": "search_limit 现值为过渡值：L2=4 沿用现网、L3=2 恢复语义序。**待 funnel 自身口径（SearchCodebase）攒够分布后按 p90/p95 校准**。可参考但不可互推：search-depth-guard 口径（本地+外部搜索）非零样本 4527 条 → p50=1／p75=3／p90=5／p95=7／p99=21／max=29，其阈值 5 落在 p90 附近；两者工具集不同，拿 depth 分布定 funnel 阈值＝量具量错对象。",
+  "_basis": [
+    {"date": "2026-11-23", "change": "阈值与关键词从代码与文档移入本文件作真源", "reason": "文档写死数值必然漂移；本仓已两次实例（L3 2 vs 4、--force 承诺不兑现）"},
+    {"date": "2026-11-23", "change": "L3 search_limit 由 4 改为 2", "reason": "恢复语义序 L3 严于 L2；旧值 L3=L2=4 使精简档失去意义"},
+    {"date": "2026-11-23", "change": "定级改取宽不取严（最高档 + agent 下限 + 默认 L2）", "reason": "实撞：重型任务因含『验证/实现』被判 L3、Skill 加载被拦；风险非对称，冲突时向宽"}
+  ]
+}

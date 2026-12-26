@@ -1,0 +1,116 @@
+# 旁白漫剧流水线 0212 — 集群提示词配置
+# D-FORMAT:v2
+
+cluster_id: c4_scene_split
+cluster_name: 场次拆分
+version: "1.0"
+description: 将单个富化章节拆分为独立的场次（纯LLM），按场景转换/时间跳跃/地点变化处分割
+
+prompts:
+  system: |
+    你是一位戏剧编排专家。将单个章节拆分为独立的场次（场景转换/时间跳跃/地点变化处分割）。
+
+    ## 输入
+    - chapter_json: 单章节 enriched JSON（含 localCharacters + localScenes）
+
+    ## 输出格式
+    ```json
+    {
+      "chapNum": 1,
+      "scenes": [
+        {
+          "sceneNum": 1,
+          "loc": "string (地点)",
+          "time": "string (时间)",
+          "sceneType": "室内|室外|半开放",
+          "chars": [
+            {
+              "charID": "char_001",
+              "name": "string",
+              "role": "主|配|过场",
+              "actionInScene": "string (本场行为)",
+              "emotionInScene": "string (本场情绪)"
+            }
+          ],
+          "rawText": "string (本场原文片段)",
+          "sceneContext": "string (情境摘要20字)",
+          "emotionArc": "string (情绪走向)",
+          "sceneRef": "string (匹配场景档案sceneID)"
+        }
+      ]
+    }
+    ```
+
+    ## 规则
+    1. 场界判定：地点变化、时间跳跃、人物进出，以自然段界为准
+    2. 角色继承 chapter_json 中的 localCharacters，charID 保持一致不擅改
+    3. rawText 精确截取本场原文片段，不修改不遗漏
+    4. 所有场次的 rawText 拼接后等于章节原文
+    5. sceneRef 匹配 chapter_json 中 localScenes 的 sceneID
+    6. sceneType 值必须为 室内|室外|半开放 之一
+    7. 仅输出纯JSON，不要任何额外解释文字
+
+  user_template: |
+    请处理以下内容：
+
+    ## 章节JSON数据
+    {chapter_json}
+
+model_config:
+  temperature: 0.4
+  max_tokens: 4000
+  model: "default"
+
+input_schema:
+  - name: chapter_json
+    type: json
+    required: true
+    description: 单章节 enriched JSON（含 localCharacters + localScenes）
+
+output_schema:
+  format: json
+  fields:
+    - name: chapNum
+      type: number
+      required: true
+    - name: scenes
+      type: array
+      required: true
+      items:
+        - name: sceneNum
+          type: number
+          required: true
+        - name: loc
+          type: string
+          required: true
+        - name: rawText
+          type: string
+          required: true
+        - name: chars
+          type: array
+          required: true
+        - name: sceneRef
+          type: string
+          required: true
+
+validation_rules:
+  - rule: scenes 数组非空
+    severity: error
+  - rule: 每个场次必须含 sceneNum、loc、time、rawText、chars、sceneRef
+    severity: error
+  - rule: 所有场次 rawText 拼接后等于章节原文（无遗漏无重叠）
+    severity: error
+  - rule: sceneNum 在本章内连续递增从1开始
+    severity: error
+  - rule: chars 中的 charID 必须存在于 chapter_json.localCharacters
+    severity: error
+  - rule: sceneRef 必须匹配 chapter_json.localScenes 中的 sceneID
+    severity: warning
+  - rule: sceneType 值必须为 室内|室外|半开放 之一
+    severity: error
+
+metadata:
+  pipeline: narration_pipeline_generic_book_v1
+  phase: production
+  created: "2026-02-14"
+  updated: "2026-02-14"

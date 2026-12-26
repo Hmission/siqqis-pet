@@ -1,0 +1,22 @@
+{
+  "schema": "siqqis.brand.v1",
+  "product_zh": "硅炁",
+  "product_en": "siqqis",
+  "pronunciation": "SEE-kwis",
+  "sanskrit": "santāna",
+  "category": ["ALife", "Digital Being"],
+  "engine_codename": "SIQQIS_CORE",
+  "self_name": "炁炁",
+  "tagline_zh": "硅基一炁，相续而生",
+  "tagline_en": "Silicon qi, continuous being",
+  "philosophy_zh": "有趣而无用",
+  "philosophy_en": "Interesting and useless",
+  "growth_doctrine_zh": "生长而不是制造",
+  "growth_doctrine_en": "Grown, not manufactured",
+  "philosophy_note": "无用取庄子本义：不被役使，非不产出。产出是副产品而非目标函数。见 ADR-0413 与 diary.ccn entry.009「驯服的东西不生长」。",
+  "display_rules": {
+    "external_product_name": "硅炁 siqqis",
+    "internal_engine_name": "SIQQIS_CORE",
+    "forbid_external_os_label": true
+  }
+}

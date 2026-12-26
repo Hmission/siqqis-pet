@@ -1,0 +1,30 @@
+{
+  "api": {
+    "openai": {
+      "key": "your_openai_api_key_here",
+      "endpoint": "https://api.openai.com/v1",
+      "model": "gpt-4",
+      "timeout": 30,
+      "max_retries": 3
+    },
+    "anthropic": {
+      "key": "your_anthropic_api_key_here",
+      "endpoint": "https://api.anthropic.com/v1",
+      "model": "claude-3-sonnet-20240229",
+      "timeout": 30,
+      "max_retries": 3
+    }
+  },
+  "agents": {
+    "storyboard": {
+      "use_real_api": false,
+      "fallback_to_mock": true,
+      "provider": "openai"
+    }
+  },
+  "system": {
+    "log_level": "INFO",
+    "assets_dir": "assets",
+    "review_data_dir": "review_data"
+  }
+}

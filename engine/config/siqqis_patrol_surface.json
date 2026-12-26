@@ -1,0 +1,204 @@
+{
+  "schema": "siqqis.patrol_surface.v1",
+  "adr": "ADR-0424",
+  "note": "巡逻面契约 v0：active 巡逻三分——product_hard（≤10，挂产品硬不变量）/ product_summary（日周汇总）/ dev_only（仅 full/开发态运行，W2 Core 起不随产品常驻）。调度真源仍是 king_agent_daemon.py；本契约供产品 profile 与只读报告比对。",
+  "product_hard_budget": 10,
+  "product_hard": [
+    {
+      "patrol": 6,
+      "title": "链路健康巡检（governance_health_check --quick）",
+      "invariants": [
+        "db_health",
+        "disk_health",
+        "state_file_split",
+        "declared_path_resolvable",
+        "routes_subset",
+        "monitoring_blind_spots",
+        "feedback_system",
+        "agent_sovereignty"
+      ],
+      "why": "governance_health_check --quick 产出 latest_check，覆盖 8 条产品硬不变量"
+    },
+    {
+      "patrol": 7,
+      "title": "反馈系统健康巡检",
+      "invariants": [
+        "feedback_system"
+      ],
+      "why": "反馈回路健康巡检 + 持续写 feedback 脉冲（RSI 输入）"
+    },
+    {
+      "patrol": 33,
+      "title": "记忆镜像保鲜＋观测（due 语义 · 默认 6h）",
+      "invariants": [
+        "db_health"
+      ],
+      "why": "记忆镜像保鲜（ingest+audit）落本地单库/记忆资产，归数据层健康"
+    }
+  ],
+  "product_summary": [
+    {
+      "patrol": 40,
+      "title": "周度复盘编排（每12h检查；距上次周报>=7天则跑 orchestrator）",
+      "why": "周度复盘编排 → 收件箱摘要（产品唯一汇总面；日汇总随 W2 Core）"
+    }
+  ],
+  "dev_only": [
+    {
+      "patrol": 1,
+      "title": "索引分级保鲜（doc/code/block/chain/node/graph）",
+      "disposition": "dev_only",
+      "why": "索引/知识图谱刷新：开发检索与治理用"
+    },
+    {
+      "patrol": 2,
+      "title": "文档治理同步（relates/README）",
+      "disposition": "dev_only",
+      "why": "文档治理同步（relates/README）：仓库开发面"
+    },
+    {
+      "patrol": 3,
+      "title": "Git 未提交文件监控",
+      "disposition": "dev_only",
+      "why": "Git 未提交监控：仓库开发面"
+    },
+    {
+      "patrol": 4,
+      "title": "完整 git 治理（索引→文档→add→commit→push）",
+      "disposition": "dev_only",
+      "why": "Git 自动治理（trigger 驱动）：仓库开发面"
+    },
+    {
+      "patrol": 8,
+      "title": "事件系统健康巡检",
+      "disposition": "dev_only",
+      "why": "事件系统健康：治理开发面"
+    },
+    {
+      "patrol": 9,
+      "title": "Pipeline 健康巡检",
+      "disposition": "dev_only",
+      "why": "Pipeline 健康：开发引擎面"
+    },
+    {
+      "patrol": 10,
+      "title": "预见性治理巡检",
+      "disposition": "dev_only",
+      "why": "预见性治理巡检：治理开发面"
+    },
+    {
+      "patrol": 11,
+      "title": "能力账本/技能树扫描",
+      "disposition": "dev_only",
+      "why": "技能树/能力账本扫描：治理开发面"
+    },
+    {
+      "patrol": 12,
+      "title": "九链 + 跨链桥健康分数巡检",
+      "disposition": "dev_only",
+      "why": "九链+跨链桥健康分：治理开发面"
+    },
+    {
+      "patrol": 14,
+      "title": "模型用量异常检测",
+      "disposition": "dev_only",
+      "why": "模型用量异常检测：LLM 开发面"
+    },
+    {
+      "patrol": 15,
+      "title": "git trigger 超龄检测",
+      "disposition": "dev_only",
+      "why": "git trigger 超龄检测：仓库开发面"
+    },
+    {
+      "patrol": 16,
+      "title": "8099 对齐口径健康巡检",
+      "disposition": "dev_only",
+      "why": "8099 对齐口径健康：开发服务面"
+    },
+    {
+      "patrol": 17,
+      "title": "潜意识启动核预热",
+      "disposition": "dev_only",
+      "why": "潜意识启动核预热：SIQQIS_CORE 智能体运行时"
+    },
+    {
+      "patrol": 18,
+      "title": "认知蒸馏草案生成（仅 drafts/，quiet_hours 外低频）",
+      "disposition": "dev_only",
+      "why": "认知蒸馏草案：治理低频开发面"
+    },
+    {
+      "patrol": 23,
+      "title": "CIP 锁健康度巡检（chain_continuity 根因观测）",
+      "disposition": "dev_only",
+      "why": "CIP 锁健康：治理开发面"
+    },
+    {
+      "patrol": 27,
+      "title": "星图双向对齐巡检（含 timeline 快照追加）",
+      "disposition": "dev_only",
+      "why": "星图双向对齐：治理开发面"
+    },
+    {
+      "patrol": 28,
+      "title": "执行引擎健康巡检",
+      "disposition": "dev_only",
+      "why": "执行引擎健康：开发引擎面"
+    },
+    {
+      "patrol": 29,
+      "title": "SSE 连接压力巡检",
+      "disposition": "dev_only",
+      "why": "SSE 连接压力：开发 API 面"
+    },
+    {
+      "patrol": 31,
+      "title": "仓注册表/母子仓脉动自检",
+      "disposition": "dev_only",
+      "why": "仓注册表/母子仓脉动：仓库开发面"
+    },
+    {
+      "patrol": 32,
+      "title": "知识检索 recall 评测闸门",
+      "disposition": "dev_only",
+      "why": "知识检索 recall 评测：治理开发面"
+    },
+    {
+      "patrol": 34,
+      "title": "模块知识图谱 SOP 刷新",
+      "disposition": "dev_only",
+      "why": "模块知识图谱 SOP 刷新：治理文档开发面"
+    },
+    {
+      "patrol": 35,
+      "title": "session_mind 快照刷新（含 stale 自愈）",
+      "disposition": "dev_only",
+      "why": "session_mind 快照刷新：SIQQIS_CORE 智能体会话面"
+    },
+    {
+      "patrol": 36,
+      "title": "session_mind 指标聚合",
+      "disposition": "dev_only",
+      "why": "session_mind 指标聚合：SIQQIS_CORE 智能体会话面"
+    },
+    {
+      "patrol": 37,
+      "title": "调度-审校长跑巡检（system_state 采样）",
+      "disposition": "dev_only",
+      "why": "调度-审校长跑巡检：治理开发面"
+    },
+    {
+      "patrol": 38,
+      "title": "NSSM 域服务端口探活（D24）",
+      "disposition": "dev_only",
+      "why": "NSSM 域服务端口探活：开发服务生命周期面（产品 Core 无常驻 NSSM）"
+    },
+    {
+      "patrol": 39,
+      "title": "异盘冷备份（L:\\SIQQIS_BACKUP · 2h 轮询/日备）",
+      "disposition": "dev_only",
+      "why": "母仓异盘冷备份（L:\\SIQQIS_BACKUP）：SIQQIS_CORE 仓库开发面（产品备份归 W5）"
+    }
+  ]
+}

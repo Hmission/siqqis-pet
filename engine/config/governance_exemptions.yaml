@@ -1,0 +1,33 @@
+# 治理探针豁免登记 · hot-reload 入口
+#
+# 第十三班战二（§18.2）把原硬编码在 py 文件里的豁免外化到这里 ——
+# 改豁免不用改代码，pre-commit 也不会触发 governance 代码变更的门禁。
+#
+# schema_version: 1
+# 读者：scripts/governance/writer_id_coverage_probe.py
+#       scripts/governance/ast_legacy_pattern_probe.py
+#
+# 规则：
+# 1) 每一条豁免 **必须带审计字符串**（value 非空）—— 隐性例外禁止。
+# 2) 读 yaml 失败时，两枚探针各自 fallback 到 py 里的默认字典（保兼容）。
+# 3) yaml 和 py 同时有 → **yaml 覆盖**（hot-reload 先级更高）。
+
+writer_id_reader_exemption:
+  # key: 相对 PROJECT_ROOT 的 posix path；value: 豁免理由（审计字符串）
+  daemon/governance.py: >-
+    主守卫 setdefault 在 scripts/agent/subconscious_loader.py 已全项目覆盖；
+    该文件内部 getenv 是 save→override→restore 三段式，由
+    _run_governance_check 函数级 try/finally 保障恢复，不属于孤儿读
+  scripts/governance/_health_parts/_health_main.py: >-
+    治理健康检查 trace 构建中的 getenv 读取，SIQQIS_WRITER_ID 由
+    调用方（agent_router / king_console）在进程环境中 setdefault 保障；
+    此处仅作 trace 记录，非孤儿读
+
+ast_legacy_exemption:
+  scripts/governance/ast_legacy_pattern_probe.py: >-
+    self: this probe defines the patterns in docstring/regex, not a real usage
+  scripts/governance/writer_id_coverage_probe.py: >-
+    legit py3.8 legacy branch with explicit `# py3.8 legacy wrapper` comment;
+    intentional backward-compat path using ast.Index (guarded by isinstance)
+
+  scripts/one_off/_peek_transcript.py: "hot-reload test sentinel — should appear without module reimport"

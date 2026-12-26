@@ -1,0 +1,7 @@
+# SIQQIS_CORE Firewall · 额外 agent_id 白名单
+# 一行一个 · # 开头是注释
+# 代码里已经内置 kal-*/siqqis_core-*/nightwatchman-*/governance-*/guardian-* 前缀
+# 和封神榜主要业务角色 · 这里只放"漏掉的"或"新加入的"
+
+# === 新近出现在 lineage 但未被硬编码收录的角色 ===
+# （若 detector 仍误报 · 就把它写在这里）

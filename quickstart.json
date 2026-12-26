@@ -1,0 +1,118 @@
+{
+  "schema": "siqqis.quickstart.v1",
+  "version": "0.5.0",
+  "license": {
+    "shell": "MIT (see LICENSE)",
+    "engine": "BUSL-1.1 (see engine/LICENSE)"
+  },
+  "no_secrets": true,
+  "install_location": "D:\\siqqis (recommended: dedicated dir at drive root; one install per user)",
+  "first_run": [
+    "git clone https://github.com/Hmission/siqqis-pet.git D:\\siqqis && cd D:\\siqqis",
+    "npm install",
+    "python -m pip install -r engine/requirements.txt",
+    "npm start (or double-click 硅炁桌宠.exe)",
+    "open pet left rail panel 模型 -> fill API Key / model / base URL / provider (saved to engine/data/model_config.json; no key ships in the package)",
+    "python scripts/hooks/install_hook.py --host qoder --json (optional: IDE activity evidence)",
+    "python engine/scripts/governance/repo_link.py add --path D:\\work\\my-project --id my-project (optional: link a project repo as a limb)"
+  ],
+  "verify": {
+    "installed": [
+      "node --version (>=20)",
+      "python --version (>=3.10)",
+      "npm run doctor"
+    ],
+    "loaded": [
+      "npm run verify",
+      "python scripts/verify_engine.py",
+      "npm run verify:core"
+    ],
+    "verified": [
+      "npm test",
+      "npm start",
+      "GET http://127.0.0.1:8899/healthz -> profile=siqqis-core, routes=18"
+    ]
+  },
+  "capabilities": [
+    {
+      "id": "health",
+      "endpoint": "/healthz",
+      "readiness": "ready"
+    },
+    {
+      "id": "observation",
+      "endpoint": "/api/siqqis/observation",
+      "readiness": "ready"
+    },
+    {
+      "id": "skyeye",
+      "endpoint": "/api/siqqis/skyeye",
+      "readiness": "ready"
+    },
+    {
+      "id": "vitals",
+      "endpoint": "/api/siqqis/vitals",
+      "readiness": "ready"
+    },
+    {
+      "id": "firewall",
+      "endpoint": "/api/siqqis/firewall/situation",
+      "readiness": "ready"
+    },
+    {
+      "id": "evolution",
+      "endpoint": "/api/siqqis/evolution/pending",
+      "readiness": "ready"
+    },
+    {
+      "id": "chat_stream",
+      "endpoint": "/api/siqqis/chat/stream",
+      "readiness": "ready"
+    },
+    {
+      "id": "chat_history",
+      "endpoint": "/api/siqqis/chat/history",
+      "readiness": "ready"
+    },
+    {
+      "id": "outbox",
+      "endpoint": "/api/siqqis/outbox",
+      "readiness": "ready"
+    },
+    {
+      "id": "llm_ask",
+      "endpoint": "/api/llm/ask",
+      "readiness": "ready",
+      "note": "requires user model config (pet 模型 panel or SIQQIS_MODEL_*)"
+    },
+    {
+      "id": "llm_think_stream",
+      "endpoint": "/api/llm/think-stream",
+      "readiness": "ready"
+    },
+    {
+      "id": "repo_link",
+      "cli": "engine/scripts/governance/repo_link.py",
+      "readiness": "ready",
+      "note": "register limb repos in engine/config/repo_registry.json"
+    },
+    {
+      "id": "memory_interface",
+      "endpoint": null,
+      "readiness": "partial",
+      "note": "same data root persistence + chat history; cross-IDE memory injection not yet in 0.5.0"
+    },
+    {
+      "id": "knowledge_graph",
+      "endpoint": null,
+      "readiness": "not_implemented",
+      "note": "KG index/query not bundled in 0.5.0"
+    },
+    {
+      "id": "self_learning",
+      "endpoint": null,
+      "readiness": "internal_only",
+      "note": "core_scheduler RSI phases (EVO-STEP/TRIAGE/VERIFY/METHOD-CADENCE/INTENT)"
+    }
+  ]
+}

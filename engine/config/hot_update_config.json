@@ -1,0 +1,8 @@
+{
+  "update_strategy": "zero_downtime",
+  "backup_before_update": true,
+  "auto_rollback_on_error": false,
+  "production_port": 8001,
+  "development_port": 8000,
+  "backup_retention_days": 7
+}

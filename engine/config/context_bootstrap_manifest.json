@@ -1,0 +1,123 @@
+{
+  "schema_version": "context-bootstrap.v1",
+  "updated_at": "2026-10-12",
+  "purpose": "Single manifest for SIQQIS_CORE bootstrap sources and Cursor injection policy.",
+  "siqqis_core_context_plane": {
+    "description": "SIQQIS_CORE keeps these sources as its own state plane even when Cursor injection is off.",
+    "mandatory_read_set": [
+      ".cursor/rules/subconscious.mdc",
+      ".cursor/rules/meta-rule-core.mdc",
+      ".cursor/rules/governance-core.mdc",
+      ".cursor/rules/persona.mdc",
+      "docs/platform/KAL_CORE_COGNITION_CODEX.md",
+      "scripts/agent/session_mind_bootstrap.py"
+    ],
+    "session_recovery": {
+      "command": "python scripts/agent/session_mind_bootstrap.py",
+      "source_template": "data/session_context/active_snapshot_<DWS_SESSION>.json",
+      "shared_snapshot_role": "diagnostics_only",
+      "explicit_inheritance_flag": "--inherit-session",
+      "capability_source": "data/governance/verified_growth_events.jsonl",
+      "capability_use_command": "python scripts/agent/session_mind_query.py --what use --task <current-task>",
+      "experience_source": "nine_d_memory_api:D8 (experience_reflection.v1; session-owned)",
+      "experience_recall_command": "python scripts/agent/session_mind_query.py --what experiences",
+      "experience_design": "docs/platform/SIQQIS_EXPERIENCE_AND_VALUE_GROWTH_PRACTICE.md",
+      "private_diary_role": "explicit_read_only; never inject into startup card",
+      "max_card_chars": 500,
+      "design": "docs/platform/SIQQIS_EMBODIED_CONTINUITY_AND_CAPABILITY_UPTAKE.md"
+    },
+    "state_sources": [
+      "data/session_context/bridge.json",
+      "data/session_context/active_snapshot.json",
+      "scripts/agent/memory_bus.py",
+      "scripts/agent/subconscious_loader.py"
+    ]
+  },
+  "cursor_injection": {
+    "default_mode": "off",
+    "env_var": "SIQQIS_CURSOR_CONTEXT_INJECTION",
+    "allowed_modes": ["off", "minimal", "bootstrap"],
+    "max_bootstrap_chars": 600,
+    "minimal_message": "[0shot-min] SIQQIS_CORE context plane is local-first. Run gate first: python scripts/agent/agent_router.py gate. Manifest: config/context_bootstrap_manifest.json"
+  },
+  "qoder_memory_index": {
+    "description": "Host-injected memory index (MEMORY.md). Read-only audit only; no apply path in W1.",
+    "scope": "project",
+    "root_env": "QODER_MEMORY_ROOT",
+    "index_file": "MEMORY.md",
+    "hot_budget_bytes": 24000,
+    "host_limit_bytes": 25000,
+    "budget_basis": "raw_bytes",
+    "_budget_note": "2026-10-31 立：宿主每轮注入 MEMORY.md，原始字节口径。实测 2026-10-31 为 25102 B（已超宿主 25000 上限 102 B，超 hot 预算 1102 B）；索引覆盖 175/414，239 条磁盘条目不在索引内。audit/plan/promote 均只读，apply 未实现。",
+    "_capacity_note": "2026-10-31 实测：平均索引行 144 B，单行上限≈173 行；239 条孤儿中仅 19 条带日期信号 → 索引只能是精选集，不可能全量注入。promote 当前 slots=0，要挤进 20 条需先驱逐约 28 行。",
+    "audit": "python scripts/governance/memory_index_budget.py audit",
+    "plan": "python scripts/governance/memory_index_budget.py plan",
+    "promote": "python scripts/governance/memory_index_budget.py promote --limit 20",
+    "report_surface": "python scripts/governance/context_cost_report.py --json"
+  },
+  "cursor_rule_layers": {
+    "policy": "Only the core layer may be treated as Cursor always-apply context. Other rules stay in SIQQIS_CORE knowledge and load by trigger/path.",
+    "max_core_rules": 7,
+    "core_always_apply": [
+      ".cursor/rules/subconscious.mdc",
+      ".cursor/rules/meta-rule-core.mdc",
+      ".cursor/rules/governance-core.mdc",
+      ".cursor/rules/persona.mdc",
+      ".cursor/rules/startup-continuity-bootstrap.mdc",
+      ".cursor/rules/task-acceptance-gate.mdc",
+      ".cursor/rules/state-sovereignty.mdc"
+    ],
+    "startup_pointers": [
+      "docs/platform/KAL_CORE_COGNITION_CODEX.md",
+      "scripts/agent/session_mind_bootstrap.py"
+    ],
+    "on_demand_rule_groups": {
+      "git_and_governance": [
+        ".cursor/rules/git-workflow.mdc",
+        ".cursor/rules/git-governance.mdc",
+        ".cursor/rules/multi-window-git-index-race.mdc"
+      ],
+      "development": [
+        ".cursor/rules/dev-norms.mdc",
+        ".cursor/rules/code-hygiene.mdc",
+        ".cursor/rules/self-description.mdc"
+      ],
+      "debug": [
+        ".cursor/rules/debug-recon.mdc",
+        ".cursor/rules/debug-fix.mdc",
+        ".cursor/rules/runtime-smoke-over-import-check.mdc"
+      ],
+      "ui_frontend": [
+        ".cursor/rules/product-philosophy.mdc",
+        ".cursor/rules/ui-design-collab.mdc",
+        ".cursor/rules/perf-web-frontend.mdc"
+      ],
+      "engine_workflow": [
+        ".cursor/rules/design-first-sop.mdc",
+        ".cursor/rules/workflow-studio-norms.mdc",
+        ".cursor/rules/pipeline-engine-resume-discipline.mdc"
+      ]
+    }
+  },
+  "cursor_host_contract": {
+    "agents_md": "AGENTS.md",
+    "mode": "pointer_only",
+    "max_lines": 80,
+    "_budget_note": "2026-09-28 更新：max_lines 60→80。原 60 行预算为 100k 上下文时代设计；现役上下文已至 1M，压缩的纯 token 收益边际化（~0.1%），预算目标改为『骨架化+注意力聚焦+漏斗下沉』——Tier1 只留每轮必备骨架，细则下沉 Tier3 承接（Tier3 已同步增补『漂移防御细则』与『NSSM 详案』两节）。2026-09-28 骨架化后 AGENTS.md 实测 59 行（verify_agents_manifest_contract 契约验证 OK·哨兵过线）。",
+    "generator": "python scripts/governance/verify_agents_manifest_contract.py --write",
+    "verifier": "python scripts/governance/verify_agents_manifest_contract.py",
+    "engine_design_first": "docs/engine/SOP_DESIGN_FIRST.md",
+    "product_manifesto": "docs/platform/SIQQIS_PRODUCT_EXPERIENCE_MANIFESTO.md"
+  },
+  "first_tool": "python scripts/agent/agent_router.py gate",
+  "diagnostics": {
+    "sentry": "python scripts/governance/cursor_link_sentry.py",
+    "sop": "docs/sop/SIQQIS_CONTEXT_INJECTION_SOVEREIGNTY_SOP.md",
+    "design": "docs/platform/SIQQIS_CONTEXT_COST_CHAIN_DECOUPLING_PLAN_20260501.md",
+    "rule_layers": "python scripts/governance/verify_context_rule_layers.py",
+    "context_cost_report": "python scripts/governance/context_cost_report.py --write --json",
+    "agents_manifest_contract": "python scripts/governance/verify_agents_manifest_contract.py",
+    "tail_closure_audit": "python scripts/governance/context_tail_closure_audit.py",
+    "concurrent_git_scope": "python scripts/governance/verify_scoped_commit.py --expected <paths>"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "schema": "siqqis.rsi_evaluator_epoch.v1",
+  "epoch_id": "2026-12-23-e1",
+  "evaluator": "rsi_validator.validate_spot_check + spot_check_auto.run_auto_checks",
+  "frozen": true,
+  "frozen_at": "2026-12-23",
+  "note": "评估器在 epoch 内冻结：任何改动评估规则/判据必须新开 epoch_id；frozen=false 或配置缺失时自动应用闸关闭（降级 king_review）。"
+}

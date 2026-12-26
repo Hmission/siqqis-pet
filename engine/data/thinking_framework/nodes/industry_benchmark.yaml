@@ -1,0 +1,22 @@
+id: industry_benchmark
+name: 行业对标校准
+tier: L2
+origin: 大王“对齐行业最佳实践”长期要求
+one_line: 对齐行业基线时，先抽可比维度，再落到我们的约束与目标。
+when_to_use:
+  - 用户要求“对齐行业最佳实践”
+  - 需要判断是能力缺失还是实现方式落后
+  - 制定演进路线时要避免闭门造车
+when_not_to_use:
+  - 纯内部工具且无外部可比对象
+  - 仅修局部 bug，不涉及能力路线
+action_template: |
+  1. 定义可比维度：触发、反馈、留痕、治理、可观测。
+  2. 给行业做事实盘点，不做想象对标。
+  3. 把行业能力映射到我们现有链路（保留/补齐/拒绝）。
+  4. 输出“立即补齐 / 规划补齐 / 不做”的三类决策。
+anti_pattern:
+  - 只抄 UI，不抄数据契约与治理机制
+  - 用“行业都这样”替代本地约束分析
+linked_nodes: [paradigm_transfer, evidence_ceiling, graph_modeling]
+lineage_tag: industry-benchmark

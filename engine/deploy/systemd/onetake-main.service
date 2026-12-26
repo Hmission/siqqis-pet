@@ -1,0 +1,29 @@
+[Unit]
+Description=OneTake Main API Server (dashboard, creation, dispatch, review, video, lab)
+After=network.target postgresql.service
+Wants=onetake.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=onetake
+Group=onetake
+WorkingDirectory=/opt/onetake/repo
+EnvironmentFile=/opt/onetake/.env.production
+ExecStartPre=/bin/bash -c "test -d /opt/onetake/venv || exit 1"
+ExecStartPre=/opt/onetake/venv/bin/python /opt/onetake/repo/scripts/ops/port_guard.py --ensure 8001
+ExecStart=/opt/onetake/venv/bin/uvicorn start_production_server:app \
+    --host 127.0.0.1 --port 8001 \
+    --workers 4 \
+    --log-level warning \
+    --access-log /opt/onetake/logs/main_access.log \
+    --error-log /opt/onetake/logs/main_error.log
+ExecStop=/bin/kill -s TERM $MAINPID
+Restart=always
+RestartSec=5
+StandardOutput=append:/opt/onetake/logs/main_output.log
+StandardError=append:/opt/onetake/logs/main_error.log
+SyslogIdentifier=onetake-main
+
+[Install]
+WantedBy=onetake.target

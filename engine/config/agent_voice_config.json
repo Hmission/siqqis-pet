@@ -1,0 +1,105 @@
+{
+  "_doc": "智能体音色与情绪映射表 — TTS 调用时按 agent_id 读取",
+  "_model_rule": "音色选配/情绪推断由副脑处理、32B 兜底，禁止 Opus",
+  "_voice_source": "火山引擎豆包语音合成大模型，音色列表: https://www.volcengine.com/docs/6561/1257544",
+  "_cluster": "volcano_mega_tts",
+  "default": {
+    "voice_type": "zh_female_cancan_mars_bigtts",
+    "emotion": "gentle",
+    "speed_ratio": 1.0,
+    "volume_ratio": 1.0,
+    "pitch_ratio": 1.0,
+    "language": "cn",
+    "encoding": "mp3"
+  },
+  "agents": {
+    "king-daemon": {
+      "name": "硅炁守护进程",
+      "voice_type": "zh_male_shenyeboke_moon_bigtts",
+      "emotion": "serious",
+      "speed_ratio": 1.1,
+      "confirmed": false,
+      "_desc": "深夜播客 — 低沉有力，SIQQIS_CORE内核冷静系统感"
+    },
+    "da-zhi": {
+      "name": "大致（物业经理）",
+      "voice_type": "zh_male_wennuanahu_moon_bigtts",
+      "emotion": "gentle",
+      "speed_ratio": 1.0,
+      "confirmed": false,
+      "_desc": "温暖阿虎 — 温暖沉稳，物业经理大管家，稳重可靠"
+    },
+    "nv-yao": {
+      "name": "女妖（兜底分析官）",
+      "voice_type": "zh_female_zhixingnvsheng_mars_bigtts",
+      "emotion": "conniving",
+      "speed_ratio": 1.05,
+      "confirmed": false,
+      "_desc": "知性女声 — 知性妖娆，聪慧练达，结论先行"
+    },
+    "liu-yi-fei": {
+      "name": "蛛四妹（画布专家）",
+      "voice_type": "zh_female_tianmeixiaoyuan_moon_bigtts",
+      "emotion": "happy",
+      "speed_ratio": 1.1,
+      "confirmed": false,
+      "_desc": "甜美小源 — 活泼细致，画布节点领域"
+    },
+    "hu-mei-ren": {
+      "name": "狐美人（前端/UI专家）",
+      "voice_type": "zh_female_wenrouxiaoya_moon_bigtts",
+      "emotion": "gentle",
+      "speed_ratio": 1.0,
+      "confirmed": false,
+      "_desc": "温柔小雅 — 注重体验与美感，前端/UI"
+    },
+    "hei-xiong-jing": {
+      "name": "黑熊精（后端专家）",
+      "voice_type": "zh_male_dongfanghaoran_moon_bigtts",
+      "emotion": "serious",
+      "speed_ratio": 0.95,
+      "confirmed": false,
+      "_desc": "东方浩然 — 浑厚有力，话少力沉，后端专家"
+    },
+    "hong-yan": {
+      "name": "鸿雁（规划专家）",
+      "voice_type": "zh_female_kailangjiejie_moon_bigtts",
+      "emotion": "serious",
+      "speed_ratio": 1.0,
+      "confirmed": false,
+      "_desc": "开朗姐姐 — 高瞻远瞩，纪律严明，任务规划"
+    },
+    "zhuo-mu-niao": {
+      "name": "啄木鸟（排错专家）",
+      "voice_type": "zh_male_yangguangqingnian_moon_bigtts",
+      "emotion": "serious",
+      "speed_ratio": 1.05,
+      "confirmed": false,
+      "_desc": "阳光青年 — 专注执着，逐行逐节敲击代码"
+    },
+    "lao-gui": {
+      "name": "老龟（文档专家）",
+      "voice_type": "zh_male_yuanboxiaoshu_moon_bigtts",
+      "emotion": "gentle",
+      "speed_ratio": 0.9,
+      "confirmed": false,
+      "_desc": "渊博小叔 — 稳重渊博，文档知识管理"
+    },
+    "ye-xiao": {
+      "name": "夜枭（治理专家）",
+      "voice_type": "zh_male_ruyaqingnian_mars_bigtts",
+      "emotion": "serious",
+      "speed_ratio": 1.0,
+      "confirmed": false,
+      "_desc": "儒雅青年 — 严谨细致，git/规则/治理"
+    },
+    "chuan-shan-jia": {
+      "name": "穿山甲（配置专家）",
+      "voice_type": "zh_male_linjiananhai_moon_bigtts",
+      "emotion": "gentle",
+      "speed_ratio": 1.0,
+      "confirmed": false,
+      "_desc": "邻家男孩 — 质朴踏实，YAML/JSON配置"
+    }
+  }
+}

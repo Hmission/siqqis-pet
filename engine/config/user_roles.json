@@ -1,0 +1,77 @@
+{
+  "roles": {
+    "admin": {
+      "description": "管理员",
+      "permissions": ["*"]
+    },
+    "editor": {
+      "description": "编辑者",
+      "permissions": [
+        "workflow:read",
+        "workflow:write",
+        "review:read",
+        "review:write",
+        "monitor:read"
+      ]
+    },
+    "reviewer": {
+      "description": "审校员",
+      "permissions": [
+        "review:read",
+        "review:write",
+        "monitor:read"
+      ]
+    },
+    "viewer": {
+      "description": "查看者",
+      "permissions": [
+        "workflow:read",
+        "review:read",
+        "monitor:read"
+      ]
+    },
+    "guest": {
+      "description": "访客（家长等只读受限）",
+      "permissions": [
+        "review:read"
+      ]
+    },
+    "principal": {
+      "description": "校长/机构主（语义角色，鉴权映射为 admin）",
+      "permissions": ["*"]
+    },
+    "teacher": {
+      "description": "教师（语义角色，鉴权映射为 editor）",
+      "permissions": [
+        "workflow:read",
+        "workflow:write",
+        "review:read",
+        "review:write",
+        "monitor:read"
+      ]
+    },
+    "head_teacher": {
+      "description": "班主任（语义角色，鉴权映射为 editor）",
+      "permissions": [
+        "workflow:read",
+        "workflow:write",
+        "review:read",
+        "review:write",
+        "monitor:read"
+      ]
+    },
+    "student": {
+      "description": "学生（语义角色，鉴权映射为 viewer）",
+      "permissions": [
+        "workflow:read",
+        "review:read",
+        "monitor:read"
+      ]
+    },
+    "parent": {
+      "description": "家长（语义角色，鉴权映射为 guest）",
+      "permissions": ["review:read"]
+    }
+  },
+  "default_role": "editor"
+}

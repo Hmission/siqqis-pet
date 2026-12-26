@@ -1,0 +1,161 @@
+{
+  "version": "1.0.0",
+  "description": "意图分类配置 — 本地8b模型语义分类 + 关键词兜底。由 intent_classifier.py 读取。",
+  "created": "2026-05-12",
+  "intent_categories": [
+    {
+      "id": "debug_visual",
+      "label": "前端/视觉调试",
+      "keywords": ["渲染", "不显示", "样式", "CSS", "UI", "动效", "布局", "画布",
+                   "组件", "颜色", "字体", "图标", "弹窗", "动画", "球", "悬浮",
+                   "不亮", "空白", "看不见", "视觉", "显示"],
+      "primary_agent": "hu-mei-ren",
+      "fallback_agent": "nv-yao",
+      "needs_planning": false,
+      "complexity_tier": "T1",
+      "description_zh": "前端视觉/CSS/动效/Three.js/排版相关调试"
+    },
+    {
+      "id": "debug_backend",
+      "label": "后端/API调试",
+      "keywords": ["API", "接口", "500", "404", "超时", "服务", "数据库",
+                   "存储", "service", "endpoint", "请求", "响应", "报错",
+                   "不工作", "崩溃", "日志", "queue", "worker"],
+      "primary_agent": "hei-xiong-jing",
+      "fallback_agent": "zhuo-mu-niao",
+      "needs_planning": false,
+      "complexity_tier": "T1",
+      "description_zh": "后端API/Service/数据库相关调试"
+    },
+    {
+      "id": "debug_canvas",
+      "label": "画布/节点调试",
+      "keywords": ["画布", "节点", "引脚", "连线", "pin", "handle", "canvas",
+                   "wiring", "workflow", "集群", "智能体节点", "子画布",
+                   "保存后丢失", "拖拽", "右键菜单"],
+      "primary_agent": "liu-yi-fei",
+      "fallback_agent": "zhuo-mu-niao",
+      "needs_planning": false,
+      "complexity_tier": "T2",
+      "description_zh": "画布工作室前端/节点/引脚/连线相关调试"
+    },
+    {
+      "id": "debug_pipeline",
+      "label": "流水线/引擎调试",
+      "keywords": ["流水线", "pipeline", "引擎", "执行", "调度", "扇出",
+                   "fanout", "checkpoint", "编排", "端口映射", "数据流",
+                   "节点执行", "运行失败", "队列", "集群引擎", "工作流引擎"],
+      "primary_agent": "qing-she-ya-tou",
+      "fallback_agent": "hei-xiong-jing",
+      "needs_planning": false,
+      "complexity_tier": "T2",
+      "description_zh": "流水线/执行引擎/数据流相关调试"
+    },
+    {
+      "id": "debug_general",
+      "label": "综合调试/排查",
+      "keywords": ["debug", "bug", "排查", "定位", "修复", "测试", "错误",
+                   "异常", "不生效", "全面排查", "共性问题", "内核",
+                   "性能", "慢", "卡顿", "内存"],
+      "primary_agent": "zhuo-mu-niao",
+      "fallback_agent": "nv-yao",
+      "needs_planning": true,
+      "complexity_tier": "T2",
+      "description_zh": "综合调试/根因分析/测试验证"
+    },
+    {
+      "id": "planning",
+      "label": "规划/设计",
+      "keywords": ["规划", "计划", "设计", "方案", "架构", "路线图",
+                   "怎么做", "实现方案", "开发计划", "任务分解", "roadmap",
+                   "下一步", "怎样", "如何", "能不能"],
+      "primary_agent": "hong-yan",
+      "fallback_agent": "nv-yao",
+      "needs_planning": true,
+      "complexity_tier": "T3",
+      "description_zh": "任务规划/方案设计/架构分析"
+    },
+    {
+      "id": "governance",
+      "label": "治理/部署/Git",
+      "keywords": ["治理", "部署", "merge", "push", "分支", "commit",
+                   "规则", "策略", "git", "CI", "发布", "审批",
+                   "回滚", "door", "灯塔", "收尾", "闭环"],
+      "primary_agent": "ye-xiao",
+      "fallback_agent": "xie-zhi",
+      "needs_planning": false,
+      "complexity_tier": "T1",
+      "description_zh": "Git治理/CI-CD/规则与策略守护"
+    },
+    {
+      "id": "docs_knowledge",
+      "label": "文档/知识管理",
+      "keywords": ["文档", "INDEX", "同步", "归档", "README", "知识库",
+                   "收件箱", "待办", "doc", "记录", "登记", "注册"],
+      "primary_agent": "lao-gui",
+      "fallback_agent": "nv-yao",
+      "needs_planning": false,
+      "complexity_tier": "T1",
+      "description_zh": "文档索引同步/知识管理/归档"
+    },
+    {
+      "id": "config_gateway",
+      "label": "配置/网关",
+      "keywords": ["配置", "YAML", "注册", "provider", "网关",
+                   "gateway", "模型配置", "集群配置", "节点类型"],
+      "primary_agent": "chuan-shan-jia",
+      "fallback_agent": "hei-xiong-jing",
+      "needs_planning": false,
+      "complexity_tier": "T1",
+      "description_zh": "配置管理/API Provider/网关"
+    },
+    {
+      "id": "self_heal",
+      "label": "自愈/体检",
+      "keywords": ["自愈", "体检", "heartbeat", "脉搏", "治愈",
+                   "身体", "减负", "洗澡", "清扫", "健康"],
+      "primary_agent": "self-heal-medic",
+      "fallback_agent": "nv-yao",
+      "needs_planning": false,
+      "complexity_tier": "T1",
+      "description_zh": "系统自愈/身体体检/脉搏修复"
+    },
+    {
+      "id": "testing",
+      "label": "测试/质量保证",
+      "keywords": ["测试", "test", "冒烟", "E2E", "回归", "CI",
+                   "门禁", "猎隼", "smoke", "regression", "visual"],
+      "primary_agent": "test-falcon",
+      "fallback_agent": "zhuo-mu-niao",
+      "needs_planning": false,
+      "complexity_tier": "T1",
+      "description_zh": "产品测试/CI门禁/回归验证"
+    },
+    {
+      "id": "analysis",
+      "label": "分析/咨询/兜底",
+      "keywords": ["分析", "评估", "对比", "竞品", "对标", "报告",
+                   "咨询", "怎么看", "觉得", "建议", "想法", "闲聊",
+                   "跨域", "综合"],
+      "primary_agent": "nv-yao",
+      "fallback_agent": null,
+      "needs_planning": false,
+      "complexity_tier": "T2",
+      "description_zh": "即兴分析/架构评估/跨域协调/兜底"
+    }
+  ],
+  "llm_config": {
+    "model": "qwen3-8b",
+    "provider": "ollama",
+    "timeout_ms": 3000,
+    "max_tokens": 256,
+    "temperature": 0.1,
+    "prompt_template": "你是意图分类器。分析用户输入，输出JSON。\n\n可用意图类别：\n{intent_list}\n\n用户输入：{user_input}\n\n只输出JSON，格式：{{\"intent_id\":\"...\", \"confidence\":0.0-1.0, \"reasoning\":\"一句话解释\"}}\n注意：1) if user input contains spaces-only or is extremely short (< 3 chars), classify as \"analysis\" with low confidence 2) if ambiguous, prefer the intent with most keyword overlap"
+  },
+  "fallback_strategy": {
+    "method": "keyword_match",
+    "min_keyword_overlap": 1,
+    "ambiguous_threshold": 0.5,
+    "default_intent": "analysis"
+  }
+}

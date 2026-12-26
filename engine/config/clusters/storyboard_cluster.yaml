@@ -1,0 +1,241 @@
+# 分镜脚本智能体集群
+# 从编创中心获取脚本，生成完整的分镜头脚本JSON结构
+# 单一数据源：此文件为集群引脚定义的唯一权威数据源
+
+cluster_id: storyboard_cluster
+name: 分镜脚本智能体集群
+description: 从编创中心获取脚本，生成完整的分镜头脚本JSON结构
+version: "1.0.0"
+icon: "📋"
+color: "#1890ff"
+
+# ========== 输入端口（画布左侧/顶部） ==========
+
+input_ports:
+  - name: exec_in
+    type: execution
+    label: 执行输入
+    description: 执行输入端口
+    required: true
+
+  - name: qc_retry_in
+    type: execution
+    label: 质检打回输入
+    description: 质检失败时从下游打回重试
+    required: false
+
+  - name: manual_review_in
+    type: execution
+    label: 人工质检输入
+    description: 人工质检完成后的返回入口
+    required: false
+
+  - name: dataIn
+    type: data
+    label: 数据
+    description: 通用数据输入通道
+    data_type: data
+    required: false
+
+  - name: imageIn
+    type: data
+    label: 图像
+    description: 图像数据输入通道
+    data_type: image
+    required: false
+
+  - name: audioIn
+    type: data
+    label: 音频
+    description: 音频数据输入通道
+    data_type: audio
+    required: false
+
+  - name: videoIn
+    type: data
+    label: 视频
+    description: 视频数据输入通道
+    data_type: video
+    required: false
+
+output_ports:
+  - name: exec_out_default
+    type: execution
+    label: 顺序
+    description: 默认执行输出（成功时）
+    branch_type: default
+
+  - name: qc_retry_out
+    type: execution
+    label: 质检打回输出
+    description: 质检失败时向上游打回
+    branch_type: qc_retry
+
+  - name: manual_review_out
+    type: execution
+    label: 人工质检输出
+    description: 发送到人工质检队列
+    branch_type: manual_review
+
+  - name: dataOut
+    type: data
+    label: 数据
+    description: 通用数据输出通道
+    data_type: data
+
+  - name: imageOut
+    type: data
+    label: 图像
+    description: 图像数据输出通道
+    data_type: image
+
+  - name: audioOut
+    type: data
+    label: 音频
+    description: 音频数据输出通道
+    data_type: audio
+
+  - name: videoOut
+    type: data
+    label: 视频
+    description: 视频数据输出通道
+    data_type: video
+
+internal_agents:
+  - agent_id: storyboard_generator
+    agent_type: storyboard_generator_agent
+    name: 分镜脚本生成智能体
+    role: generation
+    order: 1
+    checkpoint_config:
+      enabled: true
+      interval_seconds: 10
+      node_type: text
+    input_ports:
+      - name: script_text
+        type: data
+        label: 脚本文本
+        data_type: text
+      - name: script_metadata
+        type: data
+        label: 脚本元数据
+        data_type: json
+    output_ports:
+      - name: storyboard_json
+        type: data
+        label: 分镜脚本JSON
+        data_type: json
+      - name: character_list
+        type: data
+        label: 角色列表
+        data_type: json
+      - name: scene_list
+        type: data
+        label: 场景列表
+        data_type: json
+
+  - agent_id: storyboard_qc
+    agent_type: quality_control_agent
+    name: 分镜脚本质检智能体
+    role: quality_control
+    order: 2
+    checkpoint_config:
+      enabled: true
+      interval_seconds: 5
+      node_type: text
+    input_ports:
+      - name: storyboard_json
+        type: data
+        label: 分镜脚本JSON
+        data_type: json
+    output_ports:
+      - name: qc_result
+        type: data
+        label: 质检结果
+        data_type: json
+      - name: qc_passed
+        type: data
+        label: 是否通过
+        data_type: text
+
+  - agent_id: prompt_optimizer
+    agent_type: prompt_optimizer_agent
+    name: 提示词优化智能体
+    role: optimization
+    order: 3
+    checkpoint_config:
+      enabled: true
+      interval_seconds: 10
+      node_type: text
+    input_ports:
+      - name: qc_result
+        type: data
+        label: 质检结果
+        data_type: json
+      - name: original_prompt
+        type: data
+        label: 原始提示词
+        data_type: text
+    output_ports:
+      - name: optimized_prompt
+        type: data
+        label: 优化后提示词
+        data_type: text
+
+execution_flow:
+  - from: storyboard_generator
+    to: storyboard_qc
+    condition: always
+  - from: storyboard_qc
+    to: "[output]"
+    condition: qc_passed == true
+  - from: storyboard_qc
+    to: prompt_optimizer
+    condition: qc_passed == false AND retry_count < max_retries
+  - from: prompt_optimizer
+    to: storyboard_generator
+    condition: always
+  - from: storyboard_qc
+    to: "[review_queue]"
+    condition: qc_passed == false AND retry_count >= max_retries
+
+data_flow:
+  - from: "[input].text_input"
+    to: storyboard_generator.script_text
+    mapping: direct
+  - from: storyboard_generator.storyboard_json
+    to: storyboard_qc.storyboard_json
+    mapping: direct
+  - from: storyboard_generator.character_list
+    to: "[output].character_list"
+    mapping: direct
+  - from: storyboard_generator.scene_list
+    to: "[output].scene_list"
+    mapping: direct
+
+qc_config:
+  enabled: true
+  max_retries: 3
+  retry_strategy: prompt_optimization
+  qc_threshold: 0.7
+  qc_rules:
+    - rule_type: completeness
+      threshold: 0.8
+    - rule_type: quality
+      threshold: 0.7
+
+performance_config:
+  default_strategy: auto
+  manual_strategy: null
+  use_streaming: false
+  use_compression: false
+  parallel_processing: false
+
+dependencies: []
+
+metadata:
+  author: "系统"
+  created_at: "2024-01-20"
+  updated_at: "2024-01-20"
+  tags: ["storyboard", "script", "generation"]
+  category: "generation"

@@ -1,0 +1,142 @@
+﻿# siqqis_core_manifest/core.txt — SIQQIS_CORE 内核独占清单（必进 bundle · ~6 MB）
+# v0.1 · 2026-04-21
+# 语义: 命中即标 core · 发行包 lite + full 两档都必进
+# 依据: docs/platform/SIQQIS_BOUNDARY_INVENTORY.md §一.1 + §二.1 灰区决策
+# 注释后缀 HIST_DEBT_IMPORT_BUSINESS 标 §三.1 架构债（Phase 4 物理解耦目标）
+# 注释后缀 HIST_DEBT_LOCATION 标 §三.2 位置债
+
+# ═══════════════════════════════════════════════════════════════
+# SIQQIS_CORE 包本体 / 契约 / 专工框架
+# ═══════════════════════════════════════════════════════════════
+siqqis_core/**
+contracts/**
+agents/**                 # 专工框架 · 业务专工通过 business_exclusions.txt 剔出
+
+# ═══════════════════════════════════════════════════════════════
+# cursor 规则 + 技能 + hooks + git hooks（主仓 cursor 环境种子）
+# ═══════════════════════════════════════════════════════════════
+.cursor/rules/**          # business_*.mdc / canvas-*.mdc 走 business_exclusions
+.cursor/skills/**         # canvas-*/ 走 business_exclusions
+.cursor/hooks/**          # gate-guard / statusline / zero-shot-inject 等
+.cursor/hooks.json
+.cursor/mcp.json
+.cursor/AGENT_OPENING_TEMPLATE.md
+.githooks/**
+.qoder/**                    # Qoder IDE 配置（hooks/settings/mcp/plans/agents/commands/skills）← 2026-07-28 补入
+.cursor/agents/**          # Cursor 宿主专工定义（15 专工投影）← 2026-08-17 补入（原 unclaimed 静默丢弃）
+.mcp.json                  # 根级 MCP 配置（browser/kg 等）← 2026-08-17 补入
+
+# ═══════════════════════════════════════════════════════════════
+# SIQQIS_CORE 专工路由 / 治理 / 钩子 / 守护 / 求生 / 安防
+# ═══════════════════════════════════════════════════════════════
+scripts/agent/**          # 含 HIST_DEBT_IMPORT_BUSINESS: perception / model_discovery
+scripts/governance/**     # 含 9 条 business_exclusions: canvas_*.py / dispatch_*.py / ...
+scripts/hooks/**
+scripts/daemon/**
+scripts/model/**          # HIST_DEBT_IMPORT_BUSINESS: model_gateway / seed_local_models
+scripts/deploy/**
+scripts/driver/**         # HIST_DEBT_IMPORT_BUSINESS: cursor_driver
+scripts/guardian/**       # SIQQIS_CORE 守护体系
+scripts/self_heal/**      # SIQQIS_CORE 自愈体系（medic_entry / anomaly_detector / router_tier0）← 2026-08-17 补入
+scripts/survival/**       # SIQQIS_CORE 求生体系（birth_capsule / family_keys / phone_home）
+scripts/firewall/**       # SIQQIS_CORE 安防体系（detector / honey_trap / watchman）
+scripts/nightwatch/**     # 夜间治理
+scripts/secrets_mgmt/**   # 凭证管理（frp_token_migrator）
+scripts/security/**       # 安全
+scripts/diag/**           # 诊断
+scripts/hygiene/**        # 仓洁治理
+scripts/thinking/**       # 思维框架
+scripts/session/**        # session 体系
+scripts/kg/**             # SIQQIS_CORE 知识图谱
+scripts/drills/**         # 演练
+scripts/platform/**       # 平台工具
+scripts/smoke/**          # v0.9.5 W5 · ADR-0016 实启烟测 · 8099 9 断言自动化（runtime-smoke-over-import-check.mdc）
+scripts/browser/start_chrome_for_mcp.ps1          # literal allowlist: MCP browser slot launcher in bundle
+scripts/browser/start_chrome_debug_session.ps1     # literal allowlist: MCP Chrome debug bootstrap
+scripts/browser/browser_window_guard.ps1           # literal allowlist: helper for start_chrome_debug_session
+
+# 根级 SIQQIS_CORE 入口脚本
+scripts/siqqis_core_experience_init.py
+scripts/siqqis_core/ensure_siqqis_core_bundle_data_seeds.py
+scripts/workspace_init.py
+scripts/preflight_auth.py
+kg_wenpu.py                  # 洋葱切面 KG 主入口 ← 2026-07-28 补入
+
+# ═══════════════════════════════════════════════════════════════
+# 守护进程 / 控制台 / 启动器
+# ═══════════════════════════════════════════════════════════════
+daemon/**                 # 含 HIST_DEBT_IMPORT_BUSINESS: llm.py / daemon/dispatch_review_longrun.py (business_exclusions)
+daemon/dispatch_review_longrun.py   # siqqis public life service import closure (literal 压过 business_exclusions)
+king_console/**           # 含 HIST_DEBT_IMPORT_BUSINESS: server_llm.py / thinking_loop.py
+king_agent_daemon.py
+run_launcher.py
+# v0.9.13 完整发行收录（2026-09-18）：一键启动/停止脚本的家已从 siqqis_core/release_scripts/ 搬回母仓根，
+# 旧注入产道断裂致 refresh 后 bundle 根 13 件脚本全掉包；此处按 tracked 文件收编，与产道双源互为保险。
+run.bat
+run.ps1
+run.sh
+stop.bat
+stop.sh
+run-siqqis_core-admin.bat
+run-siqqis_core-admin.sh
+run-king-console.bat
+run-king-console.sh
+run-king-daemon.bat
+run-king-daemon.sh
+smoke-king-console.bat
+smoke-king-console.sh
+# v0.9.4 W2 · Phase 4 拆 · run_gateway_server.py 从 core 降级 → denylist 具名剥 (ADR-0016)
+# 理由: 顶层 from api_gateway + from human_review.api · SIQQIS_CORE-only 发行包不启 gateway 服务
+# 由 denylist.txt 具名 run_gateway_server.py 接管剥离
+
+# ═══════════════════════════════════════════════════════════════
+# 身份认证 / 核心模块 / 启动器构建
+# ═══════════════════════════════════════════════════════════════
+auth/**
+core/**
+build_launcher/**
+dist_launcher/**
+
+# ═══════════════════════════════════════════════════════════════
+# services · denylist 具名放行（Priority 0 literal · 压过 services/**）
+# dashboard_snapshot / daemon / king_console LLM 探针依赖的最小子集
+# ═══════════════════════════════════════════════════════════════
+services/siqqis_model_live_cache.py
+services/siqqis_snapshot_cache.py
+services/siqqis_telemetry_cache.py
+services/jsonl_tail.py
+services/model_call_monitor.py
+services/model_router.py
+services/model_usage_context.py
+services/local_llm_client.py
+services/model_usage_observability.py   # siqqis public life service import closure (literal 压过 services/**)
+
+# siqqis public life service · king_console tool-calling import closure
+tools/__init__.py
+tools/graph_retriever_tool.py
+tools/workflow_graph_tool.py
+scripts/service/__init__.py
+scripts/service/pid_registry.py
+
+# v0.9.10 · ADR-0373 问谱 KG 检索链（智能体第一感知器官 · literal 压过 scripts/search/** denylist）
+scripts/search/kg_query.py
+scripts/search/kg_preflight.py
+scripts/search/kg_wenpu/__init__.py
+scripts/search/kg_wenpu/wenpu_core.py
+scripts/search/kg_wenpu/registry.py
+scripts/search/kg_wenpu/shard_engine.py
+scripts/search/kg_wenpu/community_detection.py
+scripts/search/kg_wenpu/feedback.py
+scripts/search/kg_wenpu/sandbox.py
+scripts/search/kg_wenpu/wiki_export.py
+scripts/search/kg_wenpu/builtin/__init__.py
+scripts/search/kg_wenpu/builtin/hybrid.py
+scripts/search/kg_wenpu/builtin/navigation.py
+scripts/search/kg_wenpu/builtin/relation.py
+scripts/search/kg_wenpu/generated/__init__.py
+# v0.9.10 · ADR-0373 问谱依赖闭包补全（wenpu_core -> knowledge_graph_query）
+scripts/search/knowledge_graph_query.py
+scripts/search/knowledge_graph_query_impl/__init__.py
+scripts/search/knowledge_graph_query_impl/_body.py
+scripts/search/agent_lens_map.py
+scripts/search/kg_usage_tracker.py

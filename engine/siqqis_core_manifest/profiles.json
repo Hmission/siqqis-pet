@@ -1,0 +1,85 @@
+{
+  "schema_version": "1.0",
+  "doc_ssot": "siqqis_core_manifest/README.md",
+  "purpose": "siqqisSIQQIS_CORE 发行包 profile 定义 · 跟 config/release_profiles.json（商业密级轴）正交 · 本文件是架构分层轴",
+  "updated": "2026-09-19",
+  "profiles": {
+    "lite": {
+      "description": "最小 SIQQIS_CORE 内核 · 门禁/路由/治理 + 必要 shared · 实测 ~17MB（core 本身 6.7MB + shared-subset ~10MB）· 不设体积预算（2026-09-19 定调）",
+      "status": "active",
+      "include": ["core.txt"],
+      "include_shared_subset": [
+        "utils/**",
+        "database/bridges/**",
+        "config/**",
+        "schemas/**",
+        "events/**",
+        "observability/**",
+        "models/**",
+        "docs/platform/**",
+        "docs/sop/**",
+        "docs/adr/**",
+        "docs/governance/**",
+        "docs/runbooks/**",
+        "docs/rules/**",
+        "docs/DOC_*.md",
+        "docs/CURSOR_DOC_USAGE.md",
+        "docs/king_console/**",
+        "pyproject.toml",
+        "requirements.txt",
+        "AGENTS.md",
+        "README.md",
+        "README_QUICK_START.md",
+        "RULE.md",
+        "LICENSE",
+        "NOTICE",
+        "SECURITY.md",
+        "PROJECT_STRUCTURE.md",
+        "CODEBASE_INDEX.md",
+        "TROUBLESHOOTING.md",
+        ".gitignore",
+        ".gitattributes",
+        ".cursorignore",
+        ".env.development.example",
+        ".env.production.example",
+        "data/siqqis_core/**",
+        "data/siqqis_core_capability_exports/**",
+        "data/thinking_framework/**",
+        "data/config/**",
+        "data/cip_baseline.json",
+        "data/dna_registry.json",
+        "data/module_registry.json",
+        "data/agent_profiles.json",
+        "siqqis_core_manifest/**"
+      ],
+      "exclude_files": [
+        "business_exclusions.txt",
+        "denylist.txt",
+        "historical_debt.txt"
+      ]
+    },
+    "full-control-plane": {
+      "description": "完整 SIQQIS_CORE 内核 · 含 king_console / 守护进程 / SDK / deploy · 不设体积预算（2026-09-19 定调）",
+      "status": "active",
+      "include": ["core.txt", "shared.txt"],
+      "exclude_files": [
+        "business_exclusions.txt",
+        "denylist.txt",
+        "historical_debt.txt"
+      ]
+    }
+  },
+  "_comment_size_policy": "全量部署包不瘦身（大王定调 2026-09-19）：不声明 size 预算、发行门禁不做大小判定；体积测量保留为观测记录。历史上预算收紧的动因是手机端分发场景——瘦身诉求只属于手机端专项产物，与全量部署包解耦。预算机制保留为柔性预留：若未来特例需要限额，在此重新声明 size_budget_mb 即可恢复判定（siqqis_core_release_gate / siqqis_core_manifest_validator / installer 均原生支持无预算=不判定）。",
+  "redline_patterns": [
+    "**/*.mp4",
+    "**/*.mov",
+    "**/*.exe",
+    "**/node_modules/**",
+    "**/__pycache__/**",
+    "human_review/**",
+    "pipeline/**",
+    "api_gateway/**",
+    "creative_storage/**",
+    "assets/**"
+  ]
+}

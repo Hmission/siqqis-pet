@@ -1,0 +1,39 @@
+[Unit]
+Description=OneTake King Daemon — 守护进程 (心跳/治理/LLM/控制台)
+Documentation=https://github.com/OneTake/OneTakeMVP
+After=network.target onetake-main.service
+Wants=onetake.target
+PartOf=onetake.target
+
+[Service]
+Type=simple
+User=onetake
+Group=onetake
+WorkingDirectory=/opt/onetake/repo
+EnvironmentFile=/opt/onetake/.env.production
+
+# 健康预检
+ExecStartPre=/opt/onetake/venv/bin/python /opt/onetake/repo/scripts/ops/port_guard.py --ensure 8001
+ExecStartPre=/bin/sleep 3
+
+# Daemon 主循环
+ExecStart=/opt/onetake/venv/bin/python /opt/onetake/repo/king_agent_daemon.py
+
+ExecStop=/bin/kill -s TERM $MAINPID
+Restart=always
+RestartSec=15
+
+# 防止无限重启
+StartLimitBurst=3
+StartLimitIntervalSec=120
+
+StandardOutput=append:/opt/onetake/logs/daemon_output.log
+StandardError=append:/opt/onetake/logs/daemon_error.log
+SyslogIdentifier=onetake-daemon
+
+# 资源限制
+MemoryHigh=1G
+MemoryMax=2G
+
+[Install]
+WantedBy=onetake.target

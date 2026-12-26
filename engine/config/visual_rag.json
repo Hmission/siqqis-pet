@@ -1,0 +1,28 @@
+{
+  "_doc": "文保病害视觉 RAG 配置 SSOT. See docs/platform/VISUAL_RAG_DESIGN.md",
+  "_updated": "2026-05-11",
+  "embed_model": "qwen-vl",
+  "embed_dim": 2048,
+  "index_type": "IVFFlat",
+  "top_k": 5,
+  "similarity_threshold": 0.7,
+  "min_cards_threshold": 10,
+  "index_path": "data/archive/case_embeddings/case_index.faiss",
+  "meta_path": "data/archive/case_embeddings/case_index_meta.jsonl",
+  "case_images_root": "data/archive/case_images",
+  "case_cards_root": "data/archive/case_cards",
+  "metadata_filter": {
+    "status": "published"
+  },
+  "material_filter_enabled": true,
+  "era_filter_enabled": false,
+  "auto_confirm_threshold": 0.90,
+  "human_review_threshold": 0.70,
+  "fallback_to_text_rag": true,
+  "severity_weights": {
+    "light": 1,
+    "moderate": 3,
+    "severe": 10
+  },
+  "health_score_baseline": 30
+}

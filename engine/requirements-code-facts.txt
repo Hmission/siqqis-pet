@@ -1,0 +1,29 @@
+# ADR-0007.1 Code Facts Extractor — optional extras
+#
+# 这些依赖 **不进** requirements.txt 主清单。仅在以下情况需要：
+#   · 调用 `scripts/search/builders/code_facts.py --output-duckdb <path>`
+#   · 升级到 tree-sitter L2 精度（TS/TSX/JS/JSX 的 calls/refs/decorates）
+# 未安装时构建器按 ADR-0007.1 §E 零兜底政策：不降级伪造、不静默吞错、
+# 在 manifest.errors 登记缺失原因并继续产出 JSON 投影。
+#
+# 安装：
+#   pip install -r requirements-code-facts.txt
+#
+# Wave 1（已落地）：DuckDB 可选写入
+duckdb>=0.10.0,<2.0.0
+#
+# Wave 3a（已落地）：TS/TSX regex-lite — **零新增依赖**（仅用 stdlib re / pathlib），
+#   作为 tree-sitter 不可用时的显式降级路径保留（见 ADR-0007.1 §E / §I）。
+#
+# Wave 3b（已落地）：tree-sitter 精度升级（L2：补齐 calls / refs / decorates，
+#   接入 .js / .jsx）。三方锁 0.23 generation 组合 —— 保证 Windows wheel 齐备、
+#   API 稳定、grammar 版本匹配（参见 ADR-0007.1 §I）。
+#
+#   - `tree-sitter`：Parser / Language 运行时
+#   - `tree-sitter-typescript`：提供 tsx / typescript 两个 grammar
+#   - `tree-sitter-javascript`：.js / .jsx 共用（JSX 由 javascript grammar 识别）
+#
+#   装了任一缺失 → dispatcher 自动降级到 regex-lite，ts_extractor_mode 如实标注。
+tree-sitter>=0.23.0,<0.24.0
+tree-sitter-typescript>=0.23.0,<0.24.0
+tree-sitter-javascript>=0.23.0,<0.24.0

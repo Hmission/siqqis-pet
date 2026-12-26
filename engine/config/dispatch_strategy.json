@@ -1,0 +1,14 @@
+{
+  "max_concurrent": 10,
+  "queue_depth_limit": 50,
+  "priority_weights": {
+    "high": 3,
+    "normal": 1,
+    "low": 0.5
+  },
+  "slow_lane_queue_depth": 10,
+  "fast_lane_timeout_ms": 100,
+  "retry_delay_seconds": 30,
+  "qc_recall_priority": "urgent",
+  "qc_recall_max_urgent_count": 5
+}

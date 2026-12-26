@@ -1,0 +1,249 @@
+{
+  "schema": "siqqis_core.mcp_ssot.v1",
+  "note": "MCP 服务器唯一真源（SSOT）。改完执行：python scripts/config/mcp_ssot_sync.py generate；校验：python scripts/config/mcp_ssot_sync.py check（pre-commit 已接入）",
+  "servers": {
+    "chrome-devtools-session-a": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@1.14.0",
+        "--no-usage-statistics",
+        "--browserUrl=http://127.0.0.1:9223"
+      ],
+      "description": "⛔ 必须先 begin 才能调用此 MCP 工具: `python scripts/browser/browser_session_orchestrator.py begin --purpose <本轮目的>` → 用返回的 mcp_server 字段决定调哪个 slot。直接调用会被 W3 hook 拒绝。Slot session-a on CDP port 9223. SOP: docs/sop/BROWSER_MCP_LEASE_SOP.md"
+    },
+    "chrome-devtools-session-b": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@1.14.0",
+        "--no-usage-statistics",
+        "--browserUrl=http://127.0.0.1:9224"
+      ],
+      "description": "⛔ 必须先 begin 才能调用此 MCP 工具: `python scripts/browser/browser_session_orchestrator.py begin --purpose <本轮目的>` → 用返回的 mcp_server 字段决定调哪个 slot。直接调用会被 W3 hook 拒绝。Slot session-b on CDP port 9224. SOP: docs/sop/BROWSER_MCP_LEASE_SOP.md"
+    },
+    "chrome-devtools-session-c": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@1.14.0",
+        "--no-usage-statistics",
+        "--browserUrl=http://127.0.0.1:9225"
+      ],
+      "description": "⛔ 必须先 begin 才能调用此 MCP 工具: `python scripts/browser/browser_session_orchestrator.py begin --purpose <本轮目的>` → 用返回的 mcp_server 字段决定调哪个 slot。直接调用会被 W3 hook 拒绝。Slot session-c on CDP port 9225. SOP: docs/sop/BROWSER_MCP_LEASE_SOP.md"
+    },
+    "chrome-devtools-session-d": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@1.14.0",
+        "--no-usage-statistics",
+        "--browserUrl=http://127.0.0.1:9226"
+      ],
+      "description": "⛔ 必须先 begin 才能调用此 MCP 工具: `python scripts/browser/browser_session_orchestrator.py begin --purpose <本轮目的>` → 用返回的 mcp_server 字段决定调哪个 slot。直接调用会被 W3 hook 拒绝。Slot session-d on CDP port 9226. SOP: docs/sop/BROWSER_MCP_LEASE_SOP.md"
+    },
+    "chrome-devtools-session-e": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@1.14.0",
+        "--no-usage-statistics",
+        "--browserUrl=http://127.0.0.1:9227"
+      ],
+      "description": "⛔ 必须先 begin 才能调用此 MCP 工具: `python scripts/browser/browser_session_orchestrator.py begin --purpose <本轮目的>` → 用返回的 mcp_server 字段决定调哪个 slot。直接调用会被 W3 hook 拒绝。Slot session-e on CDP port 9227. SOP: docs/sop/BROWSER_MCP_LEASE_SOP.md"
+    },
+    "chrome-devtools-session-f": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@1.14.0",
+        "--no-usage-statistics",
+        "--browserUrl=http://127.0.0.1:9228"
+      ],
+      "description": "⛔ 必须先 begin 才能调用此 MCP 工具: `python scripts/browser/browser_session_orchestrator.py begin --purpose <本轮目的>` → 用返回的 mcp_server 字段决定调哪个 slot。直接调用会被 W3 hook 拒绝。Slot session-f on CDP port 9228. SOP: docs/sop/BROWSER_MCP_LEASE_SOP.md"
+    },
+    "chrome-devtools-session-g": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@1.14.0",
+        "--no-usage-statistics",
+        "--browserUrl=http://127.0.0.1:9229"
+      ],
+      "description": "⛔ 必须先 begin 才能调用此 MCP 工具: `python scripts/browser/browser_session_orchestrator.py begin --purpose <本轮目的>` → 用返回的 mcp_server 字段决定调哪个 slot。直接调用会被 W3 hook 拒绝。Slot session-g on CDP port 9229. SOP: docs/sop/BROWSER_MCP_LEASE_SOP.md"
+    },
+    "chrome-devtools-session-h": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@1.14.0",
+        "--no-usage-statistics",
+        "--browserUrl=http://127.0.0.1:9230"
+      ],
+      "description": "⛔ 必须先 begin 才能调用此 MCP 工具: `python scripts/browser/browser_session_orchestrator.py begin --purpose <本轮目的>` → 用返回的 mcp_server 字段决定调哪个 slot。直接调用会被 W3 hook 拒绝。Slot session-h on CDP port 9230. SOP: docs/sop/BROWSER_MCP_LEASE_SOP.md"
+    },
+    "bb-browser": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "bb-browser@0.14.2",
+        "--mcp"
+      ],
+      "description": "bb-browser MCP tool (from Cursor config)"
+    },
+    "windows-mcp": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-windows-desktop-automation@0.1.0"
+      ],
+      "description": "Windows desktop automation MCP: file ops, registry, PowerShell, UI automation"
+    },
+    "playwright-mcp": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@0.0.86"
+      ],
+      "description": "Playwright MCP — 标准化浏览器自动化 (zhuo-mu-niao/test-falcon/hu-mei-ren 消费)。零 Token，33M/周下载量"
+    },
+    "semgrep-mcp": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-server-semgrep@1.0.1"
+      ],
+      "description": "Semgrep MCP — 自定义规则安全扫描 (ye-xiao 消费)。零 Token"
+    },
+    "langfuse-mcp": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "langfuse-observability-mcp-server@0.1.3"
+      ],
+      "description": "Langfuse MCP — LLM 可观测性 trace/评分/成本 (di-ting 消费)。可自托管零 Token"
+    },
+    "opentelemetry-mcp": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "otel-mcp-server@0.4.2"
+      ],
+      "description": "OpenTelemetry MCP — 遥测数据会话式查询 (社区包 otel-mcp-server；di-ting/xie-zhi 消费)"
+    },
+    "renovate-mcp": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "renovate-mcp@2.2.2"
+      ],
+      "description": "Renovate MCP — 依赖自动更新管理 (ye-xiao 消费)。零 Token"
+    },
+    "gitnexus-mcp": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "gitnexus@1.6.12",
+        "mcp"
+      ],
+      "description": "⚡ 代码理解前必调: context→search→定向Read。禁无坐标全文Read。代码库知识图谱: Tree-sitter AST+BM25+语义嵌入 (升级自废弃 gitnexus-mcp)"
+    },
+    "mimir-mcp": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mimir-mcp@1.1.1"
+      ],
+      "env": {
+        "NODE_TLS_REJECT_UNAUTHORIZED": "0"
+      },
+      "description": "⚡ 文档理解前必调: askDocs→再按需Read原文。代码上下文RAG pgvector语义搜索 → mimir-api.meshjs.dev"
+    },
+    "unreal-mcp": {
+      "type": "http",
+      "url": "http://127.0.0.1:41108/mcp",
+      "description": "UE5.8 官方 Unreal MCP（GASP 编辑器内嵌 HTTP server）。前提：编辑器运行且 MCP 已启动；工具搜索模式：list_toolsets/describe_toolset/call_tool",
+      "args": []
+    }
+  },
+  "targets": {
+    ".mcp.json": [
+      "chrome-devtools-session-a",
+      "chrome-devtools-session-b",
+      "chrome-devtools-session-c",
+      "chrome-devtools-session-d",
+      "chrome-devtools-session-e",
+      "chrome-devtools-session-f",
+      "chrome-devtools-session-g",
+      "chrome-devtools-session-h"
+    ],
+    ".qoder/settings.json": [
+      "bb-browser",
+      "windows-mcp",
+      "playwright-mcp",
+      "semgrep-mcp",
+      "langfuse-mcp",
+      "opentelemetry-mcp",
+      "renovate-mcp",
+      "gitnexus-mcp",
+      "mimir-mcp",
+      "unreal-mcp"
+    ],
+    ".qoder/mcp.json": [
+      "bb-browser",
+      "windows-mcp",
+      "playwright-mcp",
+      "semgrep-mcp",
+      "langfuse-mcp",
+      "opentelemetry-mcp",
+      "renovate-mcp",
+      "gitnexus-mcp",
+      "mimir-mcp",
+      "unreal-mcp"
+    ],
+    ".cursor/mcp.json": [
+      "chrome-devtools-session-a",
+      "chrome-devtools-session-b",
+      "chrome-devtools-session-c",
+      "chrome-devtools-session-d",
+      "chrome-devtools-session-e",
+      "chrome-devtools-session-f",
+      "chrome-devtools-session-g",
+      "chrome-devtools-session-h",
+      "bb-browser"
+    ]
+  },
+  "notes_targets": {
+    ".mcp.json": "Qoder 项目级共享读取位（官方）——8 槽唯一归此处，根治多配置重复启动",
+    ".qoder/settings.json": "Qoder 项目级 settings 读取位（官方）——仅 11 个非槽位 MCP + hooks（8 槽已移除）",
+    ".qoder/mcp.json": "历史遗留位（当前无引用）——与 settings.json 同集，防未来版本读取",
+    ".cursor/mcp.json": "Cursor 读取位（磁盘为准不入库）——8 槽 + bb-browser；由同步器保证可重新生成"
+  },
+  "user_targets": {
+    "qoder-cn": {
+      "path": "~/.qoder-cn/mcp.json",
+      "servers": [
+        "bb-browser",
+        "windows-mcp",
+        "playwright-mcp",
+        "semgrep-mcp",
+        "langfuse-mcp",
+        "opentelemetry-mcp",
+        "renovate-mcp",
+        "gitnexus-mcp",
+        "mimir-mcp",
+        "unreal-mcp"
+      ],
+      "_note": "Qoder CN 用户面 MCP 登记位（运行时常量 BRAND_CONFIG_DIR='.qoder-cn'）。**W8 复验（2026-10-10）：本宿主 app 不消费该位** —— 11 个 server 已按真源写入且重启后文件在位，但新会话 `[MCP] Server … connected` 仍只列 plugin:*，故本节现阶段只承担『清单登记 + 一致性可校验』，不得据以宣称 MCP 已接管；真读取位待 W8b 以 GUI 正对照取证（详见 docs/platform/QODER_CN_HOST_TAKEOVER_PLAYBOOK.md §3/§4）。chrome-devtools-session 8 槽不入用户面：避免每个 Qoder CN 项目背 8 个 npx 进程，并防共享 CDP 实例抢占。用户面属机器本地态：文件缺失记 warning 不判失败。"
+    }
+  }
+}

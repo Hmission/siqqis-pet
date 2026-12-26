@@ -1,0 +1,10 @@
+{
+  "_manifest": "import 断链基线（import_graph_audit.py --write-baseline 生成）。治理目标=存量递减至 []；新增断链=B4 check_import_graph 报 warn。",
+  "generated": "import_graph_audit.py",
+  "broken": [
+    "services.archive_engine",
+    "services.archive_engine.pre_annotation_orchestrator",
+    "services.human_qc_trigger",
+    "services.node_executors.prescreen_runtime_gate"
+  ]
+}

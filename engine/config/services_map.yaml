@@ -1,0 +1,317 @@
+# File prefix → NSSM service mapping for smart_restart.py
+# SSOT: auto-restart-server.mdc §STEP_DECIDE_WHICH_PORT
+# Update: when new server/endpoints added
+
+mappings:
+  # Domain by domain: first match wins
+  # ── 精细规则（必须在 human_review/ catch-all 之前）──
+  # ADR-0100: 匹配序治理 —— 精确规则在前，通用规则在后
+  # GAP-B fix: annotation_ 和 SSR 文件精确映射到各自产品服务器
+  - prefix: "human_review/api/annotation_"
+    services: ["onetake-review-board-server"]
+
+  # SSR 页面路由迁移: human_review/api/ → courses/web/ (2026-05-21)
+  - prefix: "courses/web/ssr_pages.py"
+    services:
+      - "onetake-course-server"
+      - "onetake-lab-server"
+      - "onetake-creative-server"
+      - "onetake-dashboard-server"
+
+  - prefix: "meiyu/web/ssr_pages.py"
+    services: ["onetake-meiyu-server"]
+
+  - prefix: "creative/web/ssr_product_pages.py"
+    services: ["onetake-creative-server"]
+
+  - prefix: "lab/web/entry_routes.py"
+    services: ["onetake-lab-server"]
+
+  # ADR-0109 Wave 2: SSR 路由拆分 → 独立端口服务 (2026-05-21)
+  - prefix: "api_config/web/entry_routes.py"
+    services: ["onetake-api-config-server"]
+
+  - prefix: "dispatch/web/ssr_pages.py"
+    services: ["onetake-dispatch-server"]
+
+  - prefix: "digital_teacher/web/ssr_pages.py"
+    services: ["onetake-digital-teacher-server"]
+
+  # ── 通用 catch-all（在所有精细规则之后）──
+  - prefix: "human_review/"
+    services: ["onetake-prod-api"]
+
+  - prefix: "api/agent_router_endpoints.py"
+    services: ["onetake-prod-api", "king-daemon", "onetake-gov-gw-server"]
+
+  - prefix: "api/siqqis_router.py"
+    services: ["onetake-prod-api", "onetake-settings-server"]
+
+  - prefix: "api/settings_"
+    services: ["onetake-settings-server"]
+
+  - prefix: "api/voice_"
+    services: ["onetake-prod-api", "king-daemon"]
+
+  - prefix: "api/siqqis_core_"
+    services: ["onetake-prod-api", "king-daemon", "onetake-gov-gw-server"]
+
+  - prefix: "api/governance_"
+    services: ["onetake-gov-gw-server", "onetake-prod-api"]
+
+  - prefix: "api/chain_"
+    services: ["onetake-gov-gw-server", "onetake-prod-api"]
+
+  - prefix: "api/parity_router.py"
+    services: ["onetake-gov-gw-server", "onetake-prod-api"]
+
+  - prefix: "api/agent_console_"
+    services: ["onetake-gov-gw-server", "onetake-prod-api"]
+
+  - prefix: "api/dispatch_"
+    services: ["onetake-gov-gw-server", "onetake-prod-api"]
+
+  - prefix: "api/knowledge_governance_"
+    # P2-A (2026-05-26): KG 端点统一由 settings-server 提供，gov-gw 已卸载
+    # P3-B (2026-05-26): review-server 也已卸载，KG 归一化完成
+    services: ["onetake-settings-server"]
+
+  - prefix: "api_gateway/"
+    services: ["onetake-gov-gw-server", "onetake-prod-api"]
+
+  - prefix: "events/"
+    services: ["onetake-gov-gw-server", "onetake-prod-api"]
+
+  - prefix: "api/maturity_711_"
+    services: ["onetake-gov-gw-server", "onetake-prod-api"]
+
+  - prefix: "api/dashboard"
+    services: ["onetake-dashboard-server"]
+
+  - prefix: "api/scifi_"
+    services: ["onetake-dashboard-server", "onetake-prod-api"]
+
+  - prefix: "api/archive/"
+    services: ["onetake-archive-server"]
+
+  - prefix: "api/archive_"
+    services: ["onetake-archive-server"]
+
+  - prefix: "api/pipeline_"
+    services: ["onetake-pipeline-server"]
+
+  - prefix: "api/pipeline/"
+    services: ["onetake-pipeline-server"]
+
+  - prefix: "api/kg_"
+    services: ["onetake-kg-server"]
+
+  - prefix: "api/creative_"
+    services: ["onetake-creative-server"]
+
+  - prefix: "editing_center/"
+    services: ["onetake-editing-server"]
+
+  - prefix: "api/editing_"
+    services: ["onetake-editing-server"]
+
+  - prefix: "api/edu_"
+    services: ["onetake-edu-server"]
+
+  # ADR-0099 Phase 2: course domain endpoints → course-server only
+  - prefix: "api/course_open_platform_"
+    services: ["onetake-course-server"]
+
+  - prefix: "api/school_student_"
+    services: ["onetake-course-server"]
+
+  - prefix: "api/school_analytics_"
+    services: ["onetake-course-server"]
+
+  - prefix: "api/external_auth_"
+    services: ["onetake-course-server"]
+
+  # ADR-0099 Phase 2: meiyu domain endpoints → meiyu-server only
+  - prefix: "api/meiyu_"
+    services: ["onetake-meiyu-server"]
+
+  # ADR-0099 Phase 2: review-board domain endpoints → review-board-server only
+  - prefix: "api/video_task_"
+    services: ["onetake-review-board-server"]
+
+  - prefix: "api/unified_task_"
+    services: ["onetake-review-board-server"]
+
+  # ADR-0099 Phase 2: lab domain endpoints → lab-server only
+  - prefix: "api/dazhi_"
+    services: ["onetake-lab-server"]
+
+  - prefix: "api/director_"
+    services: ["onetake-lab-server"]
+
+  - prefix: "api/feed_engine_"
+    services: ["onetake-lab-server"]
+
+  - prefix: "api/billing_"
+    services: ["onetake-billing-server"]
+
+  - prefix: "api/admin_"
+    services: ["onetake-billing-server", "onetake-settings-server"]
+
+  - prefix: "api/audit_"
+    services: ["onetake-billing-server"]
+
+  - prefix: "api/*_endpoints.py"
+    services: ["onetake-prod-api"]
+
+  - prefix: "siqqis_core/src/siqqis_core/services/kernel_orrery_service.py"
+    services: ["onetake-prod-api"]
+
+  - prefix: "siqqis_core/src/siqqis_core/services/emotion_engine.py"
+    services: ["onetake-prod-api"]
+
+  - prefix: "siqqis_core/src/siqqis_core/services/execution_worker_manager.py"
+    services: ["onetake-execution-worker", "onetake-prod-api"]
+
+  - prefix: "siqqis_core/src/siqqis_core/api/"
+    services: ["onetake-prod-api", "onetake-settings-server"]
+
+  - prefix: "siqqis_core/"
+    services: ["onetake-prod-api", "onetake-settings-server"]
+
+  # ADR-0100 GAP-A: 共享内核 domain_app_factory.py 感知面扩展
+  - prefix: "services/domain_app_factory.py"
+    services:
+      - "onetake-prod-api"
+      - "onetake-course-server"
+      - "onetake-meiyu-server"
+      - "onetake-review-board-server"
+      - "onetake-lab-server"
+      - "onetake-creative-server"
+
+  - prefix: "services/"
+    services: ["onetake-prod-api"]
+
+  - prefix: "pipeline/"
+    services: ["onetake-pipeline-server", "onetake-execution-worker"]
+
+  - prefix: "agents/"
+    services: ["onetake-prod-api"]
+
+  - prefix: "scripts/agent/"
+    services: ["onetake-prod-api"]
+
+  # ADR-0216: embedding 相关文件变更 → 触发 embedding-server 重启
+  - prefix: "scripts/embedding/"
+    services: ["onetake-embedding-server"]
+
+  - prefix: "utils/env_bootstrap.py"
+    services: ["__all__"]
+
+  - prefix: "utils/"
+    services: ["onetake-prod-api"]
+
+  - prefix: "database/"
+    services: ["onetake-prod-api"]
+
+  - prefix: "models/"
+    services: ["onetake-prod-api"]
+
+  - prefix: "config/"
+    services: ["onetake-prod-api"]
+
+  - prefix: "start_review_server.py"
+    services: ["onetake-prod-api"]
+
+  - prefix: "start_production_server.py"
+    services: ["onetake-prod-api"]
+
+  - prefix: "start_course_server.py"
+    services: ["onetake-course-server"]
+
+  - prefix: "start_meiyu_server.py"
+    services: ["onetake-meiyu-server"]
+
+  - prefix: "start_review_board_server.py"
+    services: ["onetake-review-board-server"]
+
+  - prefix: "start_lab_server.py"
+    services: ["onetake-lab-server"]
+
+  - prefix: "start_dashboard_server.py"
+    services: ["onetake-dashboard-server"]
+
+  - prefix: "start_settings_server.py"
+    services: ["onetake-settings-server"]
+
+  - prefix: "start_gov_gw_server.py"
+    services: ["onetake-gov-gw-server"]
+
+  - prefix: "start_archive_server.py"
+    services: ["onetake-archive-server"]
+
+  - prefix: "start_pipeline_server.py"
+    services: ["onetake-pipeline-server"]
+
+  - prefix: "start_kg_server.py"
+    services: ["onetake-kg-server"]
+
+  - prefix: "start_creative_server.py"
+    services: ["onetake-creative-server"]
+
+  - prefix: "start_editing_server.py"
+    services: ["onetake-editing-server"]
+
+  - prefix: "start_edu_server.py"
+    services: ["onetake-edu-server"]
+
+  - prefix: "start_billing_server.py"
+    services: ["onetake-billing-server"]
+
+  - prefix: "start_api_config_server.py"
+    services: ["onetake-api-config-server"]
+
+  - prefix: "start_dispatch_server.py"
+    services: ["onetake-dispatch-server"]
+
+  - prefix: "start_digital_teacher_server.py"
+    services: ["onetake-digital-teacher-server"]
+
+  - prefix: "start_execution_worker.py"
+    services: ["onetake-execution-worker"]
+
+  - prefix: "run_gateway_server.py"
+    services: ["onetake-prod-api"]
+
+  - prefix: "king_agent_daemon.py"
+    services: ["king-daemon"]
+
+  - prefix: "king_console/"
+    services: ["king-daemon"]
+
+  - prefix: "engine/"
+    services: ["__all__"]
+
+  # Infrastructure/config files → trigger bat dev
+  - prefix: ".env"
+    services: ["__bat_dev__"]
+
+  - prefix: "frpc.ini"
+    services: ["__bat_dev__"]
+
+  - prefix: "frpc.exe"
+    services: ["__bat_dev__"]
+
+  # Non-code files → skip
+  - prefix: ".md"
+    services: ["__skip__"]
+
+  - prefix: ".mdc"
+    services: ["__skip__"]
+
+  - prefix: ".mdx"
+    services: ["__skip__"]
+
+  # Default fallback (must be last)
+  - prefix: ""  # any remaining .py
+    services: ["__all__"]  # fallback to bat dev

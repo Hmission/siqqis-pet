@@ -1,0 +1,29 @@
+{
+  "version": "0.2",
+  "enabled": false,
+  "mode": "shadow",
+  "archive_rules": [],
+  "extra_keep_sources": [],
+  "extra_keep_keywords": [],
+  "every_n_tick": 10,
+  "min_interval_s": 600,
+  "max_batch": 20,
+  "max_archive_per_run": 5,
+  "step_budget_ms": 200,
+  "outbox_lock_timeout_ms": 100,
+  "commit_budget_ms": 250,
+  "max_inflight": 1,
+  "batch_deadline_s": 30,
+  "slow_path": {
+    "enabled": false,
+    "max_items": 12,
+    "max_input_chars": 6000,
+    "max_input_tokens": 3000,
+    "max_output_tokens": 800,
+    "max_provider_attempts_per_batch": 2
+  },
+  "max_batches_per_24h": 10,
+  "max_reserved_tokens_per_24h": 40000,
+  "max_reserved_cost_usd_per_24h": 0.5,
+  "retention_days": 30
+}

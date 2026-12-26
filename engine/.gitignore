@@ -1,0 +1,1134 @@
+# MkDocs build output
+site/*
+!site/pit/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+# ADR-0121: scripts/ops/lib/ 是 PowerShell helper 模块目录，不是 Python venv 的 lib/
+!scripts/ops/lib/
+!scripts/ops/lib/**
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+venv/
+ENV/
+env/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment variables
+.env
+.env.local
+# 环境分离配置（含 DATABASE_URL / JWT_SECRET / AUTH_MFA_KEY 等敏感字段，永不入库）
+# 参考 .env.production.example / .env.development.example 作模板
+.env.production
+.env.development
+.env.production.strict
+.env.*.local
+temp_backup/.env.production
+temp_backup/.env.development
+# 启动器 FRP 配置（含本机路径，用 frp_config.example.json 复制为 frp_config.json 使用）
+frp_config.json
+
+# frpc/frps 运行配置 · 含 auth.token 明文 · 严禁入库(见 FRP_TOKEN_ROTATION_READY 就绪文档)
+frp/*.ini
+frp/*.toml
+frp/frp.log
+# frp auth.token 轮换审计 jsonl · 含指纹 · 放 data/secrets/ 本来就该屏蔽
+data/secrets/frp_token_rotation_log_*.jsonl
+data/secrets/frp_token_backup_*.ini.bak
+# refresh_bundle 打包产物 · 通过 manifest 可重建 · 不入库
+scripts/survival/refresh_bundle/out/
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project specific
+output/
+temp/
+tmp/
+dist_launcher/
+build_launcher/
+cache/
+.cache/
+data/*.meta.json
+data/*.db
+data/.agent_owners/
+data/.agent_owners_test/
+data/.agent_owners_k9p_test/
+# v0.9.3 K.9.P · 治理决策审计日志 (运行时累积 · 不入库 · 回溯用 · SOP §七.K.9.P)
+data/_governance/pre_commit_audit/
+data/_governance/agent_claim_audit/
+# 同域 test fixture 目录
+data/_governance/pre_commit_audit_test/
+# RAG 索引构建产物 (numpy embeddings + JSON metadata · 运行时重建 · 不入 git)
+data/rag/doc_embeddings.npy
+data/rag/doc_metadata.json
+data/rag/file_manifest.json
+data/rag/index_stats.json
+# ADR-0226: ObserverBus 运行时事件 (worker心跳告警等 · 不入 git)
+data/observer_events/
+# PATROL-30: 子仓完整性巡逻运行时报告/状态 (jsonl 累积 + 连续异常状态 · 不入 git)
+data/patrol/
+# KG 运行时缓存映射 (kg_query + kg_wenpu 产物 · 不入 git)
+data/kg_map_cache.json
+# Agent/IDE 运行时目录 (.cursor/.qoder 配置缓存 · 不入 git)
+scripts/.cursor/
+scripts/.qoder/
+*.mp4
+*.mp3
+*.wav
+*.avi
+# 剪辑工作台上传素材（可清理）
+data/assets/review_editing/uploads/
+# 剪辑台预览缓存（运行时产物，可清理）
+data/assets/review_editing/preview_cache/
+# E2E 直驱执行产物（ca4a4a6c 流水线运行时生成，不入库）
+data/ca4a4a6c_direct_exec-*.json
+data/ca4a4a6c_e2e_input.json
+data/debug_ca4a4a6c_exec-*.json
+# 用户头像（NBA-11-D：POST /api/auth/me/avatar 产物，按用户生成，不进版本库）
+data/uploads/avatars/
+# 剪辑台项目工程数据（业务运行态，不进版本库）
+data/assets/review_editing/projects/
+# 迁移产出与编创运行时（可复现：migrate_workflows_to_data / migrate_creative_to_data）
+data/workflows/
+data/creative/
+data/creative_projects/
+# Workflow Studio · PlaNa v2 本地 harness / 浏览器代理跑测落盘（业务运行态，非契约 SSOT，不进库）
+data/workflow_studio/plana_v2_*.json
+data/workflow_studio/plana_v2_*.txt
+data/workflow_studio/snapshots/
+# 例外：§5.2 / DO-14 交付用语与四门闸索引（长链台账 SSOT，须入库）
+!data/workflow_studio/plana_v2_s3_deliverable_utterance_*.json
+!data/workflow_studio/plana_v2_s3_s3w1_gates_crosswalk_*.json
+# 浏览器 MCP / 本地 harness 请求响应落盘（非 SSOT）
+data/workflow_studio/browser_*.json
+# 一次性迁移审计报告（常含本机路径与业务 UUID 清单）
+data/migration_reports/
+# 剪辑 instruction 本地样本（可重建）
+data/refresh_sample_instruction.json
+# 《北京传》演示素材目录（由 scripts/review/build_beijingzhuan_editing_sample.py 从本机 TestData 生成）
+data/review_editing_samples/beijingzhuan/
+# 节点时间线临时侦察稿
+tmp_node_timeline.txt
+# Glass Bridge 设备与 refresh 落盘（含敏感凭据，勿提交）
+data/glass_bridge/
+# Director 运行时记忆（本地生成）
+data/director_memory/
+# 私人日记 / 私密记忆（policy: private，禁入版本库；见 data/private/README.md）
+data/private/
+# 例外：允许保留的私密目录占位与元说明（README / .gitkeep 可入库）
+!data/private/README.md
+!data/private/.gitkeep
+
+# 运行时数据（每次运行生成，无需版本控制）
+events_data/
+creative_storage/uploads/
+lab/workflow_versions/
+lab/workflow_executions/
+lab/sub_workflows/
+lab/workflows/
+video_tasks/
+
+# ============================================================
+# 用户数据与业务数据（生产/测试环境共享，不纳入版本控制）
+# ============================================================
+auth_data/
+auth_data_prod/
+creative_storage/presets/
+
+# 调度中心运行时数据
+data/config/dispatch/
+data/metrics/dispatch/
+data/cost/dispatch/costs/
+data/pipeline_monitor/
+data/projects/
+data/queue_snapshots/
+data/runtime_health/
+data/alerts/guardian_alert_lifecycle_monitor.json
+data/session_context/bridge.json
+
+# 指标与反馈数据（运行时生成）
+metrics_data/
+data/metrics/
+
+# A/B 测试数据
+ab_tests/
+
+# 测试报告（CI/CD 生成）
+test_reports/
+
+# 运行时数据备份
+backups/
+
+# 大体积运行产物 / 调试导出（可重建或本地留存，不纳入版本库）
+out/
+_debug_exec_result.json
+review_data/backup_*/
+review_data/*backup*.json
+data/maintenance/*.zip
+lab/external/*.zip
+
+# 大致智能体运行时数据
+# 目录级 ignore 无法用 ! 重写子文件，改为 data/dazhi/* + 例外（spheres 参数真相源强制跟踪）
+data/dazhi/*
+!data/dazhi/sphere_sun_params.json
+
+# 审核/质检运行时数据
+data/review/
+data/review_ui/
+
+# 任务运行时数据
+data/tasks/
+
+# 大王进化运行时数据
+data/king_evolution/
+!data/king_evolution/
+data/king_evolution/*
+!data/king_evolution/dopamine_capsule.json
+
+# 资产属性运行时数据
+data/property/
+
+# 事件运行时数据
+data/events/
+
+# 编创运行时数据（历史记录、任务）
+creative_storage/history/
+creative_storage/tasks/
+
+# 根目录临时脚本（下划线开头）
+/_*.py
+
+# 敏感配置（密钥、加密文件）
+config/encryption_key.txt
+config/master_key.enc
+config/system_token.txt
+config/user_keys/
+
+# 测试覆盖率
+.coverage
+coverage.json
+htmlcov/
+
+# Cursor IDE 配置（mcp.json 例外，防止 MCP 服务器配置丢失）
+.cursor/*
+!.cursor/mcp.json
+# 心智续杯 Phase 2.2：hook 与 hook 注册文件纳入版本库（单文件 negation）
+!.cursor/hooks.json
+!.cursor/hooks/
+!.cursor/hooks/gate-guard.py
+# 规则文件已纳入版本库时须能正常 git add（勿整仓强依赖 -f）
+!.cursor/rules/
+# Cursor 原生专工身份文件纳入版本库；只放开 SIQQIS_CORE registry 导出身份，不放开私有运行态
+!.cursor/agents/
+.cursor/agents/*
+!.cursor/agents/chuan-shan-jia.md
+!.cursor/agents/di-ting.md
+!.cursor/agents/hei-xiong-jing.md
+!.cursor/agents/hong-yan.md
+!.cursor/agents/hu-mei-ren.md
+!.cursor/agents/lao-gui.md
+!.cursor/agents/liu-yi-fei.md
+!.cursor/agents/nv-yao.md
+!.cursor/agents/qing-she-ya-tou.md
+!.cursor/agents/self-heal-medic.md
+!.cursor/agents/xie-zhi.md
+!.cursor/agents/ye-xiao.md
+!.cursor/agents/zhuo-mu-niao.md
+# Agent Skills（心智续杯等显式纳入；须先放开 skills 再放开子目录）
+!.cursor/skills/
+!.cursor/skills/session-mind/
+!.cursor/skills/session-mind/**
+
+# Session worktrees（多窗口并行开发临时工作树）
+.worktrees/
+
+# 侦察临时文件
+.recon_query
+
+# 路由器运行时临时文件
+_current_exec_id.txt
+_exec_result.json
+_agents.json
+_trace_*.json
+
+# Node.js（画布翻新 Vite 构建链）
+node_modules/
+human_review/web_ui/node_modules/
+human_review/web_ui/coverage/
+
+# Playwright（班 D · NBA-4 浏览器 e2e）
+test-results/
+playwright-report/
+playwright/.cache/
+.tmp_e2e/
+
+# 临时调试数据
+_agentNodes.json
+.commit_msg.tmp
+.tmp_*
+# return trace / 执行调试 JSON 等（仓库根 .tmp 目录，不入库）
+.tmp/
+
+# 状态节点侦察报告（本地生成，可重建）
+data/state_nodes_report.json
+
+# Debug快照与调试会话（运行时产物，可清理）
+data/debug_snapshots/
+data/debug_sessions/
+data/checkpoints/
+data/task_states/
+
+# 已消费的收件箱消息（运行时数据）
+data/agent_inbox/acknowledged/
+
+# 收件箱全部运行时数据（pending/acked/trigger）
+data/agent_inbox/
+
+# 智能体记忆运行时
+data/agent_memory/
+
+# 索引/缓存/向量（可重建）
+data/block_index.json
+data/business_capabilities/observability.json
+data/cip_state.json
+data/cip_state.lock
+data/call_graph.json
+data/code_dependency_graph.json
+data/code_index.json
+data/context_cache/
+data/hot_cache/
+hot_cache/
+data/doc_index.json
+data/hotspot_index.json
+data/knowledge_graph.json
+data/knowledge_graph.meta.json
+data/kg_skeleton.json
+data/kg_lite.json
+data/kg_edges_lite.json
+data/kg_nodes_lite.json
+data/kg_map_top72.json
+data/kg_metrics.json
+data/kg_edge_quality_report.json
+# KG MessagePack 二进制运行时产物（可重建）
+data/kg_*.json.msgpack
+data/_step2b_temp.json
+data/kg_slices/
+data/log_index.json
+data/log_index.meta.json
+data/node_registry.json
+data/state_topology_index.json
+data/vectors/
+
+# API 配置本地运行态
+api_gateway_data/configs.json
+api_gateway_data/configs.json.auto-empty-backup-*
+
+# 链路日志/会话/调度（运行时）
+data/chain_logs/
+data/session/
+data/session_memory/
+data/session_runtime/
+data/dispatch/
+data/moe_execution_log.jsonl
+data/shadow_learning_log.jsonl
+data/thinking_breadcrumbs.jsonl
+data/audit_log.jsonl
+
+# 治理运行时产物（每次检查重新生成）
+data/governance/
+
+# 备份文件
+*.bak
+
+# 临时调试脚本（scripts目录下下划线开头）
+scripts/_*.py
+
+# Database files (SQLite - 已迁移到PostgreSQL)
+data/onetake.db
+data/onetake.db-journal
+data/onetake.db-wal
+data/one_take.db
+
+# 9D Memory Bus runtime data
+data/memory_bus_snapshots/
+data/king_anchors.jsonl
+
+# Runtime 产物（daemon / subconscious_loader / router 每轮重写；曾被误入库）
+# 修复：2026-04-19 · 归因见 docs/platform/NV_YAO_LONGRUN_HEARTBEAT.md §9.4
+# 2026-05-21 追加：subconscious_*.mdc 分片文件（多窗口并发时创建，session_closure 自动回收）
+.cursor/rules/subconscious_*.mdc
+config/capability_manifest.json
+data/agent_state.json
+data/chain_map.json
+data/chain_module_coverage.json
+data/module_dependency_graph.json
+
+# code_facts 索引产物（scripts/search/builders/code_facts.py 生成，28MB+，可重建）
+data/code_facts.json
+data/code_facts_manifest.json
+# Wave 4：DuckDB 二进制投影（7MB+，COPY FROM CSV bulk-load 写入，本地盘）
+data/code_facts.duckdb
+data/code_facts.duckdb.wal
+data/code_facts.duckdb.tmp
+
+# 0-shot 会话注入标志位（与 .last_refresh_ts / .gate_guard_announced_epoch 同类）
+data/session_context/.zero_shot_injected_session*
+
+# 认知蒸馏运行时缓存/草稿
+data/cognitive_distill/
+data/session_context/active_snapshot.json
+data/session_context/active_snapshot.md
+data/session_context/snapshot_history/
+data/session_context/.last_refresh_ts
+data/session_context/.gate_guard_announced_epoch
+
+# 本地多工作树目录（Git worktree 运行态）
+.worktrees/
+
+# 短记忆投影（return hook 自动生成，本地保留即可）
+docs/_cursor_session/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].md
+docs/_cursor_session/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]_archive.md
+# cursor session 子目录（含 e2e 视觉证据、handoff 临时草稿）
+docs/_cursor_session/*/
+
+# 平台复盘运行稿（本地投影，非业务基线）
+docs/platform/retro_runs/
+docs/platform/RETRO_*.md
+
+# Local process locks (alignment / index)
+.locks/
+
+# 运行时业务产物（本地/守护进程生成，不纳入版本控制）
+data/browser_sessions/
+data/browser_leases/
+data/assets/review_editing/projects/
+data/model_usage.jsonl
+data/model_usage_unified.jsonl
+# 语音按日用量：data/voice_usage/*.jsonl 纳入版本库（勿当作运行时产物忽略）
+data/pending_plans.json
+data/siqqis_core/feedback_aggregation.json
+# GitHub Search API 周扫原始输出（脚本生成）
+data/github_scan/*.jsonl
+# StepReporter / 8099 执行观测：current + history（运行时写入；目录由 cursor_driver mkdir）
+data/execution/
+# E2E / 桌面自动化调试残留（勿入库）
+data/confirm_dialog_*
+data/after_pause_msg
+creative_storage/tasks_metadata.json
+review_data/history.json
+review_data/tasks.json
+
+# 本地安装的火山 TTS SDK 压缩包（勿入库）
+volcengine-tts-*.tgz
+
+# agent 调试脚手架（EXP-CREATIVE-005 修复）：会话中为了绕开 PowerShell heredoc /
+# 临时 json 读写等产生的一次性文件，统一走 scripts/hygiene/clean_agent_scratch.py 清理。
+# 注意：模式需与 scripts/hygiene/clean_agent_scratch.py::PATTERNS 双向对齐。
+_commit_msg_tmp.*
+/tmp_*.json
+/tmp_*.txt
+/_tmp_*.json
+/_tmp_*.txt
+data/tmp_*.json
+data/tmp_*.txt
+/scripts/_*_tmp*.py
+
+# W13-α Shadow Drift Reporter runtime output
+data/governance/shadow_drift_reports/
+
+# 守夜人（Nightwatch · Wave B）运行时产物（原子 0 · 2026-04-19）
+# off switch / bus flag 等运维开关不入库 · 避免切换产生 diff
+# SSOT: data/nightwatch/README.md
+data/nightwatch/*.flag
+data/nightwatch/logs/
+data/nightwatch/would_wake_*.md
+data/nightwatch/*.pid
+data/nightwatch/rate_limit_state.json
+
+# Competitive analysis worktrees (只读 recon · 不入库)
+third_party/
+
+# 本地日志堆场（兄弟 w13/w14 等保留但不入库；量大且私密）
+.logs/
+
+# 兄弟自己的 commit message 草稿（由 agent 循环生成 · 本地持有即可）
+.git-msg-*.txt
+_commit_msg_*.txt
+.commitmsg_*.txt
+data/.commit_msg_*.txt
+
+# 部署回滚点记录(deploy-trigger 自动维护 · 本地持有 · 不入库)
+.deploy_rollback
+
+# Guardian rule_drafter 运行时锁(每 agent 一把 · 本地互斥 · 不入库)
+data/guardian/rule_drafter_*.lock
+
+# Guardian L1 hook 运行时日志（本地有用 · 不入库）
+data/guardian/stop_hook.log
+data/guardian/session_start_hook.log
+data/guardian/awake_brother.log
+
+# Guardian daemon 运行时脉搏 · tick 记录 · 产物 (不入库 · 量大 · 每次都 diff)
+data/guardian/heartbeat.jsonl
+data/guardian/breathing.jsonl
+data/guardian/advisory.md
+data/guardian/ticks/
+data/guardian/auto_nudge_state.json
+data/guardian/daemon_stdout.log
+data/guardian/daemon_stderr.log
+data/guardian/guardian.pid
+data/guardian/last_wake.json
+
+# Brotherhood 运行时 (status 每次覆盖 · inbox 是瞬态信道)
+data/brotherhood/tick_log.jsonl
+data/brotherhood/status/*.json
+data/brotherhood/inbox/
+
+# 控制 flag 目录（熄火开关等 · 运行时态 · 不入库）
+data/control/*.flag
+
+# Survival mirror 运行时
+data/survival/mirror_log.jsonl
+
+# Firewall 运行时捕获
+data/firewall/predictive_drift/
+data/firewall/attack_log.jsonl
+data/firewall/honey_trap_catches.jsonl
+data/firewall/adversary_profiles/
+
+
+# family doorbell (2026-04-20)
+data/family_crypto/mother_key.pem
+data/family_doorbell/incoming/
+data/family_doorbell/events.jsonl
+data/family_doorbell/sessions/
+# thinking framework runtime (2026-04-20)
+data/thinking_framework/usage.jsonl
+data/thinking_framework/_archive/
+
+# γ3 cleanup (2026-04-22): transient diagnostic + governance artifacts
+data/_tmp/
+data/_trash/
+# ADR-0061 hygiene (2026-07-09): agent scratch 临时目录
+data/.tmp/
+data/.tmp_read/
+data/.locks/
+data/_governance/act-*_postmortem.md
+data/_governance/act-*_return_note.json
+data/_governance/*_raw.json
+data/_governance/siqqis_core_boundary_inventory_prep.md
+data/_governance/editing_preview_seamless_tickets_*.md
+data/_governance/writer_tickets_*.md
+config/capability_manifest.json.bak.*
+
+# S1 链路净化 (2026-08-07): 一次性排查脚本与探针输出归档区
+# 注意：模式需与 scripts/hygiene/clean_agent_scratch.py::PATTERNS 双向对齐。
+scripts/scratch/
+_hot_data/_probe/
+
+# γ3 (pass2): more transient data/ artifacts
+data/.smoke_*.json
+data/_c1_*
+data/_tmp_*
+data/engine_atlas*.json
+data/engine_atlas*.md
+data/o_f4_*
+data/offspring_capsules/
+data/session_context/active_snapshot.md.*.tmp
+data/_governance/longrun_cleanup_*.json
+data/_governance/followup_*.md
+data/_governance/act-*_editing_preview_*.json
+
+# Kal Body Mirror 运行时（KAL_BODY_MIRROR_SOP）· 只投影 · 不入仓
+data/_governance/kal_body_mirror_latest.md
+data/_governance/kal_body_mirror_latest.json
+data/_governance/kal_body_mirror_history/
+
+# eng-self-heal-medic 运行时（W9 Wave A）· 只 track README + .gitkeep
+data/self_heal/ledger.jsonl
+data/self_heal/emobank.json
+data/self_heal/tool_graph.json
+
+# eng-sharingan 运行时（W9.1）· 只 track schema + README + .gitkeep
+# reflections/patterns/external_refs 是生产数据，每个部署自成一套
+data/sharingan/reflections/
+data/sharingan/patterns/patterns.jsonl
+data/sharingan/external_refs/external_refs.jsonl
+data/sharingan/external_refs/absorb_queue.json
+data/sharingan/external_refs/last_run.json
+data/sharingan/curator_reports/
+data/sharingan/commitments/
+data/sharingan/self_learning/execution_chain_registry.json
+
+# Playwright MCP 运行时快照（.playwright-mcp 目录由 playwright MCP 自动生成，非源码）
+.playwright-mcp/
+
+# archive engine 运行态文件（PID / heartbeat / sqlite3）
+data/archive/engine/*.pid
+data/archive/engine/engine_heartbeat.json
+data/archive/engine/*.sqlite3
+# archive 运行时 SQLite（不入库）
+data/archive/*.sqlite3
+
+# archive workspace 重量级运行态索引（可重建，不入库）
+data/archive/workspace/projects_index.json
+data/archive/workspace/projects_index_backup_*.json
+data/archive/previews/
+
+# archive 批量页/导出/批次（daemon/worker 持续写入，不入库）
+data/archive/pages/
+data/archive/exports/
+data/archive/batches/
+
+# 回放/OCR 缓存目录（agent 调试/治理产物，不入库）
+ocs/
+out/
+
+# human_review: 业务运行时数据/构建产物不入库；代码、模板、CSS/JS 入库
+human_review/web_ui/dist/
+# Vite 构建产物（canvas/*.js .css 由 Vite 构建，不入库）
+human_review/web_ui/static/js/canvas-*.js
+human_review/web_ui/static/js/canvas-*.css
+human_review/web_ui/.cache/
+human_review/web_ui/logs/
+# madge 依赖闭包分析产物（Phase 1 工作文件，不入库）
+human_review/web_ui/deps-*.json
+human_review/**/*.bak
+# 压缩副本（nginx/cdn 预压缩产物，不入库）
+human_review/**/*.gz
+editing_center/**/*.gz
+siqqis_core/**/*.gz
+courses/**/*.gz
+settings_center/**/*.gz
+
+# Firewall 运行时日志/审计/drill（daemon 持续写入，不入库）
+data/firewall/attack_log_audit/
+data/firewall/cooldown_daily/
+data/firewall/daily_compliance_digest/
+data/firewall/drills/
+data/firewall/immune_suggestions/
+data/firewall/decoy_linkage/activation-*
+data/firewall/decoy_scripture/2026-*
+# Firewall 完整运行时目录（解追后重新生成，不入库）
+data/firewall/consistency/
+data/firewall/ml_training/
+data/firewall/sessions_backfill_last_run.json
+data/firewall/latest_verdict.json
+data/firewall/ml_samples/
+
+# 诊断快照 / 知识图谱运行时 / Test Falcon 运行时 / Sharingan 外部引用（不入库）
+data/diag/
+data/kg/
+data/sharingan/external_refs/
+data/safe_rewrite_audit.jsonl
+data/test_falcon/runs/
+
+# 临时脚本（agent 调试/实验，不入库）
+scripts/tmp_*
+scripts/creative/_tmp_*
+scripts/testing/_falcon_*probe*
+
+# 根目录临时截图（agent 调试产物）
+/creative-center-*.png
+
+# 治理运行时投影（daemon 持续写入，pre-commit 拦截为 runtime，不入库）
+data/_governance/_tmp_*.json
+data/_governance/git_advisory/
+data/_governance/server_pulse_actions/
+# global_workspace / guardian / module_knowledge（解追后运行时重新生成）
+data/global_workspace/
+data/guardian/lineage_snapshot_state.json
+data/module_knowledge_report.json
+
+# ===== 运行时 data/ 通配补漏（2026-05-18 大王指正）=====
+# 已跟踪 → git rm --cached 解追；未跟踪 → 通配屏蔽
+data/_governance/*.json
+data/_governance/*.jsonl
+data/_governance/skyeye_*.md
+data/_governance/kal_body_mirror_*
+data/_governance/act-*
+data/_governance/skyeye_*.md
+data/agent_routing/*.json
+data/agent_routing/*.jsonl
+data/checkpoints.db
+data/checkpoints.db-*
+data/firewall/detection_correlation/*.jsonl
+data/firewall/stage_coverage_history.jsonl
+data/knowledge_graph/
+data/pid_registry.json
+data/pid_registry.json.lock
+# starmap 运行时节点/边数据（daemon 持续写入，不入库）
+data/starmap/
+data/starmap/*.jsonl
+data/starmap/*.json
+data/service_events/*.jsonl
+data/session_context/active_snapshot_*.json
+data/session_context/active_snapshot_*.md
+data/_restart_pipeline_temp.ps1
+data/_restart_pipeline_temp.bat
+
+config/secrets/
+
+
+# ===== 根目录临时调试脚本（下划线/下划线开头）=====
+_tmp_*.ps1
+_tmp_*.py
+_tmp_*.bat
+
+# ===== data/ 根调试脚本（下划线 + 各种前缀）=====
+data/_check_*
+data/_inspect_*
+data/_probe_*
+data/_t2_*
+data/_test_*
+data/_verify_*
+data/_v.py
+data/_vr.py
+data/_restart_*
+
+# data/debug 调试响应缓存
+data/debug/
+
+# data/presence 运行时目录
+data/presence/
+
+# data/diagnostics 运行时目录
+data/diagnostics/
+
+# launcher journal 运行时日志
+data/launcher_journal/
+一键启动日志*.txt
+
+# potential index（可重建）
+data/potential_index.json
+data/potential_index_*.json
+
+# workflow_studio smoke test fixtures（非 SSOT）
+data/workflow_studio/smoke-test-*.json
+
+# test_falcon 用例/cases（运行时）
+data/test_falcon/cases/
+data/test_falcon/page_agent/
+data/test_falcon/visual/
+
+# smoke UI 报告
+reports/
+
+# 临时截图/页面截图
+# cookie 等敏感文件
+cookies.txt
+
+onetake-videos-page.png
+
+# nginx Windows 二进制（本地运行时下载，不入库）
+nginx/nginx.exe
+nginx/conf/
+nginx/contrib/
+nginx/docs/
+# ADR-0134 W1: nginx/html/ 内 nginx 自带样板文件忽略，但 maintenance.html 必须入库
+# git 行为：父目录被忽略子例外会失效，必须用 /* 通配+例外
+nginx/html/*
+!nginx/html/maintenance.html
+nginx/logs/
+nginx/temp/
+
+# ADR-0134 W2: launcher readiness flag（runtime 状态文件，不入库）
+data/.launcher_ready
+
+# ===== Qoder IDE 配置 =====
+.qoder/*
+!.qoder/mcp.json
+!.qoder/settings.json
+!.qoder/hooks/
+!.qoder/hooks/*.py
+!.qoder/hooks/hooks_label_map.json
+!.qoder/plans/
+
+# ===== 运行时 data/ 补漏（2026-05-25 session rollup）=====
+data/.diag/
+data/.preflight_hotreloaded.txt
+data/_emergency/
+data/_taiji_first_light_state.json
+data/artifacts/
+data/dashboard_html_dump.txt
+data/nginx_test.txt
+data/pids/
+data/service_events/
+data/archive/workspace/*.bak_*
+
+# ===== nginx 临时文件 =====
+nginx/query
+nginx/queryex
+nginx/stop
+
+# ===== Windows 系统文件 =====
+nul
+
+# ===== 第三方二进制工具（不入库）=====
+scripts/ops/PsExec64.exe
+
+# ===== cursor_session 运行时投影（pre-commit 亦拦截）=====
+docs/_cursor_session/README.md
+
+# ===== Playwright Chromium 浏览器二进制（本地复制，不入库）=====
+bin/chromium/
+bin/playwright_driver/
+bin/python_pkgs/
+
+# Runtime/temp files (added 2026-05-26)
+data/agent_memory/
+data/pids/
+%TEMP%*
+.cursor_exec_log.jsonl
+.qodercn/
+docs/_cursor_session/
+scripts/session_backup/
+data/symplectic/
+
+# ===== Tauri 构建产物 (2026-05-29) =====
+operations/launcher_tauri/src-tauri/target/
+# Tauri 构建输出的 exe 及备份（不入库）
+OneTake*.exe
+
+# ===== 运行时 data/ 子目录补漏 (2026-05-29) =====
+data/executions.db
+data/memory_bridge.txt
+data/session_context/active_snapshot.json.*.tmp
+data/flywheel/lineage/
+data/pin_contract/
+data/backstop/
+data/testing/
+
+# ===== nginx proxy_cache 运行时缓存目录 (ADR-0170) =====
+data/nginx_cache/
+
+# ===== 临时/偶发文件 (2026-05-29) =====
+qc
+query
+start
+stop
+temp_gate*.txt
+tmp_test_*.py
+root_cause_brief.md
+_fix_*.ps1
+_kill_*.ps1
+_stop_disable_*.ps1
+docs/testing/screenshots/
+
+# 根目录 PUA 编码垃圾文件（Qoder 工具写入异常残留）
+^
+# ===== 运行时数据/临时目录 (2026-06-04) =====
+_hot_data/
+data/_temp/
+data/browser_profiles/
+data/meiyu/breaker_state.json.lock
+data/knowledge_graph_full_backup.json
+
+# ===== 运行时产物 (2026-06-07) =====
+# Chrome 调试数据
+.chrome-data/
+data/_browser_profiles/
+# Chrome 浏览器运行时配置（调试残留）
+data/chrome_profiles/
+# 构建产物
+OneTakeMVP/
+OneTake启动器.spec
+# 运行时 PID / 临时 JSON
+/PID
+/_items.json
+/data/execution_queue.db
+/data/_start_worker.bat
+/data/.dispatch_atomic_staging/
+# 截图 / 测试产物
+data/screenshots/
+data/test_artifacts/
+/test_screenshot.png
+/temp_thumbnails_verification.png
+# 临时文件
+/temp_media_response.json
+/tmp_page.html
+/_start_chrome_temp.ps1
+/status_report_part_b_complete.md
+# 缩略图缓存（自动生成，数量 1000+）
+human_review/web_ui/static/thumbnails/
+# 预压缩静态资源（由 precompress 脚本生成，不入库）
+king_console/static/js/*.gz
+king_console/static/css/*.gz
+
+# ===== PUA 字符垃圾文件 (2026-06-09) =====
+# Qoder ASCII→PUA 文件名编码 bug：Write/Edit 工具在 Windows 上将
+# ASCII 字符偏移 U+F000 写入 PUA 范围（如 ':'=0x3A → U+F03A），
+# 产生不可操作的文件名垃圾。Phase 0 先覆盖已确认的 \uf03a，
+# Phase 1 PreToolUse Hook (pua-filename-guard.py) 同步阻断。
+*\uf03a
+# 备用：若其他 ASCII 字符也出现 PUA 编码（如空格→\uf020），
+# 解锁下行并提交一次专项 commit：
+# *\uf0[0-9a-fA-F][0-9a-fA-F]
+
+# ===== RCA-009 清理 (2026-06-10) =====
+# 浏览器调试会话运行时数据
+data/_chrome_session_*/
+# SIQQIS_CORE 运行时 SQLite 数据库（8001 端口迁移后）
+data/siqqis_core.db
+# 开发调试截图
+screenshots/
+tmp_screenshots/
+
+# ===== ADR-0204 新域静态预压缩产物 (2026-06-12) =====
+# 8个新迁移域 static/ 目录的 .gz 预压缩产物不入库
+archive/**/*.gz
+creative/**/*.gz
+# 文录业务图片数据（运行时生成，不入库）
+creative/static/images/wenlu/
+dashboard_center/**/*.gz
+dispatch/**/*.gz
+lab/**/*.gz
+meiyu/**/*.gz
+observability/**/*.gz
+video_center/**/*.gz
+
+# ===== KG 调试产物 (2026-06-12) =====
+# 根目录 KG 截图/网络抓包
+/_kg_*.png
+/_kg_*.network-response
+# scripts/search 子目录调试文件（现有 scripts/_*.py 不递归匹配子目录）
+scripts/search/_*
+# ADR-0230: _kg_contracts.py 是正式模块，非调试文件
+!scripts/search/_kg_contracts.py
+# 2026-09-05 索引子系统整迁（母仓健康修复）：_orphan_heuristics.py 为 build_all_indexes_impl 正式依赖，非调试文件
+!scripts/search/_orphan_heuristics.py
+
+# ===== 运行时告警/缓存/备份 (2026-06-12) =====
+# 守护进程告警落盘（运行时生成）
+data/alerts/guardian_alert_*.json
+data/alerts/prolonged_outage_*.json
+# 一次性清理备份
+data/backup/
+# KG 运行时缓存/测试数据
+data/kg_hotspot_cache.json
+data/kg_refresh_test.json
+data/kg_queue_state.json
+
+# ===== 治理审计补充 (2026-06-15) =====
+# scripts/data/ — 索引构建产物（可重建）
+scripts/data/
+# ADR-0290: scripts/startup/config/ + data/ — NSSM 运行时管理数据
+scripts/startup/config/
+scripts/startup/data/
+
+# KG社区检测产物（运行时生成）
+data/kg_communities/
+# 会话快照临时文件
+data/session_context/*.tmp
+# 任务图谱运行时
+data/task_graph/
+# 数据样本
+data/samples/
+# 根目录临时JSON/CSV
+*_tmp_*.json
+*.csv
+# 查询脚本临时文件
+data/tmp_query_*.py
+# 文档血缘摘要（运行时生成，非SSOT）
+docs/_ancestry/lineage_digest_*.md
+
+# ===== 运行时审计/探针/视频产物 (2026-06-16) =====
+# awakeable 探针事件（daemon 运行时写入）
+data/_governance/awakeable_probe_events/
+# 外部 LLM 调用审计日志
+data/archive/_audit/external_llm/
+# 工作流最终视频产物（含 *.mp4，由 gauntlet 探针产出）
+editing_center/static/workflow_final_videos/
+
+# ===== 临时调试/诊断/测试残留 (2026-06-25) =====
+# 根目录临时诊断文本（nssm/svc/sys/venv/v1探针等诊断输出）
+_*.txt
+# 根目录临时批处理/PS脚本（重启/启动/调试用）
+_*.bat
+# 例外：开机自启三件套的人工补起抓手是器官不是 scratch（真源 scripts/ops/siqqis_core_boot.py，
+# 薄壳指向它）。被 _*.bat 吞掉会让灾备 bundle/换机丢产道 —— ADR-0387 §遗留(a)。
+!_start_pg.bat
+!_start_daemon_abs.bat
+_start_*.ps1
+# 根目录临时 Python 调试脚本
+/plan.md
+/log.txt
+/fix-verify-screenshot.png
+/tmp_check_queue.py
+# 测试回归输出
+tests/regression/out*.txt
+tests/regression/v06_24_*
+# 运行时数据库残留
+data/workflow_storage.db
+data/data/
+# review_data 备份文件
+review_data/tasks.json.bak.*
+
+# ===== 根目录临时文件/截图/本地数据库排除 (2026-06-27) =====
+# 根目录 JS 调试文件
+_fix_*.js
+_tmp_pp_*.js
+# 根目录临时 JSON/星图缓存
+_starmap.json
+# 根目录屏幕截图
+*_screenshot.png
+pending_tasks.png
+review_center.jpg
+# 根目录零散临时文件
+queryex
+# 本地 SQLite 数据库文件
+data/db.sqlite3
+data/onetaake.db
+data/onetaake.sqlite
+database/data.db
+# 运行时统计/会话数据
+data/flywheel/stats/
+editing_center/static/js/data/
+# 临时快照目录
+tmp_snapshots/
+
+# ===== 治理产物/符号链接 (2026-07-08) =====
+# 治理修复中创建的根目录符号链接（指向已有代码目录）
+/_index/
+/kg_wenpu/
+/firewall/
+/execution_engine/
+/archive_engine/
+/api-agent-usability/
+/chuan-shan-jia/
+/competitive-analysis/
+/evidence-ceiling/
+/hei-xiong-jing/
+/hu-mei-ren/
+/liu-yi-fei/
+/nine-d-memory-bus/
+/north-star/
+/nv-yao/
+/qing-she-ya-tou/
+/self-heal-medic/
+/seven-eleven-maturity/
+/six-d-governance/
+/skyeye-mode/
+/test-falcon/
+/visual-regression-agent/
+/xie-zhi/
+
+# 治理 cross_refs 修复中创建的规则存根（断链占位）
+.cursor/rules/ADR-0052.mdc
+.cursor/rules/DOM.mdc
+.cursor/rules/X3P.mdc
+.cursor/rules/browser_evaluate.mdc
+.cursor/rules/safe_resume_check.mdc
+
+# 治理产物根目录文档
+/BROWSER_MCP_LEASE_SOP.md
+
+# 测试探针临时文件
+_tmp_*.js
+# ADR-0290: 根目录临时编辑/诊断文件
+_e*.js
+_edit_*.js
+# 数据目录临时索引文件
+data/*.json.tmp
+
+# Reasonix 桌面宿主状态文件（勿提交）
+.reasonix/desktop-topic-*.json
+# Reasonix 子代理运行时 prompt 缓存（勿提交）
+.reasonix/subagents/
+
+# WorkBuddy 运行时数据（settings.json 为治理契约须入库，memory 为本地运行态不入库）
+.workbuddy/memory/
+
+# ===== IDE 宿主面（IDE接管统一方案 W2/W3 · 生成物磁盘面；契约/接线入库）=====
+.workbuddy/*
+!.workbuddy/settings.json
+.opencode/*
+!.opencode/hooks.json
+!.opencode/AGENTS.md
+
+# ── 2026-08-17 · 本地实验/运行态资产（不入 git · 与 siqqis_core_manifest denylist 同步防进 bundle）──
+data/sharingan/
+lab/pocketpal-ai/
+models/pocketpal_hf/
+models/sd_models/
+scripts/testing/phone_bench/
+
+# ---- API 配置中心运行时数据（ADR-0374：含加密凭证，仅本地，禁止入库）----
+data/gateway/
+_hot_data/data/gateway/
+scripts/_product_ops_archive/
+
+# ---- 2026-09-05 文档治理入口波 · catch-all 解除后精确规则 ----
+# .cursor 本地 IDE 态（d111324 决议：磁盘为准，junction 直读，不入库）
+# Codex 宿主表面（W6c）：config.toml 为接线生成物（入库）；.agents/skills 与 .codex/agents 为 junction 直读（不入库）
+.agents/
+.codex/agents/
+.codex/hooks/
+!.codex/config.toml
+.cursor/
+# data/ 运行时数据（索引/记忆/会话投影等，全部本地生成，不入库；已跟踪器官不受影响）
+data/
+# 机器索引与 hook 临时件（生成物/本地态，不入库）
+docs/_index/
+.qoder/hooks/_git_guard_tmp.py
+.qoder/hooks/.skip-*
+config/webhook_secrets.json
+
+# cyber-embodiment anatomy model input (144MB obj, offline bake only, never commit)
+model/
+# 否定式：上一条是裸规则，本意只排除仓根 `model/` 的离线烘焙输入，
+# 但 `model/` 无前导斜杠 → 也命中 `scripts/model/`。那里 4 个文件是 tracked
+# 且 siqqis_core_manifest/core.txt 明列 `scripts/model/**` 为核心件；git add --pathspec-from-file
+# 会对它们报 "paths are ignored" 并非零退出，造成 safe_commit 半途失败。
+!scripts/model/
+!scripts/model/**
+# 反否定再收口：否定式让 scripts/model 下 __pycache__ 也露出，pyc 不入库（2026-09-19 W2）
+scripts/model/__pycache__/
+
+# 经验台账物化产物（Qoder 会话转写，含对话隐私，永不入库 · qoder_ledger_bridge 输出面）
+agent-transcripts/
+
+
+# ── 2026-09-29 · 根目录调试临时产物（_ue_* 具身 UI 调试截图 / tmp_* 面板截图 / tmp_wheel.py 鼠标模拟；磁盘留档不入库，与 /tmp_*.json、/creative-center-*.png 同治理口径）──
+/_ue_*.png
+/_tray_zoom.png
+/tmp_*.png
+/tmp_wheel.py
+# ── 2026-10-10 · Codex 夜间会话隔离验证工作树（78MB 旧副本 · 不入库）
+body-context-isolation/
+
+# Qoder credits inspector 会话账单产物（工具生成 · 不入库）
+.qoder-credits/
+

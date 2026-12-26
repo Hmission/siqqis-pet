@@ -1,0 +1,65 @@
+{
+  "metadata": {
+    "capability_id": "plumber.wiring_diagnosis.v1",
+    "name": "管道工连线排障能力包",
+    "source_domain": "SIQQIS_CORE",
+    "target_domain": "OneTake",
+    "target_agent_ids": [
+      "plumber"
+    ],
+    "category": "diagnosis",
+    "risk_level": "L1",
+    "version": "1.0.0",
+    "created_at": "2026-03-13T19:03:42Z",
+    "expires_at": "2099-12-31T23:59:59Z",
+    "status": "active"
+  },
+  "contract": {
+    "inputs": {
+      "required": [
+        "workflow_snapshot",
+        "error_context"
+      ]
+    },
+    "outputs": {
+      "required": [
+        "summary",
+        "diagnosis",
+        "recommended_actions"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "action": "analyze_wiring",
+      "allowed": true
+    },
+    {
+      "action": "fix_wiring_mapping",
+      "allowed": true
+    },
+    {
+      "action": "modify_code_logic",
+      "allowed": false
+    }
+  ],
+  "prompts": {
+    "system_summary": "只负责流水线连线、数据流、链路排障与上报。"
+  },
+  "examples": [],
+  "policy": {
+    "bind_mode": "exclusive",
+    "runtime_scope": "business_only",
+    "memory_scope": "onetake_only",
+    "audit_required": true,
+    "human_review_required": false,
+    "max_calls_per_hour": 200
+  },
+  "signature": {
+    "algo": "hmac-sha256-v1",
+    "key_id": "siqqis_core-capability-signer-v1",
+    "digest": "sha256:ea20c391fef7372f38a5257c4e8c2589043e173b56b62cb996ec333f3f9f0d26",
+    "signed_at": "2026-03-13T19:03:42Z",
+    "signature": "4636b6991504420935375bf8119307c99fa82ebf341614cb14690e78cfe67ee1"
+  }
+}

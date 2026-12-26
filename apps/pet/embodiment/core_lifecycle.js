@@ -1,7 +1,8 @@
 "use strict";
 // W2 Electron 生命周期接管：桌宠主进程负责拉起/收尾内嵌 siqqis-core（supervisor 单实例）。
 // 配置来自环境变量（launcher.env）：SIQQIS_CORE_HOME / SIQQIS_CORE_PORT / SIQQIS_CORE_AUTOSTART / SIQQIS_CORE_PYTHON。
-// 不写死开发机路径：SIQQIS_CORE_HOME 未设置或 supervisor 脚本不存在 → disabled（诚实降级，不报假成功）。
+// 单发行包：core 内嵌在本仓 engine/，SIQQIS_CORE_HOME 未设时默认解析到本仓根（不写死开发机路径）。
+// supervisor 脚本不存在 / 显式 autostart=off → disabled（诚实降级，不报假成功）。
 
 const http = require("http");
 const fs = require("fs");
@@ -10,9 +11,11 @@ const { spawn, spawnSync } = require("child_process");
 
 const DEFAULT_PORT = 8899;
 const OFF_VALUES = ["off", "0", "false", "disabled", "no"];
+// 本文件位于 apps/pet/embodiment/ → 上三级为本仓根（engine/ 随本仓发行）
+const REPO_ROOT = path.resolve(__dirname, "..", "..", "..");
 
 function resolveCoreConfig(env = process.env) {
-  const home = String(env.SIQQIS_CORE_HOME || "").trim();
+  const home = String(env.SIQQIS_CORE_HOME || "").trim() || REPO_ROOT;
   const rawAuto = env.SIQQIS_CORE_AUTOSTART;
   const autoOff = rawAuto != null && OFF_VALUES.includes(String(rawAuto).trim().toLowerCase());
   const port = Number(env.SIQQIS_CORE_PORT) || DEFAULT_PORT;
@@ -121,6 +124,7 @@ function stopCore(child, deps = {}) {
 
 module.exports = {
   DEFAULT_PORT,
+  REPO_ROOT,
   resolveCoreConfig,
   checkHealth,
   waitForHealth,

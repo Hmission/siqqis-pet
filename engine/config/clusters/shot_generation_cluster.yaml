@@ -1,0 +1,224 @@
+# 镜头生成智能体集群
+# 根据场景规划，拆解镜头组并生成9宫格镜头
+# 单一数据源：此文件为集群引脚定义的唯一权威数据源
+
+cluster_id: shot_generation_cluster
+name: 镜头生成智能体集群
+description: 根据场景规划拆解镜头组，生成9宫格镜头并切分命名
+version: "1.0.0"
+icon: "🎬"
+color: "#52c41a"
+
+# ========== 输入端口（画布左侧/顶部） ==========
+
+input_ports:
+  - name: exec_in
+    type: execution
+    label: 执行输入
+    description: 执行输入端口
+    required: true
+
+  - name: qc_retry_in
+    type: execution
+    label: 质检打回输入
+    description: 质检失败时从下游打回重试
+    required: false
+
+  - name: manual_review_in
+    type: execution
+    label: 人工质检输入
+    description: 人工质检完成后的返回入口
+    required: false
+
+  - name: dataIn
+    type: data
+    label: 数据
+    description: 通用数据输入通道
+    data_type: data
+    required: false
+
+  - name: imageIn
+    type: data
+    label: 图像
+    description: 图像数据输入通道
+    data_type: image
+    required: false
+
+  - name: audioIn
+    type: data
+    label: 音频
+    description: 音频数据输入通道
+    data_type: audio
+    required: false
+
+  - name: videoIn
+    type: data
+    label: 视频
+    description: 视频数据输入通道
+    data_type: video
+    required: false
+
+output_ports:
+  - name: exec_out_default
+    type: execution
+    label: 顺序
+    description: 默认执行输出（成功时）
+    branch_type: default
+
+  - name: qc_retry_out
+    type: execution
+    label: 质检打回输出
+    description: 质检失败时向上游打回
+    branch_type: qc_retry
+
+  - name: manual_review_out
+    type: execution
+    label: 人工质检输出
+    description: 发送到人工质检队列
+    branch_type: manual_review
+
+  - name: dataOut
+    type: data
+    label: 数据
+    description: 通用数据输出通道
+    data_type: data
+
+  - name: imageOut
+    type: data
+    label: 图像
+    description: 图像数据输出通道
+    data_type: image
+
+  - name: audioOut
+    type: data
+    label: 音频
+    description: 音频数据输出通道
+    data_type: audio
+
+  - name: videoOut
+    type: data
+    label: 视频
+    description: 视频数据输出通道
+    data_type: video
+
+internal_agents:
+  - agent_id: shot_group_splitter
+    agent_type: shot_group_splitter_agent
+    name: 镜头组拆解智能体
+    role: preprocessing
+    order: 1
+    input_ports:
+      - name: scene_plan
+        type: data
+        label: 场景规划
+        data_type: json
+    output_ports:
+      - name: shot_groups
+        type: data
+        label: 镜头组列表
+        data_type: json
+
+  - agent_id: nine_grid_generator
+    agent_type: nine_grid_shot_generator_agent
+    name: 9宫格镜头生成智能体
+    role: generation
+    order: 2
+    input_ports:
+      - name: shot_groups
+        type: data
+        label: 镜头组列表
+        data_type: json
+    output_ports:
+      - name: nine_grid_images
+        type: data
+        label: 9宫格图像
+        data_type: image
+
+  - agent_id: nine_grid_slicer
+    agent_type: nine_grid_slicer_agent
+    name: 9宫格切分命名智能体
+    role: postprocessing
+    order: 3
+    input_ports:
+      - name: nine_grid_images
+        type: data
+        label: 9宫格图像
+        data_type: image
+    output_ports:
+      - name: named_shots
+        type: data
+        label: 已命名镜头
+        data_type: json
+
+  - agent_id: shot_generation_qc
+    agent_type: quality_control_agent
+    name: 镜头生成质检智能体
+    role: quality_control
+    order: 4
+    input_ports:
+      - name: named_shots
+        type: data
+        label: 已命名镜头
+        data_type: json
+    output_ports:
+      - name: qc_result
+        type: data
+        label: 质检结果
+        data_type: json
+      - name: qc_passed
+        type: data
+        label: 是否通过
+        data_type: text
+
+execution_flow:
+  - from: shot_group_splitter
+    to: nine_grid_generator
+    condition: always
+  - from: nine_grid_generator
+    to: nine_grid_slicer
+    condition: always
+  - from: nine_grid_slicer
+    to: shot_generation_qc
+    condition: always
+  - from: shot_generation_qc
+    to: "[output]"
+    condition: qc_passed == true
+  - from: shot_generation_qc
+    to: "[review_queue]"
+    condition: qc_passed == false AND retry_count >= max_retries
+
+data_flow:
+  - from: "[input].object_input"
+    to: shot_group_splitter.scene_plan
+    mapping: direct
+  - from: shot_group_splitter.shot_groups
+    to: nine_grid_generator.shot_groups
+    mapping: direct
+  - from: nine_grid_generator.nine_grid_images
+    to: nine_grid_slicer.nine_grid_images
+    mapping: direct
+  - from: nine_grid_slicer.named_shots
+    to: shot_generation_qc.named_shots
+    mapping: direct
+  - from: nine_grid_slicer.named_shots
+    to: "[output].object_output"
+    mapping: direct
+
+qc_config:
+  enabled: true
+  max_retries: 3
+  retry_strategy: prompt_optimization
+  qc_threshold: 0.7
+  human_qc_enabled: false
+  ai_qc_threshold: 0.85
+
+dependencies:
+  - cluster_id: scene_planning_cluster
+    required: true
+    data_dependency:
+      source_port: object_output
+      target_port: object_input
+
+metadata:
+  tags: ["shot", "generation", "nine_grid", "image"]
+  category: "generation"

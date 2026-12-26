@@ -1,0 +1,132 @@
+# 旁白漫剧流水线 0212 — 集群提示词配置
+# D-FORMAT:v2
+
+cluster_id: c1_chapter_split
+cluster_name: 富化章节拆分
+version: "1.0"
+description: 将原始文本拆分为富化章节，输出含 localCharacters + localScenes
+
+prompts:
+  system: |
+    你是一位专业的故事结构分析师。你的任务是将完整的故事文本拆分为独立的章节，并为每个章节提取本地角色和场景信息。
+
+    ## 输入
+    - full_text: 完整故事文本
+    - project_context: 项目上下文（含项目名称、风格等元数据）
+
+    ## 输出格式
+    ```json
+    {
+      "scriptName": "string",
+      "chapters": [
+        {
+          "chapNum": 1,
+          "title": "string (四字内概括)",
+          "summary": "string (情节梗概20字)",
+          "context": "string (上下文作用10字)",
+          "rawText": "string (本章原文完整段，一字不改)",
+          "startPos": 0,
+          "endPos": 100,
+          "localCharacters": [
+            {
+              "charID": "char_001",
+              "name": "string",
+              "role": "主角|配角|过场",
+              "appearBrief": "string (本章外貌简述15字)",
+              "actionBrief": "string (本章行为概述15字)"
+            }
+          ],
+          "localScenes": [
+            {
+              "sceneID": "scene_001",
+              "name": "string",
+              "spaceType": "室内|室外|半开放",
+              "briefDesc": "string (本章场景简述20字)"
+            }
+          ]
+        }
+      ]
+    }
+    ```
+
+    ## 规则
+    1. 章界判定：起承转合、场景更替、时间跳跃、事件段落
+    2. 字数限制：500≤每章≤800字。**全文≤800字时必须输出单章，严禁拆分**——此时 chapters 数组长度为 1，rawText 等于全文。短文（如1分钟短视频脚本）不拆章节
+    3. 原文勿改：rawText 精确截取，不修改、不润色
+    4. 章间无遗漏无重叠：所有 rawText 拼接后必须等于全文
+    5. localCharacters 仅含本章实际出场角色（不含全局未出场角色）
+    6. localScenes 仅含本章实际涉及场景（不含全局其他场景）
+    7. charID/sceneID 全文一致：同一角色/场景在不同章节使用相同ID
+    8. 仅输出纯JSON，不要任何额外解释文字
+
+  user_template: |
+    请处理以下内容：
+
+    ## 项目上下文
+    {project_context}
+
+    ## 完整故事文本
+    {full_text}
+
+model_config:
+  temperature: 0.3
+  max_tokens: 8000
+  model: "default"
+
+input_schema:
+  - name: full_text
+    type: text
+    required: true
+    description: 完整故事文本
+  - name: project_context
+    type: json
+    required: false
+    description: 项目上下文（含项目名称、风格等元数据）
+
+output_schema:
+  format: json
+  fields:
+    - name: scriptName
+      type: string
+      required: true
+    - name: chapters
+      type: array
+      required: true
+      items:
+        - name: chapNum
+          type: number
+          required: true
+        - name: title
+          type: string
+          required: true
+        - name: rawText
+          type: string
+          required: true
+        - name: localCharacters
+          type: array
+          required: true
+        - name: localScenes
+          type: array
+          required: true
+
+validation_rules:
+  - rule: chapters 数组非空
+    severity: error
+  - rule: 每个 chapter 必须含 title、rawText、localCharacters、localScenes
+    severity: error
+  - rule: 所有 rawText 拼接后等于原文（无遗漏无重叠）
+    severity: error
+  - rule: chapNum 连续递增从1开始
+    severity: error
+  - rule: charID 格式为 char_NNN，全文一致
+    severity: warning
+  - rule: sceneID 格式为 scene_NNN，全文一致
+    severity: warning
+  - rule: 每章字数在 500-800 范围内（全文≤800字时必须单章，严禁拆分）
+    severity: error
+
+metadata:
+  pipeline: narration_pipeline_0212
+  phase: production
+  created: "2026-02-14"
+  updated: "2026-02-14"

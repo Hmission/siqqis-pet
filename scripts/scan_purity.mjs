@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SiqqisPet brand-neutrality purity gate (equivalent to F:\siqqis\scan_purity.py).
+// Brand-neutrality purity gate for the single release package (tracked text + path names).
 // Forbidden tokens: the three brand tokens defined in docs/BRAND_NEUTRALITY_CONTRACT.md
 // (case-insensitive; matched in content and path names). Token spellings are assembled
 // from fragments so this scanner never flags itself.

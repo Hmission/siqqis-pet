@@ -1,0 +1,1 @@
+# SIQQIS_CORE Admin API

@@ -1,0 +1,29 @@
+id: inversion
+name: 反演法
+tier: L1
+origin: Jacobi · "invert, always invert" · Munger 常用
+one_line: 不想"怎么成功" · 想"怎么必失败" · 再把失败动作全部禁掉
+when_to_use:
+  - 目标太模糊 · "成功"说不清
+  - 正面思考卡住 · 总是列不出好方案
+  - 要做灾难预案 / 风险评估
+  - 写 SOP 的异常分支 · 想不全 bad path
+  - 设计门禁 · 想"什么样的行为应该被挡"
+when_not_to_use:
+  - 失败模式已经很清楚 · 不需要再反
+  - 心态负面时 (会变成焦虑放大器 · 不是工具了)
+  - 团队士气低 · 反演显示不出正面方向
+action_template: |
+  1. 写下目标: "我要达成 X"
+  2. 反转问: "什么情况 / 动作下 · 我必然做不到 X"
+  3. 列 5-10 个失败动作 (越具体越好)
+  4. 对每个失败动作问: 我现在有没有在做它?
+  5. 正在做的 → 立刻停
+  6. 有风险做的 → 写预防
+  7. 反演出的约束 ⊆ 自然就是 SOP 的异常分支
+anti_pattern:
+  - 反演出来的"失败"太抽象 ("不认真") · 没可操作性
+  - 反演完不行动 · 变成焦虑
+  - 把反演当唯一方法 · 不做正面设计
+linked_nodes: [first_principles, gate_diagnosis]
+lineage_tag: inversion

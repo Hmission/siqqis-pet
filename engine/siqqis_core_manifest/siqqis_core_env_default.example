@@ -1,0 +1,60 @@
+# =====================================================================
+# .env.development — SIQQIS_CORE 单包默认模板（v0.9.1 SSOT）
+# =====================================================================
+# 语义:
+# - 无 DATABASE_URL → JSON 后端兜底，SIQQIS_CORE 可在无 Postgres 环境开箱跑
+# - STORAGE_BACKEND=json / AUTH_BACKEND=json → 避开 pg driver / 迁移
+# - 如果你要升级为 OneTakeMVP 完整栈（pg + frp + meiyu），
+#   在本文件底部的「PostgreSQL 升级块」解除注释并填真值即可。
+#
+# 本模板是 siqqisSIQQIS_CORE 发行包的 SSOT，由主仓
+# siqqis_core_manifest/siqqis_core_env_default.example 维护；
+# installer.refresh-bundle 会把它复制为 bundle/.env.development.example，
+# installer.init / guided-init 则会把它复制为 target/.env.development。
+# =====================================================================
+
+ENVIRONMENT=development
+PORT=8000
+HOST=127.0.0.1
+SIQQIS_ADMIN_PORT=8888
+
+# ---- 存储后端：SIQQIS_CORE 默认走 JSON · 零外部依赖 ----
+STORAGE_BACKEND=json
+AUTH_BACKEND=json
+
+# ---- 本地数据根（相对 repo 根）----
+# 铁律（SOP v0.3 §2.4）：SIQQIS_STORAGE_ROOT 必须指仓库根（. 或绝对路径），
+# 禁止指向 data 子目录——否则与 SIQQIS_DATA_PATH=data 叠层成 根/data/data 幽灵目录，读侧全 miss。
+SIQQIS_DATA_PATH=data
+AUTH_DATA_PATH=auth_data
+SIQQIS_STORAGE_ROOT=.
+SIQQIS_RUNTIME_DATA_PATH=./data/runtime_health
+SIQQIS_LOG_ROOT=./logs
+LOG_LEVEL=INFO
+
+# ---- JWT（开发串 · 非生产）----
+JWT_SECRET=dev-insecure-jwt-secret-0123456789-abcdef-0123456789
+JWT_ACCESS_TTL_MINUTES=15
+JWT_REFRESH_TTL_DAYS=30
+AUTH_LOCAL_EXEMPT=true
+SIQQIS_SYSTEM_ADMIN=true
+
+# ---- 开发兼容 ----
+REVIEW_EDITING_ALLOW_ANONYMOUS=1
+VPN_ENABLED=false
+
+# ---- 模型凭证 / 三方 API 默认留空 · 按需填写 ----
+# ARK_API_KEY=
+# DOUBAO_API_KEY=
+# OLLAMA_BASE_URL=
+
+# =====================================================================
+# 【可选】PostgreSQL 升级块 · 解除注释即切到 OneTake 完整栈
+# =====================================================================
+# STORAGE_BACKEND=postgres
+# AUTH_BACKEND=pg
+# DATABASE_URL=postgresql://<user>:<url_encoded_password>@127.0.0.1:5432/<db>
+# 注：强烈建议为每个 SIQQIS_CORE 沙箱建独立库 `siqqis_<工作区名>`，不要复用上游业务库
+
+# Eggshell CSRF 服务端密钥：首次 daemon 启动由 siqqis_core_boot 生成并写入本地 .env.development；此处仅保留键名占位。
+EGGSHELL_CSRF_SECRET=

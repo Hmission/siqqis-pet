@@ -1,0 +1,185 @@
+{
+  "dna_version": "1.0",
+  "updated": "2026-02-23",
+  "description": "SIQQIS_CORE核心文档注册表——系统DNA的唯一真相源",
+  "managed_fragments": [
+    {
+      "id": "managed-siqqis_core-dna-engine-design",
+      "kind": "design_doc",
+      "state": "regulatory_gene",
+      "title": "SIQQIS_CORE DNA Engine Design SSOT",
+      "source_path": "docs/platform/SIQQIS_DNA_ENGINE_DESIGN.md",
+      "owner": "kal",
+      "why_kept": "DNA 引擎设计总账，解释遗传层边界、证据包与删除门。",
+      "revival_trigger": "DNA 引擎升级、清理旧能力或复活沉睡能力前必读。",
+      "delete_gate": "禁止删除；如迁移，必须先更新 SOP、页面、API 与测试引用。",
+      "risk_level": "high",
+      "evidence": {
+        "registry": "managed",
+        "source": "W1 registry seed"
+      }
+    }
+  ],
+  "core_documents": [
+    {
+      "id": "MASTER_PLAN",
+      "doc_id": "MASTER_EXECUTION_PLAN",
+      "path": "docs/platform/MASTER_EXECUTION_PLAN.md",
+      "version": "6.0",
+      "role": "开发主控",
+      "depends_on": ["SIQQIS_ARCH", "MOE_PLAN", "711_SPEC"],
+      "truth_for": ["开发波次", "任务优先级", "里程碑"]
+    },
+    {
+      "id": "SIQQIS_ARCH",
+      "doc_id": "AI_AGENT_OS_ARCHITECTURE",
+      "path": "docs/platform/AI_AGENT_OS_ARCHITECTURE.md",
+      "version": "1.1",
+      "role": "系统架构",
+      "depends_on": ["711_SPEC"],
+      "truth_for": ["智能体设计", "链路设计", "技能树维度", "九维能力模型"]
+    },
+    {
+      "id": "711_SPEC",
+      "doc_id": "PARTY_BUILDING_711_SPEC",
+      "path": "docs/platform/PARTY_BUILDING_711_SPEC.md",
+      "version": "1.0",
+      "role": "治理宪法",
+      "depends_on": [],
+      "truth_for": ["7自强执行", "1人审批", "1党领方向", "模块成熟度"]
+    },
+    {
+      "id": "MOE_PLAN",
+      "doc_id": "MOE_HYBRID_ARCHITECTURE_PLANNING",
+      "path": "docs/platform/MOE_HYBRID_ARCHITECTURE_PLANNING.md",
+      "version": "4.0",
+      "role": "多模型架构",
+      "depends_on": ["SIQQIS_ARCH"],
+      "truth_for": ["模型分工", "副脑/32B角色", "治理前置链"]
+    },
+    {
+      "id": "MOE_V4_EXEC",
+      "doc_id": "MOE_V4_EXECUTION_PLAN",
+      "path": "docs/platform/MOE_V4_EXECUTION_PLAN.md",
+      "version": "1.0",
+      "role": "MoE执行计划",
+      "depends_on": ["MOE_PLAN"],
+      "truth_for": ["MoE落地步骤", "双脑接入"]
+    },
+    {
+      "id": "CHAIN_MAP",
+      "doc_id": "SYSTEM_CHAIN_MAP",
+      "path": "docs/platform/SYSTEM_CHAIN_MAP.md",
+      "version": "1.0",
+      "role": "链路地图",
+      "depends_on": ["SIQQIS_ARCH", "CAPABILITY_COUPLING"],
+      "truth_for": ["执行链定义", "链路拓扑", "端到端流程"]
+    },
+    {
+      "id": "CAPABILITY_COUPLING",
+      "doc_id": "CAPABILITY_COUPLING_DESIGN",
+      "path": "docs/platform/CAPABILITY_COUPLING_DESIGN.md",
+      "version": "1.1",
+      "role": "能力耦合",
+      "depends_on": ["SIQQIS_ARCH"],
+      "truth_for": ["脚本职责", "孤儿能力", "接入清单"]
+    },
+    {
+      "id": "AGENT_ROUTING",
+      "doc_id": "AGENT_ROUTING_AND_SPECIALIST_SYSTEM_PLANNING",
+      "path": "docs/platform/AGENT_ROUTING_AND_SPECIALIST_SYSTEM_PLANNING.md",
+      "version": "3.0",
+      "role": "路由与专工",
+      "depends_on": ["SIQQIS_ARCH", "711_SPEC"],
+      "truth_for": ["智能体清单", "路由表", "专工设计"]
+    },
+    {
+      "id": "EVOLUTION_CHAIN",
+      "doc_id": "EVOLUTION_CHAIN_DESIGN",
+      "path": "docs/platform/EVOLUTION_CHAIN_DESIGN.md",
+      "version": "3.0",
+      "role": "进化链",
+      "depends_on": ["SIQQIS_ARCH", "CHAIN_MAP"],
+      "truth_for": ["自进化机制", "影子学习", "反馈闭环"]
+    },
+    {
+      "id": "COG_CHAIN",
+      "doc_id": "COGNITIVE_PLANNING_CHAIN_DESIGN",
+      "path": "docs/platform/COGNITIVE_PLANNING_CHAIN_DESIGN.md",
+      "version": "2.0",
+      "role": "认知规划链",
+      "depends_on": ["SIQQIS_ARCH", "CHAIN_MAP"],
+      "truth_for": ["认知地图", "态势感知", "规划流程"]
+    },
+    {
+      "id": "GOV_BENCHMARK",
+      "doc_id": "GOVERNANCE_CAPABILITY_GLOBAL_BENCHMARK",
+      "path": "docs/platform/GOVERNANCE_CAPABILITY_GLOBAL_BENCHMARK.md",
+      "version": "1.0",
+      "role": "治理基准",
+      "depends_on": ["711_SPEC", "SIQQIS_ARCH"],
+      "truth_for": ["全球对标", "治理分数", "能力雷达"]
+    },
+    {
+      "id": "GOV_MEMORY",
+      "doc_id": "GOVERNANCE_DATA_LAYERED_MEMORY_PLANNING",
+      "path": "docs/platform/GOVERNANCE_DATA_LAYERED_MEMORY_PLANNING.md",
+      "version": "1.0",
+      "role": "分层记忆",
+      "depends_on": ["SIQQIS_ARCH", "711_SPEC"],
+      "truth_for": ["数据分层", "SQL规划", "记忆架构"]
+    },
+    {
+      "id": "SEVEN_DOMAIN_GOV",
+      "doc_id": "SEVEN_DOMAIN_GOVERNANCE_EXECUTION_PLAN",
+      "path": "docs/platform/SEVEN_DOMAIN_GOVERNANCE_EXECUTION_PLAN.md",
+      "version": "1.0",
+      "role": "七域治理执行",
+      "depends_on": ["MASTER_PLAN", "SIQQIS_ARCH", "MOE_PLAN"],
+      "truth_for": ["七域治理", "批处理", "全量治理步骤"]
+    },
+    {
+      "id": "PERSONA_RULE",
+      "doc_id": "persona_mdc",
+      "path": ".cursor/rules/persona.mdc",
+      "version": "1.0.0",
+      "role": "路由宪法",
+      "depends_on": ["711_SPEC"],
+      "truth_for": ["门禁规则", "执行链", "路由表", "Token节约"]
+    },
+    {
+      "id": "GOV_POLICY",
+      "doc_id": "governance_policy_json",
+      "path": "config/governance_policy.json",
+      "version": "2.1",
+      "role": "治理策略机读",
+      "depends_on": ["711_SPEC"],
+      "truth_for": ["gate执行", "数据保留", "D-FORMAT规范"]
+    },
+    {
+      "id": "AUTO_EVOLUTION",
+      "doc_id": "SIQQIS_AUTOMATION_EVOLUTION_EXEC_PLAN",
+      "path": "docs/platform/SIQQIS_AUTOMATION_EVOLUTION_EXEC_PLAN.md",
+      "version": "1.0",
+      "role": "自动化演化执行计划",
+      "depends_on": ["MASTER_PLAN", "CHAIN_MAP"],
+      "truth_for": ["Wave 波次", "演化任务清单", "事件外部触发"]
+    },
+    {
+      "id": "AUTOMATION_RULES",
+      "doc_id": "automation_rules_json",
+      "path": "config/automation_rules.json",
+      "version": "1.0",
+      "role": "自动化规则配置",
+      "depends_on": ["CHAIN_MAP"],
+      "truth_for": ["事件路由自动化", "自进化规则", "Wave 50 AC-15"]
+    }
+  ],
+  "dependency_rules": [
+    "修改711_SPEC → 必须检查所有depends_on含711_SPEC的文档",
+    "修改SIQQIS_ARCH → 必须检查所有depends_on含SIQQIS_ARCH的文档",
+    "修改CHAIN_MAP → 必须验证agent_router.py的链路定义",
+    "修改PERSONA_RULE → 必须验证agent_router.py的gate逻辑",
+    "修改GOV_POLICY → 必须验证pre-commit hooks和daemon读取"
+  ]
+}

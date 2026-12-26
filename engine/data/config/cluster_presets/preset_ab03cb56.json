@@ -1,0 +1,17 @@
+{
+  "preset_id": "preset_ab03cb56",
+  "preset_name": "剪辑合成默认预设",
+  "cluster_type": "compositing",
+  "description": "剪辑合成默认预设 - 系统默认",
+  "qc_config": {
+    "human_qc_enabled": true,
+    "max_retry_loops": 2,
+    "ai_qc_threshold": 0.85
+  },
+  "timeout_seconds": 300,
+  "max_concurrent": 10,
+  "created_at": "2026-03-27T10:05:36.842781",
+  "updated_at": "2026-03-27T10:05:36.842781",
+  "created_by": "system",
+  "is_default": true
+}

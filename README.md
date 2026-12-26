@@ -4,11 +4,11 @@
 
 # 硅炁桌宠 · Siqqis Pet
 
-**住进桌面的开源 AI 伙伴——让每一次 IDE / 桌面 AI 的忙碌都看得见。**
+**住进桌面的开源 AI 伙伴——桌宠前端 + 内嵌硅炁核心，一个包即全部服务。**
 
 An open-source desktop companion for your IDE and desktop AI agents — see your agents working at a glance.
 
-基于 Electron + 本地 Node 状态核心 + [Mochi2D](vendor/mochi2d)（MIT）构建 · 无需账号、无需云端、无需常驻服务
+基于 Electron + 本地 Node 状态核心 + [Mochi2D](vendor/mochi2d)（MIT）+ 内嵌硅炁核心（`engine/`，本机 8899）构建 · 无需账号、无需云端
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A520-3c873a.svg)](package.json)
@@ -23,7 +23,7 @@ An open-source desktop companion for your IDE and desktop AI agents — see your
 
 - 仓库：[Hmission/siqqis-pet](https://github.com/Hmission/siqqis-pet)
 - 维护者：[Hmission](https://github.com/Hmission)
-- 开源协议：代码 **MIT**（[LICENSE](LICENSE)）；角色模型、皮肤、立绘、图标等美术资产单独授权（[ASSETS_LICENSE](ASSETS_LICENSE)）；「siqqis / 硅炁」商标保留（[TRADEMARK](TRADEMARK)）。
+- 开源协议：桌宠壳代码 **MIT**（[LICENSE](LICENSE)）；内嵌硅炁核心 **BUSL-1.1**（[engine/LICENSE](engine/LICENSE)，个人/非商用免费，2030-11-24 转 Apache-2.0，见 [NOTICE](NOTICE)）；角色模型、皮肤、立绘、图标等美术资产单独授权（[ASSETS_LICENSE](ASSETS_LICENSE)）；「siqqis / 硅炁」商标保留（[TRADEMARK](TRADEMARK)）。
 - 欢迎 Star、Issue 与 Pull Request——让桌面上的数字伙伴更好用。
 
 ## 🐣 简介 / Intro
@@ -32,10 +32,11 @@ An open-source desktop companion for your IDE and desktop AI agents — see your
 
 **English**: Siqqis Pet is a transparent, always-on-top desktop companion. While you work in your IDE or desktop AI workspace, the little pet at your feet lights up as *working*, turns to *done* when the answer finishes, and waits when you need to approve something. No cloud, no account, no network: status comes from local hook evidence, rendering is local via Mochi2D, installation is one command, and a zip is all it takes to swap in a new character.
 
-> **1.0 边界（只说三件事）**：IDE 状态播报 · 形象与衣橱管理 · 形象生成 / 资产接入。
-> 旧的社交 / 共振能力已迁出本仓，不再随桌宠发布。桌宠三条能力完全自足，不依赖任何常驻服务。
+> **单发行包（0.5.0 起）= 全部服务**：本仓同时包含桌宠前端（`apps/pet`）与内嵌硅炁核心（`engine/`，`siqqis-core` 剖面，本机 `127.0.0.1:8899`）。启动桌宠时自动拉起本仓 core（单实例锁 + 崩溃自动拉起），不依赖任何外部目录或常驻服务；旧的独立核心/发行路径已并入本仓，不再单独区分。
 >
-> **可选扩展 · siqqis 具身桥（W0–W7）**：本机有 siqqis 能力面时（默认 `http://127.0.0.1:8899`），桌宠可经本机回环接入收件箱/邮件、体征与治理态势、演化待办、记忆会话、复盘、受控对话与成长（对应左栏入口）；连不上如实显示「未连接」不造假，写操作走本机一次性令牌。`PET_EMBODIMENT=off` 可整体关闭（行为回 1.0 三件事）。**模型配置**：发行版不携带任何 API Key，在左栏「模型」面板填写 API Key / 模型名 / 接口地址（保存在本机 `engine/data/model_config.json`，不回显、不入包），对话与后台系统调用共用；契约 [docs/ui/MODEL_CONFIG_CONTRACT.md](docs/ui/MODEL_CONFIG_CONTRACT.md)。路线图与各波契约： [docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md](docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md)。
+> **能力面**：桌宠壳三条主能力（IDE 状态播报 · 形象与衣橱管理 · 形象生成/资产接入）完全自足；内嵌核心提供收件箱/邮件、待办（演化审批）、受控对话、家门防壁、成长、体征/观测等具身面（左栏入口，经本机回环 `8899`），以及周期调度（产品硬不变量 + 巡逻 + RSI 五相位）。连不上时如实显示「未连接」不造假，写操作走本机一次性令牌。`PET_EMBODIMENT=off` 可关闭具身面。
+>
+> **模型配置**：发行包不携带任何 API Key，在左栏「模型」面板填写 API Key / 模型名 / 接口地址 / Provider（保存在本机 `engine/data/model_config.json`，不回显、不入包），对话与后台系统调用共用；契约 [docs/ui/MODEL_CONFIG_CONTRACT.md](docs/ui/MODEL_CONFIG_CONTRACT.md)。**母子连仓**：把已有项目仓登记为肢体用 `python engine/scripts/governance/repo_link.py add --path <项目>`（详见 [install.md](install.md) §05 与 [docs/design/SINGLE_RELEASE_PACKAGE.md](docs/design/SINGLE_RELEASE_PACKAGE.md)）。路线图与各波契约： [docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md](docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md)。
 
 ## 🖼 界面预览 / Preview
 
@@ -67,7 +68,7 @@ An open-source desktop companion for your IDE and desktop AI agents — see your
 | 🌙 **静息功耗契约**：2500ms 无外部活动 → 全停（0 帧 / 0 rAF / CSS 动画暂停）；单 ticker 30fps；主画布 `maxPixelRatio=1.5` | Idle power contract: full stop after 2.5s of no external activity (0 frames / 0 rAF / CSS paused); single ticker at 30fps; `maxPixelRatio=1.5` |
 | 🔒 **本机 API 安全**：只监听 `127.0.0.1`，写操作校验同源 + JSON + 页面注入的一次性令牌 | Local API security: loopback only, same-origin + JSON + per-process token for mutations |
 | 🤖 **AI 可执行契约**：`install.md` + 三份 AI 契约，授权闸 / 三态验收 / 缺件替代路径全写明 | AI-executable contracts: authorization gate, tri-state verification, missing-tool fallback paths |
-| 🧷 **siqqis 具身桥（可选）**：连本机 siqqis 后左栏出现 待办/态势/邮件/记忆/复盘/成长/对话 入口（只读为主；写操作走令牌+显式确认）；不可达诚实提示；`PET_EMBODIMENT=off` 回 1.0 | Optional siqqis embodiment bridge: inbox, situation, approvals, memory, review, growth & controlled chat via loopback; honest unavailable state; `PET_EMBODIMENT=off` reverts to 1.0 |
+| 🧷 **内嵌硅炁核心（随包）**：左栏 待办 / 邮件 / 对话 / 家门 / 成长 / 模型 入口经本机回环连本仓 `engine/` 核心（8899）；周期调度 + 单实例监督 + SQLite 单库；不可达诚实提示；`PET_EMBODIMENT=off` 关闭具身面 | Embedded siqqis core shipped in-repo: inbox / todos / chat / home-guard / growth / model panels via loopback; scheduled invariants, single-instance supervisor, SQLite store; honest unavailable state |
 
 ## 🖥 支持的宿主 / Host Support
 
@@ -82,20 +83,30 @@ An open-source desktop companion for your IDE and desktop AI agents — see your
 
 ## 🚀 快速开始 / Quick Start
 
-前置：Node.js **≥ 20**；Python **≥ 3.10**（仅 hook 与构建脚本需要）。
+前置：Node.js **≥ 20**；Python **≥ 3.10**（核心引擎 + hook 均需要，`python` 在 PATH）。
+
+推荐安装位置：**`D:\siqqis`**（盘根下独立目录；不要放进项目仓或 C 盘用户目录深处）。完整契约见 [install.md](install.md)。
 
 ```bash
-git clone https://github.com/Hmission/siqqis-pet.git && cd siqqis-pet
-npm install                # 安装 Electron 等依赖
+git clone https://github.com/Hmission/siqqis-pet.git D:\siqqis   # 或下载 release tar.gz 解压到 D:\siqqis
+cd D:\siqqis
+npm install                                        # 桌宠壳：Electron 等
+python -m pip install -r engine/requirements.txt   # 内嵌硅炁核心依赖
 npm run sync-assets        # 可选：把角色模型同步进来（需 PET_MODELS_SRC；不跑也能启动，显示引导页）
 npm start                  # 或 Windows 双击 硅炁桌宠.exe（无黑窗启动器）
 ```
 
-接上 IDE 状态（每个宿主单独授权，幂等、带写后自验）：
+启动后桌宠自动拉起本仓 core（`127.0.0.1:8899`，`/healthz` 应返回 `profile=siqqis-core`、`routes=18`）。在左栏「模型」面板填写模型 API Key 后即可对话；把已有项目登记为肢体用：
+
+```bash
+python engine/scripts/governance/repo_link.py add --path D:\work\my-project --id my-project
+```
+
+接上 IDE 状态（每个宿主单独授权，幂等、带写后自验；Qoder 用户级可加 `--settings C:\Users\<你>\.qoder-cn\settings.json`）：
 
 ```bash
 python scripts/hooks/install_hook.py --host qoder --json
-# 或： --host dsh --json
+# 或： --host dsh --settings <hooks.json> --json
 ```
 
 模型资产不随 git 分发（见 [ASSETS_LICENSE](ASSETS_LICENSE)）。拿到成品形象包走 [资产接入契约](docs/ai/ASSET_IMPORT_CONTRACT.md)；想从零生成形象见 [工具链契约](docs/ai/TOOLCHAIN_CONTRACT.md)。
@@ -118,7 +129,13 @@ npm run e2e:clean-boot   # 干净开箱：空数据根真启动，不假亮 / �
 npm run test:petpack     # 资产接入器：六类负例 + 正例 + 零残留
 npm run test:pack-persist# 形象选择跨重启保留（真启两次）
 npm run build            # 构建形象包（pet_build.py）
-npm run package          # verify 后打 tar.gz（默认只带默认形象包；--all-assets 全量）
+npm run package          # verify 后打单发行包 tar.gz（默认只带默认形象包；--all-assets 全量）
+# ── 内嵌硅炁核心门 ──
+npm run test:core        # python -m unittest discover -s tests -q（核心契约/模型解析/连仓等）
+npm run verify:engine    # python scripts/verify_engine.py（核心必需件 + daemon 导入闭包）
+npm run verify:core      # verify_engine + test:core + scan_purity.py --include-engine
+npm run purity           # 品牌中立扫描（tracked 文本 + 路径名 0 命中）
+npm run release:check    # 发布门（版本一致/测试/worktree/payload/purity/audit/release）
 ```
 
 > 干净克隆（无模型资产）下 `npm run verify` 应保持 PASS；缺模型时 `doctor` 给 WARN（引导页形态）而非 FAIL。
@@ -175,7 +192,10 @@ npm run package          # verify 后打 tar.gz（默认只带默认形象包；
 
 | 文档 | 说明 |
 |---|---|
-| [install.md](install.md) | 接入唯一事实源（授权闸 / 三态验收 / 失败处置 / 不卸载不覆盖） |
+| [install.md](install.md) | **安装与连仓唯一事实源**（装到哪 / 怎么装 / 模型 Key / 三态验收 / 连仓 / 升级回滚卸载） |
+| [docs/design/SINGLE_RELEASE_PACKAGE.md](docs/design/SINGLE_RELEASE_PACKAGE.md) | 单发行包契约（桌宠 + 内嵌硅炁核心：目录地图 / 路径默认值 / 连仓 / 边界） |
+| [docs/design/CORE_RUNTIME.md](docs/design/CORE_RUNTIME.md) | 硅炁核心运行时（core 8899 / 18 路由 / 调度 / SQLite / 监督器 / 模型解析链） |
+| [docs/BRAND_NEUTRALITY_CONTRACT.md](docs/BRAND_NEUTRALITY_CONTRACT.md) | 品牌中立契约（三词禁用 / 扫描器口径） |
 | [docs/ai/HOOK_INSTALL_CONTRACT.md](docs/ai/HOOK_INSTALL_CONTRACT.md) | IDE 接入契约（hook 注册 + 三态验收 + 宿主支持矩阵） |
 | [docs/ai/ASSET_IMPORT_CONTRACT.md](docs/ai/ASSET_IMPORT_CONTRACT.md) | 成品形象 zip/目录接入契约（安全校验 + 零残留） |
 | [docs/ai/TOOLCHAIN_CONTRACT.md](docs/ai/TOOLCHAIN_CONTRACT.md) | 形象生成三段服务依赖与部署调用契约 |
@@ -204,7 +224,7 @@ npm run package          # verify 后打 tar.gz（默认只带默认形象包；
 
 ## 📄 License
 
-代码采用 **MIT**，见 [LICENSE](LICENSE)。
+桌宠壳代码采用 **MIT**，见 [LICENSE](LICENSE)；内嵌硅炁核心（`engine/`、`ui/`、`social/`、`adapters/`、`install.py`、`launch.py`）采用 **BUSL-1.1**（个人/非商用免费，2030-11-24 转 Apache-2.0），见 [engine/LICENSE](engine/LICENSE) 与 [NOTICE](NOTICE)。
 角色模型、皮肤、立绘、图标等美术资产**不在 MIT 范围内**，见 [ASSETS_LICENSE](ASSETS_LICENSE)。
 "siqqis / 硅炁 / Siqqis Pet" 名称与图形标识为权利人保留商标，见 [TRADEMARK](TRADEMARK)。
 第三方组件与许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

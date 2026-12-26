@@ -1,0 +1,24 @@
+id: graph_modeling
+name: 图谱建模
+tier: L2
+origin: 星图与知识图谱实践沉淀
+one_line: 把复杂系统拆成 node/edge/event/view 四层，避免只做静态展示。
+when_to_use:
+  - 设计“星图/知识图谱”类能力
+  - 发现结构、行为、展示混在一起
+  - 需要把“能力清单”升级为“可推理网络”
+  - 低调用排查时要区分 demand/trigger/logging/capability 四层
+  - 需要把 suggested/adopted/resolved 三口径分层展示
+when_not_to_use:
+  - 小范围线性流程，不需要图结构
+  - 单点脚本修复
+action_template: |
+  1. node：定义实体（能力/文档/面板/数据产物）。
+  2. edge：定义关系（依赖/互补/冲突/消费）。
+  3. event：定义脉搏（建议/采纳/命中/未命中）。
+  4. view：定义展示（概览卡、图谱、行动卡）。
+anti_pattern:
+  - 只有节点没有边
+  - 只有图没有事件流
+linked_nodes: [onion_peel_index, industry_benchmark, reflex_arc_design]
+lineage_tag: graph-modeling

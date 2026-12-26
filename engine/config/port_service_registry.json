@@ -1,0 +1,150 @@
+{
+  "version": "1.1",
+  "description": "OneTake 端口服务注册表 — SSOT for port ↔ service identity mapping",
+  "created": "2026-06-17",
+  "updated": "2026-06-20",
+  "relates": ["ADR-0226", "ADR-0225"],
+  "ports": {
+    
+    "8010": {
+      "service": "archive-server",
+      "description": "史料工坊独立服务",
+      "health_path": "/health",
+      "entry_script": "start_archive_server.py",
+      "nssm_service": "onetake-archive-server"
+    },
+    "8020": {
+      "service": "pipeline",
+      "description": "流水线引擎",
+      "health_path": "/health",
+      "entry_script": "start_pipeline_service.py",
+      "nssm_service": null
+    },
+    "8030": {
+      "service": "kg",
+      "description": "知识图谱服务",
+      "health_path": "/health",
+      "entry_script": null,
+      "nssm_service": null
+    },
+    "8040": {
+      "service": "creative",
+      "description": "创意工坊服务",
+      "health_path": "/health",
+      "entry_script": null,
+      "nssm_service": null
+    },
+    "8050": {
+      "service": "edu",
+      "description": "教育平台服务",
+      "health_path": "/health",
+      "entry_script": null,
+      "nssm_service": null
+    },
+    "8051": {
+      "service": "editing",
+      "description": "编辑中心服务",
+      "health_path": "/health",
+      "entry_script": null,
+      "nssm_service": null
+    },
+    "8052": {
+      "service": "course",
+      "description": "课程市场/学校服务",
+      "health_path": "/health",
+      "entry_script": "start_course_server.py",
+      "nssm_service": null
+    },
+    "8053": {
+      "service": "meiyu",
+      "description": "美育创学服务",
+      "health_path": "/health",
+      "entry_script": "start_meiyu_server.py",
+      "nssm_service": null
+    },
+    "8054": {
+      "service": "review-board-server",
+      "description": "审核面板独立服务",
+      "health_path": "/health",
+      "entry_script": null,
+      "nssm_service": null
+    },
+    "8055": {
+      "service": "lab",
+      "description": "实验室/Dazhi/Director/Voice/Feed-Engine 服务",
+      "health_path": "/health",
+      "entry_script": "start_lab_server.py",
+      "nssm_service": "onetake-lab-server"
+    },
+    "8056": {
+      "service": "api-config",
+      "description": "API 配置服务",
+      "health_path": "/health",
+      "entry_script": "start_api_config_server.py",
+      "nssm_service": null
+    },
+    "8057": {
+      "service": "dispatch",
+      "description": "调度分发服务",
+      "health_path": "/health",
+      "entry_script": "start_dispatch_server.py",
+      "nssm_service": null
+    },
+    "8058": {
+      "service": "digital-teacher",
+      "description": "数字教师服务",
+      "health_path": "/health",
+      "entry_script": "start_digital_teacher_server.py",
+      "nssm_service": null
+    },
+    "8060": {
+      "service": "billing",
+      "description": "计费服务",
+      "health_path": "/health",
+      "entry_script": null,
+      "nssm_service": null
+    },
+    "8070": {
+      "service": "dashboard",
+      "description": "Dashboard 面板服务",
+      "health_path": "/health",
+      "entry_script": "start_dashboard_server.py",
+      "nssm_service": "onetake-dashboard-server"
+    },
+    "8080": {
+      "service": "settings",
+      "description": "Settings/Monitor/Governance/Knowledge 服务",
+      "health_path": "/health",
+      "entry_script": "start_settings_server.py",
+      "nssm_service": "onetake-settings-server"
+    },
+    "8088": {
+      "service": "settings-outbox",
+      "description": "Outbox 系统自检独立服务 — ADR-0233 进程隔离，绕过 nginx:80，直连 localhost",
+      "health_path": "/health",
+      "entry_script": "start_settings_server.py --profile outbox",
+      "nssm_service": "onetake-settings-outbox"
+    },
+    "8091": {
+      "service": "gov-gw",
+      "description": "治理网关/SIQQIS_CORE调度/Agent路由 服务",
+      "health_path": "/health",
+      "entry_script": "start_gov_gw_server.py",
+      "nssm_service": "onetake-gov-gw-server"
+    },
+    "8099": {
+      "service": "king-console",
+      "description": "King 控制台/守护进程 (FastAPI :8099, 非NSSM托管 per ADR-0087 §C10)",
+      "health_path": "/health",
+      "entry_script": "king_console/app.py",
+      "nssm_service": null
+    },
+    "8877": {
+      "service": "embedding",
+      "description": "Embedding/BGE 向量化服务 (ADR-0216)",
+      "health_path": "/health",
+      "entry_script": null,
+      "nssm_service": null
+    }
+  }
+}

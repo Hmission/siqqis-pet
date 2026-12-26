@@ -1,0 +1,15 @@
+{
+  "schema": "hook_modes.v1",
+  "version": 1,
+  "updated": "2026-11-26",
+  "default": "enforce",
+  "hooks": {
+    "mind-bootstrap-guard": "enforce",
+    "gate-guard": "enforce"
+  },
+  "canary": {
+    "window_ids": [],
+    "hooks": {}
+  },
+  "notes": "三态：enforce 阻断 / warn 放行并告警 / shadow 静默放行。安全类拒绝（raw_git_add、human_review_dual_write）永不软化；canary.window_ids 支持 window_id 或 bucket_id；SIQQIS_HOOK_MODES_CONFIG 可覆盖配置路径。"
+}

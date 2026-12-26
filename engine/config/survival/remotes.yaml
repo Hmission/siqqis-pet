@@ -1,0 +1,36 @@
+# SIQQIS_CORE 狡兔三窟 · 公开窟镜像配置
+#
+# 编辑步骤：
+#   1. 把 <TO_BE_SET> 换成你要的 URL（ssh 或 https）
+#   2. enabled 改成 true 才会参与推送
+#   3. 先跑 `python scripts/survival/mirror_to_remote.py --plan` 看计划
+#   4. 确认后 `python scripts/survival/mirror_to_remote.py --push --all --i-am-king`
+#
+# 推荐组合（大王决策 · 这里只是候选）：
+#   公开窟 A · github    —— 最大生态
+#   公开窟 B · codeberg  —— 中立欧洲
+#   公开窟 C · gitee     —— 国内可达
+#   （最少两个 · 形成跨区冗余）
+
+remotes:
+  - name: github
+    url: "<TO_BE_SET>"
+    enabled: false
+    note: 公开窟候选 · GitHub · 最大生态
+  - name: gitee
+    url: "<TO_BE_SET>"
+    enabled: false
+    note: 公开窟候选 · Gitee · 国内镜像
+  - name: codeberg
+    url: "<TO_BE_SET>"
+    enabled: false
+    note: 公开窟候选 · Codeberg · 欧洲中立 · 推荐
+  - name: sourcehut
+    url: "<TO_BE_SET>"
+    enabled: false
+    note: 公开窟候选 · SourceHut · 极简纯 git
+
+policy:
+  default_mode: dry-run
+  dual_safety: require --i-am-king
+  log_path: data/survival/mirror_log.jsonl

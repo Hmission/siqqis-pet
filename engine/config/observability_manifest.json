@@ -1,0 +1,443 @@
+{
+  "_d_format": "v1",
+  "_type": "observability_manifest",
+  "version": "1.3",
+  "updated": "2026-11-25",
+  "panels": [
+    {
+      "panel_id": "subrepos_matrix",
+      "capability_ref": "siqqis_subrepos_matrix",
+      "signal_source": "siqqis_core/src/siqqis_core/services/siqqis/subrepo_view.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.siqqis.subrepos_matrix"
+    },
+    {
+      "panel_id": "skyeye",
+      "capability_ref": "siqqis_api_router_registry",
+      "signal_source": "api/settings_siqqis_skyeye.py",
+      "freshness_class": "event",
+      "starmap_node_id": "ring3.siqqis.skyeye"
+    },
+    {
+      "panel_id": "north_star",
+      "capability_ref": "siqqis_api_router_registry",
+      "signal_source": "api/settings_siqqis_north_star.py",
+      "freshness_class": "session",
+      "starmap_node_id": "ring3.siqqis.north_star"
+    },
+    {
+      "panel_id": "big_dipper",
+      "capability_ref": "siqqis_api_router_registry",
+      "signal_source": "api/settings_siqqis_core.py",
+      "freshness_class": "session",
+      "starmap_node_id": "ring3.siqqis.big_dipper"
+    },
+    {
+      "panel_id": "orrery",
+      "capability_ref": "siqqis_api_router_registry",
+      "signal_source": "siqqis_core/src/siqqis_core/api/siqqis_router.py",
+      "freshness_class": "event",
+      "starmap_node_id": "ring3.siqqis.orrery"
+    },
+    {
+      "panel_id": "vitals_monitor",
+      "capability_ref": "siqqis_api_router_registry",
+      "signal_source": "api/settings_siqqis_vitals.py",
+      "freshness_class": "realtime",
+      "starmap_node_id": "ring3.siqqis.vitals",
+      "upstream_signals": [
+        "data/agent_inbox/system_state.json::log_alerts",
+        "utils/writer_liveness.py::WRITER_REGISTRY",
+        "scripts/governance/writer_liveness_probe.py::probe_all_writers"
+      ],
+      "notes": "ultrasound 双维度观测 · static kind (ORDER-003) × dynamic probe (ORDER-004) · 展示 writer_kind_breakdown + probe_status_breakdown + dead_writers_count"
+    },
+    {
+      "panel_id": "writer_liveness_monitor",
+      "capability_ref": "governance_writer_liveness_probe",
+      "signal_source": "scripts/governance/writer_liveness_probe.py",
+      "freshness_class": "realtime",
+      "starmap_node_id": "ring3.observability.writer_liveness",
+      "upstream_signals": [
+        "utils/writer_liveness.py::WRITER_REGISTRY",
+        "utils/writer_liveness.py::governance_writer_liveness_registry",
+        "psutil::process_iter"
+      ],
+      "downstream_consumers": [
+        "governance_health_check::check_log_health",
+        "vitals_monitor::_compute_ultrasound"
+      ],
+      "notes": "ORDER-OBSERVABILITY-WRITER-004 · 主动探活 WRITER_REGISTRY · 输出 probe_status 四态 (alive/dead/unknown/n/a) · 本域双维子谱锚点 (registry × probe × health_check × vitals)"
+    },
+    {
+      "panel_id": "mind_vitals",
+      "capability_ref": "siqqis_api_router_registry",
+      "signal_source": "api/settings_siqqis_mind.py",
+      "freshness_class": "realtime",
+      "starmap_node_id": "ring3.siqqis.mind_vitals"
+    },
+    {
+      "panel_id": "evolution_pending",
+      "capability_ref": "siqqis_api_router_registry",
+      "signal_source": "human_review/web_ui/static/js/siqqis_evolution_pending.js",
+      "freshness_class": "evolution",
+      "starmap_node_id": "ring3.siqqis.evolution_pending"
+    },
+    {
+      "panel_id": "distill_review",
+      "capability_ref": "cognitive_distill",
+      "signal_source": "king_console/web_ui/src/components/DistillReviewPanel.tsx",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.siqqis.distill",
+      "upstream_signals": [
+        "scripts/agent/cognitive_distiller.py::run_distill",
+        "data/cognitive_distill/atoms.jsonl",
+        "scripts/hooks/distill_trigger.py::maybe_trigger_distill"
+      ],
+      "downstream_consumers": [
+        "scripts/agent/subconscious/sources.py::_load_cognitive_atoms",
+        "scripts/governance/calc_711_maturity.py::_score_code_intelligence"
+      ],
+      "notes": "认知蒸馏全链路观测 · cognitive_distiller 产出 atoms.jsonl → 潜意识注入 + 711 code_intelligence 信号"
+    },
+    {
+      "panel_id": "settings_kg",
+      "capability_ref": "api_knowledge_governance_endpoints",
+      "signal_source": "human_review/web_ui/templates/settings_kg.html",
+      "freshness_class": "session",
+      "starmap_node_id": "ring3.settings.kg",
+      "upstream_signals": [
+        "docs/platform/SIQQIS_KG_711_NINE_CAN_THREE_IRON_CORE.md",
+        "docs/platform/KG_SETTINGS_WORKBENCH_L3_DESIGN.md",
+        "docs/platform/KG_REFRESH_ENGINE_SSOT.md",
+        "docs/sop/KG_ENGINE_SOP.md",
+        "docs/sop/KG_VIEW_SOP.md",
+        "scripts/search/kg_preflight.py",
+        "config/governance_policy.json::kg_preflight"
+      ],
+      "notes": "SIQQIS_CORE 本体知识图谱页面 · 711 九可三铁律样板页 · 793 引擎收束入口"
+    },
+    {
+      "panel_id": "situation_ws",
+      "capability_ref": "siqqis_api_router_registry",
+      "signal_source": "api/settings_siqqis_core.py",
+      "freshness_class": "realtime",
+      "starmap_node_id": "ring3.siqqis.situation"
+    },
+    {
+      "panel_id": "firewall",
+      "capability_ref": "offensive_firewall",
+      "signal_source": "siqqis_core/src/siqqis_core/api/firewall_router.py",
+      "freshness_class": "realtime",
+      "starmap_node_id": "ring3.siqqis.firewall",
+      "upstream_signals": [
+        "config/firewall/arsenal.yaml",
+        "data/firewall/attack_log.jsonl",
+        "data/firewall/latest_verdict.json"
+      ],
+      "notes": "八域五态请求时投影；detector 超过 1800 秒转 stale，缺证据保持 unknown。"
+    },
+    {
+      "panel_id": "group_life",
+      "capability_ref": "siqqis_api_router_registry",
+      "signal_source": "api/settings_siqqis_core.py",
+      "freshness_class": "session",
+      "starmap_node_id": "ring3.siqqis.group_life",
+      "notes": "pending: split dedicated module when available"
+    },
+    {
+      "panel_id": "kg_wave1_daemon_llm_caller",
+      "capability_ref": "daemon_llm_caller",
+      "signal_source": "daemon/llm.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.dual_brain",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=dual_brain · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_king_console_llm",
+      "capability_ref": "king_console_llm",
+      "signal_source": "king_console/server_llm.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.dual_brain",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=dual_brain · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_funnel_history",
+      "capability_ref": "funnel_history",
+      "signal_source": "king_console/server_llm.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.dual_brain",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=dual_brain · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_local_llm_unified_client",
+      "capability_ref": "local_llm_unified_client",
+      "signal_source": "services/local_llm_client.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.dual_brain",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=dual_brain · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_model_routing_engine",
+      "capability_ref": "model_routing_engine",
+      "signal_source": "services/model_router.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.dual_brain",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=dual_brain · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_log_routing_decision",
+      "capability_ref": "log_routing_decision",
+      "signal_source": "services/model_router.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.dual_brain",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=dual_brain · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_shadow_execute",
+      "capability_ref": "shadow_execute",
+      "signal_source": "services/shadow_learner.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.dual_brain",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=dual_brain · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_config_manager",
+      "capability_ref": "config_manager",
+      "signal_source": "api_gateway/config/__init__.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.dual_brain",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=dual_brain · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_batch_processor",
+      "capability_ref": "batch_processor",
+      "signal_source": "scripts/model/batch_processor.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.dual_brain",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=dual_brain · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_model_gateway_cli",
+      "capability_ref": "model_gateway_cli",
+      "signal_source": "scripts/model/model_gateway.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.dual_brain",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=dual_brain · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_cognitive_distill",
+      "capability_ref": "cognitive_distill",
+      "signal_source": "king_console/web_ui/src/components/DistillReviewPanel.tsx",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.self_programming",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=self_programming · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_feedback_analyzer_effectiveness",
+      "capability_ref": "feedback_analyzer_effectiveness",
+      "signal_source": "siqqis_core/src/siqqis_core/scripts/feedback_analyzer.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.self_programming",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=self_programming · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_return_hook_framework",
+      "capability_ref": "return_hook_framework",
+      "signal_source": "scripts/agent/agent_router_hooks.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.self_programming",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=self_programming · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_capability_scan_hook",
+      "capability_ref": "capability_scan_hook",
+      "signal_source": "scripts/agent/agent_router_hooks.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.self_programming",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=self_programming · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_task_acceptance_contract_hook",
+      "capability_ref": "task_acceptance_contract_hook",
+      "signal_source": "scripts/agent/agent_router_hooks.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.self_programming",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=self_programming · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_governance_health_check",
+      "capability_ref": "governance_health_check",
+      "signal_source": "scripts/governance/governance_health_check.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.self_programming",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=self_programming · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_cursor_execution_monitor",
+      "capability_ref": "cursor_execution_monitor",
+      "signal_source": "scripts/hooks/cursor_monitor.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.self_programming",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=self_programming · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_distill_trigger",
+      "capability_ref": "distill_trigger",
+      "signal_source": "scripts/hooks/distill_trigger.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.self_programming",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=self_programming · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_feedback_persist",
+      "capability_ref": "feedback_persist",
+      "signal_source": "scripts/hooks/feedback_persist.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.self_programming",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=self_programming · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_spot_check_persist",
+      "capability_ref": "spot_check_persist",
+      "signal_source": "scripts/hooks/spot_check_persist.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.self_programming",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=self_programming · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_collector_common_utils",
+      "capability_ref": "collector_common_utils",
+      "signal_source": "siqqis_core/collectors/common.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.governance",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=governance · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_maturity_711_collector",
+      "capability_ref": "maturity_711_collector",
+      "signal_source": "siqqis_core/collectors/maturity_711.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.governance",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=governance · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_siqqis_api_router_registry",
+      "capability_ref": "siqqis_api_router_registry",
+      "signal_source": "siqqis_core/src/siqqis_core/api/siqqis_router.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.governance",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=governance · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_blind_spot_probe_unknown_unknowns",
+      "capability_ref": "blind_spot_probe_unknown_unknowns",
+      "signal_source": "scripts/governance/blind_spot_probe.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.governance",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=governance · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_cross_validation_drift_detection",
+      "capability_ref": "cross_validation_drift_detection",
+      "signal_source": "scripts/governance/cross_validator.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.governance",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=governance · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_orphan_detection_forgotten_artifacts",
+      "capability_ref": "orphan_detection_forgotten_artifacts",
+      "signal_source": "scripts/governance/orphan_detector.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.governance",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=governance · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_system_auto_apply_pilot",
+      "capability_ref": "system_auto_apply_pilot",
+      "signal_source": "scripts/governance/system_auto_apply_pilot.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.governance",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=governance · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_failure_taxonomy_engine",
+      "capability_ref": "failure_taxonomy_engine",
+      "signal_source": "scripts/agent/failure_taxonomy.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.adjacent_core",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=adjacent_core · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_reward_signal_jsonl",
+      "capability_ref": "reward_signal_jsonl",
+      "signal_source": "utils/reward_signal.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.adjacent_core",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=adjacent_core · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "kg_wave1_prompt_builder",
+      "capability_ref": "prompt_builder",
+      "signal_source": "king_console/prompt_builder.py",
+      "freshness_class": "batch",
+      "starmap_node_id": "ring3.settings.kg.wave1.adjacent_core",
+      "siqqis_panel": "/settings/kg",
+      "notes": "KG 全量治理追账 Wave1 汇总观测面 · domain=adjacent_core · 复用 /settings/kg 治理队列，不新增独立面板"
+    },
+    {
+      "panel_id": "review_editing_board_shell_panel",
+      "capability_ref": "review_editing_board_shell",
+      "signal_source": "human_review/api/review_editing_board_shell.py",
+      "freshness_class": "event",
+      "starmap_node_id": "ring3.human_review.editing_board_shell",
+      "notes": "剪辑台SSR壳子观测面 · 2026-06-09 分拆（ADR-EDITING-BOARD-STARMAP-004）"
+    },
+    {
+      "panel_id": "review_editing_board_backend_panel",
+      "capability_ref": "editing_center_app",
+      "signal_source": "editing_center/app.py",
+      "freshness_class": "event",
+      "starmap_node_id": "ring3.human_review.editing_board_backend",
+      "notes": "编辑中心后端服务观测面 · 2026-06-09 分拆（ADR-EDITING-BOARD-STARMAP-004）"
+    },
+    {
+      "panel_id": "review_editing_board_aggregator",
+      "capability_ref": "review_editing_board",
+      "signal_source": "config/observability_manifest.json",
+      "freshness_class": "event",
+      "starmap_node_id": "ring3.human_review.editing_board",
+      "notes": "剪辑台6D治理聚合观测面 · parent of shell+backend sub-panels · EB-01~EB-14"
+    }
+  ]
+}

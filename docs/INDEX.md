@@ -7,7 +7,8 @@
 | 文档 | 用途 |
 |---|---|
 | [README](../README.md) | 软件介绍 / 功能 / 宿主支持 / 快速开始 / 底层设计 |
-| [install.md](../install.md) | 安装与接入唯一事实源（授权闸 / 三态验收） |
+| [install.md](../install.md) | 安装与连仓唯一事实源（装到哪 D:\siqqis / 怎么装 / 模型 Key / 三态验收 / 连仓 / 升级回滚卸载） |
+| [design/SINGLE_RELEASE_PACKAGE](design/SINGLE_RELEASE_PACKAGE.md) | 单发行包契约（桌宠 + 内嵌硅炁核心：目录地图 / 路径默认值 / 连仓 / 边界） |
 | [APP_INTRO_COPY](APP_INTRO_COPY.md) | 对外文案库（短 / 标准 / 极简 / 各插件社区字段） |
 | [distribution/PLUGIN_COMMUNITIES](distribution/PLUGIN_COMMUNITIES.md) | GitHub 与插件社区发布手册（DSH / Qoder / 千问办公 / WorkBuddy / 豆包） |
 | [CHANGELOG](../CHANGELOG.md) | 更新日志 |
@@ -50,6 +51,17 @@
 | [audit/2026-12-12-pet-ui-closure-audit](audit/2026-12-12-pet-ui-closure-audit.md) | 2026-12-12 UI 闭环审计（历史快照，部分债已修） |
 | [handoff/2026-12-12-launcher-done](handoff/2026-12-12-launcher-done.md) | 启动器落地记录（已更名为 `硅炁桌宠.exe`） |
 | [handoff/2026-12-12-launcher-handoff](handoff/2026-12-12-launcher-handoff.md) | 启动器交接记录（历史） |
+
+## 内嵌硅炁核心与发行（design / 运维）
+
+| 文档 | 用途 |
+|---|---|
+| [design/CORE_RUNTIME](design/CORE_RUNTIME.md) | 核心运行时（siqqis-core 8899 / 18 路由 / 调度 / SQLite / 监督器 / 模型解析链） |
+| [design/SINGLE_RELEASE_PACKAGE](design/SINGLE_RELEASE_PACKAGE.md) | 单发行包契约（0.5.0：本仓即全部服务；安装/验证/连仓/升级回滚/边界） |
+| [BRAND_NEUTRALITY_CONTRACT](BRAND_NEUTRALITY_CONTRACT.md) | 品牌中立契约（三词禁用 + 扫描器口径） |
+| [design/LIFE_SERVICE_RUNTIME](design/LIFE_SERVICE_RUNTIME.md) | 运行时说明（0.4.x 期；core 8899 取代 8099 生命服务） |
+| [SYNC_BASELINE_0.4.0](SYNC_BASELINE_0.4.0.md) | 0.4.0 双仓同步基线（历史记录） |
+| [RELEASE_PLAN](RELEASE_PLAN.md) | 0.2.0 发行方案（历史，已被 0.5.0 单发行包取代） |
 
 ## 许可与商标
 

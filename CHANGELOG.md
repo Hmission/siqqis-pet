@@ -2,7 +2,18 @@
 
 本项目更新日志，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与语义化版本。
 
-## [Unreleased]
+## [0.5.0] - 2026-12-26
+
+### Added
+- **单发行包（0.5.0）· 一个包即全部服务**：把硅炁核心（`engine/`、`ui/`、`social/`、`adapters/`、`install.py`、`launch.py`、核心脚本/测试/设计文档）并入本仓，本仓成为对外唯一发行包（桌宠前端 + 内嵌硅炁核心），不再单独区分外部核心目录/路径。许可合并说明见 `NOTICE`（桌宠壳 MIT；引擎 BUSL-1.1 见 `engine/LICENSE`）。
+- **路径默认值单源（不写死本机路径）**：`core_lifecycle.js` 的 `SIQQIS_CORE_HOME` 未设时默认本仓根（`REPO_ROOT`，自动找到 `engine/scripts/ops/siqqis_core_supervisor.py`）；桌宠壳 `main.js` 与活动 hook（`pet_activity_hook.py` / `install_hook.py`）的 `SIQQIS_ACTIVITY_ROOT` 默认 `<repo>/engine`；`launcher.env` 去掉本机绝对路径。
+- **打包器单发行包口径**：`scripts/package.mjs` 清单 = `git ls-files` tracked 文件 + 未跟踪形象资产（按 `--no-assets/默认/--all-assets` 裁剪），必含件覆盖核心运行时/脚本/契约/测试；禁止运行期数据、密钥、备份、`node_modules`、`__pycache__` 入包。
+- **安装与连仓契约**：重写 `install.md`（装到哪 `D:\siqqis` / 怎么装 / 模型 Key / 三态验证 / 连仓 / 升级回滚卸载 / 失败处理）；新增 `docs/design/SINGLE_RELEASE_PACKAGE.md`；更新 `quickstart.json`、`README.md`、`docs/design/CORE_RUNTIME.md`。
+- **母子连仓 CLI**：新增 `engine/scripts/governance/repo_link.py`（`add/list/remove/check`；首次 add 自动种子母仓、肢体只登记身份 + 只读 git 证据、原子写、拒绝 BOM/NUL；`--registry` 可指定表）+ `tests/test_repo_link.py`。
+- **核心门脚本**：`npm run test:core` / `verify:engine` / `verify:core` / `release:check`；`verify.mjs` 增单发行包接线静态门（`launcher.env` 无本机绝对路径、`core_lifecycle` 默认本仓根、hook/main 活动根默认 `<repo>/engine`）；`release_check.py` 版本闸加入 `package.json`；`bump-version.py` 同步 `package.json`。
+- **测试隔离**：各 Electron 测试 harness 显式 `SIQQIS_CORE_AUTOSTART=off`；`test/core_lifecycle.test.js` 覆盖默认本仓根 / 缺失 supervisor / `autostart=off` 降级。
+- **文档同步**：`docs/ui/MODEL_CONFIG_CONTRACT.md`、`docs/ai/HOOK_INSTALL_CONTRACT.md` 路径与活动根口径更新；`docs/RELEASE_PLAN.md`、`docs/design/INSTALL_MATRIX.md`、`docs/design/CAPABILITY_MATRIX.md`、`docs/DESKTOP_PET_PLAN.md` 加历史/取代横幅；`docs/INDEX.md` 增核心文档索引。
+- 历史 0.4.x 未发布内容保留于本版本下方（原 `[Unreleased]` 分组）：
 
 ### Added
 - 治理分状态胶囊移到顶部居中：`.dw-capsule` 改 `left:50%` 水平居中 + `top:24px`（避开左上 rail 与顶部三点拖窗）；`situation_embodiment` 真机门补位置断言（top=24、水平偏移 0px）。

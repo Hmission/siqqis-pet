@@ -57,7 +57,7 @@
 |---|---|---|
 | 核心单测（含防壁控制全生命周期） | `npm run test:core`（`python -m unittest discover -s tests -q`） | **73 OK**（含 `tests/test_firewall_control.py`：本地 token/env、401/422、confirm→apply 六动作、409 失配/过期/复用；`test_repo_pulse.py` register/remove；`test_core_memory.py` update/delete） |
 | 桥与前端单测 | `npm test` | **81 pass / 0 fail**（getHomeGuard 白名单、controlFirewall 双闸/本地令牌/失败、register/remove、memoryUpdate/Delete、getKgNode、关闭态零请求） |
-| 攻性防壁真机门 | `npm run test:home-guard` | **19 PASS**：改名、五块齐、控制不可用禁用、quiet 8 节点图谱、点节点→确认条→confirm→apply（Bearer + 一次性 token）→刷新节点、档位取消零请求、档位确认 teardown→刷新、不可达/关闭零请求 |
+| 攻性防壁真机门 | `npm run test:home-guard` | **20 PASS**：改名、五块齐、控制不可用禁用、quiet 8 节点图谱、点节点→确认条→confirm→apply（Bearer + 一次性 token）→刷新节点、档位取消零请求、档位确认 teardown→刷新、不可达/关闭零请求 |
 | 面板生命周期真机门 | `npm run test:panels` | **14 PASS**：无令牌写闸门 403 不触达 core；项目登记/自动脉动/重复 id 错误/两次点击移除；记忆编辑预填/更新/两次点击删除/空态；知识节点详情/出边邻居跳转/关闭详情 |
 | 前端静态门 | `node scripts/lint_frontend.mjs` | PASS（DOM 157 / CSS 59 / JS $() 143，无死样式/死 $()/未加载脚本） |
 | 布局与静态接线 | `npm run test:ui` / `npm run verify` | B5d 防壁改名与开合通过；verify 含新路由顺序与 needle；详见本轮最终验证记录 |

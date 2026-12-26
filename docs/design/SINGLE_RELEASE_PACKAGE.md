@@ -158,7 +158,7 @@ python engine/scripts/governance/repo_link.py remove --id my-project
 |---|---|---|
 | 核心单测/契约 | ✅ `python -m unittest discover -s tests -q` → **73 OK**（0.6.1 实测） | 含 `test_core_profile`（34 路由）、`test_llm_router`、`test_product_invariants`、`test_install`、`test_repo_link`、`test_firewall_control`、`test_repo_pulse`（register/remove）、`test_core_memory`（update/delete） |
 | 桌宠单测 | ✅ `npm test` → **81 pass / 0 fail**（0.6.1 实测） | 桥契约覆盖防壁控制（env/本地 token/双闸/失败）、register/remove、memoryUpdate/Delete、getKgNode、关闭态零请求；`core_lifecycle` 覆盖默认本仓根与降级 |
-| 交互真机门 | ✅ `npm run test:home-guard`（19 PASS）· `npm run test:panels`（14 PASS） | 防壁改名/图谱节点开关/档位取消与确认/不可达关闭零请求；写闸门 403、项目登记移除、记忆编辑删除、知识节点详情与邻居跳转（0.6.1 实测） |
+| 交互真机门 | ✅ `npm run test:home-guard`（20 PASS）· `npm run test:panels`（14 PASS） | 防壁改名/图谱节点开关/档位取消与确认/不可达关闭零请求；写闸门 403、项目登记移除、记忆编辑删除、知识节点详情与邻居跳转（0.6.1 实测） |
 | 静态/结构门 | ✅ `npm run verify` RESULT PASS；`verify_engine` engine ok；`scan_purity.py --include-engine` 与 `scan_purity.mjs` 0 命中 | 含单发行包接线门（`launcher.env` 无本机绝对路径、hook/main 活动根 = `<repo>/engine`） |
 | UI 布局门 | ✅ `node test/ui_layout.check.mjs` 全部通过 | 隔离 `--user-data-dir`；B5 记忆/B5b 项目/B5c 知识/B5d 防壁（改名与开合） |
 | 打包自检（0.5.0 历史基线） | ✅ `package/siqqis-pet-0.5.0.tar.gz`（2313 文件 / 75.2 MiB，默认形象包）与 `siqqis-pet-0.5.0-no-assets.tar.gz`（61.5 MiB） | 0.5.0 打包实测留档；0.6.1 结构改动不触碰打包器，发布前可按 `npm run package` 重打新版本包 |

@@ -19,6 +19,7 @@
 ### Fixed
 - 记忆列表渲染时处于请求忙碌态导致「编辑/删除」按钮永久置灰：改为仅当前编辑项禁用，命中由 handler 防重入。
 - 攻性防壁控制台当前档位显示与档位名称统一（拆除/部署/升档）。
+- **攻性防壁视觉可读性优化**：三主题新增 `--surface-solid` 实色表面，卡片/内层块/档位按钮/确认条/芯片全部改为不透明实色（不再让宠物背景透出）；布防图底板固定深色高对比，重新排布为顶部 7 武器横排 + 左/右下分类枢纽，8 个节点标签 14px 无重叠、不越界；移除重复的图谱标题；当前激活档位禁用态保持满不透明；探测器 `file_missing` 原因中文化。
 
 ### 新增测试与门（`0.6.1`）
 - `tests/test_firewall_control.py`（本地 token/env、401/422、confirm→apply 六动作、409 失配/过期/复用）；`tests/test_repo_pulse.py` 增 register/remove；`tests/test_core_memory.py` 增 update/delete/34 路由；`tests/test_core_profile.py` 34 路由。

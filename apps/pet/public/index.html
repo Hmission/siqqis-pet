@@ -15,6 +15,7 @@
   --primary-hover: #6cb4ff;
   --on-primary: #0b0d10;
   --surface-card: rgba(10, 14, 26, 0.92);
+  --surface-solid: #0d1320;
   --surface-raised: #2c3547;
   --hairline: #252a34;
   --edge: rgba(255, 255, 255, 0.10);
@@ -66,6 +67,7 @@ body[data-theme="moon"] {
   --primary-hover: #1e40af;
   --on-primary: #ffffff;
   --surface-card: rgba(255, 255, 255, 0.92);
+  --surface-solid: #ffffff;
   --surface-raised: #ffffff;
   --hairline: #d9e1ed;
   --edge: rgba(15, 23, 42, 0.12);
@@ -92,6 +94,7 @@ body[data-theme="crimson"] {
   --primary-hover: #f26b70;
   --on-primary: #1b0b0d;
   --surface-card: rgba(28, 10, 14, 0.92);
+  --surface-solid: #1d0c10;
   --surface-raised: #3a171d;
   --hairline: #4a2228;
   --edge: rgba(255, 214, 218, 0.14);
@@ -2962,6 +2965,60 @@ body[data-theme="crimson"] {
       .homeguard-graph-box svg { display: block; width: 100%; height: auto; }
       .homeguard-graph-hint { font-size: 10px; color: var(--dim); }
       .homeguard-notes { font-size: 10px; color: var(--dim); line-height: 1.5; }
+      /* 0.6.1 视觉优化：实色卡片 + 高对比控制件 + 深色图谱底板（避免宠物透出/浅字看不见） */
+      .homeguard-card {
+        width: min(520px, calc(100% - 20px));
+        background: var(--surface-solid, #0d1320);
+        border-color: color-mix(in srgb, var(--fg) 20%, transparent);
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
+      }
+      .homeguard-card .homeguard-head h3 { color: var(--fg); }
+      #homeguard-panel .mind-block {
+        background: color-mix(in srgb, var(--surface-solid, #0d1320) 93%, var(--fg) 7%);
+        border-color: color-mix(in srgb, var(--fg) 16%, transparent);
+      }
+      #homeguard-panel .mind-block-title {
+        color: color-mix(in srgb, var(--fg) 72%, var(--dim));
+        font-weight: 600;
+        font-size: 11.5px;
+      }
+      #homeguard-panel .mind-kv { font-size: 11.5px; gap: 5px 10px; }
+      .homeguard-status { font-size: 11.5px; }
+      .homeguard-confirm { background: color-mix(in srgb, var(--surface-solid, #0d1320) 88%, var(--warning) 12%); }
+      .homeguard-btn { background: color-mix(in srgb, var(--surface-solid, #0d1320) 88%, var(--fg) 12%); }
+      .homeguard-console-chip {
+        height: 20px;
+        padding: 0 8px;
+        background: color-mix(in srgb, var(--surface-solid, #0d1320) 88%, var(--fg) 12%);
+        color: var(--fg);
+      }
+      .homeguard-level {
+        background: color-mix(in srgb, var(--surface-solid, #0d1320) 88%, var(--fg) 12%);
+        border-color: color-mix(in srgb, var(--fg) 22%, transparent);
+      }
+      .homeguard-level.is-active { background: color-mix(in srgb, var(--surface-solid, #0d1320) 84%, var(--success) 16%); }
+      .homeguard-level.is-high.is-active { background: color-mix(in srgb, var(--surface-solid, #0d1320) 84%, var(--offline) 16%); }
+      .homeguard-level:disabled:not(.is-active) { opacity: .55; }
+      .homeguard-level.is-active:disabled { opacity: 1; }
+      .homeguard-graph-stat {
+        display: inline-flex;
+        align-items: center;
+        height: 20px;
+        padding: 0 8px;
+        border-radius: var(--rounded-pill);
+        border: 1px solid var(--edge);
+        background: color-mix(in srgb, var(--surface-solid, #0d1320) 86%, var(--fg) 14%);
+        color: var(--fg);
+        font-size: 10.5px;
+      }
+      .homeguard-graph-hint { margin-left: auto; }
+      .homeguard-graph-box {
+        background: #0b1120;
+        border: 1px solid #2b3654;
+        box-shadow: inset 0 0 28px rgba(99, 102, 241, 0.12);
+        padding: 6px 4px 2px;
+      }
+      .homeguard-notes { color: var(--dim); font-size: 10.5px; }
       /* ══ 项目 · 连仓全生命周期（登记/移除） ══ */
       .projects-form { border: 1px solid var(--edge); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; background: var(--veil); }
       .projects-form-head { font-size: 11px; color: var(--dim); }
@@ -6336,6 +6393,7 @@ body[data-theme="crimson"] {
             registry_bom: "注册表编码异常（BOM）", registry_nul: "注册表编码异常（NUL）", registry_missing: "注册表缺失", registry_invalid: "注册表格式异常",
             memory_not_found: "记忆不存在或已删除", content_required: "内容不能为空", project_id_required: "项目记忆需填写项目 id",
             node_not_found: "节点不存在或图谱已变化", node_required: "缺少节点标识", apply_failed: "执行失败",
+            file_missing: "探测器数据尚未产出", no_events: "无事件", no_data: "暂无数据",
           },
           agent: { "nv-yao": "女妖", "hu-mei-ren": "狐美人", "zhuo-mu-niao": "啄木鸟", "lao-gui": "老龟", "hong-yan": "鸿雁", "hei-xiong-jing": "黑熊精", "qing-she-ya-tou": "青蛇丫头", "liu-yi-fei": "柳亦菲", "song-shi": "宋狮", "xian-he": "仙鹤", "yu-yan": "雨燕", "xie-zhi": "蝎子", "di-ting": "谛听" },
           source: { digest_scheduler: "每日播报", patrol: "巡检", patrol_git: "巡检·代码提交", patrol_chain_health: "巡检·链路健康", patrol_starmap_alignment: "巡检·星图对齐", patrol_execution_engine_health: "巡检·执行引擎", patrol_repo_registry: "巡检·子仓登记", patrol_model_usage: "巡检·模型用量", patrol_nine_chain_bridge: "巡检·九链桥", patrol_offsite_backup: "巡检·异盘备份", patrol_feedback_health: "巡检·反馈健康", repo_pulse: "子仓脉搏", governance_check: "治理检查", retrospective_scheduler: "复盘提醒", weekly_review: "周度复盘", guardian_daemon: "守护进程", homeostatic: "稳态", siqqis_core_feedback_aggregation: "反馈聚合", starmap_drift: "星图漂移", rule_drift: "规则漂移", king_daemon_governance: "守护治理", spot_check_trace: "代码抽检", spot_check_traces: "代码抽检", auto_queue_promote: "队列晋升", starmap_drift: "星图漂移", manual: "手动" },
@@ -7857,17 +7915,16 @@ body[data-theme="crimson"] {
           wrap.className = "homeguard-console";
           const head = document.createElement("div");
           head.className = "homeguard-graph-head";
-          const title = document.createElement("span");
-          title.className = "homeguard-graph-title";
-          title.textContent = "攻性防壁布防图谱";
           const count = document.createElement("span");
+          count.className = "homeguard-graph-stat";
           count.textContent = `${mindText(arsenal.layers_on)} / ${mindText(arsenal.layers_total)} ON${arsenal.live_on != null ? ` · 在线 ${arsenal.live_on}` : ""}`;
           const posture = document.createElement("span");
-          posture.textContent = `· ${zhText(ZH_TEXT.posture, arsenal.posture, "未知")}`;
+          posture.className = "homeguard-graph-stat";
+          posture.textContent = zhText(ZH_TEXT.posture, arsenal.posture, "未知");
           const hint = document.createElement("span");
           hint.className = "homeguard-graph-hint";
           hint.textContent = controlAvailable ? "点击节点 = 开/关该武器（需二次确认）· 悬停看说明" : "控制入口不可用：仅可查看布防图";
-          head.append(title, count, posture, hint);
+          head.append(count, posture, hint);
           wrap.append(head);
 
           const box = document.createElement("div");
@@ -7875,6 +7932,7 @@ body[data-theme="crimson"] {
           const NS = "http://www.w3.org/2000/svg";
           const svg = document.createElementNS(NS, "svg");
           svg.setAttribute("viewBox", "0 0 600 400");
+          svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
           svg.setAttribute("role", "img");
           svg.setAttribute("aria-label", "攻性防壁布防图谱");
           const E = (tag, attrs, text) => {
@@ -7894,83 +7952,84 @@ body[data-theme="crimson"] {
           svg.appendChild(defs);
 
           const cx = 300;
-          const cy = 228;
+          const cy = 236;
+          const coreOn = arsenal.layers_on != null ? arsenal.layers_on : 0;
+          const coreTotal = arsenal.layers_total != null ? arsenal.layers_total : 0;
           const cats = [
-            { key: "weapons", label: "兵器", color: "#22c55e", a0: -Math.PI / 2 },
-            { key: "deception", label: "伪装", color: "#f59e0b", a0: Math.PI / 6 },
-            { key: "skill_counterattack", label: "技能反制", color: "#a78bfa", a0: Math.PI * 5 / 6 },
+            { key: "weapons", label: "兵器", color: "#22c55e", hub: { x: 300, y: 120 }, mode: "top" },
+            { key: "deception", label: "伪装", color: "#f59e0b", hub: { x: 462, y: 292 }, mode: "right" },
+            { key: "skill_counterattack", label: "技能反制", color: "#a78bfa", hub: { x: 138, y: 292 }, mode: "left" },
           ];
           for (const cat of cats) {
             const block = arsenal[cat.key] && typeof arsenal[cat.key] === "object" ? arsenal[cat.key] : {};
             const items = block.items && typeof block.items === "object" ? block.items : {};
             const names = Object.keys(items);
-            const petalDist = 132;
-            const pcx = cx + Math.cos(cat.a0) * petalDist;
-            const pcy = cy + Math.sin(cat.a0) * petalDist;
-            svg.appendChild(E("line", { x1: cx, y1: cy, x2: pcx, y2: pcy, stroke: cat.color, "stroke-width": "1.2", "stroke-opacity": "0.32", "stroke-dasharray": "4 3" }));
-            svg.appendChild(E("circle", { cx: pcx, cy: pcy, r: 22, fill: cat.color, "fill-opacity": "0.12", stroke: cat.color, "stroke-opacity": names.length ? "0.55" : "0.25" }));
-            svg.appendChild(E("text", { x: pcx, y: pcy + 4, "text-anchor": "middle", "font-size": "11", fill: cat.color, "font-weight": "600" }, `${cat.label} ${block.on != null ? block.on : 0}/${block.total != null ? block.total : names.length}`));
+            const hx = cat.hub.x;
+            const hy = cat.hub.y;
+            svg.appendChild(E("line", { x1: cx, y1: cy, x2: hx, y2: hy, stroke: cat.color, "stroke-width": "1.4", "stroke-opacity": "0.45", "stroke-dasharray": "5 4" }));
+            svg.appendChild(E("circle", { cx: hx, cy: hy, r: 30, fill: cat.color, "fill-opacity": "0.16", stroke: cat.color, "stroke-opacity": names.length ? "0.75" : "0.35", "stroke-width": "1.6" }));
+            svg.appendChild(E("text", { x: hx, y: hy - 1, "text-anchor": "middle", "font-size": "12.5", fill: cat.color, "font-weight": "700" }, cat.label));
+            svg.appendChild(E("text", { x: hx, y: hy + 15, "text-anchor": "middle", "font-size": "10.5", fill: cat.color, "fill-opacity": "0.9" }, `${block.on != null ? block.on : 0}/${block.total != null ? block.total : names.length}`));
             if (!names.length) continue;
-            const dual = names.length >= 5;
-            const spread = Math.min(Math.PI * 1.0, names.length * 0.36);
-            const step = names.length > 1 ? spread / (names.length - 1) : 0;
-            const start = cat.a0 - spread / 2;
-            names.forEach((name, idx) => {
-              const a = names.length > 1 ? start + step * idx : cat.a0;
-              const radius = dual ? (idx % 2 === 0 ? 58 : 86) : 56;
-              const nx = pcx + Math.cos(a) * radius;
-              const ny = pcy + Math.sin(a) * radius;
+            const coords = names.map((name, idx) => {
+              if (cat.mode === "top") {
+                const from = 68;
+                const to = 532;
+                const x = names.length > 1 ? from + ((to - from) * idx) / (names.length - 1) : 300;
+                return { name, nx: x, ny: 54 };
+              }
+              const base = cat.mode === "right" ? 0.5 : Math.PI - 0.5;
+              const spread = Math.min(Math.PI * 0.6, Math.max(0, names.length - 1) * 0.42);
+              const a = names.length > 1 ? base - spread / 2 + (spread * idx) / (names.length - 1) : base;
+              const radius = 62;
+              return { name, nx: hx + Math.cos(a) * radius, ny: hy + Math.sin(a) * radius };
+            });
+            coords.forEach(({ name, nx, ny }) => {
               const lyr = items[name] && typeof items[name] === "object" ? items[name] : {};
               const enabled = lyr.enabled === true;
               const effective = lyr.effective_enabled === true;
               const retired = lyr.state === "retired";
               const clickable = controlAvailable && !retired && !homeguardActing;
-              const nodeColor = effective ? cat.color : (enabled ? "#6b7280" : "#3f3f46");
-              svg.appendChild(E("line", { x1: pcx, y1: pcy, x2: nx, y2: ny, stroke: nodeColor, "stroke-width": "1", "stroke-opacity": effective ? "0.65" : "0.25" }));
+              const nodeColor = effective ? cat.color : (enabled ? "#94a3b8" : "#4b5563");
+              svg.appendChild(E("line", { x1: hx, y1: hy, x2: nx, y2: ny, stroke: nodeColor, "stroke-width": "1.2", "stroke-opacity": effective ? "0.7" : "0.35" }));
               const g = E("g", { style: `cursor:${clickable ? "pointer" : "not-allowed"};`, "data-weapon": name, "data-enabled": enabled ? "1" : "0", "data-effective": effective ? "1" : "0", "data-state": lyr.state || "unknown" });
               g.setAttribute("transform", `translate(${nx},${ny})`);
-              const outer = E("circle", { r: 8.5, fill: nodeColor, "fill-opacity": effective ? "0.85" : "0.22", stroke: cat.color, "stroke-opacity": effective ? "0.9" : "0.3", "stroke-width": "1.5" });
+              if (clickable) {
+                g.setAttribute("tabindex", "0");
+                g.setAttribute("role", "button");
+              }
+              const outer = E("circle", { r: 10.5, fill: nodeColor, "fill-opacity": effective ? "0.95" : "0.38", stroke: cat.color, "stroke-opacity": effective ? "0.95" : "0.45", "stroke-width": "1.7" });
               if (effective) outer.setAttribute("filter", "url(#hgFwGlow)");
               g.appendChild(outer);
-              g.appendChild(E("text", { "text-anchor": "middle", y: 3, "font-size": "8.5", fill: effective ? "#0f172a" : "#9ca3af", "font-weight": "700" }, effective ? "●" : "○"));
+              g.appendChild(E("text", { "text-anchor": "middle", y: 3.5, "font-size": "10", fill: effective ? "#081018" : "#dbe4f3", "font-weight": "700" }, effective ? "●" : "○"));
               const zhName = FIREWALL_WEAPON_ZH[name] || name;
-              const cosA = Math.cos(a);
-              const sinA = Math.sin(a);
-              let labelX = 0;
-              let labelY = 3;
-              let anchor = "middle";
-              if (cosA < -0.5) {
-                anchor = "end";
-                labelX = -(8.5 + 6);
-              } else if (cosA > 0.5) {
-                anchor = "start";
-                labelX = 8.5 + 6;
-              } else if (sinA < 0) {
-                labelY = -(8.5 + 6);
-              } else {
-                labelY = 8.5 + 6 + 10;
-              }
-              g.appendChild(E("text", { x: labelX, y: labelY, "text-anchor": anchor, "font-size": "10.5", fill: effective ? "#e9d5ff" : "#9ca3af", stroke: "rgba(15,23,42,0.85)", "stroke-width": "2.5", "paint-order": "stroke", "stroke-linejoin": "round" }, zhName));
+              const labelY = cat.mode === "top" ? -(10.5 + 9) : (10.5 + 20);
+              g.appendChild(E("text", { x: 0, y: labelY, "text-anchor": "middle", "font-size": "14", "font-weight": "600", fill: effective ? "#f3e8ff" : "#cbd5e1", stroke: "rgba(6,10,20,0.92)", "stroke-width": "3", "paint-order": "stroke", "stroke-linejoin": "round" }, zhName));
               const stateZh = retired ? "已退役" : effective ? "生效中" : enabled ? "已启用（未生效）" : "已关闭";
               g.appendChild(E("title", {}, `${name} · ${zhName} · ${stateZh}${lyr.note ? ` · ${lyr.note}` : ""}`));
               if (clickable) {
-                g.addEventListener("click", () => {
+                const onPick = () => {
                   requestFirewallAction(
                     { action: "set_weapon", weapon: name, enabled: !enabled },
                     `${enabled ? "关闭" : "启用"}武器：${zhName}`,
                     `${zhName}（${name}）当前${stateZh}${lyr.note ? `；${lyr.note}` : ""}。`,
                   );
+                };
+                g.addEventListener("click", onPick);
+                g.addEventListener("keydown", (ev) => {
+                  if (ev.key === "Enter" || ev.key === " ") {
+                    ev.preventDefault();
+                    onPick();
+                  }
                 });
               }
               svg.appendChild(g);
             });
           }
-          const coreOn = arsenal.layers_on != null ? arsenal.layers_on : 0;
-          const coreTotal = arsenal.layers_total != null ? arsenal.layers_total : 0;
-          const coreColor = coreOn > 0 ? "#22c55e" : "#6b7280";
-          svg.appendChild(E("circle", { cx, cy, r: 42, fill: "rgba(139,92,246,0.1)", stroke: coreColor, "stroke-width": "2", filter: "url(#hgFwGlow)" }));
-          svg.appendChild(E("text", { x: cx, y: cy - 3, "text-anchor": "middle", "font-size": "13", fill: "#e9d5ff", "font-weight": "700" }, "攻性防壁"));
-          svg.appendChild(E("text", { x: cx, y: cy + 15, "text-anchor": "middle", "font-size": "10", fill: "#a78bfa" }, `${coreOn} / ${coreTotal} ON`));
+          const coreColor = coreOn > 0 ? "#22c55e" : "#94a3b8";
+          svg.appendChild(E("circle", { cx, cy, r: 46, fill: "#141b2d", stroke: coreColor, "stroke-width": "2.2", filter: "url(#hgFwGlow)" }));
+          svg.appendChild(E("text", { x: cx, y: cy - 2, "text-anchor": "middle", "font-size": "15", fill: "#f5f3ff", "font-weight": "700" }, "攻性防壁"));
+          svg.appendChild(E("text", { x: cx, y: cy + 18, "text-anchor": "middle", "font-size": "11.5", fill: "#c4b5fd" }, `${coreOn} / ${coreTotal} ON`));
           box.appendChild(svg);
           wrap.append(box);
           return wrap;

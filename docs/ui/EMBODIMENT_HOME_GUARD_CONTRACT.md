@@ -112,6 +112,7 @@
   5. **应急与边界**：紧急关闭信号 / 环境总闸关闭 / 控制入口（可用（令牌来源） 或 未开放（中文原因））/ 外沿状态。
 - **二次确认条**：任何动作先写 `homeguardPending` → 展示「将要执行：… —— … 确认后立即执行并写入审计记录。」→ 「确认执行」发 `POST /api/pet/firewall/control`；「取消」/Esc 清空 pending 且不发请求；执行中禁用按钮；成功后 `refreshHomeguard()` 重拉态势并刷新图谱；失败显示中文原因且不补绿。
 - **诚实降级**：不可达写「未连上硅炁（reason）。防壁态势未知，不做估算。」；关闭写「具身模式已关闭（PET_EMBODIMENT=off）。防壁态势未知。」；未知态下档位全禁用、不画图谱。
+- **视觉可读性（0.6.1 补丁）**：三主题定义 `--surface-solid`，卡片/内层 `.mind-block`/档位按钮/确认条/芯片全部实色（computed alpha=1），不再透出宠物背景；布防图底板固定深色高对比（`#0b1120`），武器节点顶部横排（间距 77 单位）+ 伪装/技能反制左右下枢纽，8 标签 14px、无重叠、不越界；图谱标题只保留 mind-block 一层；当前档位按钮禁用态保持可见（opacity 1）；`file_missing` 等探测器原因中文化。
 - **归属**：`#homeguard-panel` 纳入点击穿透交互区、Esc（先取消 pending 再关面板）、外点保持、`closeOtherPanels` 互斥；`window.siqqisPet.openHomeGuard()`。
 
 ## 6. 验收门

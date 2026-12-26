@@ -382,6 +382,61 @@ async function main() {
       ok("C quiet：安静 / 全员设防 / 8 / 8 / 3 次 / 8 节点图谱 / 3 档 / 令牌来源可见");
     } else bad("C quiet 渲染不符", JSON.stringify({ nodes: quiet.nodes, levels: quiet.levels, sample: quiet.text.slice(0, 220) }));
 
+    const readability = await waitFor(
+      () =>
+        cdp.evaluate(`(() => {
+          const body = document.getElementById('homeguard-body');
+          if (!body) return null;
+          const alpha = (c) => { const m = /rgba?\\(([^)]+)\\)/.exec(c || ''); if (!m) return 1; const p = m[1].split(',').map(Number); return p.length === 4 ? p[3] : 1; };
+          const bg = (sel) => { const el = document.querySelector(sel); return el ? getComputedStyle(el).backgroundColor : null; };
+          const hexSum = (c) => { const m = /rgba?\\(([^)]+)\\)/.exec(c || ''); if (!m) return null; return m[1].split(',').slice(0, 3).map(Number).reduce((a, b) => a + b, 0); };
+          const themes = ['star-sea', 'moon', 'crimson'];
+          const perTheme = {};
+          for (const t of themes) {
+            document.body.dataset.theme = t;
+            const card = bg('#homeguard-panel .homeguard-card');
+            const block = bg('#homeguard-body .mind-block');
+            const level = bg('#homeguard-body .homeguard-level');
+            perTheme[t] = { cardA: alpha(card), blockA: alpha(block), levelA: alpha(level) };
+          }
+          document.body.dataset.theme = 'star-sea';
+          const graph = bg('#homeguard-body .homeguard-graph-box');
+          const box = document.querySelector('#homeguard-body .homeguard-graph-box');
+          const br = box ? box.getBoundingClientRect() : null;
+          const labels = [...body.querySelectorAll('svg g[data-weapon] text:last-of-type')].map((el) => {
+            const r = el.getBoundingClientRect();
+            return { t: el.textContent, l: r.left, r: r.right, tp: r.top, b: r.bottom, fs: parseFloat(getComputedStyle(el).fontSize) };
+          });
+          let overlap = 0;
+          for (let i = 0; i < labels.length; i++) {
+            for (let j = i + 1; j < labels.length; j++) {
+              const a = labels[i];
+              const b = labels[j];
+              const x = Math.min(a.r, b.r) - Math.max(a.l, b.l);
+              const y = Math.min(a.b, b.b) - Math.max(a.tp, b.tp);
+              if (x > 2 && y > 2) overlap++;
+            }
+          }
+          const outOfBox = br ? labels.filter((a) => a.l < br.left - 1 || a.r > br.right + 1 || a.tp < br.top - 1 || a.b > br.bottom + 1).length : 0;
+          return {
+            themes: perTheme,
+            graphA: alpha(graph),
+            graphSum: hexSum(graph),
+            labels: labels.length,
+            labelFont: labels[0] ? labels[0].fs : 0,
+            overlap,
+            outOfBox,
+            titleCount: (body.textContent.match(/攻性防壁布防图谱/g) || []).length,
+          };
+        })()`),
+      10000,
+      "视觉可读性探针",
+    );
+    const solid = ["star-sea", "moon", "crimson"].every((t) => readability.themes[t].cardA === 1 && readability.themes[t].blockA === 1 && readability.themes[t].levelA === 1);
+    if (solid && readability.graphA === 1 && readability.graphSum != null && readability.graphSum < 200 && readability.labels === 8 && readability.labelFont >= 13 && readability.overlap === 0 && readability.outOfBox === 0 && readability.titleCount === 1) {
+      ok(`C 视觉：三主题卡/内块/档位全实色 · 图谱深色不透明(rgb和${readability.graphSum}) · 8 标签字号${readability.labelFont}px 无重叠/不越界 · 标题不重复`);
+    } else bad("C 视觉可读性不符", JSON.stringify(readability));
+
     const clickedNode = await cdp.evaluate(`(() => {
       const g = document.querySelector('#homeguard-body svg g[data-weapon="detector"]');
       if (!g) return false;

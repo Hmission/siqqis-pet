@@ -28,7 +28,31 @@ from pathlib import Path
 # 输出根必须显式可覆盖：只靠 __file__ 父级深度会在迁移后静默落错目录
 # （同型事故：tools/workshop/run_job.py 的 DEPLOY 派生四路径全断）。env 优先，缺省回退到 hook 自身所在仓根。
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-ROOT = Path(os.environ.get("SIQQIS_ACTIVITY_ROOT") or _REPO_ROOT)
+
+
+def _launcher_env_root() -> str:
+    """读桌宠仓 launcher.env 里的 SIQQIS_ACTIVITY_ROOT（与桌宠壳同一份开发接线，单一真源）。
+
+    IDE 拉起 hook 时通常不继承 launcher.env 的环境；缺失该 env 时按本仓接线落地，
+    否则 hook 会写到仓根而桌宠读产品数据根 → 小宠看不到活动证据。
+    """
+    path = _REPO_ROOT / "launcher.env"
+    try:
+        for line in path.read_text(encoding="utf-8", errors="ignore").splitlines():
+            s = line.strip()
+            if not s or s.startswith("#") or "=" not in s:
+                continue
+            k, v = s.split("=", 1)
+            if k.strip() == "SIQQIS_ACTIVITY_ROOT":
+                val = v.strip().strip('"').strip("'").strip()
+                if val:
+                    return val
+    except OSError:
+        pass
+    return ""
+
+
+ROOT = Path(os.environ.get("SIQQIS_ACTIVITY_ROOT", "").strip() or _launcher_env_root() or _REPO_ROOT)
 
 
 def _load_contract() -> dict:

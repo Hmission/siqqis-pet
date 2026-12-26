@@ -63,6 +63,8 @@ python scripts/hooks/install_hook.py --host qoder --json
 **原子写**：tmp + replace，失败不破坏原设置文件。
 **platform 由注册方显式传入**（`... SessionStart qoder` / `... SessionStart deepseek`）——历史教训：靠环境变量猜宿主会把 DSH 的活记成 Qoder。
 
+**活动根解析（0.4.3+）**：`pet_activity_hook.py` 写入根优先 `SIQQIS_ACTIVITY_ROOT` 环境变量 → 其次读本仓 `launcher.env` 的 `SIQQIS_ACTIVITY_ROOT`（与桌宠壳同一份开发接线，单一真源）→ 最后回退桌宠仓根。IDE 拉起 hook 时通常不继承 `launcher.env` 的环境；若 hook 写到仓根而桌宠壳读产品数据根（如 `F:\siqqis\engine`），小宠会因"无活动证据"不出现——用本仓 `launcher.env` 与桌宠保持同源即可避免（`--settings` 可把 hook 装到宿主用户级设置，覆盖所有工作区）。
+
 ---
 
 ## 04 三态验收（分开报，缺一档就是没装完）

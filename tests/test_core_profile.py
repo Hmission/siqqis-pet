@@ -32,6 +32,10 @@ EXPECTED_CORE_ROUTES = {
     "/api/siqqis/memory",
     "/api/siqqis/memory/add",
     "/api/siqqis/memory/ingest",
+    "/api/siqqis/kg/summary",
+    "/api/siqqis/kg/search",
+    "/api/siqqis/kg/node",
+    "/api/siqqis/kg/rebuild",
     "/api/llm/ask",
     "/api/llm/think-stream",
 }

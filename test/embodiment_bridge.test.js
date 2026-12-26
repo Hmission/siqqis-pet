@@ -332,3 +332,71 @@ test("getMemory 不可达 / PET_EMBODIMENT=off：诚实 unavailable/disabled", a
   assert.equal(off.state, "disabled");
   assert.equal(off.reason, "embodiment_disabled");
 });
+
+test("getKnowledge 连通：透传 graph/items，缺图时 reason=graph_missing", async () => {
+  const mock = await startMock((req, res) => {
+    if (req.url.startsWith("/api/siqqis/kg/search")) {
+      const missing = req.url.includes("q=nope");
+      json(res, 200, {
+        ok: true,
+        schema: "siqqis.kg_search.v1",
+        graph: missing
+          ? { available: false, reason: "graph_missing", node_count: null, edge_count: null }
+          : { available: true, built_at: "2026-12-26T00:00:00Z", node_count: 393, edge_count: 751, by_type: { doc: 49 } },
+        query: { q: missing ? "nope" : "memory", type: null, limit: 20 },
+        items: missing ? [] : [{ id: "code:engine/database/bridges/memory_bridge.py", type: "code_unit", label: "memory_bridge.py", module: "core-database", path: "engine/database/bridges/memory_bridge.py", score: 100 }],
+        count: missing ? 0 : 1,
+        total_matched: missing ? 0 : 1,
+      });
+    } else json(res, 404, { ok: false });
+  });
+  try {
+    const env = { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` };
+    const ok = await bridge.getKnowledge({ q: "memory", env });
+    assert.equal(ok.ok, true);
+    assert.equal(ok.schema, "siqqis.pet.knowledge.v1");
+    assert.equal(ok.state, "connected");
+    assert.equal(ok.graph.available, true);
+    assert.equal(ok.items.length, 1);
+    assert.equal(ok.items[0].label, "memory_bridge.py");
+    assert.match(mock.calls[0].url, /q=memory/);
+    const missing = await bridge.getKnowledge({ q: "nope", env });
+    assert.equal(missing.ok, true);
+    assert.equal(missing.graph.available, false);
+    assert.equal(missing.reason, "graph_missing");
+    assert.deepEqual(missing.items, []);
+  } finally {
+    mock.server.close();
+  }
+});
+
+test("rebuildKnowledge 走 POST /api/siqqis/kg/rebuild，失败如实报", async () => {
+  const mock = await startMock((req, res) => {
+    if (req.method === "POST" && req.url === "/api/siqqis/kg/rebuild") {
+      json(res, 200, { ok: true, rebuilt: true, graph: { available: true, node_count: 393 }, build: { counts: { nodes: 393, edges: 751 } } });
+    } else json(res, 404, { ok: false });
+  });
+  try {
+    const out = await bridge.rebuildKnowledge({ env: { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` } });
+    assert.equal(out.ok, true);
+    assert.equal(out.rebuilt, true);
+    assert.equal(out.graph.node_count, 393);
+    assert.equal(mock.calls[0].method, "POST");
+    assert.equal(mock.calls[0].url, "/api/siqqis/kg/rebuild");
+  } finally {
+    mock.server.close();
+  }
+});
+
+test("getKnowledge 不可达 / PET_EMBODIMENT=off：诚实 unavailable/disabled", async () => {
+  const probe = await startMock((_req, res) => json(res, 200, { ok: true }));
+  const deadPort = probe.port;
+  await new Promise((resolve) => probe.server.close(resolve));
+  const down = await bridge.getKnowledge({ env: { SIQQIS_CORE_URL: `http://127.0.0.1:${deadPort}`, PET_EMBODIMENT_TIMEOUT_MS: "500" } });
+  assert.equal(down.ok, false);
+  assert.equal(down.state, "unavailable");
+  assert.deepEqual(down.items, []);
+  const off = await bridge.getKnowledge({ env: { PET_EMBODIMENT: "off" } });
+  assert.equal(off.state, "disabled");
+  assert.equal(off.reason, "embodiment_disabled");
+});

@@ -769,6 +769,42 @@ function startServer() {
         proxyChatHistory(req, res, url);
         return;
       }
+      // 知识图谱：GET 检索/概览；POST /rebuild 写闸门触发重建（docs/repos/code/memory）
+      if (urlPath === "/api/pet/kg" && req.method === "GET") {
+        const q = url.searchParams.get("q") || "";
+        const type = url.searchParams.get("type") || "";
+        const limit = Number(url.searchParams.get("limit")) || 20;
+        EMBODIMENT.getKnowledge({ q, type, limit })
+          .then((data) => sendJson(res, 200, data))
+          .catch((err) =>
+            sendJson(res, 200, {
+              ok: false,
+              schema: EMBODIMENT.KG_SCHEMA,
+              state: "unavailable",
+              reason: String((err && err.message) || err),
+              graph: null,
+              items: [],
+              count: 0,
+            }),
+          );
+        return;
+      }
+      if (urlPath === "/api/pet/kg/rebuild" && req.method === "POST") {
+        if (!passLocalWriteGate(req, res)) return;
+        EMBODIMENT.rebuildKnowledge()
+          .then((data) => sendJson(res, 200, data))
+          .catch((err) =>
+            sendJson(res, 200, {
+              ok: false,
+              schema: EMBODIMENT.KG_SCHEMA,
+              state: "unavailable",
+              reason: String((err && err.message) || err),
+              rebuilt: false,
+              graph: null,
+            }),
+          );
+        return;
+      }
       // 跨项目记忆：GET 检索/列表；POST /add 新增；POST /ingest 导入（写走本机闸门）
       if (urlPath === "/api/pet/memory" && req.method === "GET") {
         const scope = url.searchParams.get("scope") || "";

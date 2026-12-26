@@ -30,7 +30,7 @@
     "verified": [
       "npm test",
       "npm start",
-      "GET http://127.0.0.1:8899/healthz -> profile=siqqis-core, routes=23"
+      "GET http://127.0.0.1:8899/healthz -> profile=siqqis-core, routes=27"
     ]
   },
   "capabilities": [
@@ -110,9 +110,9 @@
     },
     {
       "id": "knowledge_graph",
-      "endpoint": null,
-      "readiness": "not_implemented",
-      "note": "KG index/query not bundled in 0.5.0"
+      "endpoint": "/api/siqqis/kg/search",
+      "readiness": "ready",
+      "note": "local product KG (docs/repos/code/memory): summary/search/node/rebuild; build_product_kg.py; Wenpu query layer compatible"
     },
     {
       "id": "self_learning",
@@ -125,6 +125,12 @@
       "endpoint": "/api/siqqis/memory/ingest",
       "readiness": "ready",
       "note": "read-only markdown ingest from host memory dirs or explicit root"
+    },
+    {
+      "id": "kg_rebuild",
+      "endpoint": "/api/siqqis/kg/rebuild",
+      "readiness": "ready",
+      "note": "POST triggers read-only rebuild of the product knowledge graph"
     }
   ]
 }

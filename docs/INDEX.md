@@ -39,6 +39,7 @@
 | [EMBODIMENT_HOME_GUARD_CONTRACT](ui/EMBODIMENT_HOME_GUARD_CONTRACT.md) | 具身桥 · 家门防壁/暴露面收口契约（W8：firewall/situation 摘要 + 5 入口收口 + 状态胶囊 + 撤下记忆/复盘） |
 | [EMBODIMENT_PROJECTS_CONTRACT](ui/EMBODIMENT_PROJECTS_CONTRACT.md) | 项目 · 连仓面板契约（W3-a：注册表 + repo_pulse 快照 + `/api/siqqis/subrepos[/pulse]` + 左栏「项目」面板） |
 | [EMBODIMENT_MEMORY_CONTRACT](ui/EMBODIMENT_MEMORY_CONTRACT.md) | 跨项目记忆契约（W3-b：用户/项目记忆库 + `/api/siqqis/memory*` + 宿主记忆只读导入 + 对话注入 + 左栏「记忆」面板） |
+| [EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT](ui/EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md) | 知识图谱契约（W3-c：docs/repos/code/memory 图谱 + `/api/siqqis/kg/*` + Wenpu 查询兼容 + 左栏「知识」面板） |
 | [UI_EXPOSURE_AUDIT](ui/UI_EXPOSURE_AUDIT.md) | 前端 UI 暴露面审计（卡片清单 / 该看·不该看分级 / 能力映射矩阵 / 攻性防壁·星图未映射结论） |
 | [PANEL_SCALE_LOCK_CONTRACT](ui/PANEL_SCALE_LOCK_CONTRACT.md) | 面板缩放与锁定 |
 | [PET_SMALL_PET_SIZE_CONTRACT](ui/PET_SMALL_PET_SIZE_CONTRACT.md) | 小宠显示尺寸（234px） |

@@ -121,6 +121,11 @@ const requiredFiles = [
   'engine/siqqis_core/src/siqqis_core/services/siqqis/memory_body.py',
   'engine/scripts/agent/memory_cli.py',
   'docs/ui/EMBODIMENT_MEMORY_CONTRACT.md',
+  'engine/scripts/search/build_product_kg.py',
+  'engine/scripts/search/kg_confidence.py',
+  'engine/scripts/search/kg_preflight.py',
+  'engine/siqqis_core/src/siqqis_core/services/siqqis/kg_body.py',
+  'docs/ui/EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md',
 ];
 
 for (const f of requiredFiles) {
@@ -226,6 +231,11 @@ if (fs.existsSync(htmlPath)) {
     ['id="memory-add"', '记忆新增按钮'],
     ['id="memory-ingest"', '宿主记忆导入按钮'],
     ['/api/pet/memory', '记忆读取接线'],
+    ['id="rail-kg"', '左栏知识入口'],
+    ['id="kg-panel"', '知识图谱面板 DOM'],
+    ['id="kg-query"', '知识检索输入框'],
+    ['id="kg-rebuild"', '知识图谱重建按钮'],
+    ['/api/pet/kg', '知识图谱读取接线'],
     ['id="dw-capsule"', '状态胶囊 DOM'],
   ]) {
     if (html.includes(needle)) pass(`index.html has ${label}`);
@@ -291,6 +301,7 @@ if (fs.existsSync(mainPath)) {
     ['model_config.js', '模型配置模块接线'],
     ['/api/pet/projects', '项目面板本机路由'],
     ['/api/pet/memory', '记忆面板本机路由'],
+    ['/api/pet/kg', '知识图谱面板本机路由'],
     ['panel_bounds.js', '面板缩放几何模块接线'],
     ['pet-local-token', 'local API token injection'],
     ['x-pet-token', 'local API token enforcement'],
@@ -323,6 +334,8 @@ if (fs.existsSync(mainPath)) {
     ['urlPath === "/api/pet/memory"', '记忆读面'],
     ['urlPath === "/api/pet/memory/add"', '记忆新增写面'],
     ['urlPath === "/api/pet/memory/ingest"', '记忆导入写面'],
+    ['urlPath === "/api/pet/kg"', '知识图谱读面'],
+    ['urlPath === "/api/pet/kg/rebuild"', '知识图谱重建写面'],
     ['urlPath === "/api/pet/inbox"', '收件箱读面'],
     ['urlPath === "/api/pet/inbox/ack-batch"', '收件箱写面'],
     ['urlPath === "/api/pet/inbox/stream"', '收件箱 SSE 面'],

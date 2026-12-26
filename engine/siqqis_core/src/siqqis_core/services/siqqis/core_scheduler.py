@@ -210,6 +210,18 @@ def run_cycle(
             rp_entry["summary"] = rp_data.get("summary")
         entry["repo_pulse"] = rp_entry
         entry["executed"].append("PATROL:repo_pulse (连仓脉动)")
+        # 知识图谱刷新（产品侧）：docs/repos/code/memory → engine/data/{knowledge_graph.json,kg_lite.json,kg_skeleton.json,...}
+        kg = run([python_exe, str(project_root / "scripts" / "search" / "build_product_kg.py"), "--json"], 120)
+        kg_entry: Dict[str, Any] = {"rc": int(kg.get("rc", -1))}
+        try:
+            kg_data = json.loads(kg.get("stdout") or "{}")
+        except ValueError:
+            kg_data = {}
+        if isinstance(kg_data, dict):
+            kg_entry["built_at"] = kg_data.get("built_at")
+            kg_entry["counts"] = kg_data.get("counts")
+        entry["knowledge_graph"] = kg_entry
+        entry["executed"].append("PATROL:build_product_kg (知识图谱刷新)")
         now = datetime.now(timezone.utc)
         # PATROL-33：跨项目记忆 · 宿主记忆目录只读导入（due 6h）
         if _is_due(state.get("last_memory_mirror_at"), 6, now):

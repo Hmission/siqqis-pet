@@ -981,6 +981,31 @@ async function main() {
     })()`);
     assert(projectsClosed, "B5b 项目面板可关闭", "B5b 项目面板关闭失败");
 
+    // ---- B5c 知识图谱面板可开可关 ----
+    const kgPresence = await cdp.evaluate(`(() => ({
+      rail: Boolean(document.getElementById('rail-kg')),
+      panel: Boolean(document.getElementById('kg-panel'))
+    }))()`);
+    assert(kgPresence.rail && kgPresence.panel, "B5c 知识入口与面板就位", `B5c 知识入口/面板缺失：${JSON.stringify(kgPresence)}`);
+    await cdp.evaluate("document.getElementById('rail-kg').click(); true");
+    await new Promise((r) => setTimeout(r, 300));
+    const kgOpen = await cdp.evaluate(`(() => {
+      const panel = document.getElementById('kg-panel');
+      return {
+        open: Boolean(panel && panel.classList.contains('open') && !panel.hidden),
+        railActive: Boolean(document.getElementById('rail-kg') && document.getElementById('rail-kg').classList.contains('active')),
+        style: panel ? getComputedStyle(panel).display : ''
+      };
+    })()`);
+    assert(kgOpen.open && kgOpen.railActive && kgOpen.style !== 'none', "B5c 知识面板可打开", `B5c 知识面板打开失败：${JSON.stringify(kgOpen)}`);
+    await cdp.evaluate("document.getElementById('kg-close').click(); true");
+    await new Promise((r) => setTimeout(r, 150));
+    const kgClosed = await cdp.evaluate(`(() => {
+      const panel = document.getElementById('kg-panel');
+      return Boolean(panel && !panel.classList.contains('open') && panel.hidden);
+    })()`);
+    assert(kgClosed, "B5c 知识面板可关闭", "B5c 知识面板关闭失败");
+
     // ---- A9 音效总线 ----
     const sfx = await cdp.evaluate(`(() => {
       const s = window.siqqisSfx;

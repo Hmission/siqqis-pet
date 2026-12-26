@@ -14,6 +14,7 @@ const GROWTH_SCHEMA = "siqqis.pet.growth.v1";
 const HOME_GUARD_SCHEMA = "siqqis.pet.home_guard.v1";
 const PROJECTS_SCHEMA = "siqqis.pet.projects.v1";
 const MEMORY_SCHEMA = "siqqis.pet.memory.v1";
+const KG_SCHEMA = "siqqis.pet.knowledge.v1";
 const SUGGESTION_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const DEFAULT_BASE_URL = "http://127.0.0.1:8899";
 const DEFAULT_TIMEOUT_MS = 1500;
@@ -504,6 +505,69 @@ async function getHomeGuard({ env = process.env, timeoutMs } = {}) {
   }
 }
 
+function _kgFail(config, state, reason, query) {
+  return {
+    ok: false,
+    schema: KG_SCHEMA,
+    state,
+    reason: reason || null,
+    generated_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+    base_url: config.baseUrl,
+    query: query || null,
+    graph: null,
+    items: [],
+    count: 0,
+    total_matched: 0,
+  };
+}
+
+async function getKnowledge({ q = "", type = "", limit = 20, env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  const query = { q: q || "", type: type || "", limit };
+  if (!config.enabled) return _kgFail(config, "disabled", "embodiment_disabled", query);
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (type) params.set("type", type);
+  if (limit != null) params.set("limit", String(limit));
+  const qs = params.toString();
+  try {
+    const data = await _requestJson(config, `/api/siqqis/kg/search${qs ? `?${qs}` : ""}`, { timeoutMs });
+    if (!data || typeof data !== "object") return _kgFail(config, "unavailable", "bad_payload", query);
+    if (data.ok === false) return _kgFail(config, "unavailable", _strOrNull(data.error) || "kg_error", query);
+    const res = _kgFail(config, "connected", null, data.query || query);
+    res.ok = true;
+    res.graph = data.graph && typeof data.graph === "object" ? data.graph : null;
+    res.items = Array.isArray(data.items) ? data.items : [];
+    res.count = Number.isFinite(Number(data.count)) ? Number(data.count) : res.items.length;
+    res.total_matched = Number.isFinite(Number(data.total_matched)) ? Number(data.total_matched) : res.items.length;
+    if (!res.graph || res.graph.available !== true) res.reason = _strOrNull((res.graph && res.graph.reason) || data.reason) || "graph_missing";
+    return res;
+  } catch (err) {
+    return _kgFail(config, "unavailable", _reasonOf(err), query);
+  }
+}
+
+async function rebuildKnowledge({ env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return { ok: false, schema: KG_SCHEMA, state: "disabled", reason: "embodiment_disabled", rebuilt: false, graph: null };
+  try {
+    const waitMs = Math.max(Number(timeoutMs) || 0, 130000);
+    const data = await _requestJson(config, "/api/siqqis/kg/rebuild", { method: "POST", body: {}, timeoutMs: waitMs });
+    if (!data || typeof data !== "object") return { ok: false, schema: KG_SCHEMA, state: "unavailable", reason: "bad_payload", rebuilt: false, graph: null };
+    return {
+      ok: data.ok === true && data.rebuilt === true,
+      schema: KG_SCHEMA,
+      state: data.ok === true ? "connected" : "unavailable",
+      reason: data.ok === true ? null : _strOrNull(data.error) || "build_failed",
+      rebuilt: data.rebuilt === true,
+      graph: data.graph && typeof data.graph === "object" ? data.graph : null,
+      build: data.build && typeof data.build === "object" ? data.build : null,
+    };
+  } catch (err) {
+    return { ok: false, schema: KG_SCHEMA, state: "unavailable", reason: _reasonOf(err), rebuilt: false, graph: null };
+  }
+}
+
 function _memoryFail(config, state, reason, query) {
   return {
     ok: false,
@@ -729,6 +793,7 @@ module.exports = {
   HOME_GUARD_SCHEMA,
   PROJECTS_SCHEMA,
   MEMORY_SCHEMA,
+  KG_SCHEMA,
   CHAT_MAX_MESSAGE_CHARS,
   CHAT_MAX_HISTORY,
   DEFAULT_BASE_URL,
@@ -747,6 +812,8 @@ module.exports = {
   getMemory,
   addMemory,
   ingestMemory,
+  getKnowledge,
+  rebuildKnowledge,
   buildChatPayload,
   getSnapshot,
 };

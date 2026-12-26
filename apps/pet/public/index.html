@@ -2244,6 +2244,153 @@ body[data-theme="crimson"] {
       }
       #growth-body::-webkit-scrollbar { width: 4px; }
       #growth-body::-webkit-scrollbar-thumb { background: var(--edge); border-radius: 2px; }
+      /* ══ 知识图谱（仓/模块/文档/代码/记忆：检索 + 重建；写走本机闸门） ══ */
+      #kg-panel {
+        position: fixed;
+        inset: 0;
+        z-index: 59;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        -webkit-app-region: no-drag;
+      }
+      #kg-panel.open { display: flex; }
+      .kg-card {
+        pointer-events: auto;
+        box-sizing: border-box;
+        width: min(460px, calc(100% - 20px));
+        max-height: calc(100% - 20px);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border: 1px solid var(--edge);
+        border-radius: var(--rounded-xl);
+        background: var(--surface-card, var(--plate));
+        color: var(--fg);
+        font: 12px/1.55 var(--font-body);
+        -webkit-app-region: no-drag;
+      }
+      .kg-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 11px 14px 8px;
+      }
+      .kg-head h3 {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .kg-state-chip {
+        display: inline-flex;
+        align-items: center;
+        height: 18px;
+        padding: 0 7px;
+        border-radius: var(--rounded-pill);
+        border: 1px solid var(--edge);
+        background: var(--veil);
+        color: var(--dim);
+        font-size: 10px;
+        font-weight: 400;
+      }
+      .kg-state-chip[data-state="connected"] {
+        color: var(--success);
+        border-color: color-mix(in srgb, var(--success) 45%, transparent);
+      }
+      .kg-state-chip[data-state="unavailable"],
+      .kg-state-chip[data-state="disabled"] {
+        color: var(--offline);
+        border-color: color-mix(in srgb, var(--offline) 45%, transparent);
+      }
+      #kg-close {
+        width: 24px;
+        height: 24px;
+        border: none;
+        border-radius: var(--rounded-pill);
+        background: var(--veil);
+        color: var(--fg);
+        font: 15px/1 var(--font-body);
+        cursor: pointer;
+      }
+      #kg-close:hover { background: var(--edge); }
+      #kg-close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+      .kg-body {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 2px 14px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .kg-body::-webkit-scrollbar { width: 4px; }
+      .kg-body::-webkit-scrollbar-thumb { background: var(--edge); border-radius: 2px; }
+      .kg-note { color: var(--dim); font-size: 11px; }
+      .kg-search-row { display: flex; gap: 6px; }
+      .kg-input {
+        flex: 1;
+        min-width: 0;
+        box-sizing: border-box;
+        border: 1px solid var(--edge);
+        border-radius: 8px;
+        background: var(--veil);
+        color: var(--fg);
+        font: 11px/1.4 var(--font-body);
+        padding: 6px 8px;
+      }
+      .kg-input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+      .kg-select {
+        border: 1px solid var(--edge);
+        border-radius: 8px;
+        background: var(--veil);
+        color: var(--fg);
+        font: 11px/1.4 var(--font-body);
+        padding: 6px 6px;
+      }
+      .kg-btn {
+        border: 1px solid var(--edge);
+        border-radius: var(--rounded-pill);
+        background: var(--veil);
+        color: var(--fg);
+        font: 11px/1 var(--font-body);
+        padding: 6px 10px;
+        cursor: pointer;
+      }
+      .kg-btn:disabled { opacity: .55; cursor: default; }
+      .kg-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .kg-status { color: var(--dim); font-size: 11px; }
+      .kg-status[data-tone="error"] { color: var(--offline); }
+      .kg-list { display: flex; flex-direction: column; gap: 6px; }
+      .kg-item {
+        border: 1px solid var(--edge);
+        border-radius: 10px;
+        padding: 8px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        background: var(--veil);
+      }
+      .kg-item-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+      .kg-badge {
+        display: inline-flex;
+        align-items: center;
+        height: 16px;
+        padding: 0 6px;
+        border-radius: var(--rounded-pill);
+        border: 1px solid var(--edge);
+        font-size: 10px;
+        color: var(--dim);
+      }
+      .kg-badge.t-doc { color: var(--success); border-color: color-mix(in srgb, var(--success) 45%, transparent); }
+      .kg-badge.t-repo { color: var(--success); border-color: color-mix(in srgb, var(--success) 45%, transparent); }
+      .kg-title { font-weight: 600; }
+      .kg-meta { color: var(--dim); font-size: 10px; word-break: break-all; }
+      .kg-empty { color: var(--dim); font-size: 11px; line-height: 1.7; }
       /* ══ 跨项目记忆（用户/项目记忆库：检索、新增、导入宿主记忆；写走本机闸门） ══ */
       #memory-panel {
         position: fixed;
@@ -2826,6 +2973,7 @@ body[data-theme="crimson"] {
       <button id="rail-growth" class="rail-btn" type="button" title="成长（硅炁成长通道）" aria-pressed="false">成长</button>
       <button id="rail-projects" class="rail-btn" type="button" title="项目（连仓 · 母子仓脉动）" aria-pressed="false">项目</button>
       <button id="rail-memory" class="rail-btn" type="button" title="记忆（跨项目 · 用户/项目记忆库）" aria-pressed="false">记忆</button>
+      <button id="rail-kg" class="rail-btn" type="button" title="知识图谱（仓/模块/文档/代码/记忆）" aria-pressed="false">知识</button>
       <button id="rail-skin" class="rail-btn" type="button" title="形象（形象包）" aria-pressed="false">形象</button>
       <button id="rail-theme" class="rail-btn" type="button" title="主题（桌面配色）" aria-pressed="false">主题</button>
       <button id="rail-sound" class="rail-btn" type="button" title="声音（提示音 / 界面音）" aria-pressed="false">声音</button>
@@ -2953,6 +3101,35 @@ body[data-theme="crimson"] {
             <button id="model-clear" type="button">清除配置</button>
           </div>
           <div id="model-status" class="model-status" role="status"></div>
+        </div>
+      </div>
+    </div>
+    <!-- 知识图谱（仓/模块/文档/代码/记忆：检索 + 重建；写走本机闸门） -->
+    <div id="kg-panel" role="dialog" aria-modal="true" aria-label="知识图谱" hidden>
+      <div class="kg-card">
+        <div class="kg-head">
+          <h3><span aria-hidden="true">🕸</span> 知识图谱 <span id="kg-state-chip" class="kg-state-chip" data-state="unavailable">未连接</span></h3>
+          <button id="kg-close" type="button" title="关闭" aria-label="关闭知识图谱面板">×</button>
+        </div>
+        <div class="kg-body">
+          <div class="kg-note">本地图谱：仓/模块/文档/代码/记忆节点与关系（belongs_to · imports · documents · references_doc）。只读检索；重建只读扫描本机文件。</div>
+          <div class="kg-search-row">
+            <input id="kg-query" class="kg-input" type="text" autocomplete="off" spellcheck="false" placeholder="搜索知识（如 memory_bridge / 连仓 / 记忆）" />
+            <select id="kg-type" class="kg-select" aria-label="类型">
+              <option value="">全部</option>
+              <option value="doc">文档</option>
+              <option value="code_unit">代码</option>
+              <option value="module">模块</option>
+              <option value="repo">仓库</option>
+              <option value="memory">记忆</option>
+            </select>
+            <button id="kg-search-btn" class="kg-btn" type="button">搜索</button>
+          </div>
+          <div class="kg-actions">
+            <button id="kg-rebuild" class="kg-btn" type="button">重建图谱</button>
+            <span id="kg-status" class="kg-status" role="status"></span>
+          </div>
+          <div id="kg-list" class="kg-list"></div>
         </div>
       </div>
     </div>
@@ -4766,6 +4943,8 @@ body[data-theme="crimson"] {
           if (except !== "projects" && projEl && projEl.classList.contains("open")) closeProjects();
           const memEl = document.getElementById("memory-panel");
           if (except !== "memory" && memEl && memEl.classList.contains("open")) closeMemory();
+          const kgEl = document.getElementById("kg-panel");
+          if (except !== "kg" && kgEl && kgEl.classList.contains("open")) closeKg();
         }
         // P6c 完成反馈编排：events.recent[0] 按 ts 去重 + 主动冒泡预算（10 分钟最多 1 次）
         const BUBBLE_BUDGET_MS = 10 * 60 * 1000;
@@ -4881,7 +5060,7 @@ body[data-theme="crimson"] {
           if (event.button !== 0) return;
           if (
             event.target.closest &&
-            event.target.closest("#left-rail,#bubble,#gallery,#workshop,#inbox-panel,#todos-panel,#chat-panel,#growth-panel,#model-panel,#homeguard-panel,#projects-panel,#memory-panel,#drag")
+            event.target.closest("#left-rail,#bubble,#gallery,#workshop,#inbox-panel,#todos-panel,#chat-panel,#growth-panel,#model-panel,#homeguard-panel,#projects-panel,#memory-panel,#kg-panel,#drag")
           ) {
             return;
           }
@@ -5559,7 +5738,7 @@ body[data-theme="crimson"] {
             event &&
             event.target &&
             event.target.closest &&
-            event.target.closest("#left-rail,#bubble,#gallery,#inbox-panel,#todos-panel,#chat-panel,#growth-panel,#model-panel,#homeguard-panel,#projects-panel,#memory-panel");
+            event.target.closest("#left-rail,#bubble,#gallery,#inbox-panel,#todos-panel,#chat-panel,#growth-panel,#model-panel,#homeguard-panel,#projects-panel,#memory-panel,#kg-panel");
           let overBody = false;
           if (event && typeof view.hitTest === "function") {
             try {
@@ -5584,7 +5763,7 @@ body[data-theme="crimson"] {
         // 现在一条规则：点在卡片外面（角色身上、空白处、别的控件上）→ 全收；点卡片里面 → 不动。
         const TRANSIENT_PANELS = ["#gallery", "#pet-card"];
         const TRANSIENT_KEEP =
-          "#left-rail,#bubble,#workshop,#inbox-panel,#todos-panel,#chat-panel,#growth-panel,#model-panel,#homeguard-panel,#projects-panel,#memory-panel,#drag,.pet-slot,#pet-tip";
+          "#left-rail,#bubble,#workshop,#inbox-panel,#todos-panel,#chat-panel,#growth-panel,#model-panel,#homeguard-panel,#projects-panel,#memory-panel,#kg-panel,#drag,.pet-slot,#pet-tip";
         function transientOpen(sel) {
           const el = document.querySelector(sel);
           if (!el || el.hidden) return false;
@@ -5656,6 +5835,10 @@ body[data-theme="crimson"] {
           }
           if (memoryPanelEl && memoryPanelEl.classList.contains("open")) {
             closeMemory();
+            return;
+          }
+          if (kgPanelEl && kgPanelEl.classList.contains("open")) {
+            closeKg();
             return;
           }
           if (chatPanelEl && chatPanelEl.classList.contains("open")) {
@@ -6689,6 +6872,158 @@ body[data-theme="crimson"] {
         if (memoryIngestEl) memoryIngestEl.addEventListener("click", () => ingestHostMemory());
         if (memoryAddEl) memoryAddEl.addEventListener("click", () => addMemoryFromPanel());
 
+        // ══ 知识图谱（GET /api/pet/kg 检索/概览；POST /api/pet/kg/rebuild 写闸门触发重建） ══
+        const kgPanelEl = $("kg-panel");
+        const kgStateChipEl = $("kg-state-chip");
+        const railKgEl = $("rail-kg");
+        const kgQueryEl = $("kg-query");
+        const kgTypeEl = $("kg-type");
+        const kgSearchBtnEl = $("kg-search-btn");
+        const kgRebuildEl = $("kg-rebuild");
+        const kgStatusEl = $("kg-status");
+        const kgListEl = $("kg-list");
+        const KG_STATE_LABEL = { connected: "已连接", unavailable: "未连接", disabled: "具身模式已关闭" };
+        const KG_TYPE_LABEL = { doc: "文档", code_unit: "代码", module: "模块", repo: "仓库", memory: "记忆" };
+        let kgBusy = false;
+
+        function setKgChip(state) {
+          if (!kgStateChipEl) return;
+          kgStateChipEl.dataset.state = state || "unavailable";
+          kgStateChipEl.textContent = KG_STATE_LABEL[state] || "未连接";
+        }
+        function setKgStatus(text, tone) {
+          if (!kgStatusEl) return;
+          kgStatusEl.textContent = text || "";
+          if (tone) kgStatusEl.dataset.tone = tone;
+          else delete kgStatusEl.dataset.tone;
+        }
+        function renderKnowledge(data) {
+          const d = data && typeof data === "object" ? data : {};
+          const connected = d.ok === true;
+          setKgChip(connected ? "connected" : "unavailable");
+          if (!kgListEl) return;
+          kgListEl.innerHTML = "";
+          if (!connected) {
+            setKgStatus(`未连上本机核心（${d.reason || "unavailable"}）`, "error");
+            return;
+          }
+          const graph = d.graph && typeof d.graph === "object" ? d.graph : {};
+          if (graph.available === true) {
+            setKgStatus(`图：${graph.node_count ?? "?"} 节点 · ${graph.edge_count ?? "?"} 边 · 构建于 ${graph.built_at || "?"}${d.total_matched != null ? ` · 命中 ${d.total_matched}` : ""}`, "");
+          } else {
+            setKgStatus(`图谱未构建（${graph.reason || d.reason || "graph_missing"}）：点「重建图谱」或运行 build_product_kg.py`, "error");
+          }
+          const items = Array.isArray(d.items) ? d.items : [];
+          if (!items.length) {
+            const empty = document.createElement("div");
+            empty.className = "kg-empty";
+            empty.textContent = graph.available
+              ? "没有匹配的节点。换个关键词，或留空看全部节点。"
+              : "尚无图谱产物。点「重建图谱」（只读扫描本机文档/代码/记忆），或运行 python engine/scripts/search/build_product_kg.py --json。";
+            kgListEl.append(empty);
+            return;
+          }
+          for (const item of items) {
+            const row = document.createElement("div");
+            row.className = "kg-item";
+            const head = document.createElement("div");
+            head.className = "kg-item-head";
+            const type = String(item.type || "");
+            const badge = document.createElement("span");
+            badge.className = `kg-badge t-${type}`;
+            badge.textContent = KG_TYPE_LABEL[type] || type || "节点";
+            const title = document.createElement("span");
+            title.className = "kg-title";
+            title.textContent = item.label || item.id || "?";
+            head.append(badge, title);
+            const meta = document.createElement("div");
+            meta.className = "kg-meta";
+            meta.textContent = [item.module, item.path].filter((x) => x).join(" · ");
+            row.append(head, meta);
+            kgListEl.append(row);
+          }
+        }
+        async function refreshKnowledge() {
+          if (kgBusy) return;
+          kgBusy = true;
+          if (kgSearchBtnEl) kgSearchBtnEl.disabled = true;
+          try {
+            const params = new URLSearchParams();
+            const q = kgQueryEl ? kgQueryEl.value.trim() : "";
+            const type = kgTypeEl ? kgTypeEl.value : "";
+            if (q) params.set("q", q);
+            if (type) params.set("type", type);
+            params.set("limit", "30");
+            let data = null;
+            try {
+              data = await inboxApi(`/api/pet/kg?${params.toString()}`);
+            } catch {
+              data = { ok: false, state: "unavailable", reason: "local_api_unreachable", graph: null, items: [] };
+            }
+            renderKnowledge(data);
+          } finally {
+            kgBusy = false;
+            if (kgSearchBtnEl) kgSearchBtnEl.disabled = false;
+          }
+        }
+        async function rebuildKnowledgeGraph() {
+          if (kgBusy) return;
+          kgBusy = true;
+          if (kgRebuildEl) kgRebuildEl.disabled = true;
+          setKgStatus("正在重建图谱（扫描文档/代码/记忆）…", "");
+          try {
+            let res = null;
+            try {
+              res = await inboxWrite("/api/pet/kg/rebuild", {});
+            } catch (err) {
+              res = { ok: false, reason: (err && err.message) || "rebuild_failed" };
+            }
+            if (res && res.ok) {
+              const b = res.build || {};
+              const c = b.counts || {};
+              notify({ kind: "system", tag: "知识", title: `图谱已重建：${c.nodes ?? "?"} 节点`, key: "kg-rebuild-done", ttl: 2600 });
+              kgBusy = false;
+              await refreshKnowledge();
+              return;
+            }
+            setKgStatus(`重建失败：${(res && (res.reason || res.error)) || "未知错误"}`, "error");
+            notify({ kind: "alert", tag: "知识", title: `重建失败：${(res && res.reason) || "未知错误"}`, key: "kg-rebuild-error" });
+          } finally {
+            kgBusy = false;
+            if (kgRebuildEl) kgRebuildEl.disabled = false;
+          }
+        }
+        function openKg() {
+          uiSound();
+          closeOtherPanels("kg");
+          kgPanelEl.hidden = false;
+          kgPanelEl.classList.add("open");
+          if (railKgEl) {
+            railKgEl.classList.add("active");
+            railKgEl.setAttribute("aria-pressed", "true");
+          }
+          refreshKnowledge();
+        }
+        function closeKg() {
+          kgPanelEl.classList.remove("open");
+          kgPanelEl.hidden = true;
+          if (railKgEl) {
+            railKgEl.classList.remove("active");
+            railKgEl.setAttribute("aria-pressed", "false");
+          }
+        }
+        function toggleKg() {
+          if (kgPanelEl.classList.contains("open")) closeKg();
+          else openKg();
+        }
+        if (railKgEl) railKgEl.addEventListener("click", () => toggleKg());
+        const kgCloseEl = $("kg-close");
+        if (kgCloseEl) kgCloseEl.addEventListener("click", () => closeKg());
+        if (kgSearchBtnEl) kgSearchBtnEl.addEventListener("click", () => refreshKnowledge());
+        if (kgQueryEl) kgQueryEl.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); refreshKnowledge(); } });
+        if (kgTypeEl) kgTypeEl.addEventListener("change", () => refreshKnowledge());
+        if (kgRebuildEl) kgRebuildEl.addEventListener("click", () => rebuildKnowledgeGraph());
+
         // ══ 对话（W9 复用桌宠原 chat_client.js / chat.css）：宿主只负责开关面板 + 状态芯片，发送/渲染/历史交给客户端 ══
         const chatPanelEl = $("chat-panel");
         const chatStateChipEl = $("chat-state-chip");
@@ -7164,6 +7499,7 @@ body[data-theme="crimson"] {
           if (modelPanelEl && modelPanelEl.classList.contains("open")) refreshModelConfig();
           if (projectsPanelEl && projectsPanelEl.classList.contains("open") && !projectsBusy) refreshProjects();
           if (memoryPanelEl && memoryPanelEl.classList.contains("open") && !memoryBusy) refreshMemory();
+          if (kgPanelEl && kgPanelEl.classList.contains("open") && !kgBusy) refreshKnowledge();
           applyHomeguardSummary(snap && snap.capabilities && snap.capabilities.home_guard);
           if (homeguardPanelEl.classList.contains("open")) refreshHomeguard();
           if (state === "connected") ensureInboxStream();

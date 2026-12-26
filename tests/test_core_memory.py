@@ -193,7 +193,7 @@ class MemoryApiTests(unittest.TestCase):
         paths = {str(getattr(rt, "path", "")) for rt in self.app.routes}
         for p in ("/api/siqqis/memory", "/api/siqqis/memory/add", "/api/siqqis/memory/ingest"):
             self.assertIn(p, paths)
-        self.assertEqual(len(paths), 23)
+        self.assertEqual(len(paths), 27)
 
         r = self.client.get("/api/siqqis/memory")
         self.assertEqual(r.status_code, 200)

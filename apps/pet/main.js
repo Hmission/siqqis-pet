@@ -769,6 +769,41 @@ function startServer() {
         proxyChatHistory(req, res, url);
         return;
       }
+      // 跨项目记忆：GET 检索/列表；POST /add 新增；POST /ingest 导入（写走本机闸门）
+      if (urlPath === "/api/pet/memory" && req.method === "GET") {
+        const scope = url.searchParams.get("scope") || "";
+        const q = url.searchParams.get("q") || "";
+        const projectId = url.searchParams.get("project_id") || "";
+        const limit = Number(url.searchParams.get("limit")) || 50;
+        EMBODIMENT.getMemory({ scope, q, project_id: projectId, limit })
+          .then((data) => sendJson(res, 200, data))
+          .catch((err) =>
+            sendJson(res, 200, {
+              ok: false,
+              schema: EMBODIMENT.MEMORY_SCHEMA,
+              state: "unavailable",
+              reason: String((err && err.message) || err),
+              items: [],
+              count: 0,
+              stats: null,
+            }),
+          );
+        return;
+      }
+      if (urlPath === "/api/pet/memory/add" && req.method === "POST") {
+        if (!passLocalWriteGate(req, res)) return;
+        readJsonBody(req)
+          .then(async (body) => sendJson(res, 200, await EMBODIMENT.addMemory(body && typeof body === "object" ? body : {})))
+          .catch((err) => sendJson(res, 400, { ok: false, schema: EMBODIMENT.MEMORY_SCHEMA, state: "unavailable", reason: err.message, entry: null }));
+        return;
+      }
+      if (urlPath === "/api/pet/memory/ingest" && req.method === "POST") {
+        if (!passLocalWriteGate(req, res)) return;
+        readJsonBody(req)
+          .then(async (body) => sendJson(res, 200, await EMBODIMENT.ingestMemory(body && typeof body === "object" ? body : {})))
+          .catch((err) => sendJson(res, 400, { ok: false, schema: EMBODIMENT.MEMORY_SCHEMA, state: "unavailable", reason: err.message }));
+        return;
+      }
       // 项目/连仓：GET 读注册表 + repo_pulse 快照；POST 写闸门触发一次只读脉动（不改项目文件）
       if (urlPath === "/api/pet/projects" && req.method === "GET") {
         EMBODIMENT.getProjects()

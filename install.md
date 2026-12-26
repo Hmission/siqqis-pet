@@ -78,7 +78,7 @@ npm start                                     # 或 Windows 双击 硅炁桌宠.
 
 启动自动完成：
 
-1. 桌宠主进程检查 `http://127.0.0.1:8899/healthz`；未起则拉起本仓 `engine/scripts/ops/siqqis_core_supervisor.py` → core 以 `siqqis-core` 剖面监听 `127.0.0.1:8899`（20 条路由，单实例锁 + 崩溃自动拉起）；
+1. 桌宠主进程检查 `http://127.0.0.1:8899/healthz`；未起则拉起本仓 `engine/scripts/ops/siqqis_core_supervisor.py` → core 以 `siqqis-core` 剖面监听 `127.0.0.1:8899`（23 条路由，单实例锁 + 崩溃自动拉起）；
 2. 桌宠窗口出现；左栏「邮件 / 待办 / 对话 / 家门 / 成长 / 模型 / 形象 / 主题 / 声音」按本仓 core 数据工作；
 3. 无需任何环境变量或手工路径配置（`SIQQIS_CORE_HOME` 默认即本仓根）。
 
@@ -125,7 +125,7 @@ python scripts/hooks/install_hook.py --host qoder --json
 |---|---|---|
 | **installed** | `node --version`、`python --version`、`npm install`、`python -m pip install -r engine/requirements.txt`、`npm run doctor` | Node ≥ 20 / Python ≥ 3.10；`doctor` 无 FAIL（缺形象资产是 WARN，非 FAIL）；目录含 `apps/` `engine/` `ui/` |
 | **loaded** | `npm run verify`；`python scripts/verify_engine.py`；`npm run verify:core`；`npm run purity` | `[verify] RESULT PASS`；`engine ok`；核心 unittest 全绿；品牌中立扫描 0 命中 |
-| **verified** | `npm test`；`npm start`（或 `硅炁桌宠.exe`）；`curl http://127.0.0.1:8899/healthz` | `node:test` 全绿；窗口可交互、小宠按证据亮灭；`/healthz` 返回 `200` 且 `{"profile":"siqqis-core","routes":20}` |
+| **verified** | `npm test`；`npm start`（或 `硅炁桌宠.exe`）；`curl http://127.0.0.1:8899/healthz` | `node:test` 全绿；窗口可交互、小宠按证据亮灭；`/healthz` 返回 `200` 且 `{"profile":"siqqis-core","routes":23}` |
 
 `npm run verify:core` = `python scripts/verify_engine.py && python -m unittest discover -s tests -q && python scan_purity.py --include-engine`。
 
@@ -159,7 +159,25 @@ python engine/scripts/governance/repo_link.py remove --id my-project
 - 登记后：核心调度每周期做**连仓脉动**（只读探测各仓 git 元数据 → `engine/data/runtime/repo_pulse.json`）；桌宠左栏「项目」面板可看母仓/肢体身份、head/分支/未提交改动与脉动新鲜度，点「刷新脉动」立即现采（写闸门）；
 - 肢体仓可选自行导出 `SIQQIS_SUBSTATUS.json`（参考 `engine/scripts/governance/export_siqqis_core_substatus.py`，复制进肢体仓运行），母仓只读该文件。
 
-**诚实边界**：连仓当前 = 登记 + 身份/证据 + 自动脉动巡逻 + 桌宠「项目」面板 + 宿主级活动 hook；跨项目记忆检索注入与知识图谱尚待下一波（见 [docs/design/SINGLE_RELEASE_PACKAGE.md](docs/design/SINGLE_RELEASE_PACKAGE.md) §7）。
+**诚实边界**：连仓当前 = 登记 + 身份/证据 + 自动脉动巡逻 + 桌宠「项目」面板 + 宿主级活动 hook；知识图谱尚待下一波（见 [docs/design/SINGLE_RELEASE_PACKAGE.md](docs/design/SINGLE_RELEASE_PACKAGE.md) §7）。
+
+---
+
+## 05.1 跨项目记忆（用户记忆 / 项目记忆）
+
+- 存储：本机独立 SQLite `engine/data/agent_memory/memories.db`（不进 git、不进包；不改宿主 `MEMORY.md`）。
+- 桌宠左栏「记忆」面板：搜索 / 导入宿主记忆（只读读取宿主记忆目录）/ 记一条新记忆（用户或项目，项目填连仓 id）；对话（`/api/llm/*`）会按关键词自动参考最多 3 条相关记忆。
+- CLI（安装目录执行）：
+
+```powershell
+python engine/scripts/agent/memory_cli.py ingest --scope user --json
+python engine/scripts/agent/memory_cli.py list --scope project --project my-project --json
+python engine/scripts/agent/memory_cli.py add --scope project --project my-project --title "构建约定" --content "用 uv + pytest"
+python engine/scripts/agent/memory_cli.py ingest --scope project --project my-project --root D:\work\my-project\docs --json
+python engine/scripts/agent/memory_cli.py search pytest --json
+```
+
+- 契约见 [docs/ui/EMBODIMENT_MEMORY_CONTRACT.md](docs/ui/EMBODIMENT_MEMORY_CONTRACT.md)。
 
 ---
 
@@ -223,8 +241,8 @@ npm test
 
 | 项 | 位置 / 值 |
 |---|---|
-| core 监听 | `127.0.0.1:8899`（`siqqis-core` 剖面，20 路由；仅回环） |
-| 健康检查 | `GET http://127.0.0.1:8899/healthz` → `profile=siqqis-core`、`routes=20` |
+| core 监听 | `127.0.0.1:8899`（`siqqis-core` 剖面，23 路由；仅回环） |
+| 健康检查 | `GET http://127.0.0.1:8899/healthz` → `profile=siqqis-core`、`routes=23` |
 | 核心调度 | 进程内 `core_scheduler`（8 条产品硬不变量 + PATROL-7/33/40 + RSI 五相位）；状态 `engine/data/runtime/siqqis_core_scheduler_state.json` |
 | 数据根 | `engine/data/`（SQLite 单库 `siqqis_core.db`、`runtime/`、`logs/`、`model_config.json`） |
 | 监督器 | `engine/scripts/ops/siqqis_core_supervisor.py`（单实例锁 `engine/data/runtime/siqqis_core_supervisor.lock`；日志 `siqqis_core_supervisor.log`） |

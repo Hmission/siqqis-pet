@@ -928,13 +928,58 @@ async function main() {
       assert(Math.abs(shift.closed - shift.before) <= 2, "B4 皮肤卡关闭后角色归位", `B4 关闭未归位：${JSON.stringify(shift)}`);
     }
 
-    // ---- B5 记忆已下线 ----
-    const memory = await cdp.evaluate(`(() => ({
+    // ---- B5 跨项目记忆面板（0.5.0 产品记忆面；旧治理记忆面 rail-mind/mind-panel 不得回流）----
+    const memoryPresence = await cdp.evaluate(`(() => ({
       rail: Boolean(document.getElementById('rail-memory')),
       panel: Boolean(document.getElementById('memory-panel')),
-      active: document.body.classList.contains('memory-active')
+      legacyRail: Boolean(document.getElementById('rail-mind')),
+      legacyPanel: Boolean(document.getElementById('mind-panel'))
     }))()`);
-    assert(!memory.rail && !memory.panel, "B5 记忆入口与面板均已移除", `B5 记忆还在：${JSON.stringify(memory)}`);
+    assert(memoryPresence.rail && memoryPresence.panel, "B5 记忆入口与面板就位", `B5 记忆入口/面板缺失：${JSON.stringify(memoryPresence)}`);
+    assert(!memoryPresence.legacyRail && !memoryPresence.legacyPanel, "B5 旧治理记忆面未回流", `B5 旧治理记忆面回流：${JSON.stringify(memoryPresence)}`);
+    await cdp.evaluate("document.getElementById('rail-memory').click(); true");
+    await new Promise((r) => setTimeout(r, 250));
+    const memoryOpen = await cdp.evaluate(`(() => {
+      const panel = document.getElementById('memory-panel');
+      return {
+        open: Boolean(panel && panel.classList.contains('open') && !panel.hidden),
+        railActive: Boolean(document.getElementById('rail-memory') && document.getElementById('rail-memory').classList.contains('active')),
+        style: panel ? getComputedStyle(panel).display : ''
+      };
+    })()`);
+    assert(memoryOpen.open && memoryOpen.railActive && memoryOpen.style !== 'none', "B5 记忆面板可打开", `B5 记忆面板打开失败：${JSON.stringify(memoryOpen)}`);
+    await cdp.evaluate("document.getElementById('memory-close').click(); true");
+    await new Promise((r) => setTimeout(r, 150));
+    const memoryClosed = await cdp.evaluate(`(() => {
+      const panel = document.getElementById('memory-panel');
+      return Boolean(panel && !panel.classList.contains('open') && panel.hidden);
+    })()`);
+    assert(memoryClosed, "B5 记忆面板可关闭", "B5 记忆面板关闭失败");
+
+    // ---- B5b 连仓项目面板可开可关 ----
+    const projectsPresence = await cdp.evaluate(`(() => ({
+      rail: Boolean(document.getElementById('rail-projects')),
+      panel: Boolean(document.getElementById('projects-panel'))
+    }))()`);
+    assert(projectsPresence.rail && projectsPresence.panel, "B5b 项目入口与面板就位", `B5b 项目入口/面板缺失：${JSON.stringify(projectsPresence)}`);
+    await cdp.evaluate("document.getElementById('rail-projects').click(); true");
+    await new Promise((r) => setTimeout(r, 300));
+    const projectsOpen = await cdp.evaluate(`(() => {
+      const panel = document.getElementById('projects-panel');
+      return {
+        open: Boolean(panel && panel.classList.contains('open') && !panel.hidden),
+        railActive: Boolean(document.getElementById('rail-projects') && document.getElementById('rail-projects').classList.contains('active')),
+        style: panel ? getComputedStyle(panel).display : ''
+      };
+    })()`);
+    assert(projectsOpen.open && projectsOpen.railActive && projectsOpen.style !== 'none', "B5b 项目面板可打开", `B5b 项目面板打开失败：${JSON.stringify(projectsOpen)}`);
+    await cdp.evaluate("document.getElementById('projects-close').click(); true");
+    await new Promise((r) => setTimeout(r, 150));
+    const projectsClosed = await cdp.evaluate(`(() => {
+      const panel = document.getElementById('projects-panel');
+      return Boolean(panel && !panel.classList.contains('open') && panel.hidden);
+    })()`);
+    assert(projectsClosed, "B5b 项目面板可关闭", "B5b 项目面板关闭失败");
 
     // ---- A9 音效总线 ----
     const sfx = await cdp.evaluate(`(() => {

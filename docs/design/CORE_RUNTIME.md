@@ -17,11 +17,11 @@
 | 剖面 | 入口 | 用途 |
 |---|---|---|
 | `full`（默认） | `python -m siqqis_core.api.serve serve` | 8888 身体窗口后端（全量路由） |
-| `siqqis-core` | `python -m siqqis_core.api.serve serve --profile siqqis-core --host 127.0.0.1 --port 8899` | 单软件核心（20 条：`/healthz` + 17 数据路由 + 2 条 core LLM 路由） |
+| `siqqis-core` | `python -m siqqis_core.api.serve serve --profile siqqis-core --host 127.0.0.1 --port 8899` | 单软件核心（23 条：`/healthz` + 20 数据路由 + 2 条 core LLM 路由） |
 
 core 路由由 `api/siqqis_core_router.py` **显式**构建（只导入 6 个子路由体 + observation/chat 投影），不加载全量 `siqqis_router`，也不加载 8 个 dev body（`mind_body`/`north_star_body`/`blocks_body`/`nodes_body`/`model_health_body`/`organization_health_body`/`life_chain_body`/`dashboard_snapshot`）。契约测试：`tests/test_core_profile.py`。
 
-core 20 路由：`/healthz`；数据 17 条 —— `/api/siqqis/observation`、`/api/siqqis/skyeye`、`/api/siqqis/vitals`、`/api/siqqis/firewall/situation`、`/api/siqqis/evolution/{pending,accept/{id},reject/{id}}`、`/api/siqqis/chat/{stream,history}`、`/api/siqqis/outbox`（含 `/{item_id}/ack`、`ack-all`、`ack-batch`、`restore-batch`、`stream`）、`/api/siqqis/subrepos`、`/api/siqqis/subrepos/pulse`；core LLM 2 条 —— `POST /api/llm/ask`、`POST /api/llm/think-stream`（`chat*` 的推理后端；模型解析链见 §3，未配置返回 503/SSE error `model_not_configured`，不假装回答）。
+core 23 路由：`/healthz`；数据 20 条 —— `/api/siqqis/observation`、`/api/siqqis/skyeye`、`/api/siqqis/vitals`、`/api/siqqis/firewall/situation`、`/api/siqqis/evolution/{pending,accept/{id},reject/{id}}`、`/api/siqqis/chat/{stream,history}`、`/api/siqqis/outbox`（含 `/{item_id}/ack`、`ack-all`、`ack-batch`、`restore-batch`、`stream`）、`/api/siqqis/subrepos`、`/api/siqqis/subrepos/pulse`、`/api/siqqis/memory`、`/api/siqqis/memory/add`、`/api/siqqis/memory/ingest`；core LLM 2 条 —— `POST /api/llm/ask`、`POST /api/llm/think-stream`（`chat*` 的推理后端；模型解析链见 §3，未配置返回 503/SSE error `model_not_configured`，不假装回答）。
 
 ### 2.1 core 内置 LLM 模型解析链（`siqqis_core.model_config`）
 
@@ -39,6 +39,13 @@ core 20 路由：`/healthz`；数据 17 条 —— `/api/siqqis/observation`、`
 - `core_scheduler` 每周期追加 `repo_pulse.py --json`（`entry.repo_pulse` 记 `rc/probed_at/summary`；`executed` 含 `PATROL:repo_pulse (连仓脉动)`）。
 - 快照新鲜阈值 `SIQQIS_REPO_PULSE_STALE_S`（默认 21600=6h，最小 60）；注册表是用户清单，脉动只读不改写。
 
+### 2.3 跨项目记忆（`memory_body.py`，契约 `docs/ui/EMBODIMENT_MEMORY_CONTRACT.md`）
+
+- 存储：`engine/database/bridges/memory_bridge.py` → 独立 SQLite `engine/data/agent_memory/memories.db`（WAL，`core_memories` 表）；不动 `siqqis_core.db`（哨兵镜像库）。
+- 路由：`GET /api/siqqis/memory`（检索/列表）、`POST /api/siqqis/memory/add`（新增）、`POST /api/siqqis/memory/ingest`（markdown 只读导入；user 缺省读宿主记忆目录）。
+- 对话注入：`api/llm_router.py` 的 `/api/llm/ask`（响应 `memory_used`）与 `/api/llm/think-stream`（`meta.memory_used`）按问题关键词取最多 3 条相关记忆（≤1200 字）作为 system 上下文；无命中不注入。
+- 调度 PATROL-33（due 6h）：`memory_cli.py ingest --scope user --json`（宿主记忆目录只读导入），结果记 `entry.memory_mirror`。
+
 ## 3. 环境变量（统一 `SIQQIS_*`）
 
 | 变量 | 默认 | 含义 |
@@ -53,6 +60,8 @@ core 20 路由：`/healthz`；数据 17 条 —— `/api/siqqis/observation`、`
 | `SIQQIS_CORE_SCHEDULER` | 开 | `off` 关闭 core 后台调度 |
 | `SIQQIS_CORE_SCHEDULE_INTERVAL_S` / `SIQQIS_CORE_SCHEDULER_INITIAL_DELAY_S` | `7200` / `30` | 调度周期/初始延迟 |
 | `SIQQIS_REPO_PULSE_STALE_S` | `21600` | 连仓脉动快照过期阈值（秒；`subrepos` 视图 `pulse.stale`） |
+| `SIQQIS_MEMORY_DB` | `engine/data/agent_memory/memories.db` | 跨项目记忆 SQLite 库路径 |
+| `SIQQIS_HOST_MEMORY_DIRS` | `~/.qoder-cn/memory`、`~/.cursor/memory`、`~/.dsh/memory` | 宿主记忆候选目录（os.pathsep 分隔；只读导入，跳过 `MEMORY.md`） |
 | `SIQQIS_SERVE_PROFILE` | `full`（`launch.py` 显式传参） | 剖面选择（core 由 supervisor 显式传 `--profile siqqis-core`） |
 | `SIQQIS_PORT` | `8888` | 身体窗口端口（`launch.py`） |
 | `SIQQIS_HOME` | `engine/` | 数据根（身体窗口/调度共用；与 `engine/data` 运行数据一致） |
@@ -80,7 +89,7 @@ core 20 路由：`/healthz`；数据 17 条 —— `/api/siqqis/observation`、`
 2. `product_invariants_probe.py`（8 条硬不变量，**产品自包含**）
 3. `feedback_analyzer.py health --days 1`（反馈健康）
 4. `repo_pulse.py --json`（连仓脉动巡逻：只读探测注册表母仓/肢体仓，写 `data/runtime/repo_pulse.json`；`entry.repo_pulse` 记 `rc/probed_at/summary`）
-5. due 门控：PATROL-33 记忆镜像（6h）、PATROL-40 周度复盘（7d）
+5. due 门控：PATROL-33 宿主记忆导入（6h，`memory_cli.py ingest --scope user`）、PATROL-40 周度复盘（7d）
 6. 有界 RSI 五相位：`EVO-STEP` / `EVO-TRIAGE` / `EVO-VERIFY` / `METHOD-CADENCE` / `INTENT-METRICS`（每相位子进程，只记 rc）
 
 状态落 `engine/data/runtime/siqqis_core_scheduler_state.json`（原子替换）；单周期异常只记 `error` 不杀进程。
@@ -93,7 +102,7 @@ core 20 路由：`/healthz`；数据 17 条 —— `/api/siqqis/observation`、`
 | `disk_health` | 磁盘容量 | 数据盘可用 ≥ 512 MiB 且 ≥ 1% |
 | `state_file_split` | 状态文件单源 | DB/状态/锁/治理目录均在 `engine/data` 内；若设 `SIQQIS_HOME`/`SIQQIS_STORAGE_ROOT`/`SIQQIS_DATA_ROOT` 须解析到 `engine/` 或 `engine/data/` |
 | `declared_path_resolvable` | 声明路径可解析 | `siqqis.plugin.json` 声明的 `entry`/`ui_path`/`install`/`adapter_docs` 及核心运行时文件（serve/siqqis_core_router/supervisor/sentinel/brand/invariants/budget 配置）全部存在 |
-| `routes_subset` | 路由⊆能力注册 | core 剖面路由集合 == 契约 20 条（无缺、无多） |
+| `routes_subset` | 路由⊆能力注册 | core 剖面路由集合 == 契约 23 条（无缺、无多） |
 | `monitoring_blind_spots` | 可观测覆盖 | 调度 state 存在、≤24h、`cycles≥1`、`last_run.executed` 含 3 项核心步骤 + RSI 五相位、`rsi` 五键可读 |
 | `feedback_system` | 反馈回路健康 | `feedback_events` 可读且行数 > 0 且最新 `created_at` ≤ 30 天 |
 | `agent_sovereignty` | 主权与边界 | supervisor 默认监听回环（`--host default 127.0.0.1`）、单实例锁 owner alive、数据根无越界覆盖 |

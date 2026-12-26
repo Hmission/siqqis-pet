@@ -28,8 +28,10 @@ SYSTEM_PROMPT = (
 )
 
 
-def build_messages(question: str, history: Any = None) -> List[Dict[str, str]]:
+def build_messages(question: str, history: Any = None, memory_context: str = "") -> List[Dict[str, str]]:
     messages: List[Dict[str, str]] = [{"role": "system", "content": SYSTEM_PROMPT}]
+    if memory_context:
+        messages.append({"role": "system", "content": str(memory_context)[:4000]})
     if isinstance(history, list):
         for item in history[-20:]:
             if not isinstance(item, dict):
@@ -62,6 +64,15 @@ async def _chat_once(cfg: Dict[str, Any], messages: List[Dict[str, str]]) -> str
     except (KeyError, IndexError, TypeError) as exc:
         raise RuntimeError(f"unexpected_response_shape:{type(exc).__name__}") from exc
     return str(content or "").strip()
+
+
+def _memory_context(question: str) -> Dict[str, Any]:
+    try:
+        from database.bridges import memory_bridge
+
+        return memory_bridge.build_context(question)
+    except Exception:  # noqa: BLE001 — 记忆注入失败绝不打断对话
+        return {"text": "", "ids": [], "count": 0}
 
 
 def _sse(obj: Dict[str, Any]) -> str:
@@ -109,8 +120,9 @@ async def llm_ask(request: Request):
     question = str(body.get("question") or "").strip()
     if not question:
         return JSONResponse(status_code=400, content={"ok": False, "error": "empty_question", "answer": "", "reply": ""})
+    mem = _memory_context(question)
     try:
-        text = await _chat_once(cfg, build_messages(question, body.get("history")))
+        text = await _chat_once(cfg, build_messages(question, body.get("history"), mem.get("text") or ""))
     except Exception as exc:  # noqa: BLE001
         return JSONResponse(
             status_code=502,
@@ -133,6 +145,7 @@ async def llm_ask(request: Request):
         "mode": "single",
         "tools_used": 0,
         "answers": [],
+        "memory_used": len(mem.get("ids") or []),
     }
     sid = str(body.get("session_id") or "").strip()
     if sid:
@@ -159,9 +172,10 @@ async def llm_think_stream(request: Request):
         if not question:
             yield _sse({"type": "error", "message": "empty_question"})
             return
-        yield _sse({"type": "meta", "session_id": sid, "model": cfg["model"], "intent": "core_llm_ask"})
+        mem = _memory_context(question)
+        yield _sse({"type": "meta", "session_id": sid, "model": cfg["model"], "intent": "core_llm_ask", "memory_used": len(mem.get("ids") or [])})
         try:
-            text = await _chat_once(cfg, build_messages(question, history))
+            text = await _chat_once(cfg, build_messages(question, history, mem.get("text") or ""))
         except Exception as exc:  # noqa: BLE001
             yield _sse({"type": "error", "message": f"llm_unavailable: {type(exc).__name__}: {str(exc)[:160]}"})
             return

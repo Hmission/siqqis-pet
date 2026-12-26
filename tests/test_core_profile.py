@@ -29,6 +29,9 @@ EXPECTED_CORE_ROUTES = {
     "/api/siqqis/outbox/stream",
     "/api/siqqis/subrepos",
     "/api/siqqis/subrepos/pulse",
+    "/api/siqqis/memory",
+    "/api/siqqis/memory/add",
+    "/api/siqqis/memory/ingest",
     "/api/llm/ask",
     "/api/llm/think-stream",
 }

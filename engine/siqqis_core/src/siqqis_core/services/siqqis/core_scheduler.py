@@ -211,24 +211,25 @@ def run_cycle(
         entry["repo_pulse"] = rp_entry
         entry["executed"].append("PATROL:repo_pulse (连仓脉动)")
         now = datetime.now(timezone.utc)
-        # PATROL-33：记忆镜像保鲜（due 6h）
+        # PATROL-33：跨项目记忆 · 宿主记忆目录只读导入（due 6h）
         if _is_due(state.get("last_memory_mirror_at"), 6, now):
-            ing = run([python_exe, str(project_root / "scripts" / "agent" / "qoder_memory_importer.py"), "ingest-files"], 120)
-            aud = run([python_exe, str(project_root / "scripts" / "governance" / "memory_index_face.py"), "audit", "--scope", "project", "--json"], 30)
-            audit_status = None
+            ing = run([python_exe, str(project_root / "scripts" / "agent" / "memory_cli.py"), "ingest", "--scope", "user", "--json"], 120)
+            ing_entry: Dict[str, Any] = {"ran": True, "ingest_rc": int(ing.get("rc", -1))}
             try:
-                aj = json.loads(aud.get("stdout") or "{}")
-                if isinstance(aj, dict):
-                    audit_status = str(aj.get("status") or "")
+                ing_data = json.loads(ing.get("stdout") or "{}")
             except ValueError:
-                pass
-            entry["memory_mirror"] = {
-                "ran": True,
-                "ingest_rc": int(ing.get("rc", -1)),
-                "audit_rc": int(aud.get("rc", -1)),
-                "audit_status": audit_status,
-            }
-            entry["executed"].append("PATROL-33:qoder_memory_importer ingest-files + memory_index_face audit")
+                ing_data = {}
+            if isinstance(ing_data, dict):
+                ing_entry.update({
+                    "files_scanned": ing_data.get("files_scanned"),
+                    "inserted": ing_data.get("inserted"),
+                    "updated": ing_data.get("updated"),
+                    "unchanged": ing_data.get("unchanged"),
+                    "skipped": ing_data.get("skipped"),
+                    "note": ing_data.get("note"),
+                })
+            entry["memory_mirror"] = ing_entry
+            entry["executed"].append("PATROL-33:memory_cli ingest --scope user (跨项目记忆导入)")
             state["last_memory_mirror_at"] = entry["ts"]
         else:
             entry["memory_mirror"] = {"ran": False, "reason": "not_due"}

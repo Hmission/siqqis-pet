@@ -13,6 +13,7 @@ const CHAT_SESSION_ID_RE = /^[A-Za-z0-9_.:-]{1,80}$/;
 const GROWTH_SCHEMA = "siqqis.pet.growth.v1";
 const HOME_GUARD_SCHEMA = "siqqis.pet.home_guard.v1";
 const PROJECTS_SCHEMA = "siqqis.pet.projects.v1";
+const MEMORY_SCHEMA = "siqqis.pet.memory.v1";
 const SUGGESTION_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const DEFAULT_BASE_URL = "http://127.0.0.1:8899";
 const DEFAULT_TIMEOUT_MS = 1500;
@@ -503,6 +504,76 @@ async function getHomeGuard({ env = process.env, timeoutMs } = {}) {
   }
 }
 
+function _memoryFail(config, state, reason, query) {
+  return {
+    ok: false,
+    schema: MEMORY_SCHEMA,
+    state,
+    reason: reason || null,
+    generated_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+    base_url: config.baseUrl,
+    query: query || null,
+    items: [],
+    count: 0,
+    stats: null,
+  };
+}
+
+async function getMemory({ scope = "", q = "", project_id = "", limit = 50, env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  const query = { scope: scope || "", q: q || "", project_id: project_id || "", limit };
+  if (!config.enabled) return _memoryFail(config, "disabled", "embodiment_disabled", query);
+  const params = new URLSearchParams();
+  if (scope) params.set("scope", scope);
+  if (q) params.set("q", q);
+  if (project_id) params.set("project_id", project_id);
+  if (limit != null) params.set("limit", String(limit));
+  const qs = params.toString();
+  try {
+    const data = await _requestJson(config, `/api/siqqis/memory${qs ? `?${qs}` : ""}`, { timeoutMs });
+    if (!data || typeof data !== "object") return _memoryFail(config, "unavailable", "bad_payload", query);
+    if (data.ok === false) return _memoryFail(config, "unavailable", _strOrNull(data.error) || "memory_error", query);
+    const res = _memoryFail(config, "connected", null, data.query || query);
+    res.ok = true;
+    res.items = Array.isArray(data.items) ? data.items : [];
+    res.count = Number.isFinite(Number(data.count)) ? Number(data.count) : res.items.length;
+    res.stats = data.stats && typeof data.stats === "object" ? data.stats : null;
+    return res;
+  } catch (err) {
+    return _memoryFail(config, "unavailable", _reasonOf(err), query);
+  }
+}
+
+async function addMemory(input = {}, { env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return { ok: false, schema: MEMORY_SCHEMA, state: "disabled", reason: "embodiment_disabled", entry: null };
+  try {
+    const body = input && typeof input === "object" ? input : {};
+    const data = await _requestJson(config, "/api/siqqis/memory/add", { method: "POST", body, timeoutMs });
+    if (!data || typeof data !== "object" || data.ok !== true || !data.entry) {
+      return { ok: false, schema: MEMORY_SCHEMA, state: "unavailable", reason: (data && data.error) || "add_failed", entry: null };
+    }
+    return { ok: true, schema: MEMORY_SCHEMA, state: "connected", reason: null, entry: data.entry };
+  } catch (err) {
+    return { ok: false, schema: MEMORY_SCHEMA, state: "unavailable", reason: _reasonOf(err), entry: null };
+  }
+}
+
+async function ingestMemory(input = {}, { env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return { ok: false, schema: MEMORY_SCHEMA, state: "disabled", reason: "embodiment_disabled" };
+  try {
+    const waitMs = Math.max(Number(timeoutMs) || 0, 60000);
+    const body = input && typeof input === "object" ? input : {};
+    const data = await _requestJson(config, "/api/siqqis/memory/ingest", { method: "POST", body, timeoutMs: waitMs });
+    if (!data || typeof data !== "object") return { ok: false, schema: MEMORY_SCHEMA, state: "unavailable", reason: "bad_payload" };
+    if (data.ok !== true) return { ok: false, schema: MEMORY_SCHEMA, state: "unavailable", reason: _strOrNull(data.error) || "ingest_failed", result: data };
+    return { ok: true, schema: MEMORY_SCHEMA, state: "connected", reason: null, result: data };
+  } catch (err) {
+    return { ok: false, schema: MEMORY_SCHEMA, state: "unavailable", reason: _reasonOf(err) };
+  }
+}
+
 function _projectsFail(config, state, reason) {
   return {
     ok: false,
@@ -657,6 +728,7 @@ module.exports = {
   GROWTH_SCHEMA,
   HOME_GUARD_SCHEMA,
   PROJECTS_SCHEMA,
+  MEMORY_SCHEMA,
   CHAT_MAX_MESSAGE_CHARS,
   CHAT_MAX_HISTORY,
   DEFAULT_BASE_URL,
@@ -672,6 +744,9 @@ module.exports = {
   getHomeGuard,
   getProjects,
   pulseProjects,
+  getMemory,
+  addMemory,
+  ingestMemory,
   buildChatPayload,
   getSnapshot,
 };

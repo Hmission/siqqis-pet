@@ -16,7 +16,7 @@
 | 路径 | 角色 | 随发行包 | 随 git |
 |---|---|---|---|
 | `apps/pet/` | 桌宠壳（Electron 主进程 / 渲染端 / 状态投影 / 具身桥 / 模型面板） | ✅ | ✅ |
-| `engine/` | 硅炁核心：`siqqis_core`（core 8899，20 路由）、`scripts/`（supervisor、预检、验收、治理、连仓脉动）、`config/`、`requirements.txt` | ✅（代码与种子；运行数据除外） | ✅（`engine/data` 运行数据忽略） |
+| `engine/` | 硅炁核心：`siqqis_core`（core 8899，23 路由）、`scripts/`（supervisor、预检、验收、治理、连仓脉动、记忆 CLI）、`config/`、`requirements.txt` | ✅（代码与种子；运行数据除外） | ✅（`engine/data` 运行数据忽略） |
 | `ui/`、`social/`、`adapters/` | 身体窗口 UI、共振客户端库、宿主适配器 | ✅ | ✅ |
 | `config/`（根） | 桌宠出厂配置（平台表 / 状态契约 / 工坊 / 形象导入） | ✅ | ✅ |
 | `tools/`、`vendor/`、`providers/`、`plugins/` | 工坊、启动器源码与二进制、Mochi2D 运行时、Provider 注册表、插件市场包 | ✅ | ✅ |
@@ -104,7 +104,7 @@ python scripts/hooks/install_hook.py --host dsh --settings <path\to\hooks.json> 
 |---|---|---|
 | **installed** | `node --version`、`python --version`、`npm install`、`python -m pip install -r engine/requirements.txt`、`npm run doctor` | Node ≥ 20 / Python ≥ 3.10；`doctor` 无 FAIL（缺形象资产为 WARN）；目录含 `apps/` `engine/` `ui/` |
 | **loaded** | `npm run verify`；`python scripts/verify_engine.py`；`npm run verify:core`（= `verify_engine` + `python -m unittest discover -s tests -q` + `python scan_purity.py --include-engine`）；`npm run purity` | `[verify] RESULT PASS`；`engine ok`；unittest 全绿；品牌中立扫描 0 命中 |
-| **verified** | `npm test`；`npm start`（或 `硅炁桌宠.exe`）；`curl http://127.0.0.1:8899/healthz`；`npm run e2e:clean-boot`（可选） | `node:test` 全绿；窗口出现可交互；`/healthz` 200 且 `profile=siqqis-core`、`routes=20`；小宠按 hook 证据亮灭 |
+| **verified** | `npm test`；`npm start`（或 `硅炁桌宠.exe`）；`curl http://127.0.0.1:8899/healthz`；`npm run e2e:clean-boot`（可选） | `node:test` 全绿；窗口出现可交互；`/healthz` 200 且 `profile=siqqis-core`、`routes=23`；小宠按 hook 证据亮灭 |
 
 > 说明：`siqqis_release_preflight.py`（7 项）/ `siqqis_release_acceptance.py`（8 项）是发行前自检与实机验收门（要求 core 在线与调度状态落盘），维护者发版前跑；普通安装按上表三态即可。
 
@@ -128,7 +128,9 @@ python engine/scripts/governance/repo_link.py remove --id my-project
 
 **连仓脉动巡逻 + 桌宠「项目」面板（W3-a，已落地）**：`core_scheduler` 每周期跑 `repo_pulse.py --json`（只读探测注册表仓 git 元数据 → `engine/data/runtime/repo_pulse.json`）；core 新增 `GET /api/siqqis/subrepos`、`POST /api/siqqis/subrepos/pulse`；桌宠左栏「项目」面板经 `/api/pet/projects` 读视图、写闸门 `/api/pet/projects/pulse` 触发现采。契约：[EMBODIMENT_PROJECTS_CONTRACT.md](../ui/EMBODIMENT_PROJECTS_CONTRACT.md)。
 
-**本版本诚实边界（下一波）**：跨项目的记忆检索/注入与知识图谱尚未随本版落地；当前记忆仅同数据根持久化与对话历史。后续清单见 `docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md` 与 0.4.3 能力盘点结论。
+**跨项目记忆（W3-b，已落地）**：独立 SQLite `engine/data/agent_memory/memories.db`（用户/项目记忆）；`GET /api/siqqis/memory`、`POST /api/siqqis/memory/add`、`POST /api/siqqis/memory/ingest`；宿主记忆目录只读导入（PATROL-33 due 6h）；`/api/llm/*` 按关键词自动注入相关记忆（`memory_used`）；桌宠左栏「记忆」面板 + `memory_cli.py`。契约：[EMBODIMENT_MEMORY_CONTRACT.md](../ui/EMBODIMENT_MEMORY_CONTRACT.md)。
+
+**本版本诚实边界（下一波）**：知识图谱构建/查询/面板尚未随本版落地。后续清单见 `docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md` 与 0.4.3 能力盘点结论。
 
 ## 8. 升级 / 回滚 / 卸载
 

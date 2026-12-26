@@ -265,3 +265,70 @@ test("PET_EMBODIMENT=off：getProjects 返回 disabled 且不发请求", async (
     mock.server.close();
   }
 });
+
+test("getMemory 连通：query 透传、items/stats 原样返回", async () => {
+  const mock = await startMock((req, res) => {
+    if (req.url.startsWith("/api/siqqis/memory?")) {
+      json(res, 200, {
+        ok: true,
+        schema: "siqqis.memory.v1",
+        query: { q: "测试", scope: "user", project_id: "", kind: null, limit: 10 },
+        items: [{ id: "mem_1", scope: "user", kind: "preference", title: "偏好", content: "中文回复", tags: ["语言"], updated_at: "2026-12-26T00:00:00Z" }],
+        count: 1,
+        stats: { total: 3, deleted: 0, by_scope: { user: 2, project: 1 }, by_kind: {}, by_project: { "proj-a": 1 } },
+      });
+    } else json(res, 404, { ok: false });
+  });
+  try {
+    const out = await bridge.getMemory({ q: "测试", scope: "user", limit: 10, env: { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` } });
+    assert.equal(out.ok, true);
+    assert.equal(out.schema, "siqqis.pet.memory.v1");
+    assert.equal(out.state, "connected");
+    assert.equal(out.items.length, 1);
+    assert.equal(out.count, 1);
+    assert.equal(out.stats.total, 3);
+    assert.equal(mock.calls.length, 1);
+    assert.match(mock.calls[0].url, /q=%E6%B5%8B%E8%AF%95/);
+    assert.match(mock.calls[0].url, /scope=user/);
+  } finally {
+    mock.server.close();
+  }
+});
+
+test("addMemory / ingestMemory：POST 正确路径与体，失败诚实", async () => {
+  const mock = await startMock((req, res, body) => {
+    if (req.url === "/api/siqqis/memory/add") {
+      json(res, 200, { ok: true, entry: { id: "mem_2", scope: body.scope, title: body.title || "x", content: body.content } });
+    } else if (req.url === "/api/siqqis/memory/ingest") {
+      json(res, 200, { ok: true, files_scanned: 3, inserted: 2, updated: 0, unchanged: 1, skipped: 0, roots: ["D:/mem"] });
+    } else json(res, 404, { ok: false });
+  });
+  try {
+    const env = { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` };
+    const added = await bridge.addMemory({ scope: "user", title: "T", content: "C" }, { env });
+    assert.equal(added.ok, true);
+    assert.equal(added.entry.id, "mem_2");
+    assert.equal(mock.calls[0].method, "POST");
+    assert.equal(mock.calls[0].url, "/api/siqqis/memory/add");
+    const ing = await bridge.ingestMemory({ scope: "user" }, { env });
+    assert.equal(ing.ok, true);
+    assert.equal(ing.result.inserted, 2);
+    assert.equal(mock.calls[1].method, "POST");
+    assert.equal(mock.calls[1].url, "/api/siqqis/memory/ingest");
+  } finally {
+    mock.server.close();
+  }
+});
+
+test("getMemory 不可达 / PET_EMBODIMENT=off：诚实 unavailable/disabled", async () => {
+  const probe = await startMock((_req, res) => json(res, 200, { ok: true }));
+  const deadPort = probe.port;
+  await new Promise((resolve) => probe.server.close(resolve));
+  const down = await bridge.getMemory({ env: { SIQQIS_CORE_URL: `http://127.0.0.1:${deadPort}`, PET_EMBODIMENT_TIMEOUT_MS: "500" } });
+  assert.equal(down.ok, false);
+  assert.equal(down.state, "unavailable");
+  assert.deepEqual(down.items, []);
+  const off = await bridge.getMemory({ env: { PET_EMBODIMENT: "off" } });
+  assert.equal(off.state, "disabled");
+  assert.equal(off.reason, "embodiment_disabled");
+});

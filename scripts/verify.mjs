@@ -117,6 +117,10 @@ const requiredFiles = [
   'engine/scripts/governance/repo_pulse.py',
   'engine/siqqis_core/src/siqqis_core/services/siqqis/projects_body.py',
   'docs/ui/EMBODIMENT_PROJECTS_CONTRACT.md',
+  'engine/database/bridges/memory_bridge.py',
+  'engine/siqqis_core/src/siqqis_core/services/siqqis/memory_body.py',
+  'engine/scripts/agent/memory_cli.py',
+  'docs/ui/EMBODIMENT_MEMORY_CONTRACT.md',
 ];
 
 for (const f of requiredFiles) {
@@ -216,6 +220,12 @@ if (fs.existsSync(htmlPath)) {
     ['id="projects-panel"', '项目面板 DOM'],
     ['/api/pet/projects', '项目读取接线'],
     ['id="projects-refresh"', '项目脉动刷新按钮'],
+    ['id="rail-memory"', '左栏记忆入口'],
+    ['id="memory-panel"', '记忆面板 DOM'],
+    ['id="memory-query"', '记忆检索输入框'],
+    ['id="memory-add"', '记忆新增按钮'],
+    ['id="memory-ingest"', '宿主记忆导入按钮'],
+    ['/api/pet/memory', '记忆读取接线'],
     ['id="dw-capsule"', '状态胶囊 DOM'],
   ]) {
     if (html.includes(needle)) pass(`index.html has ${label}`);
@@ -280,6 +290,7 @@ if (fs.existsSync(mainPath)) {
     ['embodiment_bridge.js', '具身桥模块接线'],
     ['model_config.js', '模型配置模块接线'],
     ['/api/pet/projects', '项目面板本机路由'],
+    ['/api/pet/memory', '记忆面板本机路由'],
     ['panel_bounds.js', '面板缩放几何模块接线'],
     ['pet-local-token', 'local API token injection'],
     ['x-pet-token', 'local API token enforcement'],
@@ -309,6 +320,9 @@ if (fs.existsSync(mainPath)) {
     ['urlPath === "/api/pet/model-config"', '模型配置读/写面'],
     ['urlPath === "/api/pet/projects"', '项目读面'],
     ['urlPath === "/api/pet/projects/pulse"', '项目脉动写面'],
+    ['urlPath === "/api/pet/memory"', '记忆读面'],
+    ['urlPath === "/api/pet/memory/add"', '记忆新增写面'],
+    ['urlPath === "/api/pet/memory/ingest"', '记忆导入写面'],
     ['urlPath === "/api/pet/inbox"', '收件箱读面'],
     ['urlPath === "/api/pet/inbox/ack-batch"', '收件箱写面'],
     ['urlPath === "/api/pet/inbox/stream"', '收件箱 SSE 面'],

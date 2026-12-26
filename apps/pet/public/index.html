@@ -2244,6 +2244,174 @@ body[data-theme="crimson"] {
       }
       #growth-body::-webkit-scrollbar { width: 4px; }
       #growth-body::-webkit-scrollbar-thumb { background: var(--edge); border-radius: 2px; }
+      /* ══ 跨项目记忆（用户/项目记忆库：检索、新增、导入宿主记忆；写走本机闸门） ══ */
+      #memory-panel {
+        position: fixed;
+        inset: 0;
+        z-index: 59;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        -webkit-app-region: no-drag;
+      }
+      #memory-panel.open { display: flex; }
+      .memory-card {
+        pointer-events: auto;
+        box-sizing: border-box;
+        width: min(460px, calc(100% - 20px));
+        max-height: calc(100% - 20px);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border: 1px solid var(--edge);
+        border-radius: var(--rounded-xl);
+        background: var(--surface-card, var(--plate));
+        color: var(--fg);
+        font: 12px/1.55 var(--font-body);
+        -webkit-app-region: no-drag;
+      }
+      .memory-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 11px 14px 8px;
+      }
+      .memory-head h3 {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .memory-state-chip {
+        display: inline-flex;
+        align-items: center;
+        height: 18px;
+        padding: 0 7px;
+        border-radius: var(--rounded-pill);
+        border: 1px solid var(--edge);
+        background: var(--veil);
+        color: var(--dim);
+        font-size: 10px;
+        font-weight: 400;
+      }
+      .memory-state-chip[data-state="connected"] {
+        color: var(--success);
+        border-color: color-mix(in srgb, var(--success) 45%, transparent);
+      }
+      .memory-state-chip[data-state="unavailable"],
+      .memory-state-chip[data-state="disabled"] {
+        color: var(--offline);
+        border-color: color-mix(in srgb, var(--offline) 45%, transparent);
+      }
+      #memory-close {
+        width: 24px;
+        height: 24px;
+        border: none;
+        border-radius: var(--rounded-pill);
+        background: var(--veil);
+        color: var(--fg);
+        font: 15px/1 var(--font-body);
+        cursor: pointer;
+      }
+      #memory-close:hover { background: var(--edge); }
+      #memory-close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+      .memory-body {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 2px 14px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .memory-body::-webkit-scrollbar { width: 4px; }
+      .memory-body::-webkit-scrollbar-thumb { background: var(--edge); border-radius: 2px; }
+      .memory-note { color: var(--dim); font-size: 11px; }
+      .memory-search-row { display: flex; gap: 6px; }
+      .memory-input {
+        flex: 1;
+        min-width: 0;
+        box-sizing: border-box;
+        border: 1px solid var(--edge);
+        border-radius: 8px;
+        background: var(--veil);
+        color: var(--fg);
+        font: 11px/1.4 var(--font-body);
+        padding: 6px 8px;
+      }
+      .memory-input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+      .memory-select {
+        border: 1px solid var(--edge);
+        border-radius: 8px;
+        background: var(--veil);
+        color: var(--fg);
+        font: 11px/1.4 var(--font-body);
+        padding: 6px 6px;
+      }
+      .memory-btn {
+        border: 1px solid var(--edge);
+        border-radius: var(--rounded-pill);
+        background: var(--veil);
+        color: var(--fg);
+        font: 11px/1 var(--font-body);
+        padding: 6px 10px;
+        cursor: pointer;
+      }
+      .memory-btn:disabled { opacity: .55; cursor: default; }
+      .memory-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .memory-status { color: var(--dim); font-size: 11px; }
+      .memory-status[data-tone="error"] { color: var(--offline); }
+      .memory-form {
+        border: 1px solid var(--edge);
+        border-radius: 10px;
+        padding: 8px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        background: var(--veil);
+      }
+      .memory-form-head { font-size: 11px; color: var(--dim); }
+      .memory-inline { display: flex; gap: 6px; flex-wrap: wrap; }
+      .memory-list { display: flex; flex-direction: column; gap: 6px; }
+      .memory-item {
+        border: 1px solid var(--edge);
+        border-radius: 10px;
+        padding: 8px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        background: var(--veil);
+      }
+      .memory-item-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+      .memory-badge {
+        display: inline-flex;
+        align-items: center;
+        height: 16px;
+        padding: 0 6px;
+        border-radius: var(--rounded-pill);
+        border: 1px solid var(--edge);
+        font-size: 10px;
+        color: var(--dim);
+      }
+      .memory-badge.scope-project {
+        color: var(--success);
+        border-color: color-mix(in srgb, var(--success) 45%, transparent);
+      }
+      .memory-title { font-weight: 600; }
+      .memory-content {
+        color: var(--fg);
+        font-size: 11px;
+        white-space: pre-wrap;
+        word-break: break-word;
+        max-height: 54px;
+        overflow: hidden;
+      }
+      .memory-meta { color: var(--dim); font-size: 10px; word-break: break-all; }
+      .memory-empty { color: var(--dim); font-size: 11px; line-height: 1.7; }
       /* ══ 项目 · 连仓（注册表 + repo_pulse 快照；只读展示 + 刷新脉动走本机写闸门） ══ */
       #projects-panel {
         position: fixed;
@@ -2657,6 +2825,7 @@ body[data-theme="crimson"] {
       <button id="rail-homeguard" class="rail-btn" type="button" title="家门防壁（攻性防壁 · 家门态势）" aria-pressed="false">家门</button>
       <button id="rail-growth" class="rail-btn" type="button" title="成长（硅炁成长通道）" aria-pressed="false">成长</button>
       <button id="rail-projects" class="rail-btn" type="button" title="项目（连仓 · 母子仓脉动）" aria-pressed="false">项目</button>
+      <button id="rail-memory" class="rail-btn" type="button" title="记忆（跨项目 · 用户/项目记忆库）" aria-pressed="false">记忆</button>
       <button id="rail-skin" class="rail-btn" type="button" title="形象（形象包）" aria-pressed="false">形象</button>
       <button id="rail-theme" class="rail-btn" type="button" title="主题（桌面配色）" aria-pressed="false">主题</button>
       <button id="rail-sound" class="rail-btn" type="button" title="声音（提示音 / 界面音）" aria-pressed="false">声音</button>
@@ -2784,6 +2953,49 @@ body[data-theme="crimson"] {
             <button id="model-clear" type="button">清除配置</button>
           </div>
           <div id="model-status" class="model-status" role="status"></div>
+        </div>
+      </div>
+    </div>
+    <!-- 跨项目记忆（用户/项目记忆库：检索、新增、导入宿主记忆；写走本机闸门） -->
+    <div id="memory-panel" role="dialog" aria-modal="true" aria-label="记忆（跨项目）" hidden>
+      <div class="memory-card">
+        <div class="memory-head">
+          <h3><span aria-hidden="true">🧠</span> 记忆 · 跨项目 <span id="memory-state-chip" class="memory-state-chip" data-state="unavailable">未连接</span></h3>
+          <button id="memory-close" type="button" title="关闭" aria-label="关闭记忆面板">×</button>
+        </div>
+        <div class="memory-body">
+          <div class="memory-note">用户记忆与项目记忆存本机记忆库；可从宿主记忆目录只读导入（不改宿主文件）。对话时会按关键词自动参考相关记忆。</div>
+          <div class="memory-search-row">
+            <input id="memory-query" class="memory-input" type="text" autocomplete="off" spellcheck="false" placeholder="搜索记忆（标题 / 内容 / 标签）" />
+            <select id="memory-scope" class="memory-select" aria-label="范围">
+              <option value="">全部</option>
+              <option value="user">用户</option>
+              <option value="project">项目</option>
+            </select>
+            <button id="memory-search-btn" class="memory-btn" type="button">搜索</button>
+          </div>
+          <div class="memory-actions">
+            <button id="memory-ingest" class="memory-btn" type="button">导入宿主记忆</button>
+            <span id="memory-status" class="memory-status" role="status"></span>
+          </div>
+          <div class="memory-form">
+            <div class="memory-form-head">记一条新记忆</div>
+            <div class="memory-inline">
+              <input id="memory-title" class="memory-input" type="text" autocomplete="off" spellcheck="false" placeholder="标题（可选）" />
+              <select id="memory-add-scope" class="memory-select" aria-label="新增范围">
+                <option value="user">用户记忆</option>
+                <option value="project">项目记忆</option>
+              </select>
+            </div>
+            <div class="memory-inline">
+              <input id="memory-add-project" class="memory-input" type="text" autocomplete="off" spellcheck="false" placeholder="项目 id（项目记忆必填，如连仓 id）" />
+              <input id="memory-content" class="memory-input" type="text" autocomplete="off" spellcheck="false" placeholder="内容（必填）" />
+            </div>
+            <div class="memory-actions">
+              <button id="memory-add" class="memory-btn" type="button">保存记忆</button>
+            </div>
+          </div>
+          <div id="memory-list" class="memory-list"></div>
         </div>
       </div>
     </div>
@@ -4552,6 +4764,8 @@ body[data-theme="crimson"] {
           if (except !== "model" && modelEl && modelEl.classList.contains("open")) closeModel();
           const projEl = document.getElementById("projects-panel");
           if (except !== "projects" && projEl && projEl.classList.contains("open")) closeProjects();
+          const memEl = document.getElementById("memory-panel");
+          if (except !== "memory" && memEl && memEl.classList.contains("open")) closeMemory();
         }
         // P6c 完成反馈编排：events.recent[0] 按 ts 去重 + 主动冒泡预算（10 分钟最多 1 次）
         const BUBBLE_BUDGET_MS = 10 * 60 * 1000;
@@ -4667,7 +4881,7 @@ body[data-theme="crimson"] {
           if (event.button !== 0) return;
           if (
             event.target.closest &&
-            event.target.closest("#left-rail,#bubble,#gallery,#workshop,#inbox-panel,#todos-panel,#chat-panel,#growth-panel,#model-panel,#homeguard-panel,#projects-panel,#drag")
+            event.target.closest("#left-rail,#bubble,#gallery,#workshop,#inbox-panel,#todos-panel,#chat-panel,#growth-panel,#model-panel,#homeguard-panel,#projects-panel,#memory-panel,#drag")
           ) {
             return;
           }
@@ -5345,7 +5559,7 @@ body[data-theme="crimson"] {
             event &&
             event.target &&
             event.target.closest &&
-            event.target.closest("#left-rail,#bubble,#gallery,#inbox-panel,#todos-panel,#chat-panel,#growth-panel,#model-panel,#homeguard-panel,#projects-panel");
+            event.target.closest("#left-rail,#bubble,#gallery,#inbox-panel,#todos-panel,#chat-panel,#growth-panel,#model-panel,#homeguard-panel,#projects-panel,#memory-panel");
           let overBody = false;
           if (event && typeof view.hitTest === "function") {
             try {
@@ -5370,7 +5584,7 @@ body[data-theme="crimson"] {
         // 现在一条规则：点在卡片外面（角色身上、空白处、别的控件上）→ 全收；点卡片里面 → 不动。
         const TRANSIENT_PANELS = ["#gallery", "#pet-card"];
         const TRANSIENT_KEEP =
-          "#left-rail,#bubble,#workshop,#inbox-panel,#todos-panel,#chat-panel,#growth-panel,#model-panel,#homeguard-panel,#projects-panel,#drag,.pet-slot,#pet-tip";
+          "#left-rail,#bubble,#workshop,#inbox-panel,#todos-panel,#chat-panel,#growth-panel,#model-panel,#homeguard-panel,#projects-panel,#memory-panel,#drag,.pet-slot,#pet-tip";
         function transientOpen(sel) {
           const el = document.querySelector(sel);
           if (!el || el.hidden) return false;
@@ -5438,6 +5652,10 @@ body[data-theme="crimson"] {
           }
           if (projectsPanelEl && projectsPanelEl.classList.contains("open")) {
             closeProjects();
+            return;
+          }
+          if (memoryPanelEl && memoryPanelEl.classList.contains("open")) {
+            closeMemory();
             return;
           }
           if (chatPanelEl && chatPanelEl.classList.contains("open")) {
@@ -6268,6 +6486,209 @@ body[data-theme="crimson"] {
         if (projectsCloseEl) projectsCloseEl.addEventListener("click", () => closeProjects());
         if (projectsRefreshEl) projectsRefreshEl.addEventListener("click", () => refreshProjects({ trigger: true }));
 
+        // ══ 跨项目记忆（GET /api/pet/memory；POST /api/pet/memory/add；POST /api/pet/memory/ingest 写闸门） ══
+        const memoryPanelEl = $("memory-panel");
+        const memoryStateChipEl = $("memory-state-chip");
+        const railMemoryEl = $("rail-memory");
+        const memoryQueryEl = $("memory-query");
+        const memoryScopeEl = $("memory-scope");
+        const memorySearchBtnEl = $("memory-search-btn");
+        const memoryIngestEl = $("memory-ingest");
+        const memoryStatusEl = $("memory-status");
+        const memoryListEl = $("memory-list");
+        const memoryTitleEl = $("memory-title");
+        const memoryContentEl = $("memory-content");
+        const memoryAddScopeEl = $("memory-add-scope");
+        const memoryAddProjectEl = $("memory-add-project");
+        const memoryAddEl = $("memory-add");
+        const MEMORY_STATE_LABEL = { connected: "已连接", unavailable: "未连接", disabled: "具身模式已关闭" };
+        let memoryBusy = false;
+
+        function setMemoryChip(state) {
+          if (!memoryStateChipEl) return;
+          memoryStateChipEl.dataset.state = state || "unavailable";
+          memoryStateChipEl.textContent = MEMORY_STATE_LABEL[state] || "未连接";
+        }
+        function setMemoryStatus(text, tone) {
+          if (!memoryStatusEl) return;
+          memoryStatusEl.textContent = text || "";
+          if (tone) memoryStatusEl.dataset.tone = tone;
+          else delete memoryStatusEl.dataset.tone;
+        }
+        function renderMemory(data) {
+          const d = data && typeof data === "object" ? data : {};
+          const connected = d.ok === true;
+          setMemoryChip(connected ? "connected" : "unavailable");
+          if (!memoryListEl) return;
+          memoryListEl.innerHTML = "";
+          if (!connected) {
+            setMemoryStatus(`未连上本机核心（${d.reason || "unavailable"}）`, "error");
+            return;
+          }
+          const stats = d.stats && typeof d.stats === "object" ? d.stats : null;
+          const items = Array.isArray(d.items) ? d.items : [];
+          const total = stats && typeof stats.total === "number" ? stats.total : items.length;
+          const scopes = stats && stats.by_scope ? stats.by_scope : null;
+          setMemoryStatus(`命中 ${items.length} 条 · 库共 ${total} 条${scopes ? `（用户 ${scopes.user ?? 0} / 项目 ${scopes.project ?? 0}）` : ""}`, "");
+          if (!items.length) {
+            const empty = document.createElement("div");
+            empty.className = "memory-empty";
+            empty.textContent = "暂无记忆。可以点「导入宿主记忆」（从 Qoder 等宿主记忆目录只读导入），或在上面记一条。";
+            memoryListEl.append(empty);
+            return;
+          }
+          for (const m of items) {
+            const row = document.createElement("div");
+            row.className = "memory-item";
+            const head = document.createElement("div");
+            head.className = "memory-item-head";
+            const scopeB = document.createElement("span");
+            scopeB.className = "memory-badge" + (m.scope === "project" ? " scope-project" : "");
+            scopeB.textContent = m.scope === "project" ? `项目${m.project_id ? " · " + m.project_id : ""}` : "用户";
+            const kindB = document.createElement("span");
+            kindB.className = "memory-badge";
+            kindB.textContent = m.kind || "note";
+            const title = document.createElement("span");
+            title.className = "memory-title";
+            title.textContent = m.title || "(无标题)";
+            head.append(scopeB, kindB, title);
+            const content = document.createElement("div");
+            content.className = "memory-content";
+            const text = String(m.content || "");
+            content.textContent = text.length > 260 ? `${text.slice(0, 260)}…` : text;
+            const meta = document.createElement("div");
+            meta.className = "memory-meta";
+            const bits = [];
+            if (Array.isArray(m.tags) && m.tags.length) bits.push(`标签：${m.tags.join("、")}`);
+            if (m.updated_at) bits.push(`更新 ${m.updated_at}`);
+            if (m.source) bits.push(`来源 ${m.source}`);
+            meta.textContent = bits.join(" · ");
+            row.append(head, content, meta);
+            memoryListEl.append(row);
+          }
+        }
+        async function refreshMemory() {
+          if (memoryBusy) return;
+          memoryBusy = true;
+          if (memorySearchBtnEl) memorySearchBtnEl.disabled = true;
+          try {
+            const params = new URLSearchParams();
+            const q = memoryQueryEl ? memoryQueryEl.value.trim() : "";
+            const scope = memoryScopeEl ? memoryScopeEl.value : "";
+            if (q) params.set("q", q);
+            if (scope) params.set("scope", scope);
+            params.set("limit", "60");
+            let data = null;
+            try {
+              data = await inboxApi(`/api/pet/memory?${params.toString()}`);
+            } catch {
+              data = { ok: false, state: "unavailable", reason: "local_api_unreachable", items: [], stats: null };
+            }
+            renderMemory(data);
+          } finally {
+            memoryBusy = false;
+            if (memorySearchBtnEl) memorySearchBtnEl.disabled = false;
+          }
+        }
+        async function ingestHostMemory() {
+          if (memoryBusy) return;
+          memoryBusy = true;
+          if (memoryIngestEl) memoryIngestEl.disabled = true;
+          setMemoryStatus("正在导入宿主记忆…", "");
+          try {
+            let res = null;
+            try {
+              res = await inboxWrite("/api/pet/memory/ingest", { scope: "user" });
+            } catch (err) {
+              res = { ok: false, reason: (err && err.message) || "ingest_failed" };
+            }
+            if (res && res.ok && res.result) {
+              const r = res.result;
+              const note = r.note === "no_host_memory_dirs" ? "（未找到宿主记忆目录）" : "";
+              const summary = `导入完成：扫描 ${r.files_scanned ?? 0} · 新增 ${r.inserted ?? 0} · 更新 ${r.updated ?? 0} · 未变 ${r.unchanged ?? 0} · 跳过 ${r.skipped ?? 0}${note}`;
+              notify({ kind: "system", tag: "记忆", title: `宿主记忆导入：新增 ${r.inserted ?? 0}`, key: "memory-ingest-done", ttl: 2600 });
+              memoryBusy = false;
+              await refreshMemory();
+              setMemoryStatus(summary, "");
+              return;
+            }
+            setMemoryStatus(`导入失败：${(res && (res.reason || res.error)) || "未知错误"}`, "error");
+            notify({ kind: "alert", tag: "记忆", title: `导入失败：${(res && res.reason) || "未知错误"}`, key: "memory-ingest-error" });
+          } finally {
+            memoryBusy = false;
+            if (memoryIngestEl) memoryIngestEl.disabled = false;
+          }
+        }
+        async function addMemoryFromPanel() {
+          if (memoryBusy) return;
+          const content = memoryContentEl ? memoryContentEl.value.trim() : "";
+          const scope = memoryAddScopeEl ? memoryAddScopeEl.value : "user";
+          const projectId = memoryAddProjectEl ? memoryAddProjectEl.value.trim() : "";
+          if (!content) {
+            setMemoryStatus("请填写记忆内容", "error");
+            return;
+          }
+          if (scope === "project" && !projectId) {
+            setMemoryStatus("项目记忆需要填写项目 id", "error");
+            return;
+          }
+          memoryBusy = true;
+          if (memoryAddEl) memoryAddEl.disabled = true;
+          try {
+            const body = { scope, content, title: memoryTitleEl ? memoryTitleEl.value.trim() : "" };
+            if (scope === "project") body.project_id = projectId;
+            let res = null;
+            try {
+              res = await inboxWrite("/api/pet/memory/add", body);
+            } catch (err) {
+              res = { ok: false, reason: (err && err.message) || "add_failed" };
+            }
+            if (res && res.ok) {
+              if (memoryTitleEl) memoryTitleEl.value = "";
+              if (memoryContentEl) memoryContentEl.value = "";
+              notify({ kind: "system", tag: "记忆", title: "记忆已保存", key: "memory-add-done", ttl: 2400 });
+              memoryBusy = false;
+              await refreshMemory();
+              return;
+            }
+            setMemoryStatus(`保存失败：${(res && (res.reason || res.error)) || "未知错误"}`, "error");
+          } finally {
+            memoryBusy = false;
+            if (memoryAddEl) memoryAddEl.disabled = false;
+          }
+        }
+        function openMemory() {
+          uiSound();
+          closeOtherPanels("memory");
+          memoryPanelEl.hidden = false;
+          memoryPanelEl.classList.add("open");
+          if (railMemoryEl) {
+            railMemoryEl.classList.add("active");
+            railMemoryEl.setAttribute("aria-pressed", "true");
+          }
+          refreshMemory();
+        }
+        function closeMemory() {
+          memoryPanelEl.classList.remove("open");
+          memoryPanelEl.hidden = true;
+          if (railMemoryEl) {
+            railMemoryEl.classList.remove("active");
+            railMemoryEl.setAttribute("aria-pressed", "false");
+          }
+        }
+        function toggleMemory() {
+          if (memoryPanelEl.classList.contains("open")) closeMemory();
+          else openMemory();
+        }
+        if (railMemoryEl) railMemoryEl.addEventListener("click", () => toggleMemory());
+        const memoryCloseEl = $("memory-close");
+        if (memoryCloseEl) memoryCloseEl.addEventListener("click", () => closeMemory());
+        if (memorySearchBtnEl) memorySearchBtnEl.addEventListener("click", () => refreshMemory());
+        if (memoryQueryEl) memoryQueryEl.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); refreshMemory(); } });
+        if (memoryScopeEl) memoryScopeEl.addEventListener("change", () => refreshMemory());
+        if (memoryIngestEl) memoryIngestEl.addEventListener("click", () => ingestHostMemory());
+        if (memoryAddEl) memoryAddEl.addEventListener("click", () => addMemoryFromPanel());
+
         // ══ 对话（W9 复用桌宠原 chat_client.js / chat.css）：宿主只负责开关面板 + 状态芯片，发送/渲染/历史交给客户端 ══
         const chatPanelEl = $("chat-panel");
         const chatStateChipEl = $("chat-state-chip");
@@ -6742,6 +7163,7 @@ body[data-theme="crimson"] {
           if (growthPanelEl.classList.contains("open")) refreshGrowth();
           if (modelPanelEl && modelPanelEl.classList.contains("open")) refreshModelConfig();
           if (projectsPanelEl && projectsPanelEl.classList.contains("open") && !projectsBusy) refreshProjects();
+          if (memoryPanelEl && memoryPanelEl.classList.contains("open") && !memoryBusy) refreshMemory();
           applyHomeguardSummary(snap && snap.capabilities && snap.capabilities.home_guard);
           if (homeguardPanelEl.classList.contains("open")) refreshHomeguard();
           if (state === "connected") ensureInboxStream();

@@ -72,7 +72,7 @@ A local-first silicon companion on your desktop — link your projects, keep cro
 |---|---|
 | <img src="docs/assets/preview/panel-projects.png" width="300" alt="项目 · 连仓面板"> | <img src="docs/assets/preview/panel-memory.png" width="300" alt="记忆 · 跨项目面板"> |
 | **知识图谱** | **说明** |
-| <img src="docs/assets/preview/panel-knowledge.png" width="300" alt="知识图谱面板"> | 截图来自本机真实运行数据（项目 / 记忆 / 知识面板共用一个内嵌 core；无数据时显示空态与原因，不造假） |
+| <img src="docs/assets/preview/panel-knowledge.png" width="300" alt="知识图谱面板"> | 截图使用演示数据（不暴露本机路径与个人记忆）；三面板共用同一个内嵌 core，无数据时显示空态与原因，不造假 |
 
 ## 🧬 具身与器官 / Embodiment
 

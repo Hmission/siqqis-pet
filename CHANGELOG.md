@@ -10,7 +10,7 @@
 - 版本统一 0.6.0（`.version` / `siqqis.plugin.json` / `package.json` / `CHANGELOG`）。
 
 ### Added
-- 真机面板截图：`docs/assets/preview/panel-projects.png`、`panel-memory.png`、`panel-knowledge.png`（项目 / 记忆 / 知识三面板，560×760）。
+- 真机面板截图（演示数据，不暴露本机路径与个人记忆）：`docs/assets/preview/panel-projects.png`、`panel-memory.png`、`panel-knowledge.png`（项目 / 记忆 / 知识三面板，560×760）。
 
 ## [0.5.0] - 2026-12-26
 

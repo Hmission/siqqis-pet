@@ -2,6 +2,16 @@
 
 本项目更新日志，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与语义化版本。
 
+## [0.6.0] - 2026-12-26
+
+### Changed
+- **README 首页重写（v2.1 方案）**：以「硅炁 · 住进桌面的硅基生命伙伴」为定位；新增「她是什么 / 不是什么」「一生命 · 多窗口/多 IDE/多项目 架构图」「具身与器官映射表」「四类具身感知通道」「8 条设计理念」「能力边界矩阵（已可用/部分可用/预览/未开放·已登记/不做）」「English Overview」；更新快速开始与验证门实测数字（27 路由 · 70 py tests · 73 node tests · preflight 7/7 · acceptance 8/8）；补齐三支柱（项目连仓 / 跨项目记忆 / 知识图谱）与 12 个左栏面板说明；双许可（壳 MIT + 引擎 BUSL-1.1）与诚实边界同步。
+- **配套设计文档口径对齐**：`docs/design/CYBER_LIFE_MODEL.md` v1.1（I2 改为 core 8899 取代 8099、I3/I7/I8、生命周期、M1/M2 现状）；`docs/design/ORGAN_MASTER_TREE.md` 增 0.6.0 现役口径并更新生命本体/身体窗口/模型/连仓/记忆/知识图谱器官；`docs/design/organ_manifest.json` v0.6.0（核心服务、项目连仓、跨项目记忆、知识图谱、模型面板状态与路由）；`docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md` 增 0.6.0 单发行包注记与三支柱索引；`docs/APP_INTRO_COPY.md` v2.0 新定位与 GitHub 字段。
+- 版本统一 0.6.0（`.version` / `siqqis.plugin.json` / `package.json` / `CHANGELOG`）。
+
+### Added
+- 真机面板截图：`docs/assets/preview/panel-projects.png`、`panel-memory.png`、`panel-knowledge.png`（项目 / 记忆 / 知识三面板，560×760）。
+
 ## [0.5.0] - 2026-12-26
 
 ### Added

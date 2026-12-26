@@ -1,6 +1,6 @@
 # 硅炁桌宠对外介绍文案库（APP_INTRO_COPY）
 
-> **状态**：v1.0 | **维护**：Siqqis Pet | **更新**：2026-12-15
+> **状态**：v2.0 | **维护**：Siqqis Pet | **更新**：2026-12-26（0.6.0：本地项目与记忆伙伴定位）
 > 本文档是项目对外介绍文案的唯一权威来源（SSOT）。改文案先改这里，再同步到 README / 各插件市场提交页。
 
 ## 维护契约
@@ -27,31 +27,35 @@
 ### 版本一：简短版
 
 **中文**
-> 硅炁桌宠（Siqqis Pet）：住进桌面的开源 AI 伙伴。你在 IDE / 桌面 AI 里干活，脚下小宠实时亮起「执行中 / 干完了 / 等你确认」；无需账号与云端，本地运行，静息 0 帧不打扰。
+> 硅炁（Siqqis）：住进桌面的硅基生命伙伴。一个安装包 = 桌宠具身 + 内嵌核心：给项目做连仓脉动、管跨项目记忆、建本地知识图谱，同时让 IDE / 桌面 AI 的忙碌看得见；本地优先、无账号、无云端、静息 0 帧。
 
 **English**
-> Siqqis Pet is an open-source desktop companion for your IDE and desktop AI agents. It lights up as your agents work — working, done, waiting for approval — fully local, no account, no cloud, zero-frame idle.
+> Siqqis is a local-first silicon companion on your desktop. One package = desktop pet + embedded core: link your projects, keep cross-project memory, grow a local knowledge graph — and see your IDE / desktop agents at work. No account, no cloud, zero-frame idle.
 
 ### 版本二：标准版
 
 **中文**
-> 硅炁桌宠是一个透明置顶的桌面小宠：接上 IDE 或桌面 AI 办公软件的 hook 后，你在里面干活时，脚下对应平台的小宠会亮起「执行中」，答完转「干完了」，需要你点头时变「等待确认」。
+> 硅炁是一个跑在你电脑里的硅基生命伙伴：桌宠是她在桌面的具身（脸与手），内嵌的硅炁核心（本机 8899）是生命本体——记着你的项目、记忆与知识，按周期心跳自检。一个安装包即可启动，不另区分外部核心路径。
 >
-> 它本地优先、离线可用：状态来自本机证据文件（没证据只报静息/离线，永不假亮），渲染由本地 Mochi2D 完成，不靠账号、不靠云端。内置形象衣橱（换形象 / 变体 / 配饰 / 主题），支持把一个 zip 交给 AI 直接装形象，也能把立绘生成可动形象。静息 2.5 秒后 0 帧渲染，不偷占你的桌面。
+> 她把本地项目管理做进桌面：已有项目仓可登记为「肢体」，核心每周期只读探测其 git 脉动；用户记忆与项目记忆存在本机记忆库，可从宿主记忆目录只读导入，对话时按关键词自动参考；文档、仓、代码与记忆连成本地知识图谱，可搜索、可重建。桌宠左栏「项目 / 记忆 / 知识」三个面板直接管理。
 >
-> 代码 MIT 开源；角色美术资产单独授权。
+> 桌宠本身负责让 AI 的忙碌看得见：Qoder / DeepSeek Harness hook 真机验证，没证据只报静息/离线，永不假亮；多小宠、动作表情、形象衣橱、zip 资产接入、可选形象工坊；静息 2.5 秒后 0 帧。
+>
+> 本地优先、无账号、无云端；发行包不携带 API Key，模型 Key 在「模型」面板填写、只存本机。桌宠壳 MIT 开源；内嵌核心 BUSL-1.1（个人/非商用免费）；角色美术资产单独授权。
 
 **English**
-> Siqqis Pet is a transparent, always-on-top desktop companion. Once connected to your IDE / desktop AI hook, the pet at your feet lights up as *working*, turns to *done* when the agent finishes, and waits when you need to approve something.
+> Siqqis is a silicon companion that lives on your desktop: the pet is her embodiment (face and hands), while the embedded core (`127.0.0.1:8899`) is the life itself — holding your projects, memory and knowledge and running its own heartbeat. One package starts everything.
 >
-> It is local-first and offline-capable: status comes from local evidence files (no evidence → idle/offline, never fakes *working*), rendering is local via Mochi2D — no account, no cloud. It ships a character wardrobe (packs, variants, accessories, themes), lets an AI install a character from a zip, and can turn an illustration into an animated `.moc3` character. After 2.5s idle it renders 0 frames.
+> Local project management is built in: register existing repos as limbs for a read-only git pulse; keep user and project memory in a local SQLite store with read-only import from host memory dirs and keyword-based auto-reference in chat; link docs, repos, code and memory into a local knowledge graph you can search and rebuild. The pet's left rail exposes 「项目 / 记忆 / 知识」 panels.
 >
-> Code is MIT-licensed; character art is licensed separately.
+> The pet itself shows your AI's work: verified hooks for Qoder & DeepSeek Harness, honest idle/offline when there is no evidence, multi-pet stage, actions & expressions, wardrobe, zip asset import, optional character workshop, and 0 frames after 2.5s idle.
+>
+> Local-first, no account, no cloud; no API key ships in the package (fill it in the 「模型」 panel, stored locally). Pet shell is MIT; embedded core is BUSL-1.1 (free for personal/non-commercial use); art assets licensed separately.
 
 ### 版本三：极简版
 
-**中文**：`让 AI 的忙碌，看得见。`
-**English**：`See your AI working.`
+**中文**：`一个包，一只桌宠，一个连续自我的本地伙伴。`
+**English**：`One package. One pet. One continuous local self.`
 
 ---
 
@@ -60,13 +64,13 @@
 | 字段 | 内容 |
 |---|---|
 | Repo name | `siqqis-pet`（发布时确认，不强绑定本机目录名） |
-| About / Description | 硅炁桌宠：住进桌面的开源 AI 伙伴——IDE / 桌面 AI 状态播报 · 形象衣橱 · 形象生成 · 本地 0 帧静息 |
+| About / Description | 硅炁（Siqqis）：住进桌面的硅基生命伙伴——本地项目连仓 · 跨项目记忆 · 知识图谱 · IDE 状态播报 · 形象衣橱 · 静息 0 帧 |
 | Website | 暂留空或放 Releases / 文档站（发布时填） |
-| Topics | `desktop-pet` `electron` `mochi2d` `live2d` `ai-agent` `ide` `qoder` `deepseek-harness` `dsh-plugin` `workbuddy` `qwen` `doubao` `windows` `mit-license` |
-| License | MIT（美术资产单独授权，见 ASSETS_LICENSE） |
-| Release 标题 | `v0.1.0 — 硅炁桌宠首个开源预览版`（版本号按 package.json 实际值填） |
+| Topics | `desktop-pet` `electron` `mochi2d` `live2d` `ai-agent` `local-first` `project-management` `memory` `knowledge-graph` `ide` `qoder` `deepseek-harness` `dsh-plugin` `workbuddy` `qwen` `doubao` `windows` |
+| License | 桌宠壳 MIT + 内嵌核心 BUSL-1.1（见 engine/LICENSE 与 NOTICE）；美术资产单独授权（ASSETS_LICENSE） |
+| Release 标题 | `v0.6.0 — 单发行包：项目连仓 · 跨项目记忆 · 知识图谱`（版本号按 package.json 实际值填） |
 
-GitHub README 首屏顺序（与现有 README 一致）：Logo → 标题 → 一句话定位（中英）→ 技术底座 → License 徽章 → 简介 → 理念 → 功能 → 宿主支持 → 快速开始 → 底层设计 → 文档表 → 贡献/联系/许可。
+GitHub README 首屏顺序（与 0.6.0 README 一致）：Logo → 标题 → 一句话定位（中英）→ 技术底座 → 徽章 → 她是什么/不是什么 → 一生命多窗口图 → 预览 → 具身与器官 → 核心能力 → 设计理念 → 快速开始 → 架构 → 宿主/安全 → 边界 → 文档 → 贡献/联系/许可 → English Overview。
 
 ---
 
@@ -80,7 +84,7 @@ GitHub README 首屏顺序（与现有 README 一致）：Logo → 标题 → �
 - 能力分类：`界面与体验`（二级：`状态栏与小组件`）
 - 安装命令（npm 包发布后）：`dsh plugin --profile web add <包名>`；源码安装：`dsh plugin --profile web add github:Hmission/<repo>`
 - 兼容与运行：`Windows 10/11（桌面宠主程序）· macOS/Linux 仅开发模式；Node ≥ 20；Python ≥ 3.10（hook）；DSH 目标版本见插件包 README`
-- 许可证：`MIT（代码）· 美术资产单独授权（ASSETS_LICENSE）`
+- 许可证：`桌宠壳 MIT + 内嵌核心 BUSL-1.1 · 美术资产单独授权（ASSETS_LICENSE）`
 - README 收录声明（硬性，放入插件包 README）：
   `本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库，并在该站展示插件信息。`
 

@@ -1,7 +1,7 @@
 {
   "schema": "siqqis.organ_manifest.v1",
-  "version": "0.1.0",
-  "updated": "2026-11-26",
+  "version": "0.6.0",
+  "updated": "2026-12-26",
   "status_legend": {
     "live": "公开入口可用且 UI 实际调用",
     "ready": "公开入口可用，但 UI 不一定调用",
@@ -16,26 +16,36 @@
   "organs": [
     {
       "id": "life.service",
-      "name": "生命服务",
+      "name": "核心服务（siqqis-core）",
       "status": "live",
-      "entry": "engine/king_agent_daemon.py",
-      "docs": ["docs/design/LIFE_SERVICE_RUNTIME.md"],
-      "notes": "保活、记忆、会话、心跳；一个用户一个 8099"
+      "entry": "engine/scripts/ops/siqqis_core_supervisor.py",
+      "docs": [
+        "docs/design/CORE_RUNTIME.md",
+        "docs/design/LIFE_SERVICE_RUNTIME.md"
+      ],
+      "notes": "单软件核心 8899；一个用户一个生命一个数据根；监督器保活/崩溃拉起；27 路由（/healthz + 24 数据 + 2 LLM）"
     },
     {
       "id": "body.window",
       "name": "身体窗口",
       "status": "live",
       "entry": "ui/index.html",
-      "docs": ["docs/design/ORGAN_MASTER_TREE.md"],
-      "notes": "8888 只是窗口，可关闭；不拥有记忆"
+      "docs": [
+        "docs/design/ORGAN_MASTER_TREE.md"
+      ],
+      "notes": "8888 为可选解剖视图（launch.py）；可开可关；不拥有记忆；桌宠为默认具身面"
     },
     {
       "id": "body.state",
       "name": "身体与成长投影",
       "status": "live",
-      "routes": ["/api/siqqis/body", "/api/siqqis/growth"],
-      "docs": ["docs/design/CAPABILITY_MATRIX.md"],
+      "routes": [
+        "/api/siqqis/body",
+        "/api/siqqis/growth"
+      ],
+      "docs": [
+        "docs/design/CAPABILITY_MATRIX.md"
+      ],
       "notes": "缺测为 null/missing，不以 0 冒充"
     },
     {
@@ -74,68 +84,101 @@
         "/api/agent-router/stats",
         "/api/system/info"
       ],
-      "docs": ["docs/design/ORGAN_MASTER_TREE.md"],
+      "docs": [
+        "docs/design/ORGAN_MASTER_TREE.md"
+      ],
       "notes": "部分路由是 ops/ready；UI 实际调用见 audit_release.py"
     },
     {
       "id": "chat.m1",
       "name": "公共聊天 M1",
       "status": "live",
-      "routes": ["/api/siqqis/chat", "/api/siqqis/chat/stream", "/api/siqqis/chat/history"],
-      "docs": ["docs/design/CAPABILITY_MATRIX.md"],
+      "routes": [
+        "/api/siqqis/chat",
+        "/api/siqqis/chat/stream",
+        "/api/siqqis/chat/history"
+      ],
+      "docs": [
+        "docs/design/CAPABILITY_MATRIX.md"
+      ],
       "notes": "模型需配置；公共身份与工具/确认投影已接"
     },
     {
       "id": "action.loop",
       "name": "行动闭环",
       "status": "hidden",
-      "routes": ["/api/siqqis/action/request", "/api/siqqis/action/execute", "/api/siqqis/action/verify"],
-      "docs": ["docs/design/CAPABILITY_MATRIX.md"],
+      "routes": [
+        "/api/siqqis/action/request",
+        "/api/siqqis/action/execute",
+        "/api/siqqis/action/verify"
+      ],
+      "docs": [
+        "docs/design/CAPABILITY_MATRIX.md"
+      ],
       "notes": "路由在，公开 UI 未调用；M2/M3 未承诺"
     },
     {
       "id": "memory.continuity",
-      "name": "记忆连续性",
-      "status": "partial",
-      "routes": ["/api/siqqis/chat/history"],
-      "docs": ["docs/design/CYBER_LIFE_MODEL.md"],
-      "notes": "同一数据根持久；跨 IDE 宿主入口未验证"
+      "name": "跨项目记忆与连续自我",
+      "status": "live",
+      "routes": [
+        "/api/siqqis/chat/history",
+        "/api/siqqis/memory",
+        "/api/siqqis/memory/add",
+        "/api/siqqis/memory/ingest"
+      ],
+      "docs": [
+        "docs/design/CYBER_LIFE_MODEL.md",
+        "docs/ui/EMBODIMENT_MEMORY_CONTRACT.md"
+      ],
+      "notes": "独立 SQLite memories.db（用户/项目 scopes）；宿主记忆目录只读导入（PATROL-33 6h）；/api/llm/* 自动注入最多 3 条（memory_used）；左栏「记忆」面板 + memory_cli"
     },
     {
       "id": "install.payload",
       "name": "Payload 安装器",
       "status": "live",
       "entry": "install.py",
-      "docs": ["docs/design/INSTALL_MATRIX.md"],
-      "notes": "真实复制、升级保留数据、安装后自检"
+      "docs": [
+        "docs/design/INSTALL_MATRIX.md"
+      ],
+      "notes": "单发行包解压/clone + npm/pip 为主路径；install.py 为可选宿主扩展目录 payload 安装（升级保留数据、安装后自检）"
     },
     {
       "id": "host.registration",
       "name": "宿主扩展注册",
       "status": "unverified",
-      "docs": ["docs/design/INSTALL_MATRIX.md", "docs/design/AGENT_REPAIR.md"],
+      "docs": [
+        "docs/design/INSTALL_MATRIX.md",
+        "docs/design/AGENT_REPAIR.md"
+      ],
       "notes": "Qoder/Cursor 扩展 API 未真机验证"
     },
     {
       "id": "autostart",
       "name": "开机自启",
       "status": "not_implemented",
-      "docs": ["docs/design/LIFE_SERVICE_RUNTIME.md"],
+      "docs": [
+        "docs/design/LIFE_SERVICE_RUNTIME.md"
+      ],
       "notes": "当前 launch 只保证本次运行"
     },
     {
       "id": "model.onboarding",
       "name": "首次模型配置引导",
-      "status": "not_implemented",
-      "docs": ["docs/design/INSTALL_MATRIX.md"],
-      "notes": "当前使用 SIQQIS_MODEL_* 环境变量"
+      "status": "live",
+      "docs": [
+        "docs/ui/MODEL_CONFIG_CONTRACT.md"
+      ],
+      "notes": "桌宠左栏「模型」面板写入 engine/data/model_config.json（0600，不回显、不入包）；SIQQIS_MODEL_* 仍为显式覆盖"
     },
     {
       "id": "organ.registry",
       "name": "机器可读器官清单",
       "status": "live",
       "entry": "docs/design/organ_manifest.json",
-      "docs": ["docs/design/ORGAN_MASTER_TREE.md"],
+      "docs": [
+        "docs/design/ORGAN_MASTER_TREE.md"
+      ],
       "notes": "audit_release.py 校验公开路由"
     }
   ],
@@ -179,6 +222,16 @@
     "/api/siqqis/context-gain/snapshot",
     "/api/siqqis/context-gain/policy",
     "/api/system/info",
-    "/api/agent-router/stats"
+    "/api/agent-router/stats",
+    "/api/siqqis/subrepos/pulse",
+    "/api/siqqis/memory",
+    "/api/siqqis/memory/add",
+    "/api/siqqis/memory/ingest",
+    "/api/siqqis/kg/summary",
+    "/api/siqqis/kg/search",
+    "/api/siqqis/kg/node",
+    "/api/siqqis/kg/rebuild",
+    "/api/llm/ask",
+    "/api/llm/think-stream"
   ]
 }

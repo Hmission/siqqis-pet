@@ -44,7 +44,9 @@
   }
   function readNumber(key, fallback) {
     try {
-      const value = Number(localStorage.getItem(key));
+      const raw = localStorage.getItem(key);
+      if (raw == null || raw === "") return fallback;
+      const value = Number(raw);
       return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
     } catch {
       return fallback;
@@ -102,9 +104,27 @@
     return true;
   }
 
+  function preview(kind) {
+    if (!SLOTS.includes(kind)) return false;
+    const el = ensureAudio(kind);
+    if (!el) return false;
+    try {
+      el.volume = volume;
+      el.currentTime = 0;
+      const result = el.play();
+      if (result && typeof result.catch === "function") result.catch(() => {});
+      played[kind] = (played[kind] || 0) + 1;
+      lastKindAt.set(kind, typeof performance !== "undefined" ? performance.now() : Date.now());
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   const api = {
     slots: () => SLOTS.slice(),
     play,
+    preview,
     unlock,
     setMuted(value) {
       muted = Boolean(value);

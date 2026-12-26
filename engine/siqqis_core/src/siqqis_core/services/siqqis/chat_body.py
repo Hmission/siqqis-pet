@@ -244,7 +244,8 @@ async def _adapt_king_think_stream_sse(
                                 trp["result"] = _trs[:2000] + ("…" if len(_trs) > 2000 else "")
                             yield f"data: {json.dumps(trp, ensure_ascii=False)}\n\n"
                         elif t == "error":
-                            yield f"data: {json.dumps({'type': 'error', 'message': str(ev.get('error', '错误'))[:240]}, ensure_ascii=False)}\n\n"
+                            _emsg = str(ev.get("error") or ev.get("message") or "错误")[:240]
+                            yield f"data: {json.dumps({'type': 'error', 'message': _emsg}, ensure_ascii=False)}\n\n"
                             return
                         elif t == "done":
                             _dsid = ev.get("session_id")

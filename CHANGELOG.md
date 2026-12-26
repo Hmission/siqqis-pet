@@ -10,7 +10,7 @@
 - **项目面板全生命周期**：core `/api/siqqis/subrepos/{register,remove}`（与 `repo_link.py` 同一实现；母仓不可移除）+ 桥 `registerProject/removeProject` + 主进程 `/api/pet/projects/{add,remove}`（写闸门）；面板新增登记表单（路径/id/显示名/kind/tier，Enter 提交）与每行两次点击「移除」（5 秒复位），登记/移除后自动脉动刷新，错误码中文原样展示。
 - **记忆面板全生命周期**：`memory_bridge.update_memory` / `delete_memory` 调整（已软删再删返回 False）；core `/api/siqqis/memory/{update,delete}` + 桥 `memoryUpdate/memoryDelete` + 主进程 `/api/pet/memory/{update,delete}`（写闸门）；面板新增表单类型/标签、每条「编辑」预填→「更新记忆」+「取消编辑」、「删除」两次点击确认（默认软删）。
 - **知识图谱节点详情**：桥 `getKgNode()` + 主进程 `GET /api/pet/kg/node`；面板结果行可点 → 节点元信息 + 出边/入边（关系/邻居类型/标签/总数）+ 邻居连续跳转 + 关闭详情（Esc 同步）。
-- **文档**：新增 `docs/ui/PET_INTERACTION_AUDIT.md`（全量面板交互矩阵 + 本轮修复 + 保留只读/CLI 边界 + 验收门）；重写 `EMBODIMENT_HOME_GUARD_CONTRACT.md`；更新 `EMBODIMENT_PROJECTS/MEMORY/KNOWLEDGE_GRAPH_CONTRACT.md`、`CORE_RUNTIME.md`、`SINGLE_RELEASE_PACKAGE.md`、`ORGAN_MASTER_TREE.md`、`organ_manifest.json`、`EMBODIMENT_CAPABILITIES_ROADMAP.md`、`UI_EXPOSURE_AUDIT.md`、`INDEX.md`、`install.md`、`README.md`、`quickstart.json`、`APP_INTRO_COPY.md`（路由 27→34、测试数 74 py / 81 node、面板交互说明）。
+- **文档**：新增 `docs/ui/PET_INTERACTION_AUDIT.md`（全量面板交互矩阵 + 本轮修复 + 保留只读/CLI 边界 + 验收门）；重写 `EMBODIMENT_HOME_GUARD_CONTRACT.md`；更新 `EMBODIMENT_PROJECTS/MEMORY/KNOWLEDGE_GRAPH_CONTRACT.md`、`CORE_RUNTIME.md`、`SINGLE_RELEASE_PACKAGE.md`、`ORGAN_MASTER_TREE.md`、`organ_manifest.json`、`EMBODIMENT_CAPABILITIES_ROADMAP.md`、`UI_EXPOSURE_AUDIT.md`、`INDEX.md`、`install.md`、`README.md`、`quickstart.json`、`APP_INTRO_COPY.md`（路由 27→34、测试数 77 py / 81 node、面板交互说明）。
 
 ### Changed
 - core 路由 27→34：+ `firewall/control/{status,confirm,apply}`、`subrepos/{register,remove}`、`memory/{update,delete}`；契约数字同步到 `tests/test_core_profile.py`、`tests/test_llm_router.py`、`tests/test_product_kg.py`、`scripts/siqqis_release_preflight.py`、`engine/scripts/governance/product_invariants_probe.py`。
@@ -26,6 +26,14 @@
 - `tests/test_firewall_control.py`（本地 token/env、401/422、confirm→apply 六动作、409 失配/过期/复用）；`tests/test_repo_pulse.py` 增 register/remove；`tests/test_core_memory.py` 增 update/delete/34 路由；`tests/test_core_profile.py` 34 路由。
 - `test/embodiment_home_guard.test.js` 扩展归一/控制面；`test/embodiment_bridge.test.js` 增 register/remove/update/delete/getKgNode/关闭态；`test/home_guard_embodiment.check.mjs` 升交互真机门（24 PASS，含部署/升档切换与视觉可读性断言）。
 - 新增 `test/panel_lifecycle.check.mjs`（`npm run test:panels`，14 PASS：写闸门 403 + 项目登记移除 + 记忆编辑删除 + 知识节点详情/邻居跳转）。
+
+### 追加（0.6.1 第二轮：功能逐项过一遍）
+- **攻性防壁去冗余**：移除顶部「结论」卡片；态势摘要/verdict 收入头部芯片 `#homeguard-verdict`，探测器读数并入「敲门记录」；主体保持 图谱/控制台/敲门记录/应急与边界 四块。
+- **成长页重构（结构化 + 可视化 + 交互）**：5 张指标卡（成长通道/技能树/思维框架/上下文增益/演化）；技能树进度环（percentage 缺失不伪造）、思维框架节点/关系/使用条形图、上下文与演化统计块；新增「刷新」按钮 + 每卡「查看口径/收起口径」展开明细（aria-expanded）；`PET_EMBODIMENT` 态与 warming/缺测诚实文案保留。
+- **对话可用性修复**：`chat_body.py` SSE error 事件优先读 `error or message`（此前 `model_not_configured` 被吞成「错误」）；`chat_client.js` 中文化 `model_not_configured/model_config_error/llm_unavailable`；对话面板在未配置模型时显示引导条 +「去配置模型」按钮（点击关闭对话并打开模型面板，聚焦 API Key 输入）；修复 `test/chat_embodiment.check.mjs` 自指品牌断言（旧写法把新品牌「硅炁」当禁词）。
+- **邮件恢复生产者**：`core_scheduler` 每周期写入收件箱「核心周期摘要」（source=`digest_scheduler`，按日 dedup；含硬不变量/健康 rc/连仓脉动/知识图谱/RSI 五相位；失败诚实入 `entry.core_digest` 不致命）；新增 `tests/test_core_digest.py`；收件箱空态提示「收件箱已连接，暂无来信。核心调度每周期会自动投递摘要。」。
+- **提示音无声根因修复**：`pet_sfx.readNumber()` 对 localStorage 缺键 `Number(null)=0` → 默认音量恒为 0；改为缺失/空串回落 fallback（0.35）；声音页新增音量滑杆、百分比、试听按钮与 `siqqisSfx.preview()`；`ui_layout` A9/A2b 增默认音量>0、滑杆/试听断言。
+- **全局面板实色**：三主题 `--surface-card` 改为不透明实色（`#0d1320` / `#ffffff` / `#1d0c10`），所有面板卡片不再透出宠物背景；测试/文档统计刷新（77 py / 81 node；test:growth 10 / test:chat 16 / test:home-guard 24 PASS）。
 
 ## [0.6.0] - 2026-12-26
 

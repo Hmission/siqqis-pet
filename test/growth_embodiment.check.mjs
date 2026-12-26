@@ -262,23 +262,47 @@ async function main() {
           const body = document.getElementById('growth-body');
           if (!body) return null;
           const text = body.textContent || '';
-          const blocks = [...body.querySelectorAll('.mind-block-title')].map((e) => e.textContent);
-          return text.includes('41.5') && text.includes('18') ? { text, blocks } : null;
+          const cards = [...body.querySelectorAll('.growth-metric-title')].map((e) => e.textContent);
+          const ring = body.querySelector('.growth-ring');
+          const bars = body.querySelectorAll('.growth-bar-fill').length;
+          const stats = body.querySelectorAll('.growth-stat').length;
+          const details = body.querySelectorAll('.growth-detail').length;
+          return text.includes('41.5') && text.includes('18') && cards.length >= 5
+            ? { text, cards, ring: !!ring, bars, stats, details, updated: !!body.querySelector('.growth-updated') }
+            : null;
         })()`),
       10000,
       "成长面板内容渲染",
     );
-    const need = ["成长摘要", "技能树", "思维框架"];
+    const need = ["成长通道", "技能树", "思维框架", "上下文增益", "演化"];
     if (
-      need.every((b) => panel.blocks.includes(b)) &&
-      panel.text.includes("18") &&
+      need.every((b) => panel.cards.includes(b)) &&
       panel.text.includes("41.5") &&
-      !panel.text.includes("上下文增益") &&
-      !panel.text.includes("成长侧演化") &&
+      panel.text.includes("18") &&
+      panel.text.includes("5366") &&
+      panel.text.includes("86%") &&
+      panel.ring && panel.bars === 3 && panel.stats >= 8 && panel.details >= 5 && panel.updated &&
       !panel.text.includes("共振（社交）")
     ) {
-      ok("B 渲染：摘要版三分块（成长摘要/技能树/思维框架）+ 内部度量已收口");
-    } else bad("B 面板内容不符", JSON.stringify({ blocks: panel.blocks, sample: panel.text.slice(0, 200) }));
+      ok("B 渲染：5 张结构化卡片（通道/技能树/思维框架/上下文增益/演化）+ 进度环/条形图/统计块/口径展开/更新时间");
+    } else bad("B 面板内容不符", JSON.stringify({ cards: panel.cards, ring: panel.ring, bars: panel.bars, stats: panel.stats, details: panel.details, updated: panel.updated, sample: panel.text.slice(0, 260) }));
+
+    // B2：交互 — 口径展开/收起 + 刷新
+    const detBefore = await cdp.evaluate(`(() => { const d = document.querySelector('#growth-body .growth-detail'); const b = document.querySelector('#growth-body .growth-detail-btn'); return { hidden: !!(d && d.hidden), text: b ? b.textContent : '', expanded: b ? b.getAttribute('aria-expanded') : '' }; })()`);
+    await cdp.evaluate("document.querySelector('#growth-body .growth-detail-btn').click(); true");
+    const detOpen = await cdp.evaluate(`(() => { const d = document.querySelector('#growth-body .growth-detail'); const b = document.querySelector('#growth-body .growth-detail-btn'); return { hidden: !!(d && d.hidden), text: b ? b.textContent : '', expanded: b ? b.getAttribute('aria-expanded') : '' }; })()`);
+    await cdp.evaluate("document.querySelector('#growth-body .growth-detail-btn').click(); true");
+    const detClosed = await cdp.evaluate(`(() => { const d = document.querySelector('#growth-body .growth-detail'); const b = document.querySelector('#growth-body .growth-detail-btn'); return { hidden: !!(d && d.hidden), text: b ? b.textContent : '', expanded: b ? b.getAttribute('aria-expanded') : '' }; })()`);
+    if (detBefore.hidden && detBefore.expanded === "false" && !detOpen.hidden && detOpen.expanded === "true" && detOpen.text === "收起口径" && detClosed.hidden && detClosed.expanded === "false" && detClosed.text === "查看口径") {
+      ok("B 交互：口径明细可展开/收起（aria-expanded 同步）");
+    } else bad("B 口径交互不符", JSON.stringify({ detBefore, detOpen, detClosed }));
+
+    const obsBefore = mock.state.calls.filter((u) => u === "/api/siqqis/observation").length;
+    await cdp.evaluate("document.getElementById('growth-refresh').click(); true");
+    await waitFor(() => Promise.resolve(mock.state.calls.filter((u) => u === "/api/siqqis/observation").length > obsBefore), 8000, "刷新触发新请求");
+    await waitFor(() => cdp.evaluate("document.getElementById('growth-refresh').disabled === false"), 8000, "刷新按钮恢复");
+    if (mock.state.calls.filter((u) => u === "/api/siqqis/observation").length > obsBefore) ok("B 交互：刷新按钮重新拉取 /api/pet/growth");
+    else bad("B 刷新未触发请求");
 
     // ── C：warming/null 诚实态 ──
     mock.state.observation = WARMING_OBSERVATION;

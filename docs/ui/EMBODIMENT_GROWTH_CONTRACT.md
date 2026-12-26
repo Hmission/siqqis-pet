@@ -1,6 +1,6 @@
 # 具身桥 · 成长 / 共振契约（W7）
 
-> **W8 精简（2026-12-23）**：桌面成长面板只留「成长摘要 / 技能树总分 / 思维框架」三块；上下文增益、成长侧演化、共振不再展示（桥与 `/api/pet/growth` 响应字段不变）。
+> **0.6.1 结构化重做（2026-12-27）**：桌面成长面板从三行只读摘要升级为 5 张结构化卡片（成长通道 / 技能树进度环 / 思维框架条形图 / 上下文增益 / 演化）+ 「刷新」+ 每卡「查看口径/收起口径」展开；桥与 `/api/pet/growth` 响应字段不变；缺测/缺百分比不伪造；共振仍如实标注未就绪。
 
 > 波次：W7（见 [EMBODIMENT_CAPABILITIES_ROADMAP](EMBODIMENT_CAPABILITIES_ROADMAP.md)）。
 > 结论先行的真源核实（2026-12-23）：`/api/siqqis/growth` **已退役**（零消费，`body_projection.py:56` 注明成长信号只经 observation 的 growth 通道）；
@@ -49,24 +49,23 @@
 
 ## 4. 呈现与交互（`apps/pet/public/index.html`）
 
-- **入口**：左栏 rail「成长」按钮 + 托盘「成长（siqqis）」。
-- **面板**：标题「📈 成长」+ 状态胶囊 + 关闭按钮；只读分块：
-  1. **技能树**：`total_score` / `total_max` / `percentage` / `data_available`（缺测写 `?`，不写 0）。
-  2. **思维框架**：`verdict` / 节点数 / 边数 / 使用量。
-  3. **上下文增益**：笔记数 / 条目数 / `clarity_score` / 是否有笔记。
-  4. **成长侧演化**：total / pending / accepted / rejected / 接受率。
-  5. 通道状态行：`channel.status` + freshness（age 秒或 `?`）；`empty_reason` 非空时写原因。
-  6. **共振（social）**：固定如实说明「未就绪：siqqis 侧暂无 HTTP 接口」。
-- **不可达/关闭**：面板写「未连上 siqqis（reason）。成长数据未知，不做估算。」/「具身模式已关闭（PET_EMBODIMENT=off）。」
-- **刷新**：随 15s 具身轮询（`capabilities.growth`）；面板打开时调 `/api/pet/growth`。
-- **归属**：`#growth-panel` 纳入点击穿透交互区、Esc、外点保持、`closeOtherPanels` 互斥。
+- **入口**：左栏 rail「成长」按钮 + 托盘「成长（硅炁）」。
+- **面板**：实色卡片（`--surface-solid`）；标题「📈 成长」+ 状态胶囊 + 「刷新」按钮 + 关闭按钮；滚动区为 5 卡 + 更新时间：
+  1. **成长通道**（整行卡）：`通道状态 <中文>` 芯片 + `新鲜度 <中文>`（age 秒）+ `原因 <中文>`（empty_reason 非空时）；warming 原样透传不改写成 measured。
+  2. **技能树**：总分 + `growth-ring` 进度环（仅 `percentage` 为数字时填充，否则 `is-empty` 并写「满分口径未提供（不伪造完成度）」）+ `data_available` 徽标。
+  3. **思维框架**：verdict 徽标 + 节点 / 关系 / 使用三条横向条形图（按三项最大值归一，0 如实显示并注明「尚无调用记录」）。
+  4. **上下文增益**：笔记数 / 条目数 / 清晰度（0..1→百分比，缺失显示未知）/ 是否有笔记 统计块。
+  5. **演化**：总数 / 待处理 / 已接受 / 接受率 统计块；`status=missing` 或全空显示「演化统计未提供（缺失显示未知，不补 0）」。
+  6. 每卡带「查看口径/收起口径」按钮（`aria-expanded` 同步，展开状态在轮询刷新间保持）；底部显示数据更新时间 `generated_at`。
+- **交互**：`#growth-refresh` 手动重新拉取 `/api/pet/growth`（按钮禁用/「刷新中…」→ 恢复）；打开期间仍随 15s 具身轮询自动刷新；打开/关闭纳入 `closeOtherPanels`/Esc/点击穿透。
+- **诚实/不可达**：缺测值写「未知」不补 0；不可达写「未连上硅炁（reason）。成长摘要未知，不做估算。」；关闭写「具身模式已关闭（PET_EMBODIMENT=off）。」；`growth_channel_missing` 明确写原因。
 
 ## 5. 验收门
 
 | 门 | 命令 | 覆盖 |
 |---|---|---|
 | 桥契约单测 | `node --test test/embodiment_growth.test.js` | 连通归一 / 无 growth 通道→growth_channel_missing / observation 失败 unavailable / warming·missing 原样透传 / 缺测 null / disabled 零请求 / snapshot 汇总 |
-| 真机具身门 | `npm run test:growth` | Electron + mock：四分块+通道状态+共振未就绪说明、空/缺测诚实、不可达/关闭零请求 |
+| 真机具身门 | `npm run test:growth` | Electron + mock（10 PASS）：5 卡结构（通道/技能树/思维框架/上下文增益/演化）+ 进度环/条形图/统计块/更新时间、口径展开收起（aria-expanded）、刷新触发新请求、warming/缺测诚实、不可达/关闭零请求 |
 | 全量门 | `npm run verify` + `npm run test:ui` + W1–W6 真机回归 | 新文件/路由/DOM 入册 + 既有门不回归 |
 
 ## 6. 回滚

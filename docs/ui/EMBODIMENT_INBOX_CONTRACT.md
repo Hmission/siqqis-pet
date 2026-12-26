@@ -89,6 +89,8 @@
 - **视图**：`待查看`（`view=inbox`）/ `自动归档`（`view=archived`）；三项计数行「待查看 N · 已归档 N · 总未读 N」，未知显示「计数未知（未连接）」。
 - **读信**：点条目进信纸详情（标题/来源/时间/正文；正文按 marked + DOMPurify 渲染，不可用则回退纯文本）；「已读回信」置灰/隐藏于已读件。
 - **写操作**：已读回信（`ack-batch`）/ 全部已读（`ack-all`）/ 恢复归档（`restore-batch`，仅 triage 有效归档件显示）；成功才刷新列表与徽章，失败显式告警不乐观假成功。
+- **核心侧生产者（0.6.1 修）**：单发行包没有旧 daemon；`core_scheduler` 每周期（默认 2h）调用 `outbox_body.add_item(source="digest_scheduler", title="核心周期摘要 · <UTC日>", dedup_key="core_digest:<UTC日>")` 写入收件箱摘要（硬不变量/健康 rc/连仓脉动/知识图谱/RSI 五相位），同一日只保留最新一封；写失败记 `entry.core_digest.emitted=false` 不致命（测试隔离：自定义 `state_path` 默认不写真实 outbox，可注入 `outbox_writer`，见 `tests/test_core_digest.py`）。
+- **空态**：连上但无来信显示「收件箱已连接，暂无来信。核心调度每周期会自动投递摘要。」（不报断线/不造假信）。
 - **新信提醒**：首载静默（不把存量未读报成新信）；仅 `raw_unread` 上升时报「收到 N 封新信」（`notify` kind=social）并尝试播 `Curious` 动作。
 - **推送**：连接态订阅本机 `/api/pet/inbox/stream`（SSE 透传），断线关闭由 15s 轮询兜底；`PET_EMBODIMENT=off` 时停止轮询。
 - **归属**：`#inbox-panel` 已纳入自动点击穿透交互区、外点保持区与 Esc 关闭（先关详情再关面板）。
@@ -100,6 +102,7 @@
 | 桥契约单测 | `node --test test/embodiment_bridge.test.js` | 连通/不可达/500/坏 JSON/ok=false/disabled 零请求/写转发/空 ids |
 | 全量静态+行为门 | `npm run verify` | 含前端死代码 lint、状态三档、工坊门、本文件与模块在册 |
 | 真机具身门 | `npm run test:inbox` | 真启 Electron + mock siqqis：徽章/列表/读信/已读回写/SSE/不可达三态 |
+| 生产者单测 | `python -m unittest tests.test_core_digest -q` | 摘要内容/按日 dedup/写失败诚实/测试隔离不写真实 outbox |
 
 ## 6. 回滚
 

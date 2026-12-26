@@ -378,14 +378,15 @@ async function main() {
           const blocks = [...body.querySelectorAll('.mind-block-title')].map((e) => e.textContent);
           const levels = [...body.querySelectorAll('.homeguard-level')];
           const nodes = [...body.querySelectorAll('svg g[data-weapon]')];
-          return text.includes('攻性防壁 · 未知') && text.includes('未设防')
-            ? { text, blocks, levels: levels.length, disabledLevels: levels.filter((b) => b.disabled).length, nodes: nodes.length }
+          const verdict = (document.getElementById('homeguard-verdict') || {}).textContent || '';
+          return verdict.includes('攻性防壁 · 未知') && text.includes('当前：拆除')
+            ? { text, blocks, verdict, levels: levels.length, disabledLevels: levels.filter((b) => b.disabled).length, nodes: nodes.length }
             : null;
         })()`),
       10000,
       "攻性防壁面板内容渲染",
     );
-    const need = ["结论", "攻性防壁布防图谱", "攻性防壁控制台", "敲门记录", "应急与边界"];
+    const need = ["攻性防壁布防图谱", "攻性防壁控制台", "敲门记录", "应急与边界"];
     if (
       need.every((b) => panel.blocks.includes(b)) &&
       panel.text.includes("0 / 8") && panel.text.includes("0 次") &&
@@ -393,7 +394,7 @@ async function main() {
       panel.text.includes("布防配置不可用") &&
       panel.levels === 3 && panel.disabledLevels === 3 && panel.nodes === 0
     ) {
-      ok("B 渲染：五块齐（结论/图谱/控制台/敲门/边界）+ 中文标签 + 控制不可用时档位全禁用、不画合成图");
+      ok("B 渲染：四块齐（图谱/控制台/敲门/边界，无冗余结论卡）+ 头部态势芯片 + 控制不可用时档位全禁用、不画合成图");
     } else bad("B 面板内容不符", JSON.stringify({ blocks: panel.blocks, levels: panel.levels, disabledLevels: panel.disabledLevels, nodes: panel.nodes, sample: panel.text.slice(0, 260) }));
 
     // ── C：quiet 态 + 图形化交互全生命周期（节点开关 → 确认 → 执行 → 刷新；档位取消/确认） ──

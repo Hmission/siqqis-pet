@@ -131,6 +131,11 @@ function startMock() {
           res.end();
           return;
         }
+        if (state.chatMode === "not_configured") {
+          emit({ type: "error", message: "model_not_configured: 在桌宠「模型」面板填写 API Key / 模型 / 接口地址，或设置 SIQQIS_MODEL_ENDPOINT / SIQQIS_MODEL_NAME" });
+          res.end();
+          return;
+        }
         const msg = (body && body.message) || "";
         emit({ type: "meta", session_id: "sess-mock-1", model: "mock-model" });
         emit({ type: "routing", agent_name: "狐美人", agent_self: "美人", display_text: "接单" });
@@ -194,6 +199,7 @@ async function launch({ siqqisUrl, embodiment = "on" }) {
     SIQQIS_CORE_AUTOSTART: "off",
     PET_EMBODIMENT: embodiment,
     SIQQIS_CORE_URL: siqqisUrl,
+    SIQQIS_MODEL_CONFIG_FILE: path.join(WORK, "missing-model-config.json"),
     PET_EMBODIMENT_TIMEOUT_MS: "1200",
     PET_WORKSHOP_LOCAL_CONFIG: path.join(WORK, "missing-workshop.local.json"),
   };
@@ -265,8 +271,10 @@ async function main() {
     if (note.includes("硅炁") && note.includes("模型费用") && note.includes("仅在明确发送时调用")) ok("B 渲染：原对话客户端挂载 + 成本/副作用告知（硅炁品牌）");
     else bad("B 成本告知缺失", note.slice(0, 120));
     const brandText = await cdp.evaluate("document.body.innerText || ''");
-    if (!/硅炁|siqqis/i.test(brandText)) ok("B 品牌：页面可见文本无 硅炁/siqqis");
-    else bad("B 品牌残留旧称", brandText.match(/硅炁|siqqis/gi).join(","));
+    const legacyRe = new RegExp(["dawang" + "shan", "a" + "ios"].join("|"), "i");
+    const legacyBrand = brandText.match(legacyRe);
+    if (brandText.includes("硅炁") && !legacyBrand && !/siqqis/i.test(brandText)) ok("B 品牌：页面可见文本为 硅炁（无旧称/旧英文名）");
+    else bad("B 品牌不符", JSON.stringify({ hasGuiQi: brandText.includes("硅炁"), legacyBrand, siqqis: (brandText.match(/siqqis/gi) || []).slice(0, 3) }));
 
     await cdp.evaluate(`(() => { const el = document.getElementById('dws-chat-input'); el.value = '在吗'; return true; })()`);
     await cdp.evaluate("document.getElementById('dws-chat-send').click(); true");
@@ -330,6 +338,52 @@ async function main() {
     if (errBubble && sendDisabled === false) ok("D 失败诚实：显示「发送失败：模型不可用」且发送按钮恢复可用");
     else bad("D 失败态不符", `${errBubble} disabled=${sendDisabled}`);
     mock.state.chatMode = "normal";
+
+    // ── D2：未配置模型 → 中文可操作错误 + 对话面板配置引导 ──
+    mock.state.chatMode = "not_configured";
+    await cdp.evaluate(`(() => { const el = document.getElementById('dws-chat-input'); el.value = '你好'; return true; })()`);
+    await cdp.evaluate("document.getElementById('dws-chat-send').click(); true");
+    const modelErr = await waitFor(
+      () =>
+        cdp.evaluate(`(() => {
+          const els = [...document.querySelectorAll('#dws-chat-messages .dws-chat-bubble.is-error')];
+          const el = els[els.length - 1];
+          return el && (el.textContent || '').includes('尚未配置模型') ? el.textContent : null;
+        })()`),
+      12000,
+      "未配置模型错误提示",
+    );
+    if (modelErr.includes("模型」面板")) ok("D2 未配置模型：错误气泡提示「尚未配置模型」并指路「模型」面板");
+    else bad("D2 未配置模型错误文案不符", modelErr.slice(0, 160));
+    mock.state.chatMode = "normal";
+
+    const hint = await waitFor(
+      () =>
+        cdp.evaluate(`(() => {
+          const el = document.getElementById('chat-model-hint');
+          if (!el || el.hidden) return null;
+          const t = el.textContent || '';
+          return t.includes('尚未配置模型') && t.includes('去配置模型') ? t : null;
+        })()`),
+      6000,
+      "对话面板模型引导条",
+    );
+    if (hint.includes("尚未配置模型") && hint.includes("去配置模型")) ok("D2 引导条：未配置模型时对话面板显示提示 + 「去配置模型」按钮");
+    else bad("D2 引导条缺失", hint);
+    await cdp.evaluate("document.getElementById('chat-open-model').click(); true");
+    const jumped = await waitFor(
+      () =>
+        cdp.evaluate(`(() => {
+          const mp = document.getElementById('model-panel');
+          const cp = document.getElementById('chat-panel');
+          return mp && mp.classList.contains('open') && cp && !cp.classList.contains('open') ? true : null;
+        })()`),
+      6000,
+      "点击去配置模型打开模型面板",
+    );
+    if (jumped) ok("D2 引导条交互：点击「去配置模型」关闭对话并打开模型配置面板");
+    else bad("D2 跳转模型面板失败");
+    await cdp.evaluate("document.getElementById('model-close').click(); true");
 
     stopApp();
 

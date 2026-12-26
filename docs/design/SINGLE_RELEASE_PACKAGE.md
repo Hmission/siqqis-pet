@@ -21,7 +21,7 @@
 | `config/`（根） | 桌宠出厂配置（平台表 / 状态契约 / 工坊 / 形象导入） | ✅ | ✅ |
 | `tools/`、`vendor/`、`providers/`、`plugins/` | 工坊、启动器源码与二进制、Mochi2D 运行时、Provider 注册表、插件市场包 | ✅ | ✅ |
 | `scripts/` | 桌宠脚本 + 核心运维脚本（`payload_scope.py`、`release_check.py`、`verify_engine.py`、`siqqis_release_preflight.py`、`siqqis_release_acceptance.py` 等） | ✅ | ✅ |
-| `tests/` | 核心契约与单测（74 项） | ✅ | ✅ |
+| `tests/` | 核心契约与单测（77 项） | ✅ | ✅ |
 | `docs/` | 桌宠 + 核心设计/契约文档 | ✅ | ✅ |
 | `install.py`、`launch.py`、`scan_purity.py` | 核心安装/身体窗口启动/品牌中立扫描 | ✅ | ✅ |
 | `install.md`、`README.md`、`NOTICE`、`LICENSE`、`engine/LICENSE` | 用户安装引导与许可（壳 MIT + 引擎 BUSL-1.1） | ✅ | ✅ |
@@ -156,9 +156,9 @@ python engine/scripts/governance/repo_link.py remove --id my-project
 
 | 项 | 结果 | 说明 |
 |---|---|---|
-| 核心单测/契约 | ✅ `python -m unittest discover -s tests -q` → **74 OK**（0.6.1 实测） | 含 `test_core_profile`（34 路由）、`test_llm_router`、`test_product_invariants`、`test_install`、`test_repo_link`、`test_firewall_control`（含 configured vs runtime、deploy 5 项 / deploy_full 8 项 / teardown 0）、`test_repo_pulse`（register/remove）、`test_core_memory`（update/delete） |
+| 核心单测/契约 | ✅ `python -m unittest discover -s tests -q` → **77 OK**（0.6.1 实测） | 含 `test_core_profile`（34 路由）、`test_llm_router`、`test_product_invariants`、`test_install`、`test_repo_link`、`test_firewall_control`（含 configured vs runtime、deploy 5 项 / deploy_full 8 项 / teardown 0）、`test_repo_pulse`（register/remove）、`test_core_memory`（update/delete） |
 | 桌宠单测 | ✅ `npm test` → **81 pass / 0 fail**（0.6.1 实测） | 桥契约覆盖防壁控制（env/本地 token/双闸/失败）、register/remove、memoryUpdate/Delete、getKgNode、关闭态零请求；`core_lifecycle` 覆盖默认本仓根与降级 |
-| 交互真机门 | ✅ `npm run test:home-guard`（24 PASS）· `npm run test:panels`（14 PASS） | 防壁改名/图谱节点开关/拆除→部署→升档控制台切换/二次确认/不可达关闭零请求；写闸门 403、项目登记移除、记忆编辑删除、知识节点详情与邻居跳转（0.6.1 实测） |
+| 交互真机门 | ✅ `npm run test:home-guard`（24 PASS）· `npm run test:panels`（14 PASS）· `npm run test:growth`（10 PASS）· `npm run test:chat`（16 PASS） | 防壁无结论卡/图谱节点开关/部署→升档切换；项目/记忆/知识全生命周期；成长 5 卡可视 + 口径展开 + 刷新；对话未配置模型引导条 + CTA + 中文错误；写闸门 403（0.6.1 实测） |
 | 静态/结构门 | ✅ `npm run verify` RESULT PASS；`verify_engine` engine ok；`scan_purity.py --include-engine` 与 `scan_purity.mjs` 0 命中 | 含单发行包接线门（`launcher.env` 无本机绝对路径、hook/main 活动根 = `<repo>/engine`） |
 | UI 布局门 | ✅ `node test/ui_layout.check.mjs` 全部通过 | 隔离 `--user-data-dir`；B5 记忆/B5b 项目/B5c 知识/B5d 防壁（改名与开合） |
 | 打包自检（0.5.0 历史基线） | ✅ `package/siqqis-pet-0.5.0.tar.gz`（2313 文件 / 75.2 MiB，默认形象包）与 `siqqis-pet-0.5.0-no-assets.tar.gz`（61.5 MiB） | 0.5.0 打包实测留档；0.6.1 结构改动不触碰打包器，发布前可按 `npm run package` 重打新版本包 |

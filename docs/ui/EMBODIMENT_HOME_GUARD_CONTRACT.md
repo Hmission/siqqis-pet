@@ -110,12 +110,11 @@
 ## 5. 呈现与交互（`apps/pet/public/index.html`）
 
 - **左栏 rail**：待办 / 邮件 / 对话 / **防壁** / 成长 / 项目 / 记忆 / 知识 / 形象 / 主题 / 声音 / 模型 / AI 工坊 / 锁定+隐宠；托盘菜单同名「攻性防壁（防壁态势 · 部署与交互）」。
-- **面板 `#homeguard-panel`（标题「攻性防壁」）**：静态结构 `头部 + #homeguard-status + #homeguard-confirm（二次确认条） + #homeguard-body`；渲染五块：
-  1. **结论**：verdict 中文 + summary + 设防等级（按 configured 档位）+ 已部署层 x/y + 运行确认 x/y（在线数）+ 探测器（verdict/原因/新鲜度）。
-  2. **攻性防壁布防图谱**：SVG 星形（中心 `攻性防壁 x/y 已部署` + 运行确认行；兵器顶部横排 + 左下技能反制 + 右下伪装枢纽 + 8 武器节点）；节点按 configured `enabled` 显示已部署/关闭，运行确认另用 ◐/● 区分；点击节点=开/关该武器（只弹二次确认条，不直接发请求）；悬停 title 含状态与 note；`arsenal.loaded !== true` 时显示「布防配置不可用（…）。不展示合成布防图。」。
-  3. **攻性防壁控制台**：当前档位 chip（按 configured_posture_level）+ master_off chip；档位步进器 3 键（拆除→`teardown` / 部署→`deploy` / 升档→`deploy_full`，当前档 disabled+高亮）；核级开关（触发 `master_off` / 清除 signal，仅 `kill_signal_active` 时可清除）；控制入口可用性 + 令牌来源 + confirm TTL 提示 + 「部署以 arsenal 配置为准、运行确认由挂载证据决定」说明；控制不可用时全部写按钮禁用且明示原因。
-  4. **敲门记录**：近 24 小时触发、真实蜜罐命中、已排除合成演练、数据质量。
-  5. **应急与边界**：紧急关闭信号 / 环境总闸关闭 / 控制入口（可用（令牌来源） 或 未开放（中文原因））/ 外沿状态。
+- **面板 `#homeguard-panel`（标题「攻性防壁」）**：静态结构 `头部（含 #homeguard-state-chip + #homeguard-verdict 态势芯片） + #homeguard-status + #homeguard-confirm（二次确认条） + #homeguard-body`；不设冗余「结论」卡，主体渲染四块：
+  1. **攻性防壁布防图谱**：SVG 星形（中心 `攻性防壁 x/y 已部署` + 运行确认行；兵器顶部横排 + 左下技能反制 + 右下伪装枢纽 + 8 武器节点）；节点按 configured `enabled` 显示已部署/关闭，运行确认另用 ◐/● 区分；点击节点=开/关该武器（只弹二次确认条，不直接发请求）；悬停 title 含状态与 note；`arsenal.loaded !== true` 时显示「布防配置不可用（…）。不展示合成布防图。」。
+  2. **攻性防壁控制台**：当前档位 chip（按 configured_posture_level）+ master_off chip；档位步进器 3 键（拆除→`teardown` / 部署→`deploy` / 升档→`deploy_full`，当前档 disabled+高亮）；核级开关（触发 `master_off` / 清除 signal，仅 `kill_signal_active` 时可清除）；控制入口可用性 + 令牌来源 + confirm TTL 提示 + 「部署以 arsenal 配置为准、运行确认由挂载证据决定」说明；控制不可用时全部写按钮禁用且明示原因。
+  3. **敲门记录**：近 24 小时触发、真实蜜罐命中、已排除合成演练、数据质量、探测器（verdict/原因/新鲜度）。
+  4. **应急与边界**：紧急关闭信号 / 环境总闸关闭 / 控制入口（可用（令牌来源） 或 未开放（中文原因））/ 外沿状态。
 - **二次确认条**：任何动作先写 `homeguardPending` → 展示「将要执行：… —— … 确认后立即执行并写入审计记录。」→ 「确认执行」发 `POST /api/pet/firewall/control`；「取消」/Esc 清空 pending 且不发请求；执行中禁用按钮；成功后 `refreshHomeguard()` 重拉态势并刷新图谱；失败显示中文原因且不补绿。
 - **诚实降级**：不可达写「未连上硅炁（reason）。防壁态势未知，不做估算。」；关闭写「具身模式已关闭（PET_EMBODIMENT=off）。防壁态势未知。」；未知态下档位全禁用、不画图谱。
 - **视觉可读性（0.6.1 补丁）**：三主题定义 `--surface-solid`，卡片/内层 `.mind-block`/档位按钮/确认条/芯片全部实色（computed alpha=1），不再透出宠物背景；布防图底板固定深色高对比（`#0b1120`），武器节点顶部横排（间距 77 单位）+ 伪装/技能反制左右下枢纽，8 标签 14px、无重叠、不越界；图谱标题只保留 mind-block 一层；当前档位按钮禁用态保持可见（opacity 1）；`file_missing` 等探测器原因中文化。
@@ -127,7 +126,7 @@
 |---|---|---|
 | 核心控制面单测 | `python -m unittest tests.test_firewall_control -q`（含在 `npm run test:core`） | 本地 token 自动生成 0600 / env 覆盖 / status / 401 / 422 / confirm→apply 全动作（set_weapon、deploy、deploy_full、teardown、master_off、clear_master_signal）/ 409 失配·过期·复用 / **configured 0→5(std)→8(high)→0(off)、运行确认仅 control_plane+observability、deploy 5 项与 deploy_full 3 项分流** / 隔离 root |
 | 桥契约单测 | `node --test test/embodiment_home_guard.test.js` | getHomeGuard 归一（含 configured 字段与白名单裁剪）/ 缺测 null / quiet / bad_payload / http_500 / disabled 零请求 / snapshot 无 mind·evolution / controlFirewall env·本地文件·缺令牌·校验·关闭·失败 |
-| 真机具身门 | `npm run test:home-guard` | Electron mock：防壁改名、五块齐、控制不可用禁用、quiet 8 节点图谱、节点点击→确认条→confirm→apply（Bearer+ct）→刷新节点、档位取消不发请求、teardown→刷新、**部署→控制台切「部署」5/8 std→升档切「升档」8/8 high**、视觉可读性（三主题实色/深色图谱/标签无重叠）、不可达/关闭零请求 |
+| 真机具身门 | `npm run test:home-guard` | Electron mock（24 PASS）：防壁改名、四块齐（无结论卡）+ 头部态势芯片、控制不可用禁用、quiet 8 节点图谱、节点点击→确认条→confirm→apply（Bearer+ct）→刷新节点、档位取消不发请求、teardown→刷新、**部署→控制台切「部署」5/8 std→升档切「升档」8/8 high**、视觉可读性（三主题实色/深色图谱/标签无重叠）、不可达/关闭零请求 |
 | 面板生命周期门 | `npm run test:panels` | 写闸门 403 未触达 core；项目登记/移除；记忆编辑/删除；知识节点详情/邻居跳转 |
 | 回归 | `npm run verify` + `npm run test:ui` | 路由/DOM 入册 + catch-all 顺序 + 负向回潮守卫（旧 rail/panel 出现即红）+ B5d 防壁面板开合 |
 

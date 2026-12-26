@@ -33,7 +33,12 @@ class FirewallControlTests(unittest.TestCase):
         self.entry_root.mkdir()
         self.cfg = self.entry_root / "config" / "firewall" / "arsenal.yaml"
         self.cfg.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(ENGINE / "config" / "firewall" / "arsenal.yaml", self.cfg)
+        seed = yaml.safe_load((ENGINE / "config" / "firewall" / "arsenal.yaml").read_text(encoding="utf-8")) or {}
+        for cat in ("weapons", "deception"):
+            for slot in (seed.get(cat) or {}).values():
+                if isinstance(slot, dict):
+                    slot["enabled"] = False
+        self.cfg.write_text(yaml.safe_dump(seed, allow_unicode=True, sort_keys=False), encoding="utf-8")
         self.signal = self.entry_root / "data" / "firewall" / "master_off.signal"
         self.toggle_log = self.entry_root / "logs" / "firewall" / "toggle.log"
         self._patches = [

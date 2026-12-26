@@ -368,10 +368,13 @@ async function main() {
       slots: document.querySelectorAll('#gallery .skin-slot').length,
       themes: document.querySelectorAll('#gallery .skin-theme').length,
       activeSound: document.getElementById('rail-sound').classList.contains('active'),
+      range: !!document.querySelector('#gallery .skin-sound-range'),
+      trial: document.querySelectorAll('#gallery .skin-sound-trial').length,
+      vol: (document.querySelector('#gallery .skin-sound-range') || {}).value || '',
     }))()`);
     assert(
-      soundTab.tab === "sound" && soundTab.slots === 2 && soundTab.themes === 0 && soundTab.activeSound,
-      "A2b 声音一级 tab 只渲染声音面板",
+      soundTab.tab === "sound" && soundTab.slots === 2 && soundTab.themes === 0 && soundTab.activeSound && soundTab.range && soundTab.trial === 1 && Number(soundTab.vol) > 0,
+      "A2b 声音一级 tab 只渲染声音面板（含音量滑杆/试听，默认音量 > 0）",
       JSON.stringify(soundTab),
     );
     await cdp.evaluate("document.getElementById('rail-skin').click(); true");
@@ -1040,12 +1043,13 @@ async function main() {
     const sfx = await cdp.evaluate(`(() => {
       const s = window.siqqisSfx;
       if (!s) return null;
-      return { slots: s.slots(), muted: s.isMuted(), volume: s.getVolume(), played: s.play('info') };
+      return { slots: s.slots(), muted: s.isMuted(), volume: s.getVolume(), played: s.preview('info') };
     })()`);
     if (!sfx) fail("A9 siqqisSfx 未加载（pet_sfx.js 没挂上）");
     else {
       assert(sfx.slots.length === 8, `A9 音效 8 槽就位（${sfx.slots.join(",")}）`, `A9 槽位异常：${JSON.stringify(sfx.slots)}`);
-      assert(typeof sfx.played === "boolean", "A9 play() 有明确返回值", "A9 play() 返回值异常");
+      assert(typeof sfx.played === "boolean", "A9 preview() 有明确返回值", "A9 preview() 返回值异常");
+      assert(sfx.volume > 0, `A9 默认音量非 0（${sfx.volume}）`, `A9 默认音量为 0（提示音永远不会出声）`);
     }
 
     // ---- A10 缩放把手：左/右/底 + 右上/左下/右下（顶部中间是移动抓手，不放缩放） ----

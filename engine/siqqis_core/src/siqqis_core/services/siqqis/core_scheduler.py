@@ -28,6 +28,7 @@ from typing import Any, Callable, Dict, List, Optional
 PROJECT_ROOT = Path(__file__).resolve().parents[5]
 STATE_PATH = PROJECT_ROOT / "data" / "runtime" / "siqqis_core_scheduler_state.json"
 OFF_VALUES = ("off", "0", "false", "disabled", "no")
+DIGEST_SOURCE = "digest_scheduler"
 
 
 def _now_iso() -> str:
@@ -147,12 +148,47 @@ def _rsi_phases(project_root: Path) -> List[Dict[str, Any]]:
     ]
 
 
+def _core_digest_payload(entry: Dict[str, Any]) -> Dict[str, Any]:
+    inv = entry.get("invariants") if isinstance(entry.get("invariants"), dict) else {}
+    pulse = (entry.get("repo_pulse") or {}).get("summary") if isinstance(entry.get("repo_pulse"), dict) else {}
+    pulse = pulse if isinstance(pulse, dict) else {}
+    kg = (entry.get("knowledge_graph") or {}).get("counts") if isinstance(entry.get("knowledge_graph"), dict) else {}
+    kg = kg if isinstance(kg, dict) else {}
+    rsi = entry.get("rsi") if isinstance(entry.get("rsi"), dict) else {}
+    day = str(entry.get("ts") or _now_iso())[:10]
+    lines = [
+        f"周期时间：{entry.get('ts')}",
+        f"硬不变量：{inv.get('status', 'unknown')}（通过 {inv.get('passed', '?')} / 失败 {inv.get('failed', '?')}）",
+        f"健康检查 rc={entry.get('health_rc')} · 不变量探针 rc={entry.get('probe_rc')} · 反馈健康 rc={entry.get('feedback_rc')}",
+        f"连仓脉动：{pulse.get('total', '?')} 仓（正常 {pulse.get('ok', '?')} · 有改动 {pulse.get('dirty', '?')} · 不可达 {pulse.get('unreachable', '?')}）",
+        f"知识图谱：{kg.get('nodes', '?')} 节点 / {kg.get('edges', '?')} 边",
+        "RSI 五相位：" + " · ".join(f"{k}={v}" for k, v in rsi.items()),
+        "",
+        "本信由 core_scheduler 每个周期自动投递；同一日只保留最新一封（dedup）。",
+    ]
+    return {
+        "source": DIGEST_SOURCE,
+        "title": f"核心周期摘要 · {day}",
+        "body": "\n".join(lines),
+        "priority": "normal",
+        "severity": "normal",
+        "dedup_key": f"core_digest:{day}",
+    }
+
+
+def _default_outbox_writer(**kwargs: Any) -> Optional[str]:
+    from siqqis_core.services.siqqis import outbox_body
+
+    return outbox_body.add_item(**kwargs)
+
+
 def run_cycle(
     *,
     python_exe: str = sys.executable,
     project_root: Path = PROJECT_ROOT,
     state_path: Path = STATE_PATH,
     runner: Optional[Callable[[List[str], int], Dict[str, Any]]] = None,
+    outbox_writer: Optional[Callable[..., Optional[str]]] = None,
 ) -> Dict[str, Any]:
     """跑一个产品面周期：健康检查 + 硬不变量探针 + PATROL-7 + due 类 PATROL-33/40，写状态；异常不抛。"""
     run = runner or _default_runner
@@ -262,6 +298,21 @@ def run_cycle(
         entry["error"] = None
     except Exception as exc:  # noqa: BLE001
         entry["error"] = f"{type(exc).__name__}: {exc}"
+
+    # 收件箱周期摘要（单发行包没有旧 daemon，必须有核心侧生产者，否则邮件页永远空箱）
+    writer = outbox_writer
+    if writer is None and Path(state_path) == STATE_PATH:
+        writer = _default_outbox_writer
+    if writer is not None:
+        digest = _core_digest_payload(entry)
+        try:
+            item_id = writer(**digest)
+        except Exception as exc:  # noqa: BLE001
+            entry["core_digest"] = {"emitted": False, "title": digest["title"], "error": f"{type(exc).__name__}: {exc}"}
+        else:
+            entry["core_digest"] = {"emitted": bool(item_id), "id": item_id, "title": digest["title"]}
+            if item_id:
+                entry["executed"].append("PATROL:core_digest (收件箱摘要)")
 
     state["schema"] = "siqqis.core_scheduler.v1"
     state["updated_at"] = entry["ts"]

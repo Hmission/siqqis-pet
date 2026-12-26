@@ -107,7 +107,8 @@ core 34 路由：`/healthz`；数据 31 条 —— `/api/siqqis/observation`、`
 4. `repo_pulse.py --json`（连仓脉动巡逻：只读探测注册表母仓/肢体仓，写 `data/runtime/repo_pulse.json`；`entry.repo_pulse` 记 `rc/probed_at/summary`）
 5. due 门控：PATROL-33 宿主记忆导入（6h，`memory_cli.py ingest --scope user`）、PATROL-40 周度复盘（7d）
 6. `build_product_kg.py --json`（知识图谱刷新：docs/repos/code/memory → `engine/data/{knowledge_graph,kg_lite,kg_skeleton,doc_index,kg_slices}`）
-7. 有界 RSI 五相位：`EVO-STEP` / `EVO-TRIAGE` / `EVO-VERIFY` / `METHOD-CADENCE` / `INTENT-METRICS`（每相位子进程，只记 rc）
+7. **收件箱周期摘要**：`outbox_body.add_item(source="digest_scheduler", dedup_key="core_digest:<UTC日>")` 写「核心周期摘要」（硬不变量/健康 rc/连仓脉动/知识图谱/RSI）；结果记 `entry.core_digest`；单发行包无旧 daemon，由 core 自己承担收件箱生产者；测试隔离：`run_cycle(state_path=<tmp>)` 默认不写真实 outbox，可注入 `outbox_writer`
+8. 有界 RSI 五相位：`EVO-STEP` / `EVO-TRIAGE` / `EVO-VERIFY` / `METHOD-CADENCE` / `INTENT-METRICS`（每相位子进程，只记 rc）
 
 状态落 `engine/data/runtime/siqqis_core_scheduler_state.json`（原子替换）；单周期异常只记 `error` 不杀进程。
 
@@ -120,7 +121,7 @@ core 34 路由：`/healthz`；数据 31 条 —— `/api/siqqis/observation`、`
 | `state_file_split` | 状态文件单源 | DB/状态/锁/治理目录均在 `engine/data` 内；若设 `SIQQIS_HOME`/`SIQQIS_STORAGE_ROOT`/`SIQQIS_DATA_ROOT` 须解析到 `engine/` 或 `engine/data/` |
 | `declared_path_resolvable` | 声明路径可解析 | `siqqis.plugin.json` 声明的 `entry`/`ui_path`/`install`/`adapter_docs` 及核心运行时文件（serve/siqqis_core_router/supervisor/sentinel/brand/invariants/budget 配置）全部存在 |
 | `routes_subset` | 路由⊆能力注册 | core 剖面路由集合 == 契约 34 条（无缺、无多） |
-| `monitoring_blind_spots` | 可观测覆盖 | 调度 state 存在、≤24h、`cycles≥1`、`last_run.executed` 含 3 项核心步骤 + RSI 五相位、`rsi` 五键可读 |
+| `monitoring_blind_spots` | 可观测覆盖 | 调度 state 存在、≤24h、`cycles≥1`、`last_run.executed` 含 3 项核心步骤 + RSI 五相位、`rsi` 五键可读（另可含 repo_pulse / KG / core_digest） |
 | `feedback_system` | 反馈回路健康 | `feedback_events` 可读且行数 > 0 且最新 `created_at` ≤ 30 天 |
 | `agent_sovereignty` | 主权与边界 | supervisor 默认监听回环（`--host default 127.0.0.1`）、单实例锁 owner alive、数据根无越界覆盖 |
 

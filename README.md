@@ -165,7 +165,7 @@ python engine/scripts/search/kg_preflight.py "连仓脉动" --json
 | 🪄 **形象生成（可选）** | 上传立绘 → 拆层 → 绑骨 → 出可动 `.moc3` 形象；provider 可插拔。 |
 | 📦 **资产接入** | 把一个 zip / 目录交给 AI 即可安装；路径穿越、可执行代码、zip 炸弹全部拒绝且零残留。 |
 | 🌙 **静息功耗契约** | 2500ms 无外部活动 → 全停（0 帧 / 0 挂起 rAF / CSS 动画暂停）；单 ticker 30fps；主画布 `maxPixelRatio=1.5`。 |
-| 🧩 **左栏面板** | 待办 · 邮件 · 对话 · 防壁 · 成长 · 项目 · 记忆 · 知识 · 形象 · 主题 · 声音 · 模型 · AI 工坊 · 锁定/隐宠；`PET_EMBODIMENT=off` 可关闭具身面回纯桌宠。 |
+| 🧩 **左栏面板** | 待办 · 邮件（核心调度自动投递周期摘要）· 对话（未配置模型有引导条直达模型面板）· 防壁 · 成长（5 卡可视化 + 刷新 + 口径展开）· 项目 · 记忆 · 知识 · 形象 · 主题 · 声音（音量滑杆 + 试听）· 模型 · AI 工坊 · 锁定/隐宠；`PET_EMBODIMENT=off` 可关闭具身面回纯桌宠。 |
 
 界面有取舍：桌宠只放「与你现在有关的」——待办待确认、邮件、对话、攻性防壁控制、成长摘要与本地管理面（项目/记忆/知识，全部可登记/编辑/删除/重建）；内部治理自省（评分明细、飘移、复盘记账）留在 core 控制台，不塞进桌面。
 
@@ -173,7 +173,7 @@ python engine/scripts/search/kg_preflight.py "连仓脉动" --json
 
 - **发行包不携带任何 API Key**：在左栏「模型」面板填 API Key / 模型名 / Base URL / Provider，保存到本机 `engine/data/model_config.json`（0600，gitignore，不回显、不入包）；留空表示保持已保存 Key；`ollama` / `vllm` 本机模型无需 Key。
 - 解析顺序：`SIQQIS_MODEL_*` 环境变量显式覆盖 → 本机 `model_config.json` → API 配置中心卡片（母仓/开发态兼容）。每次调用时解析，保存即生效。
-- **受控对话**：只有你显式发送才调用；写闸门（同源 + JSON + `x-pet-token`）；消息 ≤4000 字、历史 ≤24 条；可中止；常驻成本/副作用告知；不落第二份聊天历史。未配置模型时诚实返回 `503 model_not_configured`，不假装回答。
+- **受控对话**：只有你显式发送才调用；写闸门（同源 + JSON + `x-pet-token`）；消息 ≤4000 字、历史 ≤24 条；可中止；常驻成本/副作用告知；不落第二份聊天历史。未配置模型时诚实返回中文可操作提示（`model_not_configured`），对话面板同时显示引导条与「去配置模型」按钮，不假装回答。
 - 契约：[docs/ui/MODEL_CONFIG_CONTRACT.md](docs/ui/MODEL_CONFIG_CONTRACT.md)。
 
 ### 6) 单软件核心运行时（Runtime）
@@ -224,7 +224,7 @@ npm start                  # 或 Windows 双击 硅炁桌宠.exe（无黑窗启�
 
 ```bash
 npm test                 # node:test（81 项）：状态源往返 / 模型配置 / 面板几何 / 桥（防壁控制/连仓/记忆/知识）等
-npm run test:core        # python -m unittest discover -s tests -q（74 项：核心契约 / 34 路由 / 防壁控制面与档位 / 模型 / 记忆 / KG / 安装 / 连仓）
+npm run test:core        # python -m unittest discover -s tests -q（77 项：核心契约 / 34 路由 / 防壁控制面与档位 / 核心摘要 / 模型 / 记忆 / KG / 安装 / 连仓）
 npm run verify           # 结构 / 接线 / 契约 / 前后端死代码门 + 状态行为门（含单发行包接线门）
 npm run verify:engine    # python scripts/verify_engine.py（核心必需件 + daemon 导入闭包）
 npm run verify:core      # verify_engine + test:core + scan_purity.py --include-engine
@@ -241,7 +241,7 @@ npm run package          # verify 后打单发行包 tar.gz（默认只带默认
 npm run release:check    # 发布门（版本一致 / 测试 / worktree / payload / purity / audit / release）
 ```
 
-维护者发版前另跑：`python scripts/siqqis_release_preflight.py`（7 项：健康 / 路由面 / 单库哨兵 / 调度新鲜度 / 单实例 / 资源预算 / 备份还原）与 `python scripts/siqqis_release_acceptance.py`（8 项本机实机验收）。当前实测：**34 路由 · 74 py tests · 81 node tests · preflight 7/7 · acceptance 8/8 · purity 0 命中**。
+维护者发版前另跑：`python scripts/siqqis_release_preflight.py`（7 项：健康 / 路由面 / 单库哨兵 / 调度新鲜度 / 单实例 / 资源预算 / 备份还原）与 `python scripts/siqqis_release_acceptance.py`（8 项本机实机验收）。当前实测：**34 路由 · 77 py tests · 81 node tests · preflight 7/7 · acceptance 8/8 · purity 0 命中**。
 
 > 干净克隆（无模型资产）下 `npm run verify` 应保持 PASS；缺模型时 `doctor` 给 WARN（引导页形态）而非 FAIL。
 
@@ -380,7 +380,7 @@ F:\SiqqisPet  (或 D:\siqqis)
 
 **Quick install** (recommended `D:\siqqis`): clone or extract the release → `npm install` → `python -m pip install -r engine/requirements.txt` → `npm start` (or `硅炁桌宠.exe`) → fill the 「模型」 panel → optional `install_hook.py` and `repo_link.py add`.
 
-**Verify**: `npm test` (81) · `npm run test:core` (73) · `npm run test:home-guard` · `npm run test:panels` · `npm run verify` · `npm run verify:core` · `npm run purity` · `npm run release:check` · maintainer preflight (7/7) & acceptance (8/8).
+**Verify**: `npm test` (81) · `npm run test:core` (77) · `npm run test:home-guard` · `npm run test:panels` · `npm run verify` · `npm run verify:core` · `npm run purity` · `npm run release:check` · maintainer preflight (7/7) & acceptance (8/8).
 
 **Honest boundaries**: keyword (not vector) memory search; file-level (not AST symbol) graph; no cross-machine sync; M1 + part of M2 only — no autonomous high-risk execution, no claim of consciousness or subjective experience; offline means local status/pet/memory/KG, model chat still uses your configured endpoint.
 

@@ -13,7 +13,7 @@
 - **上游超时**：主进程 330s；客户端单轮 45s 无数据 watchdog 中断（原客户端逻辑）。
 - **成本/副作用告知**：面板顶部常驻说明「发送会交给硅炁思考链（模型 / 专工），可能产生模型费用或触发任务；仅在明确发送时调用」。
 - **不落第二份聊天历史**：会话历史以母仓 `chat_store` 为准；桌宠仅 localStorage 记 `session_id` 并在打开时经 `GET /api/pet/chat/history` 只读还原。
-- **失败诚实**：上游不可达/HTTP 错误/SSE `error` 事件 → 助手气泡显示「发送失败：<中文原因>」（如「模型不可用」「无法连接硅炁」「具身模式已关闭」），不造回复、不自动重试。`PET_EMBODIMENT=off` → 零上游请求。
+- **失败诚实**：上游不可达/HTTP 错误/SSE `error` 事件 → 助手气泡显示「发送失败：<中文原因>」，不造回复、不自动重试。`chat_body` 优先取 `event.error or event.message`（修复此前 `model_not_configured` 被吞成「错误」）；`chat_client.zhChatError` 将 `model_not_configured` / `model_config_error` / `llm_unavailable` 映射为中文可操作提示（如「尚未配置模型：请到「模型」面板填写…」）。`PET_EMBODIMENT=off` → 零上游请求。
 
 ## 1. 上游 SSE（compact，母仓 `chat_body.py`）
 
@@ -43,6 +43,7 @@
 - **历史会话**：打开时若存在 `session_id`，经 `GET /api/pet/chat/history` 只读还原；`history` 只回传前轮（不重复当前消息）。
 - **品牌与中文**：界面可见文本统一「硅炁」（不出现 siqqis / 硅炁）；枚举与摘要中的英文词（如 `Spot-check / skip / high`）由前端映射为中文（「代码抽检 / 跳过 / 置信度高」）。
 - **皮肤冲突修复**：`skins/maid-atelier/skin.css` 的旧 `#chat-panel` 整层定位/描边规则改为只作用于 `.chat-card`，不再在聊天卡片背后画出一层「伪聊天窗」。
+- **模型配置引导**：面板打开/轮询时读本机 `/api/pet/model-config`；未配置时在 `#chat-panel` 显示 `#chat-model-hint` 提示条 +「去配置模型」按钮（点击关闭对话、打开模型面板并聚焦 API Key 输入）；配置后自动隐藏。
 - **状态胶囊**：随 15s 具身轮询顶层 `state` 更新；不额外发请求。
 - **归属**：`#chat-panel` 纳入点击穿透交互区、Esc、外点保持、`closeOtherPanels` 互斥；`window.siqqisPet.openChat/closeChat` 驱动外层，内层打开/关闭由 `#dws-chat-btn/#dws-chat-close` 触发。
 
@@ -51,7 +52,7 @@
 | 门 | 命令 | 覆盖 |
 |---|---|---|
 | 桥契约单测 | `node --test test/embodiment_chat.test.js` | `buildChatPayload`：合法/trim/历史净化与截断/空消息/超长/非法 session_id/坏 history |
-| 真机具身门 | `npm run test:chat` | Electron + mock SSE：写闸门 403、参数 400、原客户端打开/发送/Markdown 流式渲染/历史回传/session 复用、品牌无旧称、SSE error 失败诚实、不可达中文文案、关闭零请求 |
+| 真机具身门 | `npm run test:chat` | Electron + mock SSE（16 PASS）：写闸门 403、参数 400、原客户端打开/发送/Markdown 流式渲染/历史回传/session 复用、可见品牌为「硅炁」、SSE error 失败诚实、未配置模型中文错误 + 引导条 + 「去配置模型」跳转模型面板、不可达中文文案、关闭零请求 |
 | 静态门 | `npm run verify` | index 含原客户端 DOM/脚本/样式接线；`chat_client.js` 走 `/api/pet/chat/*` 且无旧上游直连；后端路由含 history 且排在 catch-all 前 |
 | 全量门 | `npm run test:ui` + W1–W5/W7/W8 真机回归 | 既有门不回归 |
 

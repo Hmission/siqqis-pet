@@ -14,7 +14,7 @@
   --primary: #4a9eff;
   --primary-hover: #6cb4ff;
   --on-primary: #0b0d10;
-  --surface-card: rgba(10, 14, 26, 0.92);
+  --surface-card: #0d1320;
   --surface-solid: #0d1320;
   --surface-raised: #2c3547;
   --hairline: #252a34;
@@ -66,7 +66,7 @@ body[data-theme="moon"] {
   --primary: #1d4ed8;
   --primary-hover: #1e40af;
   --on-primary: #ffffff;
-  --surface-card: rgba(255, 255, 255, 0.92);
+  --surface-card: #ffffff;
   --surface-solid: #ffffff;
   --surface-raised: #ffffff;
   --hairline: #d9e1ed;
@@ -93,7 +93,7 @@ body[data-theme="crimson"] {
   --primary: #e5484d;
   --primary-hover: #f26b70;
   --on-primary: #1b0b0d;
-  --surface-card: rgba(28, 10, 14, 0.92);
+  --surface-card: #1d0c10;
   --surface-solid: #1d0c10;
   --surface-raised: #3a171d;
   --hairline: #4a2228;
@@ -2075,6 +2075,32 @@ body[data-theme="crimson"] {
         font-size: 11px;
       }
       .mind-kv .k { color: var(--dim); }
+      .chat-model-hint {
+        margin: 0 14px 8px;
+        padding: 8px 10px;
+        border: 1px solid color-mix(in srgb, var(--warning) 55%, transparent);
+        border-radius: 10px;
+        background: color-mix(in srgb, var(--surface-solid, #0d1320) 86%, var(--warning) 14%);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        font-size: 11.5px;
+        color: var(--fg);
+        line-height: 1.5;
+      }
+      .chat-model-hint[hidden] { display: none !important; }
+      .chat-model-hint-text { flex: 1; min-width: 160px; }
+      .chat-model-hint-btn {
+        border: 1px solid var(--warning);
+        border-radius: var(--rounded-pill);
+        background: var(--surface-solid, #0d1320);
+        color: var(--warning);
+        font: 11px/1 var(--font-body);
+        padding: 6px 10px;
+        cursor: pointer;
+      }
+      .chat-model-hint-btn:hover { border-color: var(--focus); color: var(--fg); }
       /* ══ 对话（W9 恢复原 chat_client.js + chat.css）：外层对齐层 + .chat-card；正文/思考/工具卡样式在 /chat.css ══ */
       #chat-panel {
         position: fixed;
@@ -2161,6 +2187,22 @@ body[data-theme="crimson"] {
         font-size: 10.5px;
         color: var(--dim);
       }
+      /* ══ 声音一级 tab：音量 / 试听（P5 音效总线） ══ */
+      .skin-sound-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+      .skin-sound-label { font-size: 11px; color: var(--dim); min-width: 28px; }
+      .skin-sound-range { flex: 1; min-width: 80px; accent-color: var(--primary); }
+      .skin-sound-val { font-size: 11px; color: var(--fg); min-width: 34px; text-align: right; }
+      .skin-sound-trial {
+        border: 1px solid var(--edge);
+        border-radius: var(--rounded-pill);
+        background: var(--veil);
+        color: var(--fg);
+        font: 11px/1 var(--font-body);
+        padding: 6px 10px;
+        cursor: pointer;
+      }
+      .skin-sound-trial:hover { border-color: var(--focus); }
+      .skin-sound-note { font-size: 10px; color: var(--dim); flex: 1; min-width: 120px; line-height: 1.5; }
       /* ══ 具身桥 W7 · 成长 / 共振（成长只读；共振如实标未就绪） ══ */
       #growth-panel {
         position: fixed;
@@ -2247,6 +2289,131 @@ body[data-theme="crimson"] {
       }
       #growth-body::-webkit-scrollbar { width: 4px; }
       #growth-body::-webkit-scrollbar-thumb { background: var(--edge); border-radius: 2px; }
+      /* 0.6.1 成长页重构：结构化卡片 + 可视化 + 交互（刷新 / 口径展开） */
+      .growth-card {
+        width: min(480px, calc(100% - 20px));
+        background: var(--surface-solid, #0d1320);
+        border-color: color-mix(in srgb, var(--fg) 18%, transparent);
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.36);
+      }
+      .growth-head-actions { display: flex; align-items: center; gap: 6px; }
+      .growth-refresh {
+        height: 24px;
+        padding: 0 9px;
+        border: 1px solid var(--edge);
+        border-radius: var(--rounded-pill);
+        background: color-mix(in srgb, var(--surface-solid, #0d1320) 88%, var(--fg) 12%);
+        color: var(--fg);
+        font: 11px/1 var(--font-body);
+        cursor: pointer;
+      }
+      .growth-refresh:hover:not(:disabled) { border-color: var(--focus); }
+      .growth-refresh:disabled { opacity: .55; cursor: default; }
+      #growth-body { gap: 10px; }
+      .growth-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .growth-metric {
+        border: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
+        border-radius: 12px;
+        background: color-mix(in srgb, var(--surface-solid, #0d1320) 93%, var(--fg) 7%);
+        padding: 9px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+      }
+      .growth-metric.is-wide { grid-column: 1 / -1; }
+      .growth-metric-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+      .growth-metric-title { font-weight: 600; font-size: 12px; }
+      .growth-badge {
+        display: inline-flex;
+        align-items: center;
+        height: 18px;
+        padding: 0 7px;
+        border-radius: var(--rounded-pill);
+        border: 1px solid var(--edge);
+        font-size: 10px;
+        color: var(--dim);
+        white-space: nowrap;
+      }
+      .growth-badge[data-tone="ok"] { color: var(--success); border-color: color-mix(in srgb, var(--success) 45%, transparent); }
+      .growth-badge[data-tone="warn"] { color: var(--warning); border-color: color-mix(in srgb, var(--warning) 45%, transparent); }
+      .growth-badge[data-tone="off"] { color: var(--offline); border-color: color-mix(in srgb, var(--offline) 45%, transparent); }
+      .growth-score-row { display: flex; align-items: center; gap: 10px; }
+      .growth-ring {
+        --pct: 0;
+        --ring-color: var(--primary);
+        width: 66px;
+        height: 66px;
+        flex: none;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        position: relative;
+        background: conic-gradient(var(--ring-color) calc(var(--pct) * 1%), color-mix(in srgb, var(--fg) 16%, transparent) 0);
+      }
+      .growth-ring.is-empty { --ring-color: color-mix(in srgb, var(--fg) 30%, transparent); }
+      .growth-ring::before {
+        content: "";
+        position: absolute;
+        inset: 7px;
+        border-radius: 50%;
+        background: var(--surface-solid, #0d1320);
+      }
+      .growth-ring-val { position: relative; z-index: 1; font-weight: 700; font-size: 15px; line-height: 1.1; padding: 0 4px; }
+      .growth-ring-lbl { position: relative; z-index: 1; font-size: 9px; color: var(--dim); }
+      .growth-score-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+      .growth-score-main { font-weight: 600; font-size: 12px; }
+      .growth-note { font-size: 10.5px; color: var(--dim); line-height: 1.5; }
+      .growth-empty { font-size: 11px; color: var(--dim); line-height: 1.6; }
+      .growth-bars { display: flex; flex-direction: column; gap: 5px; }
+      .growth-bar-row { display: grid; grid-template-columns: 40px 1fr 38px; align-items: center; gap: 6px; font-size: 10px; color: var(--dim); }
+      .growth-bar-track { height: 6px; border-radius: var(--rounded-pill); background: color-mix(in srgb, var(--fg) 14%, transparent); overflow: hidden; }
+      .growth-bar-fill { height: 100%; border-radius: var(--rounded-pill); background: var(--primary); min-width: 0; }
+      .growth-bar-row[data-kind="nodes"] .growth-bar-fill { background: var(--success); }
+      .growth-bar-row[data-kind="edges"] .growth-bar-fill { background: var(--live); }
+      .growth-bar-val { text-align: right; color: var(--fg); font-weight: 600; }
+      .growth-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .growth-stat {
+        border: 1px solid var(--edge);
+        border-radius: 8px;
+        padding: 6px 8px;
+        background: color-mix(in srgb, var(--surface-solid, #0d1320) 86%, var(--fg) 14%);
+        min-width: 0;
+      }
+      .growth-stat-val { font-size: 14px; font-weight: 700; line-height: 1.25; word-break: break-word; }
+      .growth-stat-lbl { font-size: 10px; color: var(--dim); margin-top: 1px; }
+      .growth-channel { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+      .growth-channel-item {
+        display: inline-flex;
+        align-items: center;
+        height: 22px;
+        padding: 0 8px;
+        border-radius: var(--rounded-pill);
+        border: 1px solid var(--edge);
+        background: color-mix(in srgb, var(--surface-solid, #0d1320) 86%, var(--fg) 14%);
+        font-size: 10.5px;
+        color: var(--fg);
+      }
+      .growth-detail-btn {
+        align-self: flex-start;
+        border: 1px solid var(--edge);
+        border-radius: var(--rounded-pill);
+        background: transparent;
+        color: var(--dim);
+        font: 10px/1 var(--font-body);
+        padding: 4px 8px;
+        cursor: pointer;
+      }
+      .growth-detail-btn:hover { border-color: var(--focus); color: var(--fg); }
+      .growth-detail {
+        font-size: 10.5px;
+        color: var(--dim);
+        line-height: 1.55;
+        border-top: 1px dashed var(--edge);
+        padding-top: 6px;
+      }
+      .growth-detail[hidden] { display: none !important; }
+      .growth-updated { font-size: 10px; color: var(--dim); text-align: right; }
       /* ══ 知识图谱（仓/模块/文档/代码/记忆：检索 + 重建；写走本机闸门） ══ */
       #kg-panel {
         position: fixed;
@@ -2904,6 +3071,20 @@ body[data-theme="crimson"] {
         color: var(--offline);
         border-color: color-mix(in srgb, var(--offline) 45%, transparent);
       }
+      .homeguard-verdict-chip {
+        display: inline-flex;
+        align-items: center;
+        height: 18px;
+        padding: 0 7px;
+        border-radius: var(--rounded-pill);
+        border: 1px solid var(--edge);
+        background: color-mix(in srgb, var(--surface-solid, #0d1320) 86%, var(--fg) 14%);
+        color: var(--dim);
+        font-size: 10px;
+        font-weight: 400;
+      }
+      .homeguard-verdict-chip[data-tone="ok"] { color: var(--success); border-color: color-mix(in srgb, var(--success) 45%, transparent); }
+      .homeguard-verdict-chip[data-tone="warn"] { color: var(--warning); border-color: color-mix(in srgb, var(--warning) 45%, transparent); }
       #homeguard-close {
         width: 24px;
         height: 24px;
@@ -3188,7 +3369,7 @@ body[data-theme="crimson"] {
     <div id="homeguard-panel" role="dialog" aria-modal="true" aria-label="攻性防壁" hidden>
       <div class="homeguard-card">
         <div class="homeguard-head">
-          <h3><span aria-hidden="true">🛡</span> 攻性防壁 <span id="homeguard-state-chip" class="homeguard-state-chip" data-state="unavailable">未连接</span></h3>
+          <h3><span aria-hidden="true">🛡</span> 攻性防壁 <span id="homeguard-state-chip" class="homeguard-state-chip" data-state="unavailable">未连接</span> <span id="homeguard-verdict" class="homeguard-verdict-chip" data-tone="unknown">态势 未知</span></h3>
           <button id="homeguard-close" type="button" title="关闭" aria-label="关闭攻性防壁">×</button>
         </div>
         <div id="homeguard-status" class="homeguard-status" role="status"></div>
@@ -3202,12 +3383,15 @@ body[data-theme="crimson"] {
         <div id="homeguard-body"></div>
       </div>
     </div>
-    <!-- 具身桥 W7：成长（摘要版：技能树总分 + 思维活跃） -->
+    <!-- 具身桥 W7：成长（结构化卡片 + 可视化 + 口径展开 + 刷新） -->
     <div id="growth-panel" role="dialog" aria-modal="true" aria-label="成长（硅炁）" hidden>
       <div class="growth-card">
         <div class="growth-head">
           <h3><span aria-hidden="true">📈</span> 成长 <span id="growth-state-chip" class="growth-state-chip" data-state="unavailable">未连接</span></h3>
-          <button id="growth-close" type="button" title="关闭" aria-label="关闭成长">×</button>
+          <div class="growth-head-actions">
+            <button id="growth-refresh" class="growth-refresh" type="button" title="刷新成长数据">刷新</button>
+            <button id="growth-close" type="button" title="关闭" aria-label="关闭成长">×</button>
+          </div>
         </div>
         <div id="growth-body"></div>
       </div>
@@ -3371,6 +3555,10 @@ body[data-theme="crimson"] {
           <button id="chat-close" type="button" title="关闭" aria-label="关闭对话">×</button>
         </div>
         <div class="chat-note">发送会交给硅炁思考链（模型 / 专工），可能产生模型费用或触发任务；仅在明确发送时调用。</div>
+        <div id="chat-model-hint" class="chat-model-hint" hidden>
+          <span id="chat-model-hint-text" class="chat-model-hint-text">尚未配置模型，暂时无法对话。请先在「模型」面板填写 API Key / 模型 / 接口地址。</span>
+          <button id="chat-open-model" class="chat-model-hint-btn" type="button">去配置模型</button>
+        </div>
         <div id="dws-chat-panel" class="dws-chat-panel">
           <div id="dws-chat-empty" class="dws-chat-empty">
             <strong>和硅炁聊聊</strong>
@@ -5445,7 +5633,7 @@ body[data-theme="crimson"] {
             const muted = sfx.setMuted(!sfx.isMuted());
             soundBtn.textContent = muted ? "提示音 · 关" : "提示音 · 开";
             soundBtn.classList.toggle("on", !muted);
-            if (!muted) sfx.play("info");
+            if (!muted) sfx.preview("info");
           });
           soundRow.appendChild(soundBtn);
           const uiBtn = document.createElement("button");
@@ -5461,6 +5649,55 @@ body[data-theme="crimson"] {
           });
           soundRow.appendChild(uiBtn);
           soundSec.appendChild(soundRow);
+
+          const volRow = document.createElement("div");
+          volRow.className = "skin-sound-row";
+          const volLabel = document.createElement("span");
+          volLabel.className = "skin-sound-label";
+          volLabel.textContent = "音量";
+          const volInput = document.createElement("input");
+          volInput.type = "range";
+          volInput.min = "0";
+          volInput.max = "100";
+          volInput.step = "5";
+          volInput.className = "skin-sound-range";
+          volInput.setAttribute("aria-label", "提示音音量");
+          const curVol = sfx ? Math.round(sfx.getVolume() * 100) : 35;
+          volInput.value = String(curVol);
+          const volVal = document.createElement("span");
+          volVal.className = "skin-sound-val";
+          volVal.textContent = `${curVol}%`;
+          volInput.addEventListener("input", () => {
+            const pct = Number(volInput.value);
+            volVal.textContent = `${pct}%`;
+            if (sfx) sfx.setVolume(pct / 100);
+          });
+          volInput.addEventListener("change", () => {
+            if (sfx && !sfx.isMuted()) sfx.preview("info");
+          });
+          volRow.append(volLabel, volInput, volVal);
+          soundSec.appendChild(volRow);
+
+          const trialRow = document.createElement("div");
+          trialRow.className = "skin-sound-row";
+          const trialBtn = document.createElement("button");
+          trialBtn.type = "button";
+          trialBtn.className = "skin-sound-trial";
+          trialBtn.textContent = "试听提示音";
+          trialBtn.addEventListener("click", () => {
+            if (!sfx) return;
+            if (sfx.isMuted()) {
+              sfx.setMuted(false);
+              soundBtn.textContent = "提示音 · 开";
+              soundBtn.classList.add("on");
+            }
+            sfx.preview("info");
+          });
+          const soundNote = document.createElement("span");
+          soundNote.className = "skin-sound-note";
+          soundNote.textContent = "提示音：来信/告警等事件；界面音：面板开合（默认关）";
+          trialRow.append(trialBtn, soundNote);
+          soundSec.appendChild(trialRow);
           return soundSec;
         }
         async function renderGalleryTab(tab) {
@@ -6448,13 +6685,16 @@ body[data-theme="crimson"] {
           return v == null || v === "" ? fallback : String(v);
         }
 
-        // ══ 具身桥 W7 · 成长（摘要版）：只读 GET /api/pet/growth（技能树总分 + 思维活跃）
+        // ══ 具身桥 W7 · 成长（结构化卡片 + 可视化 + 口径展开 + 刷新）：只读 GET /api/pet/growth
         const growthPanelEl = $("growth-panel");
         const growthBodyEl = $("growth-body");
         const growthStateChipEl = $("growth-state-chip");
         const railGrowthEl = $("rail-growth");
+        const growthRefreshEl = $("growth-refresh");
         const GROWTH_STATE_LABEL = { connected: "已连硅炁", unavailable: "未连接硅炁", disabled: "具身模式已关闭" };
+        const growthOpenDetails = new Set();
         let growthBusy = false;
+        let growthLastData = null;
 
         function setGrowthChip(state) {
           if (!growthStateChipEl) return;
@@ -6472,59 +6712,265 @@ body[data-theme="crimson"] {
             railGrowthEl.title = gCap && gCap.reason ? `成长（硅炁）· 不可用（${zhReason(gCap.reason)}）` : "成长（硅炁成长通道）";
           }
         }
+        function growthNum(v, fallback = "未知") {
+          return typeof v === "number" && Number.isFinite(v) ? v : fallback;
+        }
+        function growthPctText(v) {
+          if (typeof v !== "number" || !Number.isFinite(v)) return "—";
+          const pct = v > 0 && v <= 1 ? v * 100 : v;
+          return `${Math.round(pct)}%`;
+        }
+        function growthCard(key, title, badgeText, badgeTone, wide, detailText, build) {
+          const card = document.createElement("div");
+          card.className = "growth-metric" + (wide ? " is-wide" : "");
+          card.dataset.metric = key;
+          const head = document.createElement("div");
+          head.className = "growth-metric-head";
+          const titleEl = document.createElement("span");
+          titleEl.className = "growth-metric-title";
+          titleEl.textContent = title;
+          const badge = document.createElement("span");
+          badge.className = "growth-badge";
+          badge.dataset.tone = badgeTone || "";
+          badge.textContent = badgeText;
+          head.append(titleEl, badge);
+          card.append(head);
+          build(card);
+          if (detailText) {
+            const open = growthOpenDetails.has(key);
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "growth-detail-btn";
+            btn.textContent = open ? "收起口径" : "查看口径";
+            btn.setAttribute("aria-expanded", open ? "true" : "false");
+            const detail = document.createElement("div");
+            detail.className = "growth-detail";
+            detail.hidden = !open;
+            detail.textContent = detailText;
+            btn.addEventListener("click", () => {
+              const next = !growthOpenDetails.has(key);
+              if (next) growthOpenDetails.add(key);
+              else growthOpenDetails.delete(key);
+              detail.hidden = !next;
+              btn.textContent = next ? "收起口径" : "查看口径";
+              btn.setAttribute("aria-expanded", next ? "true" : "false");
+            });
+            card.append(btn, detail);
+          }
+          return card;
+        }
+        function growthStat(val, label) {
+          const box = document.createElement("div");
+          box.className = "growth-stat";
+          box.append(mindEl("div", "growth-stat-val", String(val)), mindEl("div", "growth-stat-lbl", label));
+          return box;
+        }
+        function growthBar(kind, label, value, max) {
+          const row = document.createElement("div");
+          row.className = "growth-bar-row";
+          row.dataset.kind = kind;
+          const lbl = document.createElement("span");
+          lbl.textContent = label;
+          const track = document.createElement("span");
+          track.className = "growth-bar-track";
+          const fill = document.createElement("span");
+          fill.className = "growth-bar-fill";
+          const pct = typeof value === "number" && Number.isFinite(value) && max > 0 ? Math.max(2, Math.min(100, Math.round((value / max) * 100))) : 0;
+          fill.style.width = value === 0 ? "0%" : `${pct}%`;
+          track.appendChild(fill);
+          const val = document.createElement("span");
+          val.className = "growth-bar-val";
+          val.textContent = typeof value === "number" && Number.isFinite(value) ? String(value) : "未知";
+          row.append(lbl, track, val);
+          return row;
+        }
         function renderGrowth(data) {
+          growthLastData = data && data.ok === true ? data : null;
           growthBodyEl.replaceChildren();
           const state = (data && data.state) || "unavailable";
           setGrowthChip(state);
           if (!data || data.ok !== true) {
             const reason = data && data.reason ? `（${zhReason(data.reason)}）` : "";
-            const box = mindEl("div", "mind-block");
+            const box = mindEl("div", "growth-metric is-wide");
             const msg = state === "disabled"
               ? "具身模式已关闭（PET_EMBODIMENT=off）。成长摘要未知。"
               : `未连上硅炁${reason}。成长摘要未知，不做估算。`;
-            box.append(mindEl("div", "mind-empty", msg));
+            box.append(mindEl("div", "growth-empty", msg));
             growthBodyEl.append(box);
             return;
           }
-          const chKids = [];
-          const ch = data.channel;
-          if (ch) {
-            const fresh = ch.freshness_tier ? ` · 新鲜度 ${zhText(ZH_TEXT.freshness, ch.freshness_tier)}${ch.age_sec != null ? `（${ch.age_sec} 秒前）` : ""}` : "";
-            chKids.push(mindEl("div", "mind-sub", `通道状态 ${zhText(ZH_TEXT.measure, ch.status)}${fresh}${ch.empty_reason ? ` · 原因：${zhText(ZH_TEXT.measure, ch.empty_reason)}` : ""}`));
-          } else {
-            chKids.push(mindEl("div", "mind-empty", "通道状态未知"));
-          }
-          growthBodyEl.append(mindBlock("成长摘要", chKids));
+          const ch = data.channel && typeof data.channel === "object" ? data.channel : null;
+          const chStatus = ch ? zhText(ZH_TEXT.measure, ch.status, "未知") : "未知";
+          const freshTier = ch ? zhText(ZH_TEXT.freshness, ch.freshness_tier, "未知") : "未知";
+          const chWarm = ch && ch.status && ch.status !== "measured";
+          const channelCard = growthCard(
+            "channel",
+            "成长通道",
+            chStatus,
+            chWarm ? "warn" : "ok",
+            true,
+            "来源：observation.growth 通道；status / freshness 原样透传，unknown 不补 0。",
+            (card) => {
+              const row = document.createElement("div");
+              row.className = "growth-channel";
+              const item1 = document.createElement("span");
+              item1.className = "growth-channel-item";
+              item1.textContent = `通道状态 ${chStatus}`;
+              const item2 = document.createElement("span");
+              item2.className = "growth-channel-item";
+              item2.textContent = `新鲜度 ${freshTier}${ch && ch.age_sec != null ? ` · ${ch.age_sec} 秒前` : ""}`;
+              row.append(item1, item2);
+              if (ch && ch.empty_reason) {
+                const item3 = document.createElement("span");
+                item3.className = "growth-channel-item";
+                item3.textContent = `原因 ${zhText(ZH_TEXT.measure, ch.empty_reason, ch.empty_reason)}`;
+                row.append(item3);
+              }
+              card.append(row);
+            },
+          );
 
-          const stKids = [];
-          if (data.skill_tree) {
-            const st = data.skill_tree;
-            const kv = mindEl("div", "mind-kv");
-            const row = (k, v) => kv.append(mindEl("span", "k", k), mindEl("span", "", v));
-            row("技能树总分", mindText(st.total_score));
-            row("数据可用", st.data_available === true ? "是" : st.data_available === false ? "否" : "未知");
-            stKids.push(kv);
-          } else {
-            stKids.push(mindEl("div", "mind-empty", "未知"));
-          }
-          growthBodyEl.append(mindBlock("技能树", stKids));
+          const grid = document.createElement("div");
+          grid.className = "growth-grid";
 
-          const thKids = [];
-          if (data.thinking) {
-            const th = data.thinking;
-            const kv = mindEl("div", "mind-kv");
-            const row = (k, v) => kv.append(mindEl("span", "k", k), mindEl("span", "", v));
-            row("活跃状态", zhText(ZH_TEXT.verdict, th.verdict));
-            row("思维节点", mindText(th.nodes_total));
-            thKids.push(kv);
-          } else {
-            thKids.push(mindEl("div", "mind-empty", "未知"));
-          }
-          growthBodyEl.append(mindBlock("思维框架", thKids));
+          const st = data.skill_tree && typeof data.skill_tree === "object" ? data.skill_tree : null;
+          const scoreVal = st && typeof st.total_score === "number" ? st.total_score : null;
+          const pctRaw = st && typeof st.percentage === "number" ? st.percentage : null;
+          const pctDisplay = pctRaw == null ? null : (pctRaw > 0 && pctRaw <= 1 ? pctRaw * 100 : pctRaw);
+          grid.append(
+            growthCard(
+              "skill_tree",
+              "技能树",
+              st && st.data_available === true ? "数据可用" : st && st.data_available === false ? "数据不可用" : "未知",
+              st && st.data_available === true ? "ok" : "warn",
+              false,
+              "来源：observation.growth.skill_tree；仅当 percentage 有值才绘制进度环，满分口径缺失时只显示总分、不伪造百分比。",
+              (card) => {
+                const row = document.createElement("div");
+                row.className = "growth-score-row";
+                const ring = document.createElement("div");
+                ring.className = "growth-ring" + (pctDisplay == null ? " is-empty" : "");
+                ring.style.setProperty("--pct", pctDisplay == null ? "0" : String(Math.max(0, Math.min(100, pctDisplay))));
+                const val = document.createElement("span");
+                val.className = "growth-ring-val";
+                val.textContent = scoreVal == null ? "—" : String(scoreVal);
+                const lbl = document.createElement("span");
+                lbl.className = "growth-ring-lbl";
+                lbl.textContent = "总分";
+                ring.append(val, lbl);
+                const copy = document.createElement("div");
+                copy.className = "growth-score-copy";
+                const main = document.createElement("div");
+                main.className = "growth-score-main";
+                main.textContent = scoreVal == null ? "技能树总分未知" : `技能树总分 ${scoreVal}`;
+                const note = document.createElement("div");
+                note.className = "growth-note";
+                note.textContent = pctDisplay != null
+                  ? `完成度 ${Math.round(pctDisplay)}%`
+                  : (st && st.total_max ? `满分 ${st.total_max}` : "满分口径未提供（不伪造完成度）");
+                copy.append(main, note);
+                row.append(ring, copy);
+                card.append(row);
+              },
+            ),
+          );
+
+          const th = data.thinking && typeof data.thinking === "object" ? data.thinking : null;
+          const thVerdict = th ? zhText(ZH_TEXT.verdict, th.verdict, "未知") : "未知";
+          grid.append(
+            growthCard(
+              "thinking",
+              "思维框架",
+              thVerdict,
+              th && th.verdict === "active" ? "ok" : "warn",
+              false,
+              "来源：observation.growth.thinking；条长按三项最大值归一，缺失/0 如实显示（0 表示尚无记录）。",
+              (card) => {
+                const vals = [th && th.nodes_total, th && th.edges_total, th && th.usage_total]
+                  .map((v) => (typeof v === "number" && Number.isFinite(v) ? v : null))
+                  .filter((v) => v != null);
+                const max = vals.length ? Math.max(1, ...vals) : 1;
+                const bars = document.createElement("div");
+                bars.className = "growth-bars";
+                bars.append(
+                  growthBar("nodes", "节点", th && th.nodes_total, max),
+                  growthBar("edges", "关系", th && th.edges_total, max),
+                  growthBar("usage", "使用", th && th.usage_total, max),
+                );
+                card.append(bars);
+                if (th && th.usage_total === 0) card.append(mindEl("div", "growth-note", "尚无调用记录（0）"));
+              },
+            ),
+          );
+
+          const cg = data.context_gain && typeof data.context_gain === "object" ? data.context_gain : null;
+          grid.append(
+            growthCard(
+              "context_gain",
+              "上下文增益",
+              cg ? (cg.has_notes === true ? "有笔记" : "暂无笔记") : "未知",
+              cg && cg.has_notes === true ? "ok" : "warn",
+              false,
+              "来源：observation.growth.context_gain；clarity_score 为 0..1 时按百分比显示，缺失显示未知。",
+              (card) => {
+                if (!cg) {
+                  card.append(mindEl("div", "growth-empty", "上下文增益数据未知"));
+                  return;
+                }
+                const stats = document.createElement("div");
+                stats.className = "growth-stats";
+                stats.append(
+                  growthStat(growthNum(cg.note_count), "笔记数"),
+                  growthStat(growthNum(cg.item_count), "条目数"),
+                  growthStat(growthNum(cg.clarity_score) === "未知" ? "未知" : growthPctText(cg.clarity_score), "清晰度"),
+                  growthStat(cg.has_notes === true ? "是" : cg.has_notes === false ? "否" : "未知", "是否有笔记"),
+                );
+                card.append(stats);
+              },
+            ),
+          );
+
+          const ev = data.evolution && typeof data.evolution === "object" ? data.evolution : null;
+          const evMissing = !ev || (ev.status === "missing" && ev.total == null);
+          grid.append(
+            growthCard(
+              "evolution",
+              "演化",
+              evMissing ? "未提供" : zhText(ZH_TEXT.measure, ev.status, "未知"),
+              evMissing ? "warn" : "ok",
+              false,
+              "来源：observation.growth.evolution；缺失字段显示「未知」不补 0；接受率仅在有值时显示。",
+              (card) => {
+                if (evMissing) {
+                  card.append(mindEl("div", "growth-empty", "演化统计未提供（缺失显示未知，不补 0）"));
+                  return;
+                }
+                const stats = document.createElement("div");
+                stats.className = "growth-stats";
+                stats.append(
+                  growthStat(growthNum(ev.total), "总数"),
+                  growthStat(growthNum(ev.pending), "待处理"),
+                  growthStat(growthNum(ev.accepted), "已接受"),
+                  growthStat(ev.acceptance_rate_pct == null ? "未知" : growthPctText(ev.acceptance_rate_pct), "接受率"),
+                );
+                card.append(stats);
+              },
+            ),
+          );
+          const updated = document.createElement("div");
+          updated.className = "growth-updated";
+          const ts = data.generated_at ? String(data.generated_at).replace("T", " ").replace("Z", "") : "";
+          updated.textContent = `数据更新：${ts ? ts.slice(0, 19) : "未知"}`;
+          growthBodyEl.append(channelCard, grid, updated);
         }
-        async function refreshGrowth() {
+        async function refreshGrowth(opts) {
           if (growthBusy) return;
+          const manual = Boolean(opts && opts.manual);
           growthBusy = true;
+          if (growthRefreshEl) {
+            growthRefreshEl.disabled = true;
+            if (manual) growthRefreshEl.textContent = "刷新中…";
+          }
           try {
             let data = null;
             try {
@@ -6533,8 +6979,15 @@ body[data-theme="crimson"] {
               data = { ok: false, state: "unavailable", reason: "local_api_error" };
             }
             renderGrowth(data);
+            if (manual && window.siqqisSfx) {
+              try { window.siqqisSfx.play("info"); } catch {}
+            }
           } finally {
             growthBusy = false;
+            if (growthRefreshEl) {
+              growthRefreshEl.disabled = false;
+              growthRefreshEl.textContent = "刷新";
+            }
           }
         }
         function openGrowth() {
@@ -6563,6 +7016,7 @@ body[data-theme="crimson"] {
         if (railGrowthEl) railGrowthEl.addEventListener("click", () => toggleGrowth());
         const growthCloseEl = $("growth-close");
         if (growthCloseEl) growthCloseEl.addEventListener("click", () => closeGrowth());
+        if (growthRefreshEl) growthRefreshEl.addEventListener("click", () => refreshGrowth({ manual: true }));
 
         // ══ 模型配置（API Key / 模型 / 接口地址；POST /api/pet/model-config 本机写闸门；密钥不回显） ══
         const modelPanelEl = $("model-panel");
@@ -7579,12 +8033,34 @@ body[data-theme="crimson"] {
         const dwsChatPanelEl = $("dws-chat-panel");
         const dwsChatBtnEl = $("dws-chat-btn");
         const dwsChatCloseEl = $("dws-chat-close");
+        const chatModelHintEl = $("chat-model-hint");
+        const chatModelHintTextEl = $("chat-model-hint-text");
+        const chatOpenModelEl = $("chat-open-model");
         const CHAT_STATE_LABEL = { connected: "已连硅炁", unavailable: "未连接硅炁", disabled: "具身模式已关闭" };
 
         function setChatChip(state) {
           if (!chatStateChipEl) return;
           chatStateChipEl.dataset.state = state || "unavailable";
           chatStateChipEl.textContent = CHAT_STATE_LABEL[state] || "未连接";
+        }
+        async function refreshChatModelHint() {
+          if (!chatModelHintEl) return;
+          let data = null;
+          try {
+            data = await inboxApi("/api/pet/model-config");
+          } catch {
+            data = null;
+          }
+          const configured = Boolean(data && data.ok === true && data.state === "configured");
+          chatModelHintEl.hidden = configured;
+          if (configured || !chatModelHintTextEl) return;
+          if (data && data.core_home_configured === false) {
+            chatModelHintTextEl.textContent = "无法定位产品数据目录（SIQQIS_CORE_HOME），暂时无法保存模型配置。";
+          } else if (!data) {
+            chatModelHintTextEl.textContent = "无法读取模型配置状态；如果对话失败，请到「模型」面板检查配置。";
+          } else {
+            chatModelHintTextEl.textContent = "尚未配置模型，暂时无法对话。请先在「模型」面板填写 API Key / 模型 / 接口地址（本机模型可留空 Key）。";
+          }
         }
         function openChat() {
           uiSound();
@@ -7598,6 +8074,7 @@ body[data-theme="crimson"] {
           if (dwsChatPanelEl && !dwsChatPanelEl.classList.contains("open") && dwsChatBtnEl) {
             dwsChatBtnEl.click();
           }
+          refreshChatModelHint();
           setTimeout(() => {
             const inp = document.getElementById("dws-chat-input");
             if (inp) {
@@ -7625,6 +8102,18 @@ body[data-theme="crimson"] {
         if (railChatEl) railChatEl.addEventListener("click", () => toggleChat());
         const chatCloseEl = $("chat-close");
         if (chatCloseEl) chatCloseEl.addEventListener("click", () => closeChat());
+        if (chatOpenModelEl) {
+          chatOpenModelEl.addEventListener("click", () => {
+            closeChat();
+            openModel();
+            setTimeout(() => {
+              const keyEl = document.getElementById("model-api-key");
+              if (keyEl) {
+                try { keyEl.focus(); } catch {}
+              }
+            }, 60);
+          });
+        }
 
         // ══ 具身桥 W3 · 待办 / 审批：GET /api/pet/todos + POST /api/pet/todos/decide（两段式确认）
         const todosPanelEl = $("todos-panel");
@@ -7819,6 +8308,7 @@ body[data-theme="crimson"] {
         const homeguardPanelEl = $("homeguard-panel");
         const homeguardBodyEl = $("homeguard-body");
         const homeguardStateChipEl = $("homeguard-state-chip");
+        const homeguardVerdictEl = $("homeguard-verdict");
         const homeguardStatusEl = $("homeguard-status");
         const homeguardConfirmEl = $("homeguard-confirm");
         const homeguardConfirmTextEl = $("homeguard-confirm-text");
@@ -8055,6 +8545,10 @@ body[data-theme="crimson"] {
           setHomeguardChip(state);
           if (!data || data.ok !== true) {
             clearFirewallPending();
+            if (homeguardVerdictEl) {
+              homeguardVerdictEl.dataset.tone = "unknown";
+              homeguardVerdictEl.textContent = "态势 未知";
+            }
             const reason = data && data.reason ? `（${zhReason(data.reason)}）` : "";
             const box = mindEl("div", "mind-block");
             const msg = state === "disabled"
@@ -8065,30 +8559,20 @@ body[data-theme="crimson"] {
             return;
           }
           const calm = data.verdict === "quiet" || data.verdict === "safe";
+          if (homeguardVerdictEl) {
+            homeguardVerdictEl.dataset.tone = calm ? "ok" : (data.verdict && data.verdict !== "unknown" ? "warn" : "unknown");
+            homeguardVerdictEl.textContent = data.summary || zhText(ZH_TEXT.verdict, data.verdict, "未知");
+            homeguardVerdictEl.title = data.summary || "";
+          }
           const arsenal = data.arsenal && typeof data.arsenal === "object" ? data.arsenal : null;
           const ctrl = data.control && typeof data.control === "object" ? data.control : null;
           const controlAvailable = Boolean(ctrl && ctrl.available === true);
           const em = data.emergency && typeof data.emergency === "object" ? data.emergency : {};
           const killActive = em.kill_signal_active === true;
-
-          const conclKids = [];
-          conclKids.push(mindEl("div", "homeguard-verdict" + (calm ? "" : " is-warn"), zhText(ZH_TEXT.verdict, data.verdict, "未知")));
-          if (data.summary) conclKids.push(mindEl("div", "mind-sub", data.summary));
           const configuredOn = data.configured_on != null ? data.configured_on : data.layers_on;
           const configuredTotal = data.configured_total != null ? data.configured_total : data.layers_total;
           const cfgLevel = data.configured_posture_level || data.posture_level;
-          const kv1 = mindEl("div", "mind-kv");
-          const row1 = (k, v) => kv1.append(mindEl("span", "k", k), mindEl("span", "", v));
-          row1("设防等级", zhText(ZH_TEXT.posture, cfgLevel, "未知"));
-          row1("已部署层", `${mindText(configuredOn)} / ${mindText(configuredTotal)}`);
-          row1("运行确认", `${mindText(data.layers_on)} / ${mindText(data.layers_total)}${data.live_on != null ? `（在线 ${data.live_on}）` : ""}`);
           const det = data.detector && typeof data.detector === "object" ? data.detector : null;
-          if (det) {
-            const fresh = det.freshness ? ` · 新鲜度 ${zhText(ZH_TEXT.freshness, det.freshness.state)}` : "";
-            row1("探测器", `${zhText(ZH_TEXT.verdict, det.verdict, "未知")}${det.reason ? `（${zhReason(det.reason)}）` : ""}${fresh}`);
-          }
-          conclKids.push(kv1);
-          homeguardBodyEl.append(mindBlock("结论", conclKids));
 
           if (arsenal && arsenal.loaded === true) {
             homeguardBodyEl.append(mindBlock("攻性防壁布防图谱", [renderHomeguardGraph(arsenal, controlAvailable)]));
@@ -8208,6 +8692,10 @@ body[data-theme="crimson"] {
             if (stranger.synthetic_excluded != null) row2("已排除合成演练", `${stranger.synthetic_excluded} 条`);
           }
           row2("数据质量", zhText(ZH_TEXT.data_quality, data.data_quality, "未知"));
+          if (det) {
+            const fresh = det.freshness ? ` · 新鲜度 ${zhText(ZH_TEXT.freshness, det.freshness.state)}` : "";
+            row2("探测器", `${zhText(ZH_TEXT.verdict, det.verdict, "未知")}${det.reason ? `（${zhReason(det.reason)}）` : ""}${fresh}`);
+          }
           knockKids.push(kv2);
           homeguardBodyEl.append(mindBlock("敲门记录", knockKids));
 
@@ -8386,6 +8874,7 @@ body[data-theme="crimson"] {
           applyTodosSummary(snap && snap.capabilities && snap.capabilities.todos);
           if (todosPanelEl.classList.contains("open")) refreshTodos();
           setChatChip(snap && snap.state);
+          if (chatPanelEl && chatPanelEl.classList.contains("open")) refreshChatModelHint();
           applyGrowthSummary(snap && snap.capabilities && snap.capabilities.growth);
           if (growthPanelEl.classList.contains("open")) refreshGrowth();
           if (modelPanelEl && modelPanelEl.classList.contains("open")) refreshModelConfig();
@@ -8463,7 +8952,7 @@ body[data-theme="crimson"] {
           } else if (!items.length) {
             const empty = document.createElement("div");
             empty.className = "inbox-empty";
-            empty.textContent = view === "archived" ? "暂无自动归档" : "没有待查看的信";
+            empty.textContent = view === "archived" ? "暂无自动归档" : "收件箱已连接，暂无来信。核心调度每周期会自动投递摘要。";
             inboxListEl.appendChild(empty);
           } else {
             for (const item of items) inboxListEl.appendChild(buildInboxRow(item));

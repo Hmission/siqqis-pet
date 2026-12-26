@@ -12,6 +12,7 @@ const { abortJob, sweepJobs } = require(path.join(WORKSHOP_DIR, "job_manager"));
 const EMBODIMENT = require(path.join(__dirname, "embodiment", "embodiment_bridge.js"));
 const CORE_LIFECYCLE = require(path.join(__dirname, "embodiment", "core_lifecycle.js"));
 const MODEL_CONFIG = require(path.join(__dirname, "embodiment", "model_config.js"));
+const PANEL_BOUNDS = require(path.join(__dirname, "embodiment", "panel_bounds.js"));
 const MEMORY_GUARD = require(path.join(__dirname, "embodiment", "memory_guard.js"));
 
 app.commandLine.appendSwitch("enable-transparent-visuals");
@@ -958,11 +959,9 @@ function startServer() {
 // 缩放：右下角锚定（桌宠贴屏幕右下），窗口尺寸 × scale + webContents.setZoomFactor(scale) 同步；
 // 上限 200% 且按屏幕工作区自动收（1440 屏实际约 180%），下限 50%。
 const PANEL_SCHEMA = "siqqis.panel_state.v1";
-const PANEL_BASE_W = 560;
-const PANEL_BASE_H = 760;
-const PANEL_MARGIN = 24;
-const PANEL_MIN_SCALE = 0.5;
-const PANEL_MAX_SCALE = 2;
+const {
+  PANEL_BASE_W, PANEL_BASE_H, PANEL_MARGIN, PANEL_MIN_SCALE, PANEL_MAX_SCALE,
+} = PANEL_BOUNDS;
 let panelState = { scale: 1, locked: false };
 
 function panelStatePath() {
@@ -1005,36 +1004,22 @@ function savePanelState() {
   }
 }
 
-function scaleToSize(scale) {
-  const wa = screen.getPrimaryDisplay().workArea;
-  let s = Number(scale);
-  if (!Number.isFinite(s)) s = 1;
-  s = Math.min(PANEL_MAX_SCALE, Math.max(PANEL_MIN_SCALE, s));
-  s = Math.min(s, (wa.width - PANEL_MARGIN * 2) / PANEL_BASE_W, (wa.height - PANEL_MARGIN * 2) / PANEL_BASE_H);
-  return { scale: s, width: Math.round(PANEL_BASE_W * s), height: Math.round(PANEL_BASE_H * s), wa };
-}
-
-function panelScaleBounds(scale, anchor = null) {
-  const { scale: s, width, height, wa } = scaleToSize(scale);
-  // anchor 由拖动的那条边决定（保持对边不动）；缺省回落到「贴屏幕右下」的出厂位。
-  let x = anchor && Number.isFinite(anchor.x) ? anchor.x : wa.x + wa.width - width - PANEL_MARGIN;
-  let y = anchor && Number.isFinite(anchor.y) ? anchor.y : wa.y + wa.height - height - PANEL_MARGIN;
-  x = Math.min(Math.max(x, wa.x), wa.x + wa.width - width);
-  y = Math.min(Math.max(y, wa.y), wa.y + wa.height - height);
-  return {
-    scale: s,
-    bounds: {
-      x: Math.round(x),
-      y: Math.round(y),
-      width,
-      height,
-    },
-  };
+// 缩放夹紧/上限按「窗口当前所在显示器」的 workArea 算（多屏时副屏坐标自成体系；
+// 旧实现写死 getPrimaryDisplay() → 副屏拖边缩放会把窗口夹回主屏边缘）。
+function panelWorkAreaForBounds(bounds) {
+  try {
+    const d = screen.getDisplayMatching(bounds);
+    if (d && d.workArea) return d.workArea;
+  } catch {
+    /* fallthrough */
+  }
+  return screen.getPrimaryDisplay().workArea;
 }
 
 function createWindow(port) {
   loadPanelState();
-  const initial = panelScaleBounds(panelState.scale);
+  // 启动出厂位：主屏右下（契约「未拖动时出厂位仍贴屏幕右下」）
+  const initial = PANEL_BOUNDS.panelScaleBounds(panelState.scale, null, screen.getPrimaryDisplay().workArea);
   panelState.scale = initial.scale;
   const bounds = initial.bounds;
   const win = new BrowserWindow({
@@ -1187,8 +1172,12 @@ function createWindow(port) {
     scaleSession = null;
     if (!panelState.locked && mouseMode !== "off") applyMouseMode();
   };
-  const applyPanelScale = (scale, persist = false, anchor = null) => {
-    const applied = panelScaleBounds(scale, anchor);
+  const applyPanelScale = (scale, persist = false, anchor = null, workArea = null) => {
+    const current = winAlive() ? mainWindow.getBounds() : null;
+    const wa = workArea || (current ? panelWorkAreaForBounds(current) : screen.getPrimaryDisplay().workArea);
+    // 无显式锚点（Ctrl+滚轮/菜单）：以当前窗口中心为锚，缩放留在原地不跳屏
+    const useAnchor = anchor || (current ? PANEL_BOUNDS.centeredAnchor(current, scale, wa) : null);
+    const applied = PANEL_BOUNDS.panelScaleBounds(scale, useAnchor, wa);
     panelState.scale = applied.scale;
     if (winAlive()) {
       mainWindow.setBounds(applied.bounds, false);
@@ -1203,6 +1192,8 @@ function createWindow(port) {
     const dir = String(edge || "left");
     const start = screen.getCursorScreenPoint();
     const startBounds = mainWindow.getBounds();
+    // 以缩放到一半开始时窗口所在显示器为准（拖出边界时也不会被算到别屏）
+    const workArea = panelWorkAreaForBounds(startBounds);
     mainWindow.setIgnoreMouseEvents(false); // 拖动期间必须可接鼠标（与拖窗同理）
     const timer = setInterval(() => {
       if (!scaleSession || !winAlive()) return;
@@ -1225,12 +1216,12 @@ function createWindow(port) {
       } else {
         factor = 1 + sizeDY / scaleSession.startH;
       }
-      const size = scaleToSize(scaleSession.startScale * factor);
+      const size = PANEL_BOUNDS.scaleToSize(scaleSession.startScale * factor, scaleSession.workArea);
       let x = startBounds.x;
       let y = startBounds.y;
       if (dir.includes("left")) x = startBounds.x + startBounds.width - size.width;
       if (dir.includes("top")) y = startBounds.y + startBounds.height - size.height;
-      applyPanelScale(size.scale, false, { x, y });
+      applyPanelScale(size.scale, false, { x, y }, scaleSession.workArea);
     }, 16);
     scaleSession = {
       startX: start.x,
@@ -1240,6 +1231,7 @@ function createWindow(port) {
       startScale: startBounds.width / PANEL_BASE_W,
       lastX: start.x,
       timer,
+      workArea,
     };
     console.log(`[panel] scale start edge=${dir} ${panelState.scale} bounds=${JSON.stringify(startBounds)}`);
   });

@@ -43,6 +43,7 @@
 - 深海女仆工坊皮肤：去掉左侧栏图片纹样叠加（角饰/垂饰伪元素与背景图），保留细金边 + 深海底色。
 
 ### Fixed
+- 多屏缩放修复（2026-12-26）：缩放上限/夹紧改为按窗口当前所在显示器 workArea，几何抽为 `apps/pet/embodiment/panel_bounds.js` + `test/panel_bounds.test.js`；`Ctrl+滚轮` 原地中心缩放不跳屏；`docs/ui/PANEL_SCALE_LOCK_CONTRACT.md §5.3`。
 - 发布包排除开发期备份文件（`*.bak*`），并加包内容自检防回潮；`doctor` 对 Electron 45 懒安装二进制改报 WARN。
 - 状态源行为门 `test/status_source.check.mjs` 与分状态 TTL 对齐（默认 90s；`working` 600s），并补短回执态过期断言。
 - 清理已迁出社交链路留下的死测试 `test/e2e_dom.mjs` / `test/support/local_nostr_relay.mjs` 与 `nostr-tools` 依赖；`ws` 移入 devDependencies。

@@ -250,6 +250,7 @@ if (fs.existsSync(mainPath)) {
     ['workshop_capabilities', '工坊能力图模块'],
     ['embodiment_bridge.js', '具身桥模块接线'],
     ['model_config.js', '模型配置模块接线'],
+    ['panel_bounds.js', '面板缩放几何模块接线'],
     ['pet-local-token', 'local API token injection'],
     ['x-pet-token', 'local API token enforcement'],
     ['tray.png', '托盘图标接线 tray.png'],

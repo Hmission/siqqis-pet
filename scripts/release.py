@@ -84,28 +84,15 @@ def check_clean() -> None:
         raise ReleaseError("worktree dirty — commit first:\n" + "\n".join(dirty[:20]))
 
 
-# ── gate 4: git ls-files -> payload_scope -> staging ───────────────────
+# ── gate 4: payload_scope (single source of truth) -> staging ──────────
 def build_staging(stage: Path) -> list[str]:
-    r = subprocess.run(
-        ["git", "ls-files", "-z"], cwd=str(ROOT),
-        capture_output=True, timeout=120,
-    )
-    if r.returncode != 0:
-        raise ReleaseError("git ls-files failed")
-    rels = [p.decode("utf-8", "replace") for p in r.stdout.split(b"\x00") if p]
+    """Stage exactly what payload_scope ships — identical to install.py's payload."""
     allowed = []
-    for s in rels:
-        rel = Path(s)
-        if not (ROOT / rel).is_file():
-            continue
-        if not payload_scope.allowed(rel):
-            continue
-        allowed.append(rel.as_posix())
-    for rel in allowed:
-        src = ROOT / rel
+    for src, rel in payload_scope.iter_payload(ROOT):
         dest = stage / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dest)
+        allowed.append(rel.as_posix())
     return sorted(allowed)
 
 

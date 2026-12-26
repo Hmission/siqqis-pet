@@ -13,6 +13,8 @@
 - **核心门脚本**：`npm run test:core` / `verify:engine` / `verify:core` / `release:check`；`verify.mjs` 增单发行包接线静态门（`launcher.env` 无本机绝对路径、`core_lifecycle` 默认本仓根、hook/main 活动根默认 `<repo>/engine`）；`release_check.py` 版本闸加入 `package.json`；`bump-version.py` 同步 `package.json`。
 - **测试隔离**：各 Electron 测试 harness 显式 `SIQQIS_CORE_AUTOSTART=off`；`test/core_lifecycle.test.js` 覆盖默认本仓根 / 缺失 supervisor / `autostart=off` 降级。
 - **文档同步**：`docs/ui/MODEL_CONFIG_CONTRACT.md`、`docs/ai/HOOK_INSTALL_CONTRACT.md` 路径与活动根口径更新；`docs/RELEASE_PLAN.md`、`docs/design/INSTALL_MATRIX.md`、`docs/design/CAPABILITY_MATRIX.md`、`docs/DESKTOP_PET_PLAN.md` 加历史/取代横幅；`docs/INDEX.md` 增核心文档索引。
+- **连仓脉动巡逻 + 桌宠「项目」面板（W3-a）**：新增 `engine/scripts/governance/repo_pulse.py`（只读探测注册表母仓/肢体仓 git 元数据 → `engine/data/runtime/repo_pulse.json`，schema `siqqis.repo_pulse.v1`，不改写注册表）；`core_scheduler` 每周期跑脉动并记 `entry.repo_pulse`（`executed` 增 `PATROL:repo_pulse (连仓脉动)`）；core 新增 `GET /api/siqqis/subrepos` 与 `POST /api/siqqis/subrepos/pulse`（18→20 路由，视图 `siqqis.subrepos.v1`，缺/过期/未入快照逐项指名）；桌宠新增左栏「项目」面板 + `/api/pet/projects`（读）+ `/api/pet/projects/pulse`（写闸门现采）+ 契约 `docs/ui/EMBODIMENT_PROJECTS_CONTRACT.md`；新增 `tests/test_repo_pulse.py` 与 bridge 测试。
+- `F:\siqqis` 旧独立核心仓已按大王授权删除（删除前 bundle 备份 `siqqis_final_ca63053.bundle`，所有引用已由本仓承接）。
 - 历史 0.4.x 未发布内容保留于本版本下方（原 `[Unreleased]` 分组）：
 
 ### Added

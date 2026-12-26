@@ -769,6 +769,40 @@ function startServer() {
         proxyChatHistory(req, res, url);
         return;
       }
+      // 项目/连仓：GET 读注册表 + repo_pulse 快照；POST 写闸门触发一次只读脉动（不改项目文件）
+      if (urlPath === "/api/pet/projects" && req.method === "GET") {
+        EMBODIMENT.getProjects()
+          .then((data) => sendJson(res, 200, data))
+          .catch((err) =>
+            sendJson(res, 200, {
+              ok: false,
+              schema: EMBODIMENT.PROJECTS_SCHEMA,
+              state: "unavailable",
+              reason: String((err && err.message) || err),
+              pulse: null,
+              repos: [],
+              counts: null,
+            }),
+          );
+        return;
+      }
+      if (urlPath === "/api/pet/projects/pulse" && req.method === "POST") {
+        if (!passLocalWriteGate(req, res)) return;
+        EMBODIMENT.pulseProjects()
+          .then((data) => sendJson(res, 200, data))
+          .catch((err) =>
+            sendJson(res, 200, {
+              ok: false,
+              schema: EMBODIMENT.PROJECTS_SCHEMA,
+              state: "unavailable",
+              reason: String((err && err.message) || err),
+              pulse: null,
+              repos: [],
+              counts: null,
+            }),
+          );
+        return;
+      }
       // 模型配置：读写产品数据根 <SIQQIS_CORE_HOME>/engine/data/model_config.json（密钥不回显；写走本机闸门）
       if (urlPath === "/api/pet/model-config" && req.method === "GET") {
         const coreHome = CORE_LIFECYCLE.resolveCoreConfig(process.env).home || "";

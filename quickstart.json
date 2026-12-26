@@ -30,10 +30,16 @@
     "verified": [
       "npm test",
       "npm start",
-      "GET http://127.0.0.1:8899/healthz -> profile=siqqis-core, routes=18"
+      "GET http://127.0.0.1:8899/healthz -> profile=siqqis-core, routes=20"
     ]
   },
   "capabilities": [
+    {
+      "id": "subrepos",
+      "endpoint": "/api/siqqis/subrepos",
+      "readiness": "ready",
+      "note": "registry + repo_pulse snapshot (limb project state; POST /api/siqqis/subrepos/pulse triggers a read-only probe)"
+    },
     {
       "id": "health",
       "endpoint": "/healthz",

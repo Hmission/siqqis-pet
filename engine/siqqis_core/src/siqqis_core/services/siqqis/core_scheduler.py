@@ -198,6 +198,18 @@ def run_cycle(
             "critical_count": fb_data.get("critical_count"),
             "recommendation": str(fb_data.get("recommendation") or "")[:120],
         }
+        # 连仓脉动巡逻（产品侧）：只读探测注册表里的母仓/肢体仓，落 data/runtime/repo_pulse.json
+        rp = run([python_exe, str(project_root / "scripts" / "governance" / "repo_pulse.py"), "--json"], 60)
+        rp_entry: Dict[str, Any] = {"rc": int(rp.get("rc", -1))}
+        try:
+            rp_data = json.loads(rp.get("stdout") or "{}")
+        except ValueError:
+            rp_data = {}
+        if isinstance(rp_data, dict):
+            rp_entry["probed_at"] = rp_data.get("probed_at")
+            rp_entry["summary"] = rp_data.get("summary")
+        entry["repo_pulse"] = rp_entry
+        entry["executed"].append("PATROL:repo_pulse (连仓脉动)")
         now = datetime.now(timezone.utc)
         # PATROL-33：记忆镜像保鲜（due 6h）
         if _is_due(state.get("last_memory_mirror_at"), 6, now):

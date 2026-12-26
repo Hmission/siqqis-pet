@@ -18,6 +18,8 @@ CORE_EXACT_PATHS = frozenset({
     "/api/siqqis/chat/stream",
     "/api/siqqis/observation",
     "/api/siqqis/chat/history",
+    "/api/siqqis/subrepos",
+    "/api/siqqis/subrepos/pulse",
 })
 CORE_PREFIXES = ("/api/siqqis/outbox",)
 
@@ -39,9 +41,10 @@ def build_core_router() -> APIRouter:
     from siqqis_core.services.siqqis.vitals_body import vitals_router
     from siqqis_core.services.siqqis.chat_projection import siqqis_chat_router
     from siqqis_core.services.siqqis.observation_projection import observation_router
+    from siqqis_core.services.siqqis.projects_body import router as projects_router
 
     router = APIRouter(tags=["siqqis-core"])
-    for sub in (skyeye_router, vitals_router, chat_router, evolution_router, outbox_router, firewall_router):
+    for sub in (skyeye_router, vitals_router, chat_router, evolution_router, outbox_router, firewall_router, projects_router):
         router.include_router(sub)
     router.include_router(observation_router, prefix="/api/siqqis")
     # chat_projection 只取 /api/siqqis/chat/history；/api/siqqis/chat/stream 由 chat_body 提供，避免重复路由

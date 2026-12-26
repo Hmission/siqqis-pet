@@ -252,7 +252,7 @@ class LlmRouterTests(unittest.TestCase):
         paths = {str(getattr(rt, "path", "")) for rt in self.app.routes}
         self.assertIn("/api/llm/ask", paths)
         self.assertIn("/api/llm/think-stream", paths)
-        self.assertEqual(len(paths), 18)
+        self.assertEqual(len(paths), 20)
 
 
 if __name__ == "__main__":

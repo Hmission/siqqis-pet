@@ -114,6 +114,9 @@ const requiredFiles = [
   'docs/design/CORE_RUNTIME.md',
   'docs/BRAND_NEUTRALITY_CONTRACT.md',
   'tests/test_core_profile.py',
+  'engine/scripts/governance/repo_pulse.py',
+  'engine/siqqis_core/src/siqqis_core/services/siqqis/projects_body.py',
+  'docs/ui/EMBODIMENT_PROJECTS_CONTRACT.md',
 ];
 
 for (const f of requiredFiles) {
@@ -209,6 +212,10 @@ if (fs.existsSync(htmlPath)) {
     ['id="model-panel"', '模型配置面板 DOM'],
     ['/api/pet/model-config', '模型配置读写接线'],
     ['id="model-api-key"', '模型 API Key 输入框'],
+    ['id="rail-projects"', '左栏项目入口'],
+    ['id="projects-panel"', '项目面板 DOM'],
+    ['/api/pet/projects', '项目读取接线'],
+    ['id="projects-refresh"', '项目脉动刷新按钮'],
     ['id="dw-capsule"', '状态胶囊 DOM'],
   ]) {
     if (html.includes(needle)) pass(`index.html has ${label}`);
@@ -272,6 +279,7 @@ if (fs.existsSync(mainPath)) {
     ['workshop_capabilities', '工坊能力图模块'],
     ['embodiment_bridge.js', '具身桥模块接线'],
     ['model_config.js', '模型配置模块接线'],
+    ['/api/pet/projects', '项目面板本机路由'],
     ['panel_bounds.js', '面板缩放几何模块接线'],
     ['pet-local-token', 'local API token injection'],
     ['x-pet-token', 'local API token enforcement'],
@@ -299,6 +307,8 @@ if (fs.existsSync(mainPath)) {
     ['urlPath === "/api/pet/growth"', '成长读面'],
     ['urlPath === "/api/pet/home-guard"', '家门防壁读面'],
     ['urlPath === "/api/pet/model-config"', '模型配置读/写面'],
+    ['urlPath === "/api/pet/projects"', '项目读面'],
+    ['urlPath === "/api/pet/projects/pulse"', '项目脉动写面'],
     ['urlPath === "/api/pet/inbox"', '收件箱读面'],
     ['urlPath === "/api/pet/inbox/ack-batch"', '收件箱写面'],
     ['urlPath === "/api/pet/inbox/stream"', '收件箱 SSE 面'],

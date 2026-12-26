@@ -16,7 +16,7 @@
 | 路径 | 角色 | 随发行包 | 随 git |
 |---|---|---|---|
 | `apps/pet/` | 桌宠壳（Electron 主进程 / 渲染端 / 状态投影 / 具身桥 / 模型面板） | ✅ | ✅ |
-| `engine/` | 硅炁核心：`siqqis_core`（core 8899，18 路由）、`scripts/`（supervisor、预检、验收、治理）、`config/`、`requirements.txt` | ✅（代码与种子；运行数据除外） | ✅（`engine/data` 运行数据忽略） |
+| `engine/` | 硅炁核心：`siqqis_core`（core 8899，20 路由）、`scripts/`（supervisor、预检、验收、治理、连仓脉动）、`config/`、`requirements.txt` | ✅（代码与种子；运行数据除外） | ✅（`engine/data` 运行数据忽略） |
 | `ui/`、`social/`、`adapters/` | 身体窗口 UI、共振客户端库、宿主适配器 | ✅ | ✅ |
 | `config/`（根） | 桌宠出厂配置（平台表 / 状态契约 / 工坊 / 形象导入） | ✅ | ✅ |
 | `tools/`、`vendor/`、`providers/`、`plugins/` | 工坊、启动器源码与二进制、Mochi2D 运行时、Provider 注册表、插件市场包 | ✅ | ✅ |
@@ -104,7 +104,7 @@ python scripts/hooks/install_hook.py --host dsh --settings <path\to\hooks.json> 
 |---|---|---|
 | **installed** | `node --version`、`python --version`、`npm install`、`python -m pip install -r engine/requirements.txt`、`npm run doctor` | Node ≥ 20 / Python ≥ 3.10；`doctor` 无 FAIL（缺形象资产为 WARN）；目录含 `apps/` `engine/` `ui/` |
 | **loaded** | `npm run verify`；`python scripts/verify_engine.py`；`npm run verify:core`（= `verify_engine` + `python -m unittest discover -s tests -q` + `python scan_purity.py --include-engine`）；`npm run purity` | `[verify] RESULT PASS`；`engine ok`；unittest 全绿；品牌中立扫描 0 命中 |
-| **verified** | `npm test`；`npm start`（或 `硅炁桌宠.exe`）；`curl http://127.0.0.1:8899/healthz`；`npm run e2e:clean-boot`（可选） | `node:test` 全绿（63 项）；窗口出现可交互；`/healthz` 200 且 `profile=siqqis-core`、`routes=18`；小宠按 hook 证据亮灭 |
+| **verified** | `npm test`；`npm start`（或 `硅炁桌宠.exe`）；`curl http://127.0.0.1:8899/healthz`；`npm run e2e:clean-boot`（可选） | `node:test` 全绿；窗口出现可交互；`/healthz` 200 且 `profile=siqqis-core`、`routes=20`；小宠按 hook 证据亮灭 |
 
 > 说明：`siqqis_release_preflight.py`（7 项）/ `siqqis_release_acceptance.py`（8 项）是发行前自检与实机验收门（要求 core 在线与调度状态落盘），维护者发版前跑；普通安装按上表三态即可。
 
@@ -126,7 +126,9 @@ python engine/scripts/governance/repo_link.py remove --id my-project
 
 登记后得到：项目身份（id / 路径 / kind / tier / lifecycle）+ 只读 git 证据（head / branch / commits / 探测时刻，供审计）；`check` 失败即报（重复 id、路径不存在、母仓缺失等）。肢体仓如需主动汇报状态，可自行导出 `SIQQIS_SUBSTATUS.json`（参考脚本 `engine/scripts/governance/export_siqqis_core_substatus.py`，复制进肢体仓运行；不强制）。
 
-**本版本诚实边界（下一波）**：连仓控制面的自动脉动巡逻（定时刷新各肢体 git/状态）、桌宠「项目/仓」面板、跨项目的记忆检索注入与知识图谱尚未随 0.5.0 发布；当前连仓 = 登记 + 身份/证据 + 宿主级活动 hook（所有工作区通用）。后续清单见 `docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md` 与 0.4.3 能力盘点结论。
+**连仓脉动巡逻 + 桌宠「项目」面板（W3-a，已落地）**：`core_scheduler` 每周期跑 `repo_pulse.py --json`（只读探测注册表仓 git 元数据 → `engine/data/runtime/repo_pulse.json`）；core 新增 `GET /api/siqqis/subrepos`、`POST /api/siqqis/subrepos/pulse`；桌宠左栏「项目」面板经 `/api/pet/projects` 读视图、写闸门 `/api/pet/projects/pulse` 触发现采。契约：[EMBODIMENT_PROJECTS_CONTRACT.md](../ui/EMBODIMENT_PROJECTS_CONTRACT.md)。
+
+**本版本诚实边界（下一波）**：跨项目的记忆检索/注入与知识图谱尚未随本版落地；当前记忆仅同数据根持久化与对话历史。后续清单见 `docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md` 与 0.4.3 能力盘点结论。
 
 ## 8. 升级 / 回滚 / 卸载
 

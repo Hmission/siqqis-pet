@@ -12,6 +12,7 @@ const CHAT_MAX_HISTORY = 24;
 const CHAT_SESSION_ID_RE = /^[A-Za-z0-9_.:-]{1,80}$/;
 const GROWTH_SCHEMA = "siqqis.pet.growth.v1";
 const HOME_GUARD_SCHEMA = "siqqis.pet.home_guard.v1";
+const PROJECTS_SCHEMA = "siqqis.pet.projects.v1";
 const SUGGESTION_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const DEFAULT_BASE_URL = "http://127.0.0.1:8899";
 const DEFAULT_TIMEOUT_MS = 1500;
@@ -502,6 +503,67 @@ async function getHomeGuard({ env = process.env, timeoutMs } = {}) {
   }
 }
 
+function _projectsFail(config, state, reason) {
+  return {
+    ok: false,
+    schema: PROJECTS_SCHEMA,
+    state,
+    reason: reason || null,
+    generated_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+    base_url: config.baseUrl,
+    registry_ok: null,
+    registry_error: null,
+    mother_repo_id: null,
+    pulse: null,
+    repos: [],
+    counts: null,
+  };
+}
+
+function _projectsFromData(config, data) {
+  const res = _projectsFail(config, "connected", null);
+  res.ok = true;
+  res.registry_ok = data.registry_ok === true;
+  res.registry_error = _strOrNull(data.registry_error);
+  res.mother_repo_id = _strOrNull(data.mother_repo_id);
+  res.pulse = data.pulse && typeof data.pulse === "object" ? data.pulse : null;
+  res.repos = Array.isArray(data.repos) ? data.repos : [];
+  res.counts = data.counts && typeof data.counts === "object" ? data.counts : null;
+  if (typeof data.pulse_ran === "boolean") res.pulse_ran = data.pulse_ran;
+  if (typeof data.pulse_rc === "number") res.pulse_rc = data.pulse_rc;
+  if (typeof data.pulse_error === "string") res.pulse_error = data.pulse_error;
+  return res;
+}
+
+async function getProjects({ env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return _projectsFail(config, "disabled", "embodiment_disabled");
+  try {
+    const data = await _requestJson(config, "/api/siqqis/subrepos", { timeoutMs });
+    if (!data || typeof data !== "object") return _projectsFail(config, "unavailable", "bad_payload");
+    if (data.ok === false) return _projectsFail(config, "unavailable", _strOrNull(data.error) || "projects_error");
+    if (!Array.isArray(data.repos)) return _projectsFail(config, "unavailable", "bad_payload");
+    return _projectsFromData(config, data);
+  } catch (err) {
+    return _projectsFail(config, "unavailable", _reasonOf(err));
+  }
+}
+
+async function pulseProjects({ env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return _projectsFail(config, "disabled", "embodiment_disabled");
+  try {
+    const waitMs = Math.max(Number(timeoutMs) || 0, 75000);
+    const data = await _requestJson(config, "/api/siqqis/subrepos/pulse", { method: "POST", body: {}, timeoutMs: waitMs });
+    if (!data || typeof data !== "object") return _projectsFail(config, "unavailable", "bad_payload");
+    if (data.ok === false) return _projectsFail(config, "unavailable", _strOrNull(data.error) || "projects_error");
+    if (!Array.isArray(data.repos)) return _projectsFail(config, "unavailable", "bad_payload");
+    return _projectsFromData(config, data);
+  } catch (err) {
+    return _projectsFail(config, "unavailable", _reasonOf(err));
+  }
+}
+
 async function getSnapshot({ env = process.env, timeoutMs } = {}) {
   const config = resolveConfig(env);
   const disabledSituation = {
@@ -594,6 +656,7 @@ module.exports = {
   TODOS_SCHEMA,
   GROWTH_SCHEMA,
   HOME_GUARD_SCHEMA,
+  PROJECTS_SCHEMA,
   CHAT_MAX_MESSAGE_CHARS,
   CHAT_MAX_HISTORY,
   DEFAULT_BASE_URL,
@@ -607,6 +670,8 @@ module.exports = {
   decideSuggestion,
   getGrowth,
   getHomeGuard,
+  getProjects,
+  pulseProjects,
   buildChatPayload,
   getSnapshot,
 };

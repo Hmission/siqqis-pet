@@ -185,3 +185,83 @@ test("ackBatch 空 ids 不发请求；上游 503 → unavailable", async () => {
     mock.server.close();
   }
 });
+
+test("getProjects 连通：透传注册表+脉动视图，不合成数据", async () => {
+  const mock = await startMock((req, res) => {
+    if (req.url === "/api/siqqis/subrepos") {
+      json(res, 200, {
+        ok: true,
+        schema: "siqqis.subrepos.v1",
+        registry_ok: true,
+        registry_error: null,
+        mother_repo_id: "siqqis_core-mother",
+        pulse: { available: true, probed_at: "2026-12-26T00:00:00Z", age_seconds: 12, stale: false, summary: { total: 2, ok: 2, dirty: 0 } },
+        repos: [
+          { id: "siqqis_core-mother", name: "硅炁", role: "mother", kind: "mother", tier: "full", pulse_state: "ok", head: "abc1234", dirty_count: 0, path: "D:/siqqis" },
+          { id: "proj-a", name: "proj-a", role: "limb", kind: "agent_light", tier: "light", pulse_state: "ok", head: "def5678", dirty_count: 1, path: "D:/work/proj-a" },
+        ],
+        counts: { total: 2, limbs: 1, ok: 2, dirty: 1, unreachable: 0, unpulsed: 0 },
+      });
+    } else json(res, 404, { ok: false });
+  });
+  try {
+    const result = await bridge.getProjects({ env: { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` } });
+    assert.equal(result.ok, true);
+    assert.equal(result.schema, "siqqis.pet.projects.v1");
+    assert.equal(result.state, "connected");
+    assert.equal(result.registry_ok, true);
+    assert.equal(result.mother_repo_id, "siqqis_core-mother");
+    assert.equal(result.repos.length, 2);
+    assert.equal(result.repos[1].dirty_count, 1);
+    assert.deepEqual(result.counts, { total: 2, limbs: 1, ok: 2, dirty: 1, unreachable: 0, unpulsed: 0 });
+    assert.equal(result.pulse.available, true);
+  } finally {
+    mock.server.close();
+  }
+});
+
+test("getProjects 不可达 / 上游 ok=false：诚实 unavailable，不报空列表为健康", async () => {
+  const mock = await startMock((_req, res) => json(res, 200, { ok: false, error: "registry_invalid" }));
+  try {
+    const bad = await bridge.getProjects({ env: { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` } });
+    assert.equal(bad.ok, false);
+    assert.equal(bad.state, "unavailable");
+    assert.equal(bad.reason, "registry_invalid");
+    assert.deepEqual(bad.repos, []);
+    assert.equal(bad.pulse, null);
+  } finally {
+    mock.server.close();
+  }
+});
+
+test("pulseProjects 走 POST /api/siqqis/subrepos/pulse 并透传结果", async () => {
+  const mock = await startMock((req, res, body) => {
+    if (req.method === "POST" && req.url === "/api/siqqis/subrepos/pulse") {
+      json(res, 200, { ok: true, registry_ok: true, mother_repo_id: "m", pulse: { available: true, probed_at: "2026-12-26T01:00:00Z", stale: false }, repos: [{ id: "m", role: "mother", pulse_state: "ok", dirty_count: 0 }], counts: { total: 1 }, pulse_ran: true, pulse_rc: 0 });
+    } else json(res, 404, { ok: false });
+  });
+  try {
+    const out = await bridge.pulseProjects({ env: { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` } });
+    assert.equal(out.ok, true);
+    assert.equal(out.pulse_ran, true);
+    assert.equal(out.pulse_rc, 0);
+    assert.equal(mock.calls.length, 1);
+    assert.equal(mock.calls[0].method, "POST");
+    assert.equal(mock.calls[0].url, "/api/siqqis/subrepos/pulse");
+  } finally {
+    mock.server.close();
+  }
+});
+
+test("PET_EMBODIMENT=off：getProjects 返回 disabled 且不发请求", async () => {
+  const mock = await startMock((_req, res) => json(res, 200, { ok: true, repos: [] }));
+  try {
+    const out = await bridge.getProjects({ env: { PET_EMBODIMENT: "off", SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` } });
+    assert.equal(out.ok, false);
+    assert.equal(out.state, "disabled");
+    assert.equal(out.reason, "embodiment_disabled");
+    assert.equal(mock.calls.length, 0);
+  } finally {
+    mock.server.close();
+  }
+});

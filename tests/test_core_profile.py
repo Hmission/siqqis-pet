@@ -27,6 +27,8 @@ EXPECTED_CORE_ROUTES = {
     "/api/siqqis/outbox/ack-batch",
     "/api/siqqis/outbox/restore-batch",
     "/api/siqqis/outbox/stream",
+    "/api/siqqis/subrepos",
+    "/api/siqqis/subrepos/pulse",
     "/api/llm/ask",
     "/api/llm/think-stream",
 }

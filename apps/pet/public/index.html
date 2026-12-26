@@ -2244,6 +2244,150 @@ body[data-theme="crimson"] {
       }
       #growth-body::-webkit-scrollbar { width: 4px; }
       #growth-body::-webkit-scrollbar-thumb { background: var(--edge); border-radius: 2px; }
+      /* ══ 项目 · 连仓（注册表 + repo_pulse 快照；只读展示 + 刷新脉动走本机写闸门） ══ */
+      #projects-panel {
+        position: fixed;
+        inset: 0;
+        z-index: 59;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        -webkit-app-region: no-drag;
+      }
+      #projects-panel.open { display: flex; }
+      .projects-card {
+        pointer-events: auto;
+        box-sizing: border-box;
+        width: min(440px, calc(100% - 20px));
+        max-height: calc(100% - 20px);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border: 1px solid var(--edge);
+        border-radius: var(--rounded-xl);
+        background: var(--surface-card, var(--plate));
+        color: var(--fg);
+        font: 12px/1.55 var(--font-body);
+        -webkit-app-region: no-drag;
+      }
+      .projects-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 11px 14px 8px;
+      }
+      .projects-head h3 {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .projects-state-chip {
+        display: inline-flex;
+        align-items: center;
+        height: 18px;
+        padding: 0 7px;
+        border-radius: var(--rounded-pill);
+        border: 1px solid var(--edge);
+        background: var(--veil);
+        color: var(--dim);
+        font-size: 10px;
+        font-weight: 400;
+      }
+      .projects-state-chip[data-state="connected"] {
+        color: var(--success);
+        border-color: color-mix(in srgb, var(--success) 45%, transparent);
+      }
+      .projects-state-chip[data-state="unavailable"],
+      .projects-state-chip[data-state="disabled"] {
+        color: var(--offline);
+        border-color: color-mix(in srgb, var(--offline) 45%, transparent);
+      }
+      #projects-close {
+        width: 24px;
+        height: 24px;
+        border: none;
+        border-radius: var(--rounded-pill);
+        background: var(--veil);
+        color: var(--fg);
+        font: 15px/1 var(--font-body);
+        cursor: pointer;
+      }
+      #projects-close:hover { background: var(--edge); }
+      #projects-close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+      .projects-body {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 2px 14px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .projects-body::-webkit-scrollbar { width: 4px; }
+      .projects-body::-webkit-scrollbar-thumb { background: var(--edge); border-radius: 2px; }
+      .projects-note { color: var(--dim); font-size: 11px; }
+      .projects-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      #projects-refresh {
+        border: 1px solid var(--edge);
+        border-radius: var(--rounded-pill);
+        background: var(--veil);
+        color: var(--fg);
+        font: 11px/1 var(--font-body);
+        padding: 5px 10px;
+        cursor: pointer;
+      }
+      #projects-refresh:disabled { opacity: .55; cursor: default; }
+      .projects-status { color: var(--dim); font-size: 11px; }
+      .projects-status[data-tone="error"] { color: var(--offline); }
+      .projects-list { display: flex; flex-direction: column; gap: 6px; }
+      .projects-row {
+        border: 1px solid var(--edge);
+        border-radius: 10px;
+        padding: 8px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        background: var(--veil);
+      }
+      .projects-row-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+      .projects-badge {
+        display: inline-flex;
+        align-items: center;
+        height: 16px;
+        padding: 0 6px;
+        border-radius: var(--rounded-pill);
+        border: 1px solid var(--edge);
+        font-size: 10px;
+        color: var(--dim);
+      }
+      .projects-badge.role-mother {
+        color: var(--success);
+        border-color: color-mix(in srgb, var(--success) 45%, transparent);
+      }
+      .projects-badge.tone-warn {
+        color: var(--offline);
+        border-color: color-mix(in srgb, var(--offline) 45%, transparent);
+      }
+      .projects-name { font-weight: 600; }
+      .projects-meta { color: var(--dim); font-size: 11px; }
+      .projects-path { color: var(--dim); font-size: 10px; word-break: break-all; }
+      .projects-empty { color: var(--dim); font-size: 11px; line-height: 1.7; }
+      .projects-empty code {
+        display: block;
+        margin-top: 4px;
+        padding: 5px 7px;
+        border-radius: 6px;
+        background: var(--veil);
+        border: 1px solid var(--edge);
+        color: var(--fg);
+        font-size: 10px;
+        word-break: break-all;
+      }
       /* ══ 模型配置（API Key / 模型 / 接口地址；本机 data/model_config.json，密钥不回显） ══ */
       #model-panel {
         position: fixed;
@@ -2512,6 +2656,7 @@ body[data-theme="crimson"] {
       <button id="rail-chat" class="rail-btn" type="button" title="对话（硅炁）" aria-pressed="false">对话</button>
       <button id="rail-homeguard" class="rail-btn" type="button" title="家门防壁（攻性防壁 · 家门态势）" aria-pressed="false">家门</button>
       <button id="rail-growth" class="rail-btn" type="button" title="成长（硅炁成长通道）" aria-pressed="false">成长</button>
+      <button id="rail-projects" class="rail-btn" type="button" title="项目（连仓 · 母子仓脉动）" aria-pressed="false">项目</button>
       <button id="rail-skin" class="rail-btn" type="button" title="形象（形象包）" aria-pressed="false">形象</button>
       <button id="rail-theme" class="rail-btn" type="button" title="主题（桌面配色）" aria-pressed="false">主题</button>
       <button id="rail-sound" class="rail-btn" type="button" title="声音（提示音 / 界面音）" aria-pressed="false">声音</button>
@@ -2639,6 +2784,23 @@ body[data-theme="crimson"] {
             <button id="model-clear" type="button">清除配置</button>
           </div>
           <div id="model-status" class="model-status" role="status"></div>
+        </div>
+      </div>
+    </div>
+    <!-- 项目 · 连仓（注册表 + repo_pulse 快照；只读展示 + 刷新脉动走本机写闸门） -->
+    <div id="projects-panel" role="dialog" aria-modal="true" aria-label="项目（连仓）" hidden>
+      <div class="projects-card">
+        <div class="projects-head">
+          <h3><span aria-hidden="true">📁</span> 项目 · 连仓 <span id="projects-state-chip" class="projects-state-chip" data-state="unavailable">未连接</span></h3>
+          <button id="projects-close" type="button" title="关闭" aria-label="关闭项目面板">×</button>
+        </div>
+        <div class="projects-body">
+          <div id="projects-note" class="projects-note">母仓 = 本机安装的硅炁；肢体 = 你登记过的项目仓。只读 git 元数据，不改项目文件。</div>
+          <div class="projects-actions">
+            <button id="projects-refresh" type="button">刷新脉动</button>
+            <span id="projects-status" class="projects-status" role="status"></span>
+          </div>
+          <div id="projects-list" class="projects-list"></div>
         </div>
       </div>
     </div>
@@ -4388,6 +4550,8 @@ body[data-theme="crimson"] {
           if (except !== "homeguard" && hgEl && hgEl.classList.contains("open")) closeHomeGuard();
           const modelEl = document.getElementById("model-panel");
           if (except !== "model" && modelEl && modelEl.classList.contains("open")) closeModel();
+          const projEl = document.getElementById("projects-panel");
+          if (except !== "projects" && projEl && projEl.classList.contains("open")) closeProjects();
         }
         // P6c 完成反馈编排：events.recent[0] 按 ts 去重 + 主动冒泡预算（10 分钟最多 1 次）
         const BUBBLE_BUDGET_MS = 10 * 60 * 1000;
@@ -4503,7 +4667,7 @@ body[data-theme="crimson"] {
           if (event.button !== 0) return;
           if (
             event.target.closest &&
-            event.target.closest("#left-rail,#bubble,#gallery,#workshop,#inbox-panel,#todos-panel,#chat-panel,#growth-panel,#model-panel,#homeguard-panel,#drag")
+            event.target.closest("#left-rail,#bubble,#gallery,#workshop,#inbox-panel,#todos-panel,#chat-panel,#growth-panel,#model-panel,#homeguard-panel,#projects-panel,#drag")
           ) {
             return;
           }
@@ -5181,7 +5345,7 @@ body[data-theme="crimson"] {
             event &&
             event.target &&
             event.target.closest &&
-            event.target.closest("#left-rail,#bubble,#gallery,#inbox-panel,#todos-panel,#chat-panel,#growth-panel,#model-panel,#homeguard-panel");
+            event.target.closest("#left-rail,#bubble,#gallery,#inbox-panel,#todos-panel,#chat-panel,#growth-panel,#model-panel,#homeguard-panel,#projects-panel");
           let overBody = false;
           if (event && typeof view.hitTest === "function") {
             try {
@@ -5206,7 +5370,7 @@ body[data-theme="crimson"] {
         // 现在一条规则：点在卡片外面（角色身上、空白处、别的控件上）→ 全收；点卡片里面 → 不动。
         const TRANSIENT_PANELS = ["#gallery", "#pet-card"];
         const TRANSIENT_KEEP =
-          "#left-rail,#bubble,#workshop,#inbox-panel,#todos-panel,#chat-panel,#growth-panel,#model-panel,#homeguard-panel,#drag,.pet-slot,#pet-tip";
+          "#left-rail,#bubble,#workshop,#inbox-panel,#todos-panel,#chat-panel,#growth-panel,#model-panel,#homeguard-panel,#projects-panel,#drag,.pet-slot,#pet-tip";
         function transientOpen(sel) {
           const el = document.querySelector(sel);
           if (!el || el.hidden) return false;
@@ -5270,6 +5434,10 @@ body[data-theme="crimson"] {
           }
           if (modelPanelEl && modelPanelEl.classList.contains("open")) {
             closeModel();
+            return;
+          }
+          if (projectsPanelEl && projectsPanelEl.classList.contains("open")) {
+            closeProjects();
             return;
           }
           if (chatPanelEl && chatPanelEl.classList.contains("open")) {
@@ -5951,6 +6119,155 @@ body[data-theme="crimson"] {
           });
         }
 
+        // ══ 项目 · 连仓（GET /api/pet/projects 读注册表+脉动快照；POST /api/pet/projects/pulse 写闸门触发脉动） ══
+        const projectsPanelEl = $("projects-panel");
+        const projectsStateChipEl = $("projects-state-chip");
+        const railProjectsEl = $("rail-projects");
+        const projectsListEl = $("projects-list");
+        const projectsStatusEl = $("projects-status");
+        const projectsRefreshEl = $("projects-refresh");
+        const PROJECTS_STATE_LABEL = { connected: "已连接", unavailable: "未连接", disabled: "具身模式已关闭" };
+        let projectsBusy = false;
+
+        function setProjectsChip(state) {
+          if (!projectsStateChipEl) return;
+          projectsStateChipEl.dataset.state = state || "unavailable";
+          projectsStateChipEl.textContent = PROJECTS_STATE_LABEL[state] || "未连接";
+        }
+        function setProjectsStatus(text, tone) {
+          if (!projectsStatusEl) return;
+          projectsStatusEl.textContent = text || "";
+          if (tone) projectsStatusEl.dataset.tone = tone;
+          else delete projectsStatusEl.dataset.tone;
+        }
+        function projectsStateLabel(state) {
+          const map = {
+            ok: "正常",
+            unreachable: "不可达",
+            not_git: "非 git 仓",
+            empty_repo: "空仓（无提交）",
+            unpulsed: "待脉动",
+            no_pulse: "尚未脉动",
+            invalid: "无效路径",
+          };
+          return map[state] || state || "未知";
+        }
+        function projectsStateTone(state) {
+          return state === "unreachable" || state === "invalid" ? "tone-warn" : "";
+        }
+        function renderProjects(data) {
+          const d = data && typeof data === "object" ? data : {};
+          const connected = d.ok === true;
+          setProjectsChip(connected ? "connected" : "unavailable");
+          if (!projectsListEl) return;
+          projectsListEl.innerHTML = "";
+          if (!connected) {
+            setProjectsStatus(`未连上本机核心（${d.reason || "unavailable"}）`, "error");
+            return;
+          }
+          const pulse = d.pulse && typeof d.pulse === "object" ? d.pulse : {};
+          const repos = Array.isArray(d.repos) ? d.repos : [];
+          if (pulse.available) {
+            const age = typeof pulse.age_seconds === "number" ? Math.round(pulse.age_seconds) : null;
+            setProjectsStatus(`脉动 ${pulse.probed_at || ""}${age != null ? ` · ${age} 秒前` : ""}${pulse.stale ? " · 已过期" : ""}`, pulse.stale ? "error" : "");
+          } else {
+            setProjectsStatus(`尚无脉动快照（${pulse.error || "pulse_missing"}）`, "error");
+          }
+          if (!d.registry_ok) {
+            const err = document.createElement("div");
+            err.className = "projects-empty";
+            err.textContent = `连仓注册表不可用：${d.registry_error || "registry_invalid"}`;
+            projectsListEl.append(err);
+            return;
+          }
+          if (!repos.length) {
+            const empty = document.createElement("div");
+            empty.className = "projects-empty";
+            empty.textContent = "还没有登记任何项目仓。在安装目录执行下面命令，再点「刷新脉动」：";
+            const code = document.createElement("code");
+            code.textContent = "python engine/scripts/governance/repo_link.py add --path <你的项目目录>";
+            empty.append(code);
+            projectsListEl.append(empty);
+            return;
+          }
+          for (const r of repos) {
+            const row = document.createElement("div");
+            row.className = "projects-row";
+            const head = document.createElement("div");
+            head.className = "projects-row-head";
+            const role = document.createElement("span");
+            role.className = "projects-badge" + (r.role === "mother" ? " role-mother" : "");
+            role.textContent = r.role === "mother" ? "母仓" : "肢体";
+            const name = document.createElement("span");
+            name.className = "projects-name";
+            name.textContent = r.name || r.id || "?";
+            const state = document.createElement("span");
+            state.className = "projects-badge" + (projectsStateTone(r.pulse_state) ? ` ${projectsStateTone(r.pulse_state)}` : "");
+            state.textContent = projectsStateLabel(r.pulse_state);
+            head.append(role, name, state);
+            const meta = document.createElement("div");
+            meta.className = "projects-meta";
+            const bits = [];
+            if (r.kind) bits.push(r.kind);
+            if (r.tier) bits.push(r.tier);
+            if (r.head) bits.push(`head ${r.head}`);
+            if (r.branch) bits.push(`分支 ${r.branch}`);
+            if (typeof r.dirty_count === "number") bits.push(r.dirty_count > 0 ? `未提交改动 ${r.dirty_count}` : "工作区干净");
+            if (typeof r.git_commits === "number") bits.push(`${r.git_commits} 提交`);
+            meta.textContent = bits.join(" · ") || "无实测数据";
+            const pathEl = document.createElement("div");
+            pathEl.className = "projects-path";
+            pathEl.textContent = r.path || "";
+            row.append(head, meta, pathEl);
+            projectsListEl.append(row);
+          }
+        }
+        async function refreshProjects(opts) {
+          if (projectsBusy) return;
+          const trigger = Boolean(opts && opts.trigger);
+          projectsBusy = true;
+          if (projectsRefreshEl) projectsRefreshEl.disabled = true;
+          try {
+            let data = null;
+            try {
+              data = trigger ? await inboxWrite("/api/pet/projects/pulse", {}) : await inboxApi("/api/pet/projects");
+            } catch {
+              data = { ok: false, state: "unavailable", reason: "local_api_unreachable", repos: [], pulse: null };
+            }
+            renderProjects(data);
+          } finally {
+            projectsBusy = false;
+            if (projectsRefreshEl) projectsRefreshEl.disabled = false;
+          }
+        }
+        function openProjects() {
+          uiSound();
+          closeOtherPanels("projects");
+          projectsPanelEl.hidden = false;
+          projectsPanelEl.classList.add("open");
+          if (railProjectsEl) {
+            railProjectsEl.classList.add("active");
+            railProjectsEl.setAttribute("aria-pressed", "true");
+          }
+          refreshProjects();
+        }
+        function closeProjects() {
+          projectsPanelEl.classList.remove("open");
+          projectsPanelEl.hidden = true;
+          if (railProjectsEl) {
+            railProjectsEl.classList.remove("active");
+            railProjectsEl.setAttribute("aria-pressed", "false");
+          }
+        }
+        function toggleProjects() {
+          if (projectsPanelEl.classList.contains("open")) closeProjects();
+          else openProjects();
+        }
+        if (railProjectsEl) railProjectsEl.addEventListener("click", () => toggleProjects());
+        const projectsCloseEl = $("projects-close");
+        if (projectsCloseEl) projectsCloseEl.addEventListener("click", () => closeProjects());
+        if (projectsRefreshEl) projectsRefreshEl.addEventListener("click", () => refreshProjects({ trigger: true }));
+
         // ══ 对话（W9 复用桌宠原 chat_client.js / chat.css）：宿主只负责开关面板 + 状态芯片，发送/渲染/历史交给客户端 ══
         const chatPanelEl = $("chat-panel");
         const chatStateChipEl = $("chat-state-chip");
@@ -6424,6 +6741,7 @@ body[data-theme="crimson"] {
           applyGrowthSummary(snap && snap.capabilities && snap.capabilities.growth);
           if (growthPanelEl.classList.contains("open")) refreshGrowth();
           if (modelPanelEl && modelPanelEl.classList.contains("open")) refreshModelConfig();
+          if (projectsPanelEl && projectsPanelEl.classList.contains("open") && !projectsBusy) refreshProjects();
           applyHomeguardSummary(snap && snap.capabilities && snap.capabilities.home_guard);
           if (homeguardPanelEl.classList.contains("open")) refreshHomeguard();
           if (state === "connected") ensureInboxStream();

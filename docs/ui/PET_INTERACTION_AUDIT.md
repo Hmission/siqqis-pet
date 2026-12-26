@@ -15,7 +15,7 @@
 
 | 能力 | 修复前（不合理裁剪） | 修复后（全生命周期） |
 |---|---|---|
-| **攻性防壁**（原名「家门防壁」） | 只有「结论 / 敲门记录 / 应急与边界」三块只读摘要；`control` 字段显示了却无入口；看不到 `arsenal` 武器/档位，无法部署或开关 | 左栏更名 **防壁**，详情卡更名 **攻性防壁**；新增 SVG 布防图谱（中心 `攻性防壁 x/y ON` + 兵器/伪装/技能反制三瓣 + 8 武器节点，点击开关）；档位步进（拆除 `teardown` / 部署 `deploy` / 升档 `deploy_full`）；核级开关（`master_off` / `clear_master_signal`）；每次动作走二次确认条 → `POST /api/pet/firewall/control` → core `confirm→apply` 双闸（Bearer + 120s 一次性 confirm token）→ 刷新态势；控制不可用/缺 arsenal 诚实降级 |
+| **攻性防壁**（原名「家门防壁」） | 只有「结论 / 敲门记录 / 应急与边界」三块只读摘要；`control` 字段显示了却无入口；看不到 `arsenal` 武器/档位，无法部署或开关 | 左栏更名 **防壁**，详情卡更名 **攻性防壁**；新增 SVG 布防图谱（中心 `已部署 x/y` + 兵器/伪装/技能反制三瓣 + 8 武器节点，点击开关）；档位步进（拆除 `teardown` / 部署 `deploy` 5 常规 / 升档 `deploy_full` 8 全员）；核级开关（`master_off` / `clear_master_signal`）；每次动作走二次确认条 → `POST /api/pet/firewall/control` → core `confirm→apply` 双闸（Bearer + 120s 一次性 confirm token）→ 刷新态势；控制不可用/缺 arsenal 诚实降级 |
 | **项目 · 连仓** | 只读列表 + 刷新脉动；登记/移除必须手工跑 `repo_link.py`，面板成半死功能 | 新增登记表单（路径/id/显示名/kind/tier，Enter 可提交）；登记成功自动脉动；每行肢体「移除」两次点击确认（5 秒复位，母仓不可移除）；错误码与中文信息原样展示；CLI 保留给脚本化 |
 | **记忆 · 跨项目** | 能搜/导入/新增，但改不了、删不掉；写错只能去翻 SQLite/CLI | 每条记忆「编辑」预填表单（标题/内容/范围/项目/类型/标签）→「更新记忆」→ `POST /api/pet/memory/update`；「删除」两次点击确认 → `POST /api/pet/memory/delete`（默认软删）；编辑取消/关闭清态；CLI 保留 |
 | **知识图谱** | 只能搜和重建；节点列表是静态 div，看不到入/出边与相邻节点 | 结果行可点 → `GET /api/pet/kg/node?id=` 展示节点元信息 + 出边/入边（关系 + 邻居类型 + 标签 + 总数）；邻居可继续点击跳转；「关闭详情」/Esc 收起；重建成功自动收起旧详情；节点不存在/失败诚实显示原因 |
@@ -55,9 +55,9 @@
 
 | 门 | 命令 | 结果 |
 |---|---|---|
-| 核心单测（含防壁控制全生命周期） | `npm run test:core`（`python -m unittest discover -s tests -q`） | **73 OK**（含 `tests/test_firewall_control.py`：本地 token/env、401/422、confirm→apply 六动作、409 失配/过期/复用；`test_repo_pulse.py` register/remove；`test_core_memory.py` update/delete） |
+| 核心单测（含防壁控制全生命周期） | `npm run test:core`（`python -m unittest discover -s tests -q`） | **74 OK**（含 `tests/test_firewall_control.py`：本地 token/env、401/422、confirm→apply 六动作、409 失配/过期/复用、configured vs runtime、deploy 5 项 / deploy_full 8 项 / teardown 0；`test_repo_pulse.py` register/remove；`test_core_memory.py` update/delete） |
 | 桥与前端单测 | `npm test` | **81 pass / 0 fail**（getHomeGuard 白名单、controlFirewall 双闸/本地令牌/失败、register/remove、memoryUpdate/Delete、getKgNode、关闭态零请求） |
-| 攻性防壁真机门 | `npm run test:home-guard` | **20 PASS**：改名、五块齐、控制不可用禁用、quiet 8 节点图谱、点节点→确认条→confirm→apply（Bearer + 一次性 token）→刷新节点、档位取消零请求、档位确认 teardown→刷新、不可达/关闭零请求 |
+| 攻性防壁真机门 | `npm run test:home-guard` | **24 PASS**：改名、五块齐、控制不可用禁用、quiet 8 节点图谱、点节点→确认条→confirm→apply（Bearer + 一次性 token）→刷新节点、档位取消零请求、teardown→刷新、**部署→控制台切到「部署」5/8 std→升档切到「升档」8/8 high**、视觉可读性（三主题实色/深色图谱/标签无重叠）、不可达/关闭零请求 |
 | 面板生命周期真机门 | `npm run test:panels` | **14 PASS**：无令牌写闸门 403 不触达 core；项目登记/自动脉动/重复 id 错误/两次点击移除；记忆编辑预填/更新/两次点击删除/空态；知识节点详情/出边邻居跳转/关闭详情 |
 | 前端静态门 | `node scripts/lint_frontend.mjs` | PASS（DOM 157 / CSS 59 / JS $() 143，无死样式/死 $()/未加载脚本） |
 | 布局与静态接线 | `npm run test:ui` / `npm run verify` | B5d 防壁改名与开合通过；verify 含新路由顺序与 needle；详见本轮最终验证记录 |

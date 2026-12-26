@@ -4,38 +4,41 @@ meta:
   surface_doc: docs/platform/SIQQIS_FRPC_ATTACK_SURFACE_AND_DECOY.md
 weapons:
   eggshell:
-    enabled: true
+    enabled: false
     note: 纯 ASGI 边界防护与响应安全头
     impl: scripts/firewall/eggshell/input_sanitizer.py
   detector:
-    enabled: true
+    enabled: false
     note: 持续扫描 lineage/cost/session/supervision
     impl: scripts/firewall/detector.py
   honeytrap:
-    enabled: true
+    enabled: false
+    require_king_live_auth: true
     note: 8099 前端埋隐形按钮 + 后端 honey_trap_endpoint 路由
     impl: scripts/firewall/honey_trap_endpoint.py
     router_prefix: /api/honey
   semantic_guard:
-    enabled: true
+    enabled: false
+    require_king_live_auth: true
     note: prompt_bomb 只允许作用于诱饵响应，不污染正常业务响应
     impl: scripts/firewall/prompt_bomb_templates.py
     default_combo: AB
   immune_learner:
-    enabled: true
+    enabled: false
     note: 基于公共态势与演练样本生成人工复核建议
     impl: scripts/firewall/immune_learner.py
   control_plane:
-    enabled: true
+    enabled: false
     note: 管理员令牌与短时动作绑定确认控制面
     impl: scripts/firewall/arsenal_toggle.py
   observability:
-    enabled: true
+    enabled: false
     note: 八域五态与新鲜度公共投影
     impl: siqqis_core/src/siqqis_core/firewall/runtime.py
 deception:
   deception:
-    enabled: true
+    enabled: false
+    require_king_live_auth: true
     note: banner/OS/version/error/fake endpoint 统一伪装能力
     impl: scripts/firewall/deception_banner.py
 global:

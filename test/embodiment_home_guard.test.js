@@ -107,6 +107,9 @@ test("getHomeGuard 扩展：arsenal/detector/stranger/control 全量归一（只
     verdict: "quiet",
     summary_cn: "攻性防壁 · 安静",
     posture_level: "std",
+    configured_on: 5,
+    configured_total: 8,
+    configured_posture_level: "std",
     layers_on: 5,
     layers_total: 8,
     live_on: 4,
@@ -121,6 +124,10 @@ test("getHomeGuard 扩展：arsenal/detector/stranger/control 全量归一（只
       reason: null,
       slots: { eggshell: { huge: true } },
       posture: "partial",
+      configured_on: 5,
+      configured_total: 8,
+      configured_posture: "partial",
+      configured_posture_level: "std",
       layers_on: 5,
       layers_total: 8,
       live_on: 4,
@@ -134,6 +141,9 @@ test("getHomeGuard 扩展：arsenal/detector/stranger/control 全量归一（只
     const data = await bridge.getHomeGuard({ env: { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` } });
     assert.equal(data.ok, true);
     assert.equal(data.posture_level, "std");
+    assert.equal(data.configured_on, 5);
+    assert.equal(data.configured_total, 8);
+    assert.equal(data.configured_posture_level, "std");
     assert.equal(data.detector.verdict, "quiet");
     assert.equal(data.detector.freshness.state, "fresh");
     assert.equal(data.detector.freshness.age_sec, 12);
@@ -146,6 +156,8 @@ test("getHomeGuard 扩展：arsenal/detector/stranger/control 全量归一（只
     assert.equal("secret" in data.emergency, false);
     assert.equal(data.arsenal.loaded, true);
     assert.equal(data.arsenal.posture, "partial");
+    assert.equal(data.arsenal.configured_on, 5);
+    assert.equal(data.arsenal.configured_posture_level, "std");
     assert.equal(data.arsenal.weapons.on, 4);
     assert.equal(data.arsenal.weapons.total, 7);
     assert.deepEqual(data.arsenal.weapons.items.eggshell, { enabled: true, effective_enabled: true, state: "live", note: "边界", impl: "i.py" });

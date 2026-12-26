@@ -128,6 +128,9 @@ const FIREWALL_QUIET = {
   verdict: "quiet",
   summary_cn: "攻性防壁 · 安静",
   posture_level: "high",
+  configured_on: 8,
+  configured_total: 8,
+  configured_posture_level: "high",
   layers_on: 8,
   layers_total: 8,
   live_on: 6,
@@ -140,6 +143,10 @@ const FIREWALL_QUIET = {
     loaded: true,
     data_quality: "ok",
     posture: "full",
+    configured_on: 8,
+    configured_total: 8,
+    configured_posture: "full",
+    configured_posture_level: "high",
     layers_on: 8,
     layers_total: 8,
     live_on: 6,
@@ -190,14 +197,43 @@ function startMock() {
           it.state = it.enabled ? "live" : "disabled";
           if (it.enabled) { fw.layers_on = 8; fw.live_on = 6; arsenal.layers_on = 8; arsenal.live_on = 6; arsenal.weapons.on = 7; fw.posture_level = "high"; }
           else { fw.layers_on = Math.max(0, (fw.layers_on || 1) - 1); fw.live_on = Math.max(0, (fw.live_on || 1) - 1); arsenal.layers_on = fw.layers_on; arsenal.live_on = fw.live_on; arsenal.weapons.on = Math.max(0, (arsenal.weapons.on || 1) - 1); fw.posture_level = "std"; }
+          const cfgCount = Object.values(((arsenal.weapons || {}).items) || {}).filter((x) => x.enabled === true).length + Object.values(((arsenal.deception || {}).items) || {}).filter((x) => x.enabled === true).length;
+          fw.configured_on = cfgCount; fw.configured_total = 8; fw.configured_posture_level = cfgCount === 0 ? "off" : cfgCount === 8 ? "high" : "std"; fw.configured_posture = cfgCount === 0 ? "all_disabled" : cfgCount === 8 ? "full" : "partial";
+          arsenal.configured_on = cfgCount; arsenal.configured_total = 8; arsenal.configured_posture_level = fw.configured_posture_level; arsenal.configured_posture = fw.configured_posture;
           return send(200, { ok: true, message: `${it.enabled ? "enabled" : "disabled"} ${body.weapon}` });
         }
         if (body && body.action === "teardown") {
           if (arsenal.weapons) for (const it of Object.values(arsenal.weapons.items || {})) { it.enabled = false; it.effective_enabled = false; it.state = "disabled"; }
           if (arsenal.deception) for (const it of Object.values(arsenal.deception.items || {})) { it.enabled = false; it.effective_enabled = false; it.state = "disabled"; }
           fw.posture_level = "off"; fw.layers_on = 0; fw.live_on = 0;
-          if (arsenal) { arsenal.posture = "all_disabled"; arsenal.layers_on = 0; arsenal.layers_total = 8; arsenal.live_on = 0; if (arsenal.weapons) arsenal.weapons.on = 0; if (arsenal.deception) arsenal.deception.on = 0; }
+          fw.configured_on = 0; fw.configured_total = 8; fw.configured_posture = "all_disabled"; fw.configured_posture_level = "off";
+          if (arsenal) { arsenal.posture = "all_disabled"; arsenal.layers_on = 0; arsenal.layers_total = 8; arsenal.live_on = 0; arsenal.configured_on = 0; arsenal.configured_total = 8; arsenal.configured_posture = "all_disabled"; arsenal.configured_posture_level = "off"; if (arsenal.weapons) arsenal.weapons.on = 0; if (arsenal.deception) arsenal.deception.on = 0; }
           return send(200, { ok: true, message: "disabled 8 weapons" });
+        }
+        if (body && (body.action === "deploy" || body.action === "deploy_full")) {
+          const full = body.action === "deploy_full";
+          const setSlot = (cat, name, en, eff) => {
+            const it = arsenal[cat] && arsenal[cat].items && arsenal[cat].items[name];
+            if (!it) return;
+            it.enabled = en;
+            it.effective_enabled = eff;
+            it.state = eff ? "live" : en ? "mounted" : "disabled";
+          };
+          for (const n of ["eggshell", "detector", "honeytrap", "semantic_guard", "immune_learner", "control_plane", "observability"]) {
+            const en = full ? true : !["honeytrap", "semantic_guard"].includes(n);
+            const eff = en && ["control_plane", "observability"].includes(n);
+            setSlot("weapons", n, en, eff);
+          }
+          setSlot("deception", "deception", full, false);
+          const cfgCount = full ? 8 : 5;
+          const lvl = full ? "high" : "std";
+          const post = full ? "full" : "partial";
+          fw.configured_on = cfgCount; fw.configured_total = 8; fw.configured_posture = post; fw.configured_posture_level = lvl;
+          fw.posture = post; fw.posture_level = lvl; fw.layers_on = 2; fw.live_on = 2;
+          arsenal.configured_on = cfgCount; arsenal.configured_total = 8; arsenal.configured_posture = post; arsenal.configured_posture_level = lvl;
+          arsenal.posture = post; arsenal.layers_on = 2; arsenal.layers_total = 8; arsenal.live_on = 2;
+          arsenal.weapons.on = 2; arsenal.deception.on = 0;
+          return send(200, { ok: true, message: `deploy${full ? "_full" : ""} enabled ${full ? 3 : 5} slots` });
         }
         return send(200, { ok: true, message: `${body && body.action ? body.action : "ok"} accepted` });
       }
@@ -557,6 +593,68 @@ async function main() {
     );
     if (offState.includes("当前：拆除")) ok("C 档位执行后刷新：控制台显示当前拆除");
     else bad("C 拆除后状态不符", offState.slice(0, 160));
+
+    // 部署 → 控制台按钮应切换到「部署」（回归用户反馈：点部署不切换）
+    await cdp.evaluate(`(() => { const btn = document.querySelector('#homeguard-body .homeguard-level[data-level="std"]'); if (btn) btn.click(); return !!btn; })()`);
+    const deployConfirm = await waitFor(
+      () => cdp.evaluate(`(() => { const bar = document.getElementById('homeguard-confirm'); const txt = (document.getElementById('homeguard-confirm-text') || {}).textContent || ''; return bar && !bar.hidden && txt.includes('布防档位：部署') ? txt : null; })()`),
+      6000,
+      "部署确认条",
+    );
+    if (deployConfirm.includes("常规防壁能力")) ok("C 部署：点击「部署」出现二次确认条");
+    else bad("C 部署确认文案不符", deployConfirm.slice(0, 160));
+    await cdp.evaluate("document.getElementById('homeguard-confirm-ok').click(); true");
+    const deployedState = await waitFor(
+      () =>
+        cdp.evaluate(`(() => {
+          const body = document.getElementById('homeguard-body');
+          if (!body) return null;
+          const t = body.textContent || '';
+          const active = body.querySelector('.homeguard-level.is-active');
+          const std = body.querySelector('.homeguard-level[data-level="std"]');
+          const status = (document.getElementById('homeguard-status') || {}).textContent || '';
+          if (!t.includes('当前：部署') || !active || active.dataset.level !== 'std' || !std || std.getAttribute('aria-checked') !== 'true') return null;
+          if (!t.includes('已部署 5 / 8') || !t.includes('运行确认 2 / 8')) return null;
+          return { activeLevel: active.dataset.level, status, text: t };
+        })()`),
+      10000,
+      "部署后控制台切换",
+    );
+    if (deployedState.activeLevel === "std" && deployedState.status.includes("已执行：布防档位：部署") && deployedState.status.includes("deploy enabled 5 slots")) {
+      ok("C 部署：控制台切到「部署」✓ · 已部署 5/8 · 运行确认 2/8 · 状态显示 deploy enabled 5 slots");
+    } else bad("C 部署后切换不符", JSON.stringify(deployedState));
+
+    const deployCalls = mock.state.controlCalls;
+    const dc0 = deployCalls[4] || {};
+    const dc1 = deployCalls[5] || {};
+    if (
+      deployCalls.length === 6 &&
+      dc0.url === "/api/siqqis/firewall/control/confirm" && dc0.body && dc0.body.action === "deploy" &&
+      dc1.url === "/api/siqqis/firewall/control/apply" && dc1.body && dc1.body.action === "deploy" && dc1.body.confirm_token === "ct-5"
+    ) {
+      ok("C 部署链路：confirm→apply action=deploy + 一次性 confirm_token=ct-5");
+    } else bad("C 部署链路请求不符", JSON.stringify(deployCalls.slice(4)));
+
+    // 升档 → 控制台切到「升档」
+    await cdp.evaluate(`(() => { const btn = document.querySelector('#homeguard-body .homeguard-level[data-level="high"]'); if (btn) btn.click(); return !!btn; })()`);
+    await waitFor(() => cdp.evaluate(`(() => { const bar = document.getElementById('homeguard-confirm'); const txt = (document.getElementById('homeguard-confirm-text') || {}).textContent || ''; return bar && !bar.hidden && txt.includes('布防档位：升档') ? txt : null; })()`), 6000, "升档确认条");
+    await cdp.evaluate("document.getElementById('homeguard-confirm-ok').click(); true");
+    const highState = await waitFor(
+      () =>
+        cdp.evaluate(`(() => {
+          const body = document.getElementById('homeguard-body');
+          if (!body) return null;
+          const t = body.textContent || '';
+          const active = body.querySelector('.homeguard-level.is-active');
+          return t.includes('当前：升档') && active && active.dataset.level === 'high' && t.includes('已部署 8 / 8') ? { activeLevel: active.dataset.level } : null;
+        })()`),
+      10000,
+      "升档后控制台切换",
+    );
+    const highCalls = mock.state.controlCalls;
+    if (highState.activeLevel === "high" && highCalls.length === 8 && highCalls[6].body && highCalls[6].body.action === "deploy_full" && highCalls[7].body && highCalls[7].body.action === "deploy_full" && highCalls[7].body.confirm_token === "ct-7") {
+      ok("C 升档：控制台切到「升档」✓ · 已部署 8/8 · action=deploy_full");
+    } else bad("C 升档后切换不符", JSON.stringify({ state: highState, calls: highCalls.slice(6) }));
 
     mock.state.firewall = FIREWALL_UNKNOWN;
     mock.state.controlCalls = [];

@@ -559,6 +559,9 @@ function _homeGuardFail(config, state, reason) {
     verdict: null,
     summary: null,
     posture_level: null,
+    configured_on: null,
+    configured_total: null,
+    configured_posture_level: null,
     layers_on: null,
     layers_total: null,
     live_on: null,
@@ -581,6 +584,10 @@ function _safeArsenal(a) {
     layers_on: _numOrNull(a.layers_on),
     layers_total: _numOrNull(a.layers_total),
     live_on: _numOrNull(a.live_on),
+    configured_on: _numOrNull(a.configured_on),
+    configured_total: _numOrNull(a.configured_total),
+    configured_posture: _strOrNull(a.configured_posture),
+    configured_posture_level: _strOrNull(a.configured_posture_level),
     weapons: null,
     deception: null,
     skill_counterattack: null,
@@ -618,6 +625,9 @@ async function getHomeGuard({ env = process.env, timeoutMs } = {}) {
     res.verdict = _strOrNull(raw.verdict);
     res.summary = _strOrNull(raw.summary_cn);
     res.posture_level = _strOrNull(raw.posture_level);
+    res.configured_on = _numOrNull(raw.configured_on);
+    res.configured_total = _numOrNull(raw.configured_total);
+    res.configured_posture_level = _strOrNull(raw.configured_posture_level);
     res.layers_on = _numOrNull(raw.layers_on);
     res.layers_total = _numOrNull(raw.layers_total);
     res.live_on = _numOrNull(raw.live_on);

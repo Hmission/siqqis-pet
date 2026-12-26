@@ -58,6 +58,8 @@ core 34 路由：`/healthz`；数据 31 条 —— `/api/siqqis/observation`、`
 - 读：`GET /api/siqqis/firewall/situation`（含 `arsenal` / `detector` / `stranger_attempts` / `emergency_state` / `control`）与桌宠 `GET /api/pet/home-guard`（白名单归一 `siqqis.pet.home_guard.v1`）。
 - 写：`POST /api/siqqis/firewall/control/confirm` → 一次性 `confirm_token`（120s，绑定完整动作，二次消费 409）→ `POST /api/siqqis/firewall/control/apply`；动作白名单 `set_weapon` / `deploy` / `deploy_full` / `teardown` / `master_off` / `clear_master_signal`；执行走 `scripts.firewall.arsenal_toggle` 审计路径。
 - 令牌：`SIQQIS_FIREWALL_ADMIN_TOKEN` 优先；未设则 core 在 `engine/data/runtime/firewall_admin_token` 按需生成 0600 本机令牌，`control.token_source` 如实报 `env` / `local_file` / `unavailable`；桌宠桥读同一来源并经写闸门 `POST /api/pet/firewall/control` 调用。
+- 状态口径：`configured_on/configured_total/configured_posture_level` 表示 arsenal 已部署配置（控制台档位/图谱以它为准）；`layers_on/layers_total/posture_level` 表示运行确认（configured ∧ implemented ∧ mounted ∧ running ∧ data_quality=ok）。单包 core 真实在岗的防壁组件只有 `control_plane` + `observability`（`serve.py` 注入 `firewall_runtime_state`），其余武器未挂载时运行确认诚实为 0、不假报生效；`SIQQIS_HONEY_TRAPS=off` 仍最高优先。
+- 档位语义：出厂 `arsenal.yaml` 默认全关；`deploy` 启用常规 5 项（eggshell/detector/immune_learner/control_plane/observability）；3 项主动反制（honeytrap/semantic_guard/deception）带 `require_king_live_auth: true`，仅 `deploy_full` 升档启用；`teardown` 全关。
 - 桌宠面板：左栏「防壁」→「攻性防壁」详情卡（SVG 布防图谱 + 档位步进 拆除/部署/升档 + 核级 master_off/清除 signal + 单武器开关 + 二次确认条）；不可达/关闭/缺 arsenal 诚实降级不画合成图。
 
 ## 3. 环境变量（统一 `SIQQIS_*`）

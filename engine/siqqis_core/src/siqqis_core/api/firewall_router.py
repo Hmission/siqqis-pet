@@ -164,6 +164,15 @@ def build_situation(root: Path = ROOT, runtime_state: Mapping[str, Any] | None =
             "total": len(items),
             "items": items,
         }
+    configured_on = sum(
+        1
+        for cat in categories.values()
+        for item in (cat.get("items") or {}).values()
+        if item.get("enabled") is True
+    )
+    configured_total = sum(int(cat.get("total") or 0) for cat in categories.values())
+    configured_posture = "all_disabled" if configured_on == 0 else "full" if configured_on == configured_total else "partial"
+    configured_posture_level = "off" if configured_on == 0 else "high" if configured_on == configured_total else "std"
     verdict = snapshot["security_verdict"]
     if detector_quality == "ok" and detector_freshness["state"] == "fresh":
         verdict = str(verdict_value.get("verdict") or "unknown")
@@ -190,11 +199,19 @@ def build_situation(root: Path = ROOT, runtime_state: Mapping[str, Any] | None =
             "weapons": categories["weapons"],
             "deception": categories["deception"],
             "skill_counterattack": categories["skill_counterattack"],
+            "configured_on": configured_on,
+            "configured_total": configured_total,
+            "configured_posture": configured_posture,
+            "configured_posture_level": configured_posture_level,
             **snapshot,
         },
         "capabilities": snapshot["capabilities"],
         "posture": snapshot["posture"],
         "posture_level": "off" if snapshot["effective_on"] == 0 else "high" if snapshot["effective_on"] == snapshot["total"] else "std",
+        "configured_on": configured_on,
+        "configured_total": configured_total,
+        "configured_posture": configured_posture,
+        "configured_posture_level": configured_posture_level,
         "layers_on": snapshot["effective_on"],
         "layers_total": snapshot["total"],
         "live_on": sum(1 for item in snapshot["capabilities"].values() if item["effective_enabled"]),

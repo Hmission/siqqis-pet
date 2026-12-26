@@ -8,7 +8,8 @@
 
 - **命名**：左栏入口 = **防壁**；详情卡片标题 = **攻性防壁**。历史名「家门防壁」作废，不再出现在用户面。
 - **产品模型**：单用户本机产品（主人开自家门不是越权）——安全靠「写闸门 + Bearer 令牌 + 短时 confirm token 双闸 + 二次确认条 + 审计日志」，不套多租户威胁模型。
-- **完整交互**：只读态势 + 图形化布防图谱（中心 + 三类花瓣 + 武器节点）+ 档位步进（拆除/部署/升档）+ 核级开关（master_off / 清除 signal）+ 单武器开关；每个动作都是真控制，不是只读摘要。
+- **完整交互**：只读态势 + 图形化布防图谱（中心 `已部署 x/y` + 三类枢纽 + 武器节点）+ 档位步进（拆除/部署/升档）+ 核级开关（master_off / 清除 signal）+ 单武器开关；每个动作都是真控制，不是只读摘要。
+- **已部署 vs 运行确认（两层口径，不混报）**：`configured_on/configured_total/configured_posture_level` = arsenal 配置启用（控制台档位与图谱以它为准）；`layers_on/layers_total/posture_level` = 运行确认（configured ∧ implemented ∧ mounted ∧ running ∧ data_quality=ok）。单包 core 真实在岗只有 `control_plane` + `observability`，其余武器未挂载时运行确认保持 0、不假报生效；`SIQQIS_HONEY_TRAPS=off` 仍最高优先。
 - **诚实边界**：缺 `arsenal` 配置/控制入口不可用/上游不可达时，面板如实降级（不画合成图、不补绿、不显示假 0）；环境变量 `SIQQIS_HONEY_TRAPS=off` 优先级高于面板控制，面板只展示不绕过。
 
 ## 2. 上游真源
@@ -17,13 +18,13 @@
 
 `GET /api/siqqis/firewall/situation`（schema `siqqis_core.firewall.situation.v1`）：
 
-- 顶层：`verdict`、`summary_cn`、`posture`、`posture_level`（`off` / `std` / `high`）、`layers_on`、`layers_total`、`live_on`。
+- 顶层：`verdict`、`summary_cn`、`posture`、`posture_level`（运行确认档位：`off`/`std`/`high`）、`configured_on`、`configured_total`、`configured_posture`、`configured_posture_level`（已部署配置档位）、`layers_on`、`layers_total`、`live_on`。
 - `detector`：`verdict` / `reason` / `data_quality` / `freshness{state, age_sec}`。
 - `stranger_attempts`：`honey_triggered` / `honey_triggered_24h` / `synthetic_excluded` / `data_quality` / `window`。
 - `emergency_state`：`kill_signal_active` / `env_master_off` / `signal_mtime` / `data_quality`。
 - `external_edge`：`status` / `reason`。
 - `control`：`{available, reason, auth, confirm_ttl_sec, token_source}`；`token_source` ∈ `env` / `local_file` / `unavailable`。
-- `arsenal`：`{loaded, data_quality, posture, layers_on, layers_total, live_on, weapons, deception, skill_counterattack}`；每个类别 `{on, total, items{name:{enabled, effective_enabled, state, note, impl}}}`。
+- `arsenal`：`{loaded, data_quality, posture, configured_on, configured_total, configured_posture, configured_posture_level, layers_on, layers_total, live_on, weapons, deception, skill_counterattack}`；每个类别 `{on, total, items{name:{enabled, effective_enabled, state, note, impl}}}`。
 
 ### 2.2 控制面（写；core 路由）
 
@@ -38,9 +39,9 @@
 | action | 参数 | 语义 |
 |---|---|---|
 | `set_weapon` | `weapon`（`eggshell` / `detector` / `honeytrap` / `semantic_guard` / `immune_learner` / `control_plane` / `observability` / `deception`），`enabled`（bool） | 单武器开/关（`arsenal.yaml` 的 `enabled`；退役槽位 422） |
-| `deploy` | — | 部署常规防壁（`apply_deploy(include_live_required=False)`） |
-| `deploy_full` | — | 升档全员设防（`apply_deploy_full`） |
-| `teardown` | — | 拆除全部武器（`apply_teardown`） |
+| `deploy` | — | 部署常规武器：启用 5 项（eggshell/detector/immune_learner/control_plane/observability），跳过带 `require_king_live_auth: true` 的 3 项 → configured 5/8 `std` |
+| `deploy_full` | — | 升档全员设防：启用含 honeytrap/semantic_guard/deception 在内的全部 8 项 → configured 8/8 `high` |
+| `teardown` | — | 拆除全部武器（`apply_teardown`）→ configured 0/8 `off` |
 | `master_off` | — | 触发全局熄灯：写 `master_off.signal` 并关闭全部武器 |
 | `clear_master_signal` | — | 清除 `master_off.signal`（恢复可部署） |
 
@@ -70,9 +71,13 @@
   "verdict": "quiet",
   "summary": "攻性防壁 · 安静",
   "posture_level": "std",
-  "layers_on": 5,
+  "configured_on": 5,
+  "configured_total": 8,
+  "configured_posture": "partial",
+  "configured_posture_level": "std",
+  "layers_on": 2,
   "layers_total": 8,
-  "live_on": 4,
+  "live_on": 2,
   "honey_triggered_24h": 3,
   "data_quality": "ok",
   "detector": { "verdict": "quiet", "reason": null, "data_quality": "ok", "freshness": { "state": "fresh", "age_sec": 12 } },
@@ -81,8 +86,9 @@
   "control": { "available": true, "reason": null, "auth": "bearer_local_token+short_lived_confirm_token", "confirm_ttl_sec": 120, "token_source": "local_file" },
   "arsenal": {
     "loaded": true, "data_quality": "ok", "posture": "partial",
-    "layers_on": 5, "layers_total": 8, "live_on": 4,
-    "weapons": { "on": 4, "total": 7, "items": { "eggshell": { "enabled": true, "effective_enabled": true, "state": "live", "note": "…", "impl": "…" } } },
+    "configured_on": 5, "configured_total": 8, "configured_posture": "partial", "configured_posture_level": "std",
+    "layers_on": 2, "layers_total": 8, "live_on": 2,
+    "weapons": { "on": 2, "total": 7, "items": { "eggshell": { "enabled": true, "effective_enabled": false, "state": "mounted", "note": "…", "impl": "…" } } },
     "deception": { "on": 1, "total": 1, "items": {} },
     "skill_counterattack": { "on": 0, "total": 0, "items": {} }
   },
@@ -105,9 +111,9 @@
 
 - **左栏 rail**：待办 / 邮件 / 对话 / **防壁** / 成长 / 项目 / 记忆 / 知识 / 形象 / 主题 / 声音 / 模型 / AI 工坊 / 锁定+隐宠；托盘菜单同名「攻性防壁（防壁态势 · 部署与交互）」。
 - **面板 `#homeguard-panel`（标题「攻性防壁」）**：静态结构 `头部 + #homeguard-status + #homeguard-confirm（二次确认条） + #homeguard-body`；渲染五块：
-  1. **结论**：verdict 中文 + summary + 设防等级/层数/在线层 + 探测器（verdict/原因/新鲜度）。
-  2. **攻性防壁布防图谱**：SVG 星形（中心 `攻性防壁 x/y ON` + 兵器/伪装/技能反制三类花瓣 + 8 武器节点，双环布局）；节点可点=开/关该武器（点击只弹二次确认条，不直接发请求）；悬停 title 看 note；`arsenal.loaded !== true` 时显示「布防配置不可用（…）。不展示合成布防图。」。
-  3. **攻性防壁控制台**：当前档位 chip + master_off chip；档位步进器 3 键（拆除→`teardown` / 部署→`deploy` / 升档→`deploy_full`，当前档置灰高亮）；核级开关（触发 `master_off` / 清除 signal，仅 `kill_signal_active` 时可清除）；控制入口可用性 + 令牌来源 + confirm TTL 提示；控制不可用时全部写按钮禁用且明示原因。
+  1. **结论**：verdict 中文 + summary + 设防等级（按 configured 档位）+ 已部署层 x/y + 运行确认 x/y（在线数）+ 探测器（verdict/原因/新鲜度）。
+  2. **攻性防壁布防图谱**：SVG 星形（中心 `攻性防壁 x/y 已部署` + 运行确认行；兵器顶部横排 + 左下技能反制 + 右下伪装枢纽 + 8 武器节点）；节点按 configured `enabled` 显示已部署/关闭，运行确认另用 ◐/● 区分；点击节点=开/关该武器（只弹二次确认条，不直接发请求）；悬停 title 含状态与 note；`arsenal.loaded !== true` 时显示「布防配置不可用（…）。不展示合成布防图。」。
+  3. **攻性防壁控制台**：当前档位 chip（按 configured_posture_level）+ master_off chip；档位步进器 3 键（拆除→`teardown` / 部署→`deploy` / 升档→`deploy_full`，当前档 disabled+高亮）；核级开关（触发 `master_off` / 清除 signal，仅 `kill_signal_active` 时可清除）；控制入口可用性 + 令牌来源 + confirm TTL 提示 + 「部署以 arsenal 配置为准、运行确认由挂载证据决定」说明；控制不可用时全部写按钮禁用且明示原因。
   4. **敲门记录**：近 24 小时触发、真实蜜罐命中、已排除合成演练、数据质量。
   5. **应急与边界**：紧急关闭信号 / 环境总闸关闭 / 控制入口（可用（令牌来源） 或 未开放（中文原因））/ 外沿状态。
 - **二次确认条**：任何动作先写 `homeguardPending` → 展示「将要执行：… —— … 确认后立即执行并写入审计记录。」→ 「确认执行」发 `POST /api/pet/firewall/control`；「取消」/Esc 清空 pending 且不发请求；执行中禁用按钮；成功后 `refreshHomeguard()` 重拉态势并刷新图谱；失败显示中文原因且不补绿。
@@ -119,9 +125,9 @@
 
 | 门 | 命令 | 覆盖 |
 |---|---|---|
-| 核心控制面单测 | `python -m unittest tests.test_firewall_control -q`（含在 `npm run test:core`） | 本地 token 自动生成 0600 / env 覆盖 / status / 401 / 422 / confirm→apply 全动作（set_weapon、deploy、deploy_full、teardown、master_off、clear_master_signal）/ 409 失配·过期·复用 / 隔离 root |
-| 桥契约单测 | `node --test test/embodiment_home_guard.test.js` | getHomeGuard 归一（含白名单裁剪）/ 缺测 null / quiet / bad_payload / http_500 / disabled 零请求 / snapshot 无 mind·evolution / controlFirewall env·本地文件·缺令牌·校验·关闭·失败 |
-| 真机具身门 | `npm run test:home-guard` | Electron mock：防壁改名、五块齐、控制不可用禁用、quiet 8 节点图谱、节点点击→确认条→confirm→apply（Bearer+ct）→刷新节点、档位取消不发请求、档位确认 teardown→刷新、不可达/关闭零请求 |
+| 核心控制面单测 | `python -m unittest tests.test_firewall_control -q`（含在 `npm run test:core`） | 本地 token 自动生成 0600 / env 覆盖 / status / 401 / 422 / confirm→apply 全动作（set_weapon、deploy、deploy_full、teardown、master_off、clear_master_signal）/ 409 失配·过期·复用 / **configured 0→5(std)→8(high)→0(off)、运行确认仅 control_plane+observability、deploy 5 项与 deploy_full 3 项分流** / 隔离 root |
+| 桥契约单测 | `node --test test/embodiment_home_guard.test.js` | getHomeGuard 归一（含 configured 字段与白名单裁剪）/ 缺测 null / quiet / bad_payload / http_500 / disabled 零请求 / snapshot 无 mind·evolution / controlFirewall env·本地文件·缺令牌·校验·关闭·失败 |
+| 真机具身门 | `npm run test:home-guard` | Electron mock：防壁改名、五块齐、控制不可用禁用、quiet 8 节点图谱、节点点击→确认条→confirm→apply（Bearer+ct）→刷新节点、档位取消不发请求、teardown→刷新、**部署→控制台切「部署」5/8 std→升档切「升档」8/8 high**、视觉可读性（三主题实色/深色图谱/标签无重叠）、不可达/关闭零请求 |
 | 面板生命周期门 | `npm run test:panels` | 写闸门 403 未触达 core；项目登记/移除；记忆编辑/删除；知识节点详情/邻居跳转 |
 | 回归 | `npm run verify` + `npm run test:ui` | 路由/DOM 入册 + catch-all 顺序 + 负向回潮守卫（旧 rail/panel 出现即红）+ B5d 防壁面板开合 |
 

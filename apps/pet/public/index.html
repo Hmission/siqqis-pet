@@ -7832,8 +7832,8 @@ body[data-theme="crimson"] {
         };
         const FIREWALL_LEVELS = [
           { id: "off", label: "拆除", icon: "⊘", sub: "全武器熄灯", action: "teardown", desc: "拆除全部武器：关闭 arsenal 配置中的全部能力。" },
-          { id: "std", label: "部署", icon: "◈", sub: "常规武器全启", action: "deploy", desc: "部署常规防壁能力：启用常规武器（不含需核级确认的扩展项）。" },
-          { id: "high", label: "升档", icon: "⚡", sub: "核反制全启", action: "deploy_full", desc: "升档到全员设防：启用全部主动反制能力。" },
+          { id: "std", label: "部署", icon: "◈", sub: "常规武器全启", action: "deploy", desc: "部署常规防壁能力：启用常规武器（不含需核级确认的主动反制项）。" },
+          { id: "high", label: "升档", icon: "⚡", sub: "核反制全启", action: "deploy_full", desc: "升档到全员设防：启用全部主动反制能力（含需核级确认项）。" },
         ];
         let homeguardBusy = false;
         let homeguardActing = false;
@@ -7915,16 +7915,21 @@ body[data-theme="crimson"] {
           wrap.className = "homeguard-console";
           const head = document.createElement("div");
           head.className = "homeguard-graph-head";
+          const cfgOn = arsenal.configured_on != null ? arsenal.configured_on : arsenal.layers_on;
+          const cfgTotal = arsenal.configured_total != null ? arsenal.configured_total : arsenal.layers_total;
           const count = document.createElement("span");
           count.className = "homeguard-graph-stat";
-          count.textContent = `${mindText(arsenal.layers_on)} / ${mindText(arsenal.layers_total)} ON${arsenal.live_on != null ? ` · 在线 ${arsenal.live_on}` : ""}`;
+          count.textContent = `已部署 ${mindText(cfgOn)} / ${mindText(cfgTotal)}`;
+          const runChip = document.createElement("span");
+          runChip.className = "homeguard-graph-stat";
+          runChip.textContent = `运行确认 ${mindText(arsenal.layers_on)} / ${mindText(arsenal.layers_total)}`;
           const posture = document.createElement("span");
           posture.className = "homeguard-graph-stat";
-          posture.textContent = zhText(ZH_TEXT.posture, arsenal.posture, "未知");
+          posture.textContent = zhText(ZH_TEXT.posture, arsenal.configured_posture_level || arsenal.posture, "未知");
           const hint = document.createElement("span");
           hint.className = "homeguard-graph-hint";
           hint.textContent = controlAvailable ? "点击节点 = 开/关该武器（需二次确认）· 悬停看说明" : "控制入口不可用：仅可查看布防图";
-          head.append(count, posture, hint);
+          head.append(count, runChip, posture, hint);
           wrap.append(head);
 
           const box = document.createElement("div");
@@ -7953,8 +7958,6 @@ body[data-theme="crimson"] {
 
           const cx = 300;
           const cy = 236;
-          const coreOn = arsenal.layers_on != null ? arsenal.layers_on : 0;
-          const coreTotal = arsenal.layers_total != null ? arsenal.layers_total : 0;
           const cats = [
             { key: "weapons", label: "兵器", color: "#22c55e", hub: { x: 300, y: 120 }, mode: "top" },
             { key: "deception", label: "伪装", color: "#f59e0b", hub: { x: 462, y: 292 }, mode: "right" },
@@ -7969,7 +7972,8 @@ body[data-theme="crimson"] {
             svg.appendChild(E("line", { x1: cx, y1: cy, x2: hx, y2: hy, stroke: cat.color, "stroke-width": "1.4", "stroke-opacity": "0.45", "stroke-dasharray": "5 4" }));
             svg.appendChild(E("circle", { cx: hx, cy: hy, r: 30, fill: cat.color, "fill-opacity": "0.16", stroke: cat.color, "stroke-opacity": names.length ? "0.75" : "0.35", "stroke-width": "1.6" }));
             svg.appendChild(E("text", { x: hx, y: hy - 1, "text-anchor": "middle", "font-size": "12.5", fill: cat.color, "font-weight": "700" }, cat.label));
-            svg.appendChild(E("text", { x: hx, y: hy + 15, "text-anchor": "middle", "font-size": "10.5", fill: cat.color, "fill-opacity": "0.9" }, `${block.on != null ? block.on : 0}/${block.total != null ? block.total : names.length}`));
+            const hubOn = names.filter((n) => items[n] && items[n].enabled === true).length;
+            svg.appendChild(E("text", { x: hx, y: hy + 15, "text-anchor": "middle", "font-size": "10.5", fill: cat.color, "fill-opacity": "0.9" }, `${hubOn}/${names.length}`));
             if (!names.length) continue;
             const coords = names.map((name, idx) => {
               if (cat.mode === "top") {
@@ -7990,22 +7994,23 @@ body[data-theme="crimson"] {
               const effective = lyr.effective_enabled === true;
               const retired = lyr.state === "retired";
               const clickable = controlAvailable && !retired && !homeguardActing;
-              const nodeColor = effective ? cat.color : (enabled ? "#94a3b8" : "#4b5563");
-              svg.appendChild(E("line", { x1: hx, y1: hy, x2: nx, y2: ny, stroke: nodeColor, "stroke-width": "1.2", "stroke-opacity": effective ? "0.7" : "0.35" }));
+              const deployed = enabled === true;
+              const nodeColor = deployed ? cat.color : "#4b5563";
+              svg.appendChild(E("line", { x1: hx, y1: hy, x2: nx, y2: ny, stroke: nodeColor, "stroke-width": "1.2", "stroke-opacity": deployed ? "0.72" : "0.35" }));
               const g = E("g", { style: `cursor:${clickable ? "pointer" : "not-allowed"};`, "data-weapon": name, "data-enabled": enabled ? "1" : "0", "data-effective": effective ? "1" : "0", "data-state": lyr.state || "unknown" });
               g.setAttribute("transform", `translate(${nx},${ny})`);
               if (clickable) {
                 g.setAttribute("tabindex", "0");
                 g.setAttribute("role", "button");
               }
-              const outer = E("circle", { r: 10.5, fill: nodeColor, "fill-opacity": effective ? "0.95" : "0.38", stroke: cat.color, "stroke-opacity": effective ? "0.95" : "0.45", "stroke-width": "1.7" });
-              if (effective) outer.setAttribute("filter", "url(#hgFwGlow)");
+              const outer = E("circle", { r: 10.5, fill: nodeColor, "fill-opacity": deployed ? (effective ? "0.95" : "0.72") : "0.38", stroke: cat.color, "stroke-opacity": deployed ? "0.95" : "0.45", "stroke-width": "1.7" });
+              if (deployed && effective) outer.setAttribute("filter", "url(#hgFwGlow)");
               g.appendChild(outer);
-              g.appendChild(E("text", { "text-anchor": "middle", y: 3.5, "font-size": "10", fill: effective ? "#081018" : "#dbe4f3", "font-weight": "700" }, effective ? "●" : "○"));
+              g.appendChild(E("text", { "text-anchor": "middle", y: 3.5, "font-size": "10", fill: deployed ? "#081018" : "#dbe4f3", "font-weight": "700" }, deployed ? (effective ? "●" : "◐") : "○"));
               const zhName = FIREWALL_WEAPON_ZH[name] || name;
               const labelY = cat.mode === "top" ? -(10.5 + 9) : (10.5 + 20);
-              g.appendChild(E("text", { x: 0, y: labelY, "text-anchor": "middle", "font-size": "14", "font-weight": "600", fill: effective ? "#f3e8ff" : "#cbd5e1", stroke: "rgba(6,10,20,0.92)", "stroke-width": "3", "paint-order": "stroke", "stroke-linejoin": "round" }, zhName));
-              const stateZh = retired ? "已退役" : effective ? "生效中" : enabled ? "已启用（未生效）" : "已关闭";
+              g.appendChild(E("text", { x: 0, y: labelY, "text-anchor": "middle", "font-size": "14", "font-weight": "600", fill: deployed ? "#f3e8ff" : "#cbd5e1", stroke: "rgba(6,10,20,0.92)", "stroke-width": "3", "paint-order": "stroke", "stroke-linejoin": "round" }, zhName));
+              const stateZh = retired ? "已退役" : (deployed && effective) ? "已部署 · 运行中" : deployed ? "已部署（运行未确认）" : "已关闭";
               g.appendChild(E("title", {}, `${name} · ${zhName} · ${stateZh}${lyr.note ? ` · ${lyr.note}` : ""}`));
               if (clickable) {
                 const onPick = () => {
@@ -8026,10 +8031,13 @@ body[data-theme="crimson"] {
               svg.appendChild(g);
             });
           }
-          const coreColor = coreOn > 0 ? "#22c55e" : "#94a3b8";
-          svg.appendChild(E("circle", { cx, cy, r: 46, fill: "#141b2d", stroke: coreColor, "stroke-width": "2.2", filter: "url(#hgFwGlow)" }));
-          svg.appendChild(E("text", { x: cx, y: cy - 2, "text-anchor": "middle", "font-size": "15", fill: "#f5f3ff", "font-weight": "700" }, "攻性防壁"));
-          svg.appendChild(E("text", { x: cx, y: cy + 18, "text-anchor": "middle", "font-size": "11.5", fill: "#c4b5fd" }, `${coreOn} / ${coreTotal} ON`));
+          const cfgCoreOn = cfgOn != null ? cfgOn : 0;
+          const cfgCoreTotal = cfgTotal != null ? cfgTotal : 0;
+          const coreColor = cfgCoreOn > 0 ? "#22c55e" : "#94a3b8";
+          svg.appendChild(E("circle", { cx, cy, r: 48, fill: "#141b2d", stroke: coreColor, "stroke-width": "2.2", filter: "url(#hgFwGlow)" }));
+          svg.appendChild(E("text", { x: cx, y: cy - 7, "text-anchor": "middle", "font-size": "15", fill: "#f5f3ff", "font-weight": "700" }, "攻性防壁"));
+          svg.appendChild(E("text", { x: cx, y: cy + 9, "text-anchor": "middle", "font-size": "11.5", fill: "#c4b5fd" }, `${cfgCoreOn} / ${cfgCoreTotal} 已部署`));
+          svg.appendChild(E("text", { x: cx, y: cy + 24, "text-anchor": "middle", "font-size": "9.5", fill: "#94a3b8" }, `${mindText(arsenal.layers_on)} / ${mindText(arsenal.layers_total)} 运行确认`));
           box.appendChild(svg);
           wrap.append(box);
           return wrap;
@@ -8066,11 +8074,14 @@ body[data-theme="crimson"] {
           const conclKids = [];
           conclKids.push(mindEl("div", "homeguard-verdict" + (calm ? "" : " is-warn"), zhText(ZH_TEXT.verdict, data.verdict, "未知")));
           if (data.summary) conclKids.push(mindEl("div", "mind-sub", data.summary));
+          const configuredOn = data.configured_on != null ? data.configured_on : data.layers_on;
+          const configuredTotal = data.configured_total != null ? data.configured_total : data.layers_total;
+          const cfgLevel = data.configured_posture_level || data.posture_level;
           const kv1 = mindEl("div", "mind-kv");
           const row1 = (k, v) => kv1.append(mindEl("span", "k", k), mindEl("span", "", v));
-          row1("设防等级", zhText(ZH_TEXT.posture, data.posture_level, "未知"));
-          row1("设防层", `${mindText(data.layers_on)} / ${mindText(data.layers_total)}`);
-          row1("在线层", mindText(data.live_on));
+          row1("设防等级", zhText(ZH_TEXT.posture, cfgLevel, "未知"));
+          row1("已部署层", `${mindText(configuredOn)} / ${mindText(configuredTotal)}`);
+          row1("运行确认", `${mindText(data.layers_on)} / ${mindText(data.layers_total)}${data.live_on != null ? `（在线 ${data.live_on}）` : ""}`);
           const det = data.detector && typeof data.detector === "object" ? data.detector : null;
           if (det) {
             const fresh = det.freshness ? ` · 新鲜度 ${zhText(ZH_TEXT.freshness, det.freshness.state)}` : "";
@@ -8091,11 +8102,12 @@ body[data-theme="crimson"] {
           consoleWrap.className = "homeguard-console";
           const cHead = document.createElement("div");
           cHead.className = "homeguard-console-head";
-          const curLevel = FIREWALL_LEVELS.find((lv) => lv.id === data.posture_level);
-          const curZh = curLevel ? curLevel.label : zhText(ZH_TEXT.posture, data.posture_level, "未知");
+          const curLevelId = String(cfgLevel || "");
+          const curLevel = FIREWALL_LEVELS.find((lv) => lv.id === curLevelId);
+          const curZh = curLevel ? curLevel.label : zhText(ZH_TEXT.posture, cfgLevel, "未知");
           const curChip = document.createElement("span");
-          curChip.className = "homeguard-console-chip" + (data.posture_level === "high" ? " is-on" : "");
-          curChip.textContent = `当前：${curZh} · ${mindText(data.layers_on)} / ${mindText(data.layers_total)} ON${data.live_on != null ? ` · 在线 ${data.live_on}` : ""}`;
+          curChip.className = "homeguard-console-chip" + (curLevelId === "high" ? " is-on" : "");
+          curChip.textContent = `当前：${curZh} · 已部署 ${mindText(configuredOn)} / ${mindText(configuredTotal)} · 运行确认 ${mindText(data.layers_on)} / ${mindText(data.layers_total)}`;
           cHead.append(curChip);
           if (killActive) {
             const killChip = document.createElement("span");
@@ -8114,7 +8126,7 @@ body[data-theme="crimson"] {
             btn.type = "button";
             btn.dataset.level = lv.id;
             btn.dataset.method = lv.action;
-            const active = String(data.posture_level || "") === lv.id;
+            const active = curLevelId === lv.id;
             btn.className = "homeguard-level" + (active ? " is-active" : "") + (lv.id === "high" ? " is-high" : "");
             btn.setAttribute("role", "radio");
             btn.setAttribute("aria-checked", active ? "true" : "false");
@@ -8180,7 +8192,7 @@ body[data-theme="crimson"] {
             ctrlNote.textContent = `控制不可用：${zhReason((ctrl && ctrl.reason) || "admin_token_unavailable")}；仅可查看现行态势，不提供写操作。`;
           } else {
             const ttl = ctrl && ctrl.confirm_ttl_sec ? `${ctrl.confirm_ttl_sec} 秒内有效` : "短时有效";
-            ctrlNote.textContent = `控制入口：可用 · 令牌来源：${tokenSourceLabel(ctrl)} · 两段式确认：${ttl} · 点击后需在确认条二次确认，执行结果写审计日志。`;
+            ctrlNote.textContent = `控制入口：可用 · 令牌来源：${tokenSourceLabel(ctrl)} · 两段式确认：${ttl} · 点击后需在确认条二次确认，执行结果写审计日志。部署状态以 arsenal 配置为准；运行确认由当前进程挂载证据决定（未挂载时保持 0，不假报生效）。`;
           }
           consoleWrap.append(ctrlNote);
           consoleKids.push(consoleWrap);

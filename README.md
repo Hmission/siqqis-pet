@@ -149,7 +149,7 @@ python engine/scripts/search/kg_preflight.py "连仓脉动" --json
 左栏「防壁」→「攻性防壁」详情卡：不是只读摘要，而是可部署、可交互的完整控制面。
 
 - **图形化布防图谱**：SVG 中心「攻性防壁 x/y ON」+ 兵器 / 伪装 / 技能反制三瓣 + 8 个武器节点（蛋壳边界/威胁检测/蜜罐诱捕/欺骗伪装/语义守卫/免疫学习/控制中枢/观测面）；点击节点开关武器，悬停看说明。
-- **档位步进**：拆除（`teardown`）/ 部署（`deploy`）/ 升档（`deploy_full`）；**核级开关**：触发 `master_off` 全局熄灯、清除 signal 恢复（与档位正交）。
+- **档位步进**：拆除（`teardown`，全关）/ 部署（`deploy`，启用常规 5 项）/ 升档（`deploy_full`，再启用 3 项需核级确认的主动反制）；**核级开关**：触发 `master_off` 全局熄灯、清除 signal 恢复（与档位正交）。面板以「已部署（arsenal 配置）」为准显示档位与图谱，并单独显示「运行确认（当前进程挂载证据）」——单包 core 真实在岗为 control_plane + observability，其余未挂载项如实显示运行未确认、不假报生效；出厂默认全部关闭。
 - **安全双闸**：每次动作先进二次确认条 → 桌宠写闸门（同源 + JSON + `x-pet-token`）→ core `POST /firewall/control/confirm` 取 120 秒一次性 `confirm_token` → `POST /firewall/control/apply` 执行并写审计；管理员令牌优先 `SIQQIS_FIREWALL_ADMIN_TOKEN`，否则 core 在本机 `engine/data/runtime/firewall_admin_token` 按需生成（0600）。
 - **诚实降级**：控制不可用/缺 arsenal 配置/上游不可达时明示原因，档位禁用、不画合成图；`SIQQIS_HONEY_TRAPS=off` 优先级更高，不绕过。
 - 契约：[docs/ui/EMBODIMENT_HOME_GUARD_CONTRACT.md](docs/ui/EMBODIMENT_HOME_GUARD_CONTRACT.md) · 交互盘点：[docs/ui/PET_INTERACTION_AUDIT.md](docs/ui/PET_INTERACTION_AUDIT.md)。
@@ -224,7 +224,7 @@ npm start                  # 或 Windows 双击 硅炁桌宠.exe（无黑窗启�
 
 ```bash
 npm test                 # node:test（81 项）：状态源往返 / 模型配置 / 面板几何 / 桥（防壁控制/连仓/记忆/知识）等
-npm run test:core        # python -m unittest discover -s tests -q（73 项：核心契约 / 34 路由 / 防壁控制面 / 模型 / 记忆 / KG / 安装 / 连仓）
+npm run test:core        # python -m unittest discover -s tests -q（74 项：核心契约 / 34 路由 / 防壁控制面与档位 / 模型 / 记忆 / KG / 安装 / 连仓）
 npm run verify           # 结构 / 接线 / 契约 / 前后端死代码门 + 状态行为门（含单发行包接线门）
 npm run verify:engine    # python scripts/verify_engine.py（核心必需件 + daemon 导入闭包）
 npm run verify:core      # verify_engine + test:core + scan_purity.py --include-engine
@@ -241,7 +241,7 @@ npm run package          # verify 后打单发行包 tar.gz（默认只带默认
 npm run release:check    # 发布门（版本一致 / 测试 / worktree / payload / purity / audit / release）
 ```
 
-维护者发版前另跑：`python scripts/siqqis_release_preflight.py`（7 项：健康 / 路由面 / 单库哨兵 / 调度新鲜度 / 单实例 / 资源预算 / 备份还原）与 `python scripts/siqqis_release_acceptance.py`（8 项本机实机验收）。当前实测：**34 路由 · 73 py tests · 81 node tests · preflight 7/7 · acceptance 8/8 · purity 0 命中**。
+维护者发版前另跑：`python scripts/siqqis_release_preflight.py`（7 项：健康 / 路由面 / 单库哨兵 / 调度新鲜度 / 单实例 / 资源预算 / 备份还原）与 `python scripts/siqqis_release_acceptance.py`（8 项本机实机验收）。当前实测：**34 路由 · 74 py tests · 81 node tests · preflight 7/7 · acceptance 8/8 · purity 0 命中**。
 
 > 干净克隆（无模型资产）下 `npm run verify` 应保持 PASS；缺模型时 `doctor` 给 WARN（引导页形态）而非 FAIL。
 

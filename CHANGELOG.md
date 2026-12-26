@@ -10,7 +10,7 @@
 - **项目面板全生命周期**：core `/api/siqqis/subrepos/{register,remove}`（与 `repo_link.py` 同一实现；母仓不可移除）+ 桥 `registerProject/removeProject` + 主进程 `/api/pet/projects/{add,remove}`（写闸门）；面板新增登记表单（路径/id/显示名/kind/tier，Enter 提交）与每行两次点击「移除」（5 秒复位），登记/移除后自动脉动刷新，错误码中文原样展示。
 - **记忆面板全生命周期**：`memory_bridge.update_memory` / `delete_memory` 调整（已软删再删返回 False）；core `/api/siqqis/memory/{update,delete}` + 桥 `memoryUpdate/memoryDelete` + 主进程 `/api/pet/memory/{update,delete}`（写闸门）；面板新增表单类型/标签、每条「编辑」预填→「更新记忆」+「取消编辑」、「删除」两次点击确认（默认软删）。
 - **知识图谱节点详情**：桥 `getKgNode()` + 主进程 `GET /api/pet/kg/node`；面板结果行可点 → 节点元信息 + 出边/入边（关系/邻居类型/标签/总数）+ 邻居连续跳转 + 关闭详情（Esc 同步）。
-- **文档**：新增 `docs/ui/PET_INTERACTION_AUDIT.md`（全量面板交互矩阵 + 本轮修复 + 保留只读/CLI 边界 + 验收门）；重写 `EMBODIMENT_HOME_GUARD_CONTRACT.md`；更新 `EMBODIMENT_PROJECTS/MEMORY/KNOWLEDGE_GRAPH_CONTRACT.md`、`CORE_RUNTIME.md`、`SINGLE_RELEASE_PACKAGE.md`、`ORGAN_MASTER_TREE.md`、`organ_manifest.json`、`EMBODIMENT_CAPABILITIES_ROADMAP.md`、`UI_EXPOSURE_AUDIT.md`、`INDEX.md`、`install.md`、`README.md`、`quickstart.json`、`APP_INTRO_COPY.md`（路由 27→34、测试数 73 py / 81 node、面板交互说明）。
+- **文档**：新增 `docs/ui/PET_INTERACTION_AUDIT.md`（全量面板交互矩阵 + 本轮修复 + 保留只读/CLI 边界 + 验收门）；重写 `EMBODIMENT_HOME_GUARD_CONTRACT.md`；更新 `EMBODIMENT_PROJECTS/MEMORY/KNOWLEDGE_GRAPH_CONTRACT.md`、`CORE_RUNTIME.md`、`SINGLE_RELEASE_PACKAGE.md`、`ORGAN_MASTER_TREE.md`、`organ_manifest.json`、`EMBODIMENT_CAPABILITIES_ROADMAP.md`、`UI_EXPOSURE_AUDIT.md`、`INDEX.md`、`install.md`、`README.md`、`quickstart.json`、`APP_INTRO_COPY.md`（路由 27→34、测试数 74 py / 81 node、面板交互说明）。
 
 ### Changed
 - core 路由 27→34：+ `firewall/control/{status,confirm,apply}`、`subrepos/{register,remove}`、`memory/{update,delete}`；契约数字同步到 `tests/test_core_profile.py`、`tests/test_llm_router.py`、`tests/test_product_kg.py`、`scripts/siqqis_release_preflight.py`、`engine/scripts/governance/product_invariants_probe.py`。
@@ -19,11 +19,12 @@
 ### Fixed
 - 记忆列表渲染时处于请求忙碌态导致「编辑/删除」按钮永久置灰：改为仅当前编辑项禁用，命中由 handler 防重入。
 - 攻性防壁控制台当前档位显示与档位名称统一（拆除/部署/升档）。
+- **攻性防壁部署按钮不切换修复（用户实测反馈）**：根因＝面板档位/图谱读取运行态 `effective_on`，单包 core 未挂载防壁中间件导致永远 0；且种子 `arsenal.yaml` 全开使 `deploy` 实际改 0 项。修复＝situation/bridge 新增 `configured_on/configured_total/configured_posture_level`（已部署配置）与运行确认分层展示；种子 `arsenal.yaml` 默认全关；`honeytrap/semantic_guard/deception` 加 `require_king_live_auth: true`，`deploy` 启用常规 5 项（configured 5/8 `std`）、`deploy_full` 升档 8/8 `high`、`teardown` 0/8 `off`；core `serve.py` 如实注入在岗的 `control_plane` + `observability` 运行态（其余未挂载运行确认保持 0，不假报生效）；前端控制台/图谱/结论改用 configured 状态并在节点与文案区分「已部署 / 运行确认」；单测与真机门补 deploy/deploy_full 切换断言（真机 24 PASS），实机经桌宠写闸门实测 deploy→deploy_full→teardown 后配置原样恢复。
 - **攻性防壁视觉可读性优化**：三主题新增 `--surface-solid` 实色表面，卡片/内层块/档位按钮/确认条/芯片全部改为不透明实色（不再让宠物背景透出）；布防图底板固定深色高对比，重新排布为顶部 7 武器横排 + 左/右下分类枢纽，8 个节点标签 14px 无重叠、不越界；移除重复的图谱标题；当前激活档位禁用态保持满不透明；探测器 `file_missing` 原因中文化。
 
 ### 新增测试与门（`0.6.1`）
 - `tests/test_firewall_control.py`（本地 token/env、401/422、confirm→apply 六动作、409 失配/过期/复用）；`tests/test_repo_pulse.py` 增 register/remove；`tests/test_core_memory.py` 增 update/delete/34 路由；`tests/test_core_profile.py` 34 路由。
-- `test/embodiment_home_guard.test.js` 扩展归一/控制面；`test/embodiment_bridge.test.js` 增 register/remove/update/delete/getKgNode/关闭态；`test/home_guard_embodiment.check.mjs` 升交互真机门（19 PASS）。
+- `test/embodiment_home_guard.test.js` 扩展归一/控制面；`test/embodiment_bridge.test.js` 增 register/remove/update/delete/getKgNode/关闭态；`test/home_guard_embodiment.check.mjs` 升交互真机门（24 PASS，含部署/升档切换与视觉可读性断言）。
 - 新增 `test/panel_lifecycle.check.mjs`（`npm run test:panels`，14 PASS：写闸门 403 + 项目登记移除 + 记忆编辑删除 + 知识节点详情/邻居跳转）。
 
 ## [0.6.0] - 2026-12-26

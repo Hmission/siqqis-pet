@@ -54,9 +54,12 @@ from siqqis_core.firewall.capabilities import (  # noqa: E402
     resolve_slot,
 )
 from siqqis_core.firewall.events import write_lineage  # noqa: E402
+from siqqis_core.firewall.paths import effective_arsenal_path, runtime_arsenal_path, seed_arsenal_path  # noqa: E402
 from siqqis_core.firewall.runtime import assess_capabilities  # noqa: E402
 
-CONFIG_PATH = ROOT / "config" / "firewall" / "arsenal.yaml"
+SEED_CONFIG_PATH = seed_arsenal_path(ROOT)
+RUNTIME_CONFIG_PATH = runtime_arsenal_path(ROOT)
+CONFIG_PATH = RUNTIME_CONFIG_PATH
 TOGGLE_LOG = ROOT / "logs" / "firewall" / "toggle.log"
 MASTER_OFF_SIGNAL = ROOT / "data" / "firewall" / "master_off.signal"
 
@@ -77,18 +80,27 @@ def _now() -> str:
 def _read_config() -> dict[str, Any]:
     if yaml is None:
         raise RuntimeError("pyyaml not installed · pip install pyyaml")
-    if not CONFIG_PATH.exists():
-        raise FileNotFoundError(f"missing {CONFIG_PATH}")
-    return yaml.safe_load(CONFIG_PATH.read_text(encoding="utf-8")) or {}
+    path = Path(CONFIG_PATH)
+    if not path.exists():
+        # 出厂 seed 只读；未写入运行期覆盖时以 seed 为有效配置（测试可 patch CONFIG_PATH 指向临时文件）
+        if path == RUNTIME_CONFIG_PATH and SEED_CONFIG_PATH.exists():
+            path = SEED_CONFIG_PATH
+        else:
+            raise FileNotFoundError(f"missing {path}")
+    return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
 
 
 def _write_config(cfg: dict[str, Any]) -> None:
     if yaml is None:
         raise RuntimeError("pyyaml not installed")
-    CONFIG_PATH.write_text(
+    path = Path(CONFIG_PATH)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(
         yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False),
         encoding="utf-8",
     )
+    os.replace(tmp, path)
 
 
 def _log(line: str) -> None:
@@ -403,6 +415,33 @@ def apply_deploy_full(
         action="deploy_full",
         lineage_type="firewall_http_toggle",
     )
+
+
+def apply_reset_defaults(*, source: str = "api") -> tuple[int, str]:
+    """恢复出厂姿态：删除运行期覆盖（回 seed：边界盾影子开 + 攻性武器全关），并清除 master_off 信号。"""
+    path = Path(CONFIG_PATH)
+    try:
+        if path.exists() and path != SEED_CONFIG_PATH:
+            path.unlink()
+        elif path == SEED_CONFIG_PATH and path.exists():
+            pass
+        else:
+            # 测试/自定义 CONFIG_PATH：把 seed 内容写回自定义路径，保持可读一致
+            if SEED_CONFIG_PATH.exists() and path != SEED_CONFIG_PATH:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(SEED_CONFIG_PATH.read_text(encoding="utf-8"), encoding="utf-8")
+        set_master_signal(False)
+        _log(f"RESET_DEFAULTS  source={source}")
+        _try_lineage(
+            action="reset_defaults",
+            target="*",
+            detail={"source": source},
+            lineage_type="firewall_http_toggle" if source != "cli" else "firewall_toggle",
+            actor=source,
+        )
+    except Exception as exc:  # noqa: BLE001
+        return 1, f"reset_defaults failed: {type(exc).__name__}: {exc}"
+    return 0, "factory defaults restored (boundary shadow on; offensive weapons off)"
 
 
 # ----------------------------------------------------------------------------

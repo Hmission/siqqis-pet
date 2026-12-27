@@ -163,8 +163,8 @@
 
 | 器官 | 状态 | 入口/数据 | 说明 |
 |---|---|---|---|
-| 攻性防壁 | `LIVE` | `/api/siqqis/firewall/situation` + `/api/siqqis/firewall/control/{status,confirm,apply}` | 态势 + 图形化布防图谱/档位步进/master_off 核级开关（桌宠「防壁」面板可交互）；令牌 env 优先或本机 0600 自动生成 |
-| 蛋壳防壁 | `PARTIAL` | `scripts/firewall/eggshell` | SSE 回放已修；公开 engine 使用 |
+| 攻性防壁 | `LIVE/PARTIAL` | `/api/siqqis/firewall/situation` + `/api/siqqis/firewall/control/{status,confirm,apply}` | 边界盾 Eggshell 真实挂载（默认影子 ON/六形态）+ detector 每周期巡检；攻性 7 项默认 OFF、控制面/图谱/档位/五态/自检/审计/恢复出厂；种子只读+运行期覆盖；除边界盾/detector/控制面/观测面外其余攻性武器未挂载（运行确认诚实 0） |
+| 蛋壳防壁 | `LIVE` | `siqqis_core/firewall/mount.py` + `config/firewall/eggshell.yaml` | 单包 core 真实 ASGI 中间件挂载；默认 shadow 记录 + 安全头 enforce；`SIQQIS_EGGSHELL=off` 总闸 |
 | 24h 守护 | `PARTIAL` | `scripts/guardian` | engine 带部分守护代码 |
 | 自愈 | `INTERNAL` | self-heal/guardian | 无独立公开页 |
 | 告警/恢复 | `LIVE/PARTIAL` | `alerts`、`recovery_status` | 缺测不冒充健康 |

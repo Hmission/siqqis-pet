@@ -85,7 +85,7 @@ A local-first silicon companion on your desktop — link your projects, keep cro
 | 心跳 | `core_scheduler`：产品硬不变量 + 连仓脉动 + 记忆导入 + KG 刷新 + RSI 五相位 | `engine/data/runtime/siqqis_core_scheduler_state.json` |
 | 感官 | IDE hook 证据（T0）/ 进程枚举（T2）；活动落数据根 | `scripts/hooks/pet_activity_hook.py`、`/api/pet/status` |
 | 脑内联结 | 用户/项目记忆（SQLite）+ 知识图谱（docs/repos/code/memory） | `engine/data/agent_memory/memories.db`、`engine/data/knowledge_graph*.json` |
-| 免疫 / 皮肤 | 攻性防壁：布防图谱（8 武器节点）+ 档位步进 拆除/部署/升档 + 核级 master_off/清除 signal + 二次确认 | 左栏「防壁」← `/api/pet/home-guard`、`POST /api/pet/firewall/control` |
+| 免疫 / 皮肤 | 攻性防壁：边界盾 Eggshell（默认影子开 · 六形态）+ 攻性 7 武器布防图谱 + 五态明细 + 档位步进 拆除/部署/升档/恢复出厂 + 核级 master_off/清除 signal + 自检/审计 + 二次确认 | 左栏「防壁」← `/api/pet/home-guard`、`POST /api/pet/firewall/control` |
 | 手脚（向外延伸） | 连仓肢体项目：只读 git 脉动 + 项目面板 | `engine/scripts/governance/repo_link.py`、左栏「项目」 |
 | 体征一句话 | 顶部状态胶囊（治理分 / 失败数 / 心跳） | `#dw-capsule` |
 | 解剖视图（可选） | 身体窗口 8888（`launch.py`，可开可关） | `ui/` + `launch.py` |
@@ -146,14 +146,17 @@ python engine/scripts/search/kg_preflight.py "连仓脉动" --json
 
 ### 3.5) 攻性防壁（Offensive Firewall · 防壁）
 
-左栏「防壁」→「攻性防壁」详情卡：不是只读摘要，而是可部署、可交互的完整控制面。
+左栏「防壁」→「攻性防壁」详情卡：不是只读摘要，而是可部署、可交互、可自检的完整控制面。
 
-- **图形化布防图谱**：SVG 中心「攻性防壁 x/y ON」+ 兵器 / 伪装 / 技能反制三瓣 + 8 个武器节点（蛋壳边界/威胁检测/蜜罐诱捕/欺骗伪装/语义守卫/免疫学习/控制中枢/观测面）；点击节点开关武器，悬停看说明。
-- **档位步进**：拆除（`teardown`，全关）/ 部署（`deploy`，启用常规 5 项）/ 升档（`deploy_full`，再启用 3 项需核级确认的主动反制）；**核级开关**：触发 `master_off` 全局熄灯、清除 signal 恢复（与档位正交）。面板以「已部署（arsenal 配置）」为准显示档位与图谱，并单独显示「运行确认（当前进程挂载证据）」——单包 core 真实在岗为 control_plane + observability，其余未挂载项如实显示运行未确认、不假报生效；出厂默认全部关闭。
+- **默认档位（边界盾 vs 攻性武器分组）**：出厂**攻性 7 项默认全部关闭**（合规/伦理锁）；**边界盾 Eggshell 独立为一组，默认开启且为影子模式（shadow：只记录不拦截）**，响应安全头 enforce。面板先显示「边界盾 · Eggshell」卡（模式/六形态/开关），再显示攻性防壁图谱与档位。
+- **图形化布防图谱**：SVG 中心「攻性防壁 x/7 已部署」+ 兵器 / 伪装 / 技能反制三瓣 + 7 个攻性武器节点（威胁检测/蜜罐诱捕/欺骗伪装/语义守卫/免疫学习/控制中枢/观测面）；点击节点开关武器，悬停看说明；图谱下方可展开**武器五态明细**（部署/实现/挂载/运行/观测 + 原始状态与数据质量）。
+- **档位步进与出厂复位**：拆除（`teardown`，全关 0/8）/ 部署（`deploy`，常规 5 项合计，攻性 4/7 `std`）/ 升档（`deploy_full`，再启用 3 项需核级确认的主动反制 → 8/8、攻性 7/7 `high`）/ **恢复出厂默认**（`reset_defaults`，删运行期覆盖并清信号 → 边界影子开、攻性 0/7 `off`）；**核级开关**：触发 `master_off` 全局熄灯、清除 signal 恢复。
+- **运行自检与审计**：控制台下方「运行自检 6/6」芯片（布防配置 / 边界配置 / 边界密钥 / 探测器判决 / 运行挂载 / 控制令牌）可重新拉取，`<details>` 展示最近 10 条 toggle 审计；缺测诚实显示原因不补绿。
+- **真实挂载（P0）**：单包 core 真实挂载 Eggshell ASGI 中间件（`firewall/mount.py`，`eggshell.yaml` 六形态，默认影子记录）；`core_scheduler` 每周期运行探测器扫描写 `latest_verdict.json` 与 `attack_log.jsonl`。其余攻性武器当前只实现控制面与配置，未挂载则运行确认诚实为 0。
+- **配置隔离（P0）**：种子 `engine/config/firewall/arsenal.yaml` 只读永不改写；运行期改动只写 `engine/data/firewall/arsenal.runtime.yaml`（缺则回落种子）；`reset_defaults` 删除运行期覆盖。
 - **安全双闸**：每次动作先进二次确认条 → 桌宠写闸门（同源 + JSON + `x-pet-token`）→ core `POST /firewall/control/confirm` 取 120 秒一次性 `confirm_token` → `POST /firewall/control/apply` 执行并写审计；管理员令牌优先 `SIQQIS_FIREWALL_ADMIN_TOKEN`，否则 core 在本机 `engine/data/runtime/firewall_admin_token` 按需生成（0600）。
-- **诚实降级**：控制不可用/缺 arsenal 配置/上游不可达时明示原因，档位禁用、不画合成图；`SIQQIS_HONEY_TRAPS=off` 优先级更高，不绕过。
+- **诚实降级**：控制不可用/缺 arsenal 配置/上游不可达时明示原因，档位禁用、不画合成图；`SIQQIS_HONEY_TRAPS=off`（攻性总闸）与 `SIQQIS_EGGSHELL=off`（边界盾闸）优先级更高，不绕过。
 - 契约：[docs/ui/EMBODIMENT_HOME_GUARD_CONTRACT.md](docs/ui/EMBODIMENT_HOME_GUARD_CONTRACT.md) · 交互盘点：[docs/ui/PET_INTERACTION_AUDIT.md](docs/ui/PET_INTERACTION_AUDIT.md)。
-
 ### 4) 桌宠具身（IDE 状态 · 形象 · 界面）
 
 | 能力 | 说明 |
@@ -181,7 +184,7 @@ python engine/scripts/search/kg_preflight.py "连仓脉动" --json
 - **一个 core，34 条路由**：`siqqis-core` 剖面只监听 `127.0.0.1:8899`；`/healthz` + 31 条数据路由 + 2 条 LLM 路由（观测/天眼/体征/攻性防壁态势与控制面/演化待办/对话/收件箱/连仓登记移除与脉动/记忆增改删/知识图谱与节点详情/模型）。
 - **单实例监督器**：`engine/scripts/ops/siqqis_core_supervisor.py` 原子锁 + 崩溃自动拉起；端口被无关进程占用时报错，不误杀、不混数据根。
 - **数据根**：`engine/data/`（SQLite 单库 `siqqis_core.db` 8 表 + 视图、`agent_memory/memories.db`、`knowledge_graph*.json`、`runtime/`、`logs/`、`model_config.json`）。
-- **周期调度**：8 条产品硬不变量（DB/磁盘/状态单源/声明路径/路由集合/可观测/反馈回路/主权边界）+ 收件箱/演化健康 + 连仓脉动 + 宿主记忆导入 + 知识图谱刷新 + RSI 五相位；状态原子落 `engine/data/runtime/siqqis_core_scheduler_state.json`。
+- **周期调度**：8 条产品硬不变量（DB/磁盘/状态单源/声明路径/路由集合/可观测/反馈回路/主权边界）+ 收件箱摘要/演化健康 + 连仓脉动 + 宿主记忆导入 + 知识图谱刷新 + **防壁探测器巡检** + RSI 五相位；状态原子落 `engine/data/runtime/siqqis_core_scheduler_state.json`。
 - 细节见 [docs/design/CORE_RUNTIME.md](docs/design/CORE_RUNTIME.md) 与 [docs/design/SINGLE_RELEASE_PACKAGE.md](docs/design/SINGLE_RELEASE_PACKAGE.md)。
 
 ## 💡 设计理念 / Design Principles
@@ -224,14 +227,14 @@ npm start                  # 或 Windows 双击 硅炁桌宠.exe（无黑窗启�
 
 ```bash
 npm test                 # node:test（81 项）：状态源往返 / 模型配置 / 面板几何 / 桥（防壁控制/连仓/记忆/知识）等
-npm run test:core        # python -m unittest discover -s tests -q（77 项：核心契约 / 34 路由 / 防壁控制面与档位 / 核心摘要 / 模型 / 记忆 / KG / 安装 / 连仓）
+npm run test:core        # python -m unittest discover -s tests -q（82 项：核心契约 / 34 路由 / 防壁控制面与档位 / P0 运行期隔离+Eggshell 挂载 / 核心摘要 / 模型 / 记忆 / KG / 安装 / 连仓）
 npm run verify           # 结构 / 接线 / 契约 / 前后端死代码门 + 状态行为门（含单发行包接线门）
 npm run verify:engine    # python scripts/verify_engine.py（核心必需件 + daemon 导入闭包）
 npm run verify:core      # verify_engine + test:core + scan_purity.py --include-engine
 npm run purity           # 品牌中立扫描（tracked 文本 + 路径名 0 命中）
 npm run doctor           # 环境与依赖自检（缺件明确列出，不静默兜底）
 npm run test:ui          # Electron + CDP：UI 布局与交互契约（含 项目/记忆/知识/防壁 面板开合）
-npm run test:home-guard  # Electron 真机门：攻性防壁改名/图谱/节点开关/档位/确认条/不可达/关闭
+npm run test:home-guard  # Electron 真机门：防壁改名/边界盾分组/五态明细/自检/图谱/节点开关/档位/恢复出厂/确认条/不可达/关闭
 npm run test:panels      # Electron 真机门：写闸门 403 + 项目登记移除 + 记忆编辑删除 + 知识节点详情/跳转
 npm run test:idle-perf   # Electron + CDP：静息 0 帧 / 30fps / 像素比上限
 npm run e2e:clean-boot   # 干净开箱：空数据根真启动，不假亮 / 不假警 / 缺件可解释
@@ -241,7 +244,7 @@ npm run package          # verify 后打单发行包 tar.gz（默认只带默认
 npm run release:check    # 发布门（版本一致 / 测试 / worktree / payload / purity / audit / release）
 ```
 
-维护者发版前另跑：`python scripts/siqqis_release_preflight.py`（7 项：健康 / 路由面 / 单库哨兵 / 调度新鲜度 / 单实例 / 资源预算 / 备份还原）与 `python scripts/siqqis_release_acceptance.py`（8 项本机实机验收）。当前实测：**34 路由 · 77 py tests · 81 node tests · preflight 7/7 · acceptance 8/8 · purity 0 命中**。
+维护者发版前另跑：`python scripts/siqqis_release_preflight.py`（7 项：健康 / 路由面 / 单库哨兵 / 调度新鲜度 / 单实例 / 资源预算 / 备份还原）与 `python scripts/siqqis_release_acceptance.py`（8 项本机实机验收）。当前实测：**34 路由 · 82 py tests · 81 node tests · preflight 7/7 · acceptance 8/8 · purity 0 命中**。
 
 > 干净克隆（无模型资产）下 `npm run verify` 应保持 PASS；缺模型时 `doctor` 给 WARN（引导页形态）而非 FAIL。
 
@@ -297,7 +300,7 @@ F:\SiqqisPet  (或 D:\siqqis)
 
 - **只监听回环**：core 仅 `127.0.0.1:8899`；桌宠本机 API 仅 `127.0.0.1`。不对外暴露端口、不上云、无遥测。
 - **写闸门**：所有写操作（对话发送、待办接受/拒绝、模型 Key 保存、攻性防壁动作、连仓登记/移除/脉动刷新、记忆新增/编辑/删除/导入、图谱重建）都要同源 `Origin` + `Content-Type: application/json` + 页面注入的每进程一次性令牌 `x-pet-token`。
-- **攻性防壁双闸**：桌面动作需先过二次确认条，再由 core 校验 Bearer 管理员令牌 + 120 秒一次性 `confirm_token`（动作绑定、用后即焚）；令牌优先 `SIQQIS_FIREWALL_ADMIN_TOKEN`，否则本机 `engine/data/runtime/firewall_admin_token`（0600）按需生成。
+- **攻性防壁双闸**：桌面动作需先过二次确认条，再由 core 校验 Bearer 管理员令牌 + 120 秒一次性 `confirm_token`（动作绑定、用后即焚）；令牌优先 `SIQQIS_FIREWALL_ADMIN_TOKEN`，否则本机 `engine/data/runtime/firewall_admin_token`（0600）按需生成。种子配置 `engine/config/firewall/arsenal.yaml` 只读，运行期改动只落 `engine/data/firewall/arsenal.runtime.yaml`；攻性武器出厂默认全关，边界盾 Eggshell 默认影子守门。
 - **密钥只落本机**：Key 存 `engine/data/model_config.json`（0600，不回显）；日志/响应/状态永不含 Key；打包器拒绝 `.env*`、`model_config.json`、`*.db`、备份文件入包。
 - **只读边界**：连仓只读项目仓 git 元数据；知识图谱只读本机文档/代码/记忆；宿主 `MEMORY.md` 只读导入、不改写；不代改项目文件、不执行项目脚本。
 - **人在回路**：高危/付费/写动作显式确认；待办接受只记录审批、不自动执行；对话常驻成本告知、可中止。
@@ -310,7 +313,7 @@ F:\SiqqisPet  (或 D:\siqqis)
 
 | 状态 | 当前内容 |
 |---|---|
-| ✅ 已可用（实测） | 桌宠形象/衣橱/静息功耗 · IDE 状态播报（Qoder/DSH）· 对话与流式 · 攻性防壁交互（布防图谱/档位/核级开关/二次确认）· 连仓登记/移除/脉动 · 项目/记忆/知识面板全生命周期（编辑/删除/节点详情）· 跨项目记忆（导入/搜索/新增/编辑/软删/注入）· 知识图谱（构建/查询/节点详情/重建）· 单软件 core 34 路由与监督器 · 三态/门禁/打包 |
+| ✅ 已可用（实测） | 桌宠形象/衣橱/静息功耗 · IDE 状态播报（Qoder/DSH）· 对话与流式 · 攻性防壁交互（边界盾 Eggshell 真实挂载 / 攻性 7 武器图谱与档位 / 五态自检 / 审计 / 恢复出厂 / 二次确认）· 连仓登记/移除/脉动 · 项目/记忆/知识面板全生命周期（编辑/删除/节点详情）· 跨项目记忆（导入/搜索/新增/编辑/软删/注入）· 知识图谱（构建/查询/节点详情/重建）· 单软件 core 34 路由与监督器 · 三态/门禁/打包 |
 | 🟡 部分可用 | 宿主扩展注册（payload 可装，扩展 API 未真机验证）· 多 IDE 记忆（先支持宿主记忆目录存在的宿主，缺失如实空态）· 记忆检索为关键词（非向量语义）· 图谱为文件级（非 AST 符号图）· 成长协议（摘要/技能树） |
 | 🟠 预览 | 对话工具调用/高危确认投影（已接，真实执行面随宿主/路由） |
 | ⛔ 未开放（已登记） | 自主执行 M3/权限档位 · 情绪引擎 · 跨机同步 · 向量语义检索 · AST 函数级调用图 · 开机自启 / 首次模型向导（由安装步骤覆盖） |
@@ -373,14 +376,14 @@ F:\SiqqisPet  (或 D:\siqqis)
 - **Project linking** — register/remove limbs in the desktop 「项目」 panel (or `repo_link.py`); read-only git pulse every scheduler cycle; automatic pulse on register.
 - **Cross-project memory** — local SQLite (`engine/data/agent_memory/memories.db`) for user + project memories; read-only import from host memory dirs; top-3 relevant memories auto-injected into `/api/llm/*` (`memory_used`); 「记忆」 panel with add/edit/soft-delete + CLI.
 - **Local knowledge graph** — docs, repos, code units and memories linked into `knowledge_graph.json` / `kg_lite.json` / `kg_skeleton.json` / `doc_index.json` / `kg_slices/` (Wenpu-compatible); 「知识」 panel with node detail, in/out edges and neighbor navigation + rebuild; `kg_preflight.py`.
-- **Offensive firewall (防壁 → 攻性防壁)** — interactive SVG defense graph (8 weapon nodes), posture stepper (teardown/deploy/deploy_full), core master_off / clear signal, two-step confirmation, pet write gate + core bearer/120s one-time confirm token (local 0600 token auto-generated or env override), honest degradation when unavailable.
+- **Offensive firewall (防壁 → 攻性防壁)** — split into a real mounted **Eggshell boundary shield** (default ON in shadow mode, six forms) and **7 offensive weapons default OFF**; interactive SVG graph with five-state detail (configured/implemented/mounted/running/observed), posture stepper (teardown/deploy/deploy_full/reset_defaults), core master_off / clear signal, 6-item self-check and recent audit log, two-step confirmation, pet write gate + core bearer/120s one-time confirm token (local 0600 token auto-generated or env override); read-only seed config + isolated runtime override (`arsenal.runtime.yaml`); detector scanning every scheduler cycle; honest degradation when unavailable.
 - **Desktop pet** — honest IDE activity (T0 hooks for Qoder & DSH, T2 process fallback; never fakes *working*), multi-pet stage, actions/expressions, wardrobe, optional character workshop & zip import, depth parallax, 0-frame idle power contract, 12 rail panels.
 - **Controlled chat & model config** — no API key ships in the package; fill it in the 「模型」 panel (`engine/data/model_config.json`, mode 0600, never echoed); explicit-send streaming chat with local write gate, abort and cost notice; honest `503 model_not_configured` when unset.
-- **Single-software runtime** — `siqqis-core` profile on loopback 8899 with **34 routes**, single-instance supervisor with crash restart, SQLite store, scheduled heartbeat (8 hard invariants + linking pulse + memory import + KG refresh + RSI phases).
+- **Single-software runtime** — `siqqis-core` profile on loopback 8899 with **34 routes**, single-instance supervisor with crash restart, SQLite store, scheduled heartbeat (8 hard invariants + linking pulse + memory import + KG refresh + firewall detector + RSI phases).
 
 **Quick install** (recommended `D:\siqqis`): clone or extract the release → `npm install` → `python -m pip install -r engine/requirements.txt` → `npm start` (or `硅炁桌宠.exe`) → fill the 「模型」 panel → optional `install_hook.py` and `repo_link.py add`.
 
-**Verify**: `npm test` (81) · `npm run test:core` (77) · `npm run test:home-guard` · `npm run test:panels` · `npm run verify` · `npm run verify:core` · `npm run purity` · `npm run release:check` · maintainer preflight (7/7) & acceptance (8/8).
+**Verify**: `npm test` (81) · `npm run test:core` (82) · `npm run test:home-guard` · `npm run test:panels` · `npm run verify` · `npm run verify:core` · `npm run purity` · `npm run release:check` · maintainer preflight (7/7) & acceptance (8/8).
 
 **Honest boundaries**: keyword (not vector) memory search; file-level (not AST symbol) graph; no cross-machine sync; M1 + part of M2 only — no autonomous high-risk execution, no claim of consciousness or subjective experience; offline means local status/pet/memory/KG, model chat still uses your configured endpoint.
 

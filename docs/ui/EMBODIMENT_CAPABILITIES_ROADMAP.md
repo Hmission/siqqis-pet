@@ -33,6 +33,7 @@
 | **W8** | **暴露面收口 + 攻性防壁**（原「家门防壁」） | `GET /api/siqqis/firewall/situation`（`siqqis_core.firewall.situation.v1`） | 具身 5 入口（待办/邮件/对话/防壁/成长精简）+ 状态胶囊；撤下记忆/复盘/态势大面板 | ✅ W8 落地 → 0.6.1 升交互版 · [契约](EMBODIMENT_HOME_GUARD_CONTRACT.md) |
 | **W9** | **品牌统一 + 中文映射 + 复用原聊天客户端** | 同 W1–W8 + `GET /api/chat/history` | 可见品牌统一「硅炁」；待办摘要等英文词前端中文化；对话恢复原 `chat_client.js/chat.css`（单层卡片，修皮肤旧规则双层） | ✅ 本轮落地 · [契约](EMBODIMENT_CHAT_CONTRACT.md) |
 | **W10** | **攻性防壁交互控制面 + 面板全生命周期 + 交互盘点**（0.6.1） | `/api/siqqis/firewall/control/{status,confirm,apply}`、`/api/siqqis/subrepos/{register,remove}`、`/api/siqqis/memory/{update,delete}`、`/api/siqqis/kg/node` | 左栏「家门」→「防壁」、详情卡→「攻性防壁」；SVG 布防图谱/档位/核级开关/二次确认；项目登记+移除；记忆编辑+软删；知识节点详情+邻居跳转 | ✅ 0.6.1 本轮落地 · [防壁契约](EMBODIMENT_HOME_GUARD_CONTRACT.md) · [盘点](PET_INTERACTION_AUDIT.md) |
+| **W11** | **防壁 P0：默认档位澄清 + 配置隔离 + Eggshell 真挂载 + Detector 巡检 + 五态自检**（0.6.1） | `firewall/mount.py`、`firewall/paths.py`、`arsenal_toggle.reset_defaults`、`situation.{boundary,offensive_*,capabilities}`、`control.{checks,recent_actions}` | 边界盾与攻性 7 项分组；出厂攻性全关/边界影子开；种子只读+运行期覆盖；六形态真实中间件；探测器调度巡检；图谱五态明细+自检 6 项+审计+恢复出厂 | ✅ 0.6.1 P0 落地 · [防壁契约](EMBODIMENT_HOME_GUARD_CONTRACT.md) · [盘点](PET_INTERACTION_AUDIT.md) |
 
 ## 2. 每波交付模板（缺一不算完成）
 
@@ -50,6 +51,15 @@
 - [x] 桌宠主进程：写闸门新增 `/api/pet/firewall/control`、`/api/pet/projects/{add,remove}`、`/api/pet/memory/{update,delete}`、`/api/pet/kg/node`（全部排在 `/api/` catch-all 之前）
 - [x] 前端：家门→防壁 / 详情卡→攻性防壁；攻性防壁面板重做为 SVG 布防图谱 + 档位步进 + 核级开关 + 二次确认条 + 状态行；项目表单登记/两次点击移除；记忆编辑预填/更新/两次点击删除；知识节点详情/入出边/邻居跳转；修复记忆操作按钮恒灰
 - [x] 文档与门：`PET_INTERACTION_AUDIT.md` 全量盘点；四份契约 + CORE_RUNTIME + SINGLE_RELEASE_PACKAGE + install/README/quickstart + organ_manifest 同步；`test:panels` 真机门 + `test:home-guard` 升交互版 + `test:ui` B5d + verify 新路由/needle
+
+### 3.10 第十二波（0.6.1 P0）：防壁真实化——默认档位 / 配置隔离 / Eggshell 挂载 / Detector 巡检 / 五态自检（2026-12-27）
+
+- [x] 默认档位：种子仅 `eggshell.enabled: true`（shadow 影子 + 安全头 enforce），攻性 7 项 OFF；`offensive_configured_*` 单独聚合；前端「边界盾 · Eggshell」+ 攻性 7 节点分组
+- [x] 配置隔离：`paths.py` 三出口；`arsenal_toggle` 写 `arsenal.runtime.yaml`（原子）；seed 只读；`reset_defaults` 删覆盖+清信号
+- [x] Eggshell 真挂载：`mount.py` 动态子类中间件（`SIQQIS_EGGSHELL=off` 门控、0600 CSRF 密钥自动生成）；`serve.py` 注入真实 `firewall_runtime_state`
+- [x] Detector 巡检：`core_scheduler` 每周期 `detector.py --scan --json` → `latest_verdict.json`/`attack_log.jsonl` + `entry.firewall_detector`
+- [x] 面板五态/自检/审计：图谱五态明细 8 行、控制台恢复出厂按钮、自检 6 项与最近 10 条审计；桥白名单透传
+- [x] 测试与实机：`tests/test_firewall_runtime.py`（4）+ `test_core_digest` detector 断言；`test:home-guard` 24 PASS；经桌宠写闸门实测 deploy→deploy_full→reset_defaults（seed 不变）
 
 ### 3.8 第十波：W9 品牌统一 + 中文映射 + 复用原聊天客户端（2026-12-23）
 

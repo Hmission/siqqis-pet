@@ -14,12 +14,50 @@ from fastapi.responses import JSONResponse
 
 from siqqis_core.firewall.capabilities import CAPABILITIES, RETIRED_SLOTS, implementation_exists, resolve_slot
 from siqqis_core.firewall.events import is_synthetic, read_jsonl_tail
+from siqqis_core.firewall.paths import effective_arsenal_path, runtime_arsenal_path, seed_arsenal_path
 from siqqis_core.firewall.runtime import assess_capabilities, freshness
 
 router = APIRouter(prefix="/api/siqqis/firewall", tags=["SIQQIS_CORE Firewall"])
 ROOT = Path(__file__).resolve().parents[4]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+DETECTOR_MAX_AGE_S = int(os.environ.get("SIQQIS_FIREWALL_DETECTOR_MAX_AGE_S") or 7500)
+
+
+def _read_eggshell_config(root: Path) -> dict[str, Any]:
+    path = root / "config" / "firewall" / "eggshell.yaml"
+    if not path.is_file():
+        return {"loaded": False, "status": "missing", "reason": "file_missing", "forms": {}, "posture": "unknown"}
+    try:
+        import yaml
+
+        raw = yaml.safe_load(path.read_text(encoding="utf-8-sig")) or {}
+        forms_raw = raw.get("forms") if isinstance(raw, dict) else None
+        if not isinstance(forms_raw, dict):
+            return {"loaded": False, "status": "error", "reason": "forms_missing", "forms": {}, "posture": "unknown"}
+        forms: dict[str, Any] = {}
+        modes: list[str] = []
+        for name in ("input_sanitizer", "security_headers", "csrf_guard", "brute_force_guard", "request_body_guard", "ssrf_guard"):
+            form = forms_raw.get(name)
+            if not isinstance(form, dict):
+                continue
+            enabled = form.get("enabled") is True
+            mode = str(form.get("mode") or "unknown")
+            forms[name] = {"enabled": enabled, "mode": mode}
+            if enabled and name != "security_headers" and mode in {"shadow", "enforce"}:
+                modes.append(mode)
+        if not modes:
+            posture = "disabled" if not any(f["enabled"] for f in forms.values()) else "headers_only"
+        elif all(m == "shadow" for m in modes):
+            posture = "shadow"
+        elif all(m == "enforce" for m in modes):
+            posture = "enforce"
+        else:
+            posture = "mixed"
+        return {"loaded": True, "status": "ok", "reason": None, "forms": forms, "posture": posture}
+    except Exception as exc:  # noqa: BLE001
+        return {"loaded": False, "status": "error", "reason": f"{type(exc).__name__}:{exc}", "forms": {}, "posture": "unknown"}
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -35,7 +73,7 @@ def _read_json(path: Path) -> dict[str, Any]:
 
 
 def _read_arsenal(root: Path) -> dict[str, Any]:
-    path = root / "config" / "firewall" / "arsenal.yaml"
+    path = effective_arsenal_path(root)
     if not path.exists():
         return {"status": "unknown", "reason": "file_missing", "slots": {}}
     try:
@@ -89,7 +127,7 @@ def build_situation(root: Path = ROOT, runtime_state: Mapping[str, Any] | None =
         "ts": verdict_value.get("ts"),
         "verdict": verdict_value.get("verdict"),
     } if verdict_value else {}
-    detector_freshness = freshness(detector_observation, max_age_sec=1800)
+    detector_freshness = freshness(detector_observation, max_age_sec=DETECTOR_MAX_AGE_S)
     detector_quality = verdict_read["status"]
     if detector_quality == "ok" and detector_freshness["state"] == "unknown":
         detector_quality = "error"
@@ -142,7 +180,7 @@ def build_situation(root: Path = ROOT, runtime_state: Mapping[str, Any] | None =
         }
         if "data_quality" in override:
             source_status[name] = override["data_quality"]
-    snapshot = assess_capabilities(states, observations=observations, source_status=source_status, max_age_sec=1800)
+    snapshot = assess_capabilities(states, observations=observations, source_status=source_status, max_age_sec=DETECTOR_MAX_AGE_S)
     categories = {}
     for category in ("weapons", "deception", "skill_counterattack"):
         items = {}
@@ -150,10 +188,18 @@ def build_situation(root: Path = ROOT, runtime_state: Mapping[str, Any] | None =
             if slot["category"] != category:
                 continue
             capability = slot["capability"]
+            cap_snap = snapshot["capabilities"].get(capability) if capability else None
             items[name] = {
                 "enabled": slot["configured"],
-                "effective_enabled": bool(capability and snapshot["capabilities"][capability]["effective_enabled"]),
-                "state": snapshot["capabilities"][capability]["state"] if capability else "retired",
+                "effective_enabled": bool(cap_snap and cap_snap.get("effective_enabled")),
+                "state": cap_snap["state"] if cap_snap else "retired",
+                "configured": slot["configured"],
+                "implemented": bool(cap_snap and cap_snap.get("implemented")),
+                "mounted": bool(cap_snap and cap_snap.get("mounted")),
+                "running": bool(cap_snap and cap_snap.get("running")),
+                "observed": bool(cap_snap and cap_snap.get("observed")),
+                "data_quality": cap_snap.get("data_quality") if cap_snap else None,
+                "freshness": cap_snap.get("freshness") if cap_snap else None,
                 "note": slot["note"],
                 "impl": CAPABILITIES[capability].implementation if capability else "",
                 "stage_primary": "",
@@ -173,6 +219,36 @@ def build_situation(root: Path = ROOT, runtime_state: Mapping[str, Any] | None =
     configured_total = sum(int(cat.get("total") or 0) for cat in categories.values())
     configured_posture = "all_disabled" if configured_on == 0 else "full" if configured_on == configured_total else "partial"
     configured_posture_level = "off" if configured_on == 0 else "high" if configured_on == configured_total else "std"
+    all_items: dict[str, dict[str, Any]] = {}
+    for cat in categories.values():
+        all_items.update(cat.get("items") or {})
+    egg_item = all_items.get("eggshell")
+    egg_cfg = _read_eggshell_config(root)
+    boundary = {
+        "slot": "eggshell",
+        "enabled": bool(egg_item and egg_item.get("enabled") is True),
+        "effective_enabled": bool(egg_item and egg_item.get("effective_enabled") is True),
+        "state": egg_item.get("state") if egg_item else "missing",
+        "configured": bool(egg_item and egg_item.get("configured") is True),
+        "implemented": bool(egg_item and egg_item.get("implemented") is True),
+        "mounted": bool(egg_item and egg_item.get("mounted") is True),
+        "running": bool(egg_item and egg_item.get("running") is True),
+        "observed": bool(egg_item and egg_item.get("observed") is True),
+        "data_quality": egg_item.get("data_quality") if egg_item else None,
+        "freshness": egg_item.get("freshness") if egg_item else None,
+        "note": egg_item.get("note") if egg_item else "",
+        "mode": (egg_cfg.get("posture") if (egg_item and egg_item.get("enabled") is True) else "disabled"),
+        "forms": egg_cfg.get("forms") or {},
+        "forms_loaded": bool(egg_cfg.get("loaded")),
+        "forms_status": egg_cfg.get("status"),
+        "forms_reason": egg_cfg.get("reason"),
+    }
+    offensive_items = {name: item for name, item in all_items.items() if name != "eggshell"}
+    offensive_total = len(offensive_items)
+    offensive_configured_on = sum(1 for item in offensive_items.values() if item.get("enabled") is True)
+    offensive_layers_on = sum(1 for item in offensive_items.values() if item.get("effective_enabled") is True)
+    offensive_posture = "all_disabled" if offensive_configured_on == 0 else "full" if offensive_configured_on == offensive_total else "partial"
+    offensive_posture_level = "off" if offensive_configured_on == 0 else "high" if offensive_configured_on == offensive_total else "std"
     verdict = snapshot["security_verdict"]
     if detector_quality == "ok" and detector_freshness["state"] == "fresh":
         verdict = str(verdict_value.get("verdict") or "unknown")
@@ -203,6 +279,13 @@ def build_situation(root: Path = ROOT, runtime_state: Mapping[str, Any] | None =
             "configured_total": configured_total,
             "configured_posture": configured_posture,
             "configured_posture_level": configured_posture_level,
+            "boundary": boundary,
+            "offensive_configured_on": offensive_configured_on,
+            "offensive_configured_total": offensive_total,
+            "offensive_configured_posture": offensive_posture,
+            "offensive_configured_posture_level": offensive_posture_level,
+            "offensive_layers_on": offensive_layers_on,
+            "offensive_layers_total": offensive_total,
             **snapshot,
         },
         "capabilities": snapshot["capabilities"],
@@ -212,11 +295,18 @@ def build_situation(root: Path = ROOT, runtime_state: Mapping[str, Any] | None =
         "configured_total": configured_total,
         "configured_posture": configured_posture,
         "configured_posture_level": configured_posture_level,
+        "boundary": boundary,
+        "offensive_configured_on": offensive_configured_on,
+        "offensive_configured_total": offensive_total,
+        "offensive_configured_posture": offensive_posture,
+        "offensive_configured_posture_level": offensive_posture_level,
+        "offensive_layers_on": offensive_layers_on,
+        "offensive_layers_total": offensive_total,
         "layers_on": snapshot["effective_on"],
         "layers_total": snapshot["total"],
         "live_on": sum(1 for item in snapshot["capabilities"].values() if item["effective_enabled"]),
         "emergency_state": _emergency_state(root),
-        "control": _control_status(root),
+        "control": _control_status(root, runtime_state),
         "external_edge": {"status": "unknown", "reason": "nginx_frpc_not_observed_by_this_process"},
     }
 
@@ -275,21 +365,56 @@ def ensure_admin_token(root: Path | None = None) -> tuple[str, str]:
         return "", f"unavailable:{type(exc).__name__}"
 
 
-def _control_status(root: Path | None = None) -> dict[str, Any]:
-    token, source = ensure_admin_token(root)
+def _recent_actions(root: Path) -> list[str]:
+    path = Path(root) / "logs" / "firewall" / "toggle.log"
+    if not path.is_file():
+        return []
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()[-10:]
+    except OSError:
+        return []
+    return [line.strip()[:200] for line in lines if line.strip()]
+
+
+def _self_checks(root: Path, runtime_state: Mapping[str, Any] | None) -> list[dict[str, Any]]:
+    checks: list[dict[str, Any]] = []
+    eff = effective_arsenal_path(root)
+    checks.append({"id": "arsenal_config", "label": "防壁配置可读", "ok": eff.is_file(), "detail": eff.name})
+    egg = _read_eggshell_config(root)
+    checks.append({"id": "eggshell_config", "label": "蛋壳六式配置", "ok": bool(egg.get("loaded")), "detail": str(egg.get("posture") or egg.get("reason") or "unknown")})
+    secret_env = bool(os.environ.get("EGGSHELL_CSRF_SECRET", "").strip())
+    secret_file = (Path(root) / "data" / "runtime" / "eggshell_csrf_secret").is_file()
+    checks.append({"id": "eggshell_secret", "label": "CSRF 本机密钥", "ok": secret_env or secret_file, "detail": "env" if secret_env else "file" if secret_file else "missing"})
+    verdict_path = Path(root) / "data" / "firewall" / "latest_verdict.json"
+    checks.append({"id": "detector_verdict", "label": "探测器判词文件", "ok": verdict_path.is_file(), "detail": "present" if verdict_path.is_file() else "missing"})
+    mounted = sorted(
+        name for name, val in (runtime_state or {}).items() if isinstance(val, dict) and val.get("mounted") is True
+    )
+    checks.append({"id": "runtime_mount", "label": "运行态挂载证据", "ok": bool(mounted), "detail": ", ".join(mounted) or "none"})
+    return checks
+
+
+def _control_status(root: Path | None = None, runtime_state: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    base = Path(root) if root is not None else ROOT
+    token, source = ensure_admin_token(base)
     available = bool(token)
+    checks = _self_checks(base, runtime_state)
+    checks.append({"id": "control_token", "label": "控制令牌", "ok": available, "detail": source})
     return {
         "available": available,
         "reason": None if available else f"admin_token_{source}",
         "auth": "bearer_admin_token+short_lived_confirm_token" if source == "env" else "bearer_local_token+short_lived_confirm_token",
         "confirm_ttl_sec": 120,
         "token_source": source if available else "unavailable",
+        "recent_actions": _recent_actions(base),
+        "checks": checks,
     }
 
 
 def _authorize(request: Request) -> JSONResponse | None:
     root = _request_root(request)
-    status = _control_status(root)
+    runtime_state = getattr(request.app.state, "firewall_runtime_state", {})
+    status = _control_status(root, runtime_state)
     if not status["available"]:
         return JSONResponse(status_code=503, content={"detail": status["reason"], "control": status})
     token, _ = ensure_admin_token(root)
@@ -310,7 +435,7 @@ def _confirm_store(request: Request) -> dict[str, dict[str, Any]]:
 
 def _normalize_action(payload: Mapping[str, Any]) -> dict[str, Any]:
     action = str(payload.get("action") or "")
-    if action not in {"set_weapon", "deploy", "deploy_full", "teardown", "master_off", "clear_master_signal"}:
+    if action not in {"set_weapon", "deploy", "deploy_full", "teardown", "master_off", "clear_master_signal", "reset_defaults"}:
         raise ValueError("unsupported_action")
     normalized: dict[str, Any] = {"action": action}
     if action == "set_weapon":
@@ -330,7 +455,8 @@ def situation(request: Request):
 
 @router.get("/control/status")
 def control_status(request: Request):
-    return _control_status(_request_root(request))
+    runtime_state = getattr(request.app.state, "firewall_runtime_state", {})
+    return _control_status(_request_root(request), runtime_state)
 
 
 @router.post("/control/confirm")
@@ -383,6 +509,8 @@ def control_apply(request: Request, payload: dict[str, Any]):
         rc, message, _ = arsenal_toggle.apply_teardown(source="api")
     elif action == "master_off":
         rc, message = arsenal_toggle.apply_master_off(source="api")
+    elif action == "reset_defaults":
+        rc, message = arsenal_toggle.apply_reset_defaults(source="api")
     else:
         arsenal_toggle.set_master_signal(False)
         rc, message = 0, "master_off signal cleared"

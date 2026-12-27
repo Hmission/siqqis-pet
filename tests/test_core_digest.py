@@ -24,6 +24,8 @@ def _fake_runner(cmd, timeout):  # noqa: ANN001
         return {"rc": 0, "stdout": '{"probed_at":"2026-12-27T00:00:00Z","summary":{"total":2,"ok":2,"dirty":0,"unreachable":0}}', "stderr": ""}
     if "build_product_kg.py" in exe:
         return {"rc": 0, "stdout": '{"built_at":"2026-12-27T00:00:00Z","counts":{"nodes":12,"edges":18}}', "stderr": ""}
+    if "detector.py" in exe:
+        return {"rc": 0, "stdout": '{"ts":"2026-12-27T00:00:00Z","verdict":"quiet","data_quality":"ok","suspicious_signal_count":0}', "stderr": ""}
     return {"rc": 0, "stdout": "{}", "stderr": ""}
 
 
@@ -64,6 +66,15 @@ class CoreDigestTests(unittest.TestCase):
             self.assertFalse(entry2["core_digest"]["emitted"])
             self.assertIn("disk_full", entry2["core_digest"]["error"])
             self.assertTrue(state_path.is_file())
+
+    def test_firewall_detector_step_recorded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state_path = Path(tmp) / "scheduler_state.json"
+            entry = core_scheduler.run_cycle(runner=_fake_runner, state_path=state_path)
+            self.assertEqual(entry["firewall_detector"]["rc"], 0)
+            self.assertEqual(entry["firewall_detector"]["verdict"], "quiet")
+            self.assertEqual(entry["firewall_detector"]["data_quality"], "ok")
+            self.assertIn("PATROL:firewall_detector (防壁检测)", entry["executed"])
 
     def test_custom_state_path_does_not_touch_real_outbox_by_default(self):
         with tempfile.TemporaryDirectory() as tmp:

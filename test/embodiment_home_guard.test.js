@@ -67,7 +67,7 @@ test("getHomeGuard 连通：firewall/situation → 摘要子集归一", async ()
     assert.equal(data.honey_triggered_24h, 0);
     assert.equal(data.data_quality, "ok");
     assert.deepEqual(data.emergency, { kill_signal_active: false, env_master_off: false, signal_mtime: null, data_quality: "ok" });
-    assert.deepEqual(data.control, { available: false, reason: "admin_token_not_configured", auth: null, confirm_ttl_sec: null, token_source: null });
+    assert.deepEqual(data.control, { available: false, reason: "admin_token_not_configured", auth: null, confirm_ttl_sec: null, token_source: null, recent_actions: null, checks: null });
     assert.deepEqual(data.external_edge, { status: "unknown", reason: "nginx_frpc_not_observed_by_this_process" });
     assert.equal(data.detector, null);
     assert.equal(data.arsenal, null);
@@ -131,7 +131,7 @@ test("getHomeGuard 扩展：arsenal/detector/stranger/control 全量归一（只
       layers_on: 5,
       layers_total: 8,
       live_on: 4,
-      weapons: { on: 4, total: 7, items: { eggshell: { enabled: true, effective_enabled: true, state: "live", note: "边界", impl: "i.py", extra_big: "drop" }, detector: { enabled: false, effective_enabled: false, state: "disabled", note: "", impl: "" } } },
+      weapons: { on: 4, total: 7, items: { eggshell: { enabled: true, effective_enabled: true, configured: true, implemented: true, mounted: true, running: true, observed: true, data_quality: "ok", freshness: { state: "fresh", age_sec: 12 }, state: "live", note: "边界", impl: "i.py", extra_big: "drop" }, detector: { enabled: false, effective_enabled: false, configured: false, implemented: true, mounted: false, running: false, observed: false, data_quality: "unknown", freshness: { state: "unknown", age_sec: null }, state: "disabled", note: "", impl: "" } } },
       deception: { on: 1, total: 1, items: { deception: { enabled: true, effective_enabled: true, state: "live", note: "伪装", impl: "d.py" } } },
       skill_counterattack: { on: 0, total: 0, items: {} },
     },
@@ -160,7 +160,10 @@ test("getHomeGuard 扩展：arsenal/detector/stranger/control 全量归一（只
     assert.equal(data.arsenal.configured_posture_level, "std");
     assert.equal(data.arsenal.weapons.on, 4);
     assert.equal(data.arsenal.weapons.total, 7);
-    assert.deepEqual(data.arsenal.weapons.items.eggshell, { enabled: true, effective_enabled: true, state: "live", note: "边界", impl: "i.py" });
+    assert.deepEqual(data.arsenal.weapons.items.eggshell, {
+      enabled: true, effective_enabled: true, configured: true, implemented: true, mounted: true, running: true, observed: true,
+      data_quality: "ok", freshness: { state: "fresh", age_sec: 12 }, state: "live", note: "边界", impl: "i.py",
+    });
     assert.equal("extra_big" in data.arsenal.weapons.items.eggshell, false);
     assert.equal(data.arsenal.deception.items.deception.effective_enabled, true);
     assert.deepEqual(data.arsenal.skill_counterattack, { on: 0, total: 0, items: {} });

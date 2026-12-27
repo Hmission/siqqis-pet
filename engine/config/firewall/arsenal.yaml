@@ -4,8 +4,8 @@ meta:
   surface_doc: docs/platform/SIQQIS_FRPC_ATTACK_SURFACE_AND_DECOY.md
 weapons:
   eggshell:
-    enabled: false
-    note: 纯 ASGI 边界防护与响应安全头
+    enabled: true
+    note: 纯 ASGI 边界防护与响应安全头（基础边界盾；默认影子模式，只记录不拦截）
     impl: scripts/firewall/eggshell/input_sanitizer.py
   detector:
     enabled: false

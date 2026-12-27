@@ -64,6 +64,8 @@ forms:
     exempt_paths:
       - /api/gateway/execute
       - /glass/
+      - /api/
+      - /healthz
     exempt_methods:
       - GET
       - HEAD

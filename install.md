@@ -200,12 +200,15 @@ python engine/scripts/search/kg_preflight.py "连仓脉动" --json
 
 ---
 
-## 05.3 攻性防壁（防壁 · 可部署可交互）
+## 05.3 攻性防壁（防壁 · 可部署可交互 · 边界盾真实挂载）
 
-- 桌宠左栏「防壁」→「攻性防壁」详情卡：SVG 布防图谱（中心 `x/y ON` + 兵器/伪装/技能反制三瓣 + 8 武器节点，点击开关）；档位步进「拆除 / 部署 / 升档」（`teardown` / `deploy` / `deploy_full`）；核级开关「触发 master_off / 清除 signal」；每次动作需在二次确认条确认。
+- **默认档位**：出厂攻性 7 项默认全部关闭（合规锁）；边界盾 Eggshell 独立成组、默认开启且为影子模式（只记录不拦截），响应安全头 enforce。
+- 桌宠左栏「防壁」→「攻性防壁」详情卡：先「边界盾 · Eggshell」卡（模式/六形态/开关），再 SVG 布防图谱（中心 `已部署 x/y` + 兵器/伪装/技能反制三瓣 + 7 个攻性武器节点，点击开关）+ 可展开五态明细（部署/实现/挂载/运行/观测）；档位步进「拆除 / 部署 / 升档 / 恢复出厂默认」（`teardown` / `deploy` / `deploy_full` / `reset_defaults`）；核级开关「触发 master_off / 清除 signal」；控制台下方运行自检 6 项与最近审计；每次动作需在二次确认条确认。
+- **配置隔离**：`<安装目录>/engine/config/firewall/arsenal.yaml` 是只读种子；运行期改动只写 `<安装目录>/engine/data/firewall/arsenal.runtime.yaml`；「恢复出厂默认」删除运行期覆盖并清除 `master_off.signal`。
+- **真实挂载与巡检**：Eggshell 中间件真实挂载（六形态；`SIQQIS_EGGSHELL=off` 关闭；CSRF 密钥自动生成 0600 `engine/data/runtime/eggshell_csrf_secret`）；核心调度每周期运行探测器扫描写 `engine/data/firewall/latest_verdict.json` 与 `attack_log.jsonl`。
 - 控制双闸：桌宠写闸门（同源 + JSON + `x-pet-token`）→ core `POST /api/siqqis/firewall/control/confirm` 取 120 秒一次性 `confirm_token` → `POST /api/siqqis/firewall/control/apply`（Bearer 管理员令牌 + 动作绑定 + 用后即焚）。
 - 管理员令牌无需手工配置：优先读 env `SIQQIS_FIREWALL_ADMIN_TOKEN`；未设时 core 在 `<安装目录>/engine/data/runtime/firewall_admin_token` 按需生成（0600），`control.token_source` 如实报 `env` / `local_file`。
-- 诚实降级：控制不可用/缺 arsenal 配置/上游不可达时面板明示原因，档位禁用且不画合成图；`SIQQIS_HONEY_TRAPS=off` 优先级高于面板。
+- 诚实降级：控制不可用/缺 arsenal 配置/上游不可达时面板明示原因，档位禁用且不画合成图；`SIQQIS_HONEY_TRAPS=off` / `SIQQIS_EGGSHELL=off` 优先级高于面板。
 - 契约见 [docs/ui/EMBODIMENT_HOME_GUARD_CONTRACT.md](docs/ui/EMBODIMENT_HOME_GUARD_CONTRACT.md)；全量交互盘点见 [docs/ui/PET_INTERACTION_AUDIT.md](docs/ui/PET_INTERACTION_AUDIT.md)。
 
 ---

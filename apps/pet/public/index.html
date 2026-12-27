@@ -3200,6 +3200,72 @@ body[data-theme="crimson"] {
         padding: 6px 4px 2px;
       }
       .homeguard-notes { color: var(--dim); font-size: 10.5px; }
+      /* ══ 边界盾 / 武器五态 / 自检审计（P0） ══ */
+      .homeguard-boundary { display: flex; flex-direction: column; gap: 6px; }
+      .homeguard-boundary-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+      .homeguard-boundary-desc { font-size: 10.5px; color: var(--dim); line-height: 1.5; }
+      .homeguard-boundary-modes { display: flex; flex-wrap: wrap; gap: 5px; }
+      .homeguard-mode-chip {
+        display: inline-flex;
+        align-items: center;
+        height: 20px;
+        padding: 0 7px;
+        border-radius: var(--rounded-pill);
+        border: 1px solid var(--edge);
+        background: color-mix(in srgb, var(--surface-solid, #0d1320) 86%, var(--fg) 14%);
+        font-size: 10px;
+        color: var(--dim);
+      }
+      .homeguard-mode-chip[data-mode="enforce"] { color: var(--success); border-color: color-mix(in srgb, var(--success) 45%, transparent); }
+      .homeguard-mode-chip[data-mode="shadow"], .homeguard-mode-chip[data-mode="mixed"] { color: var(--warning); border-color: color-mix(in srgb, var(--warning) 45%, transparent); }
+      .homeguard-mode-chip.is-off { opacity: .62; }
+      .homeguard-five { margin-top: 4px; font-size: 10.5px; color: var(--dim); }
+      .homeguard-five summary { cursor: pointer; user-select: none; padding: 3px 0; color: var(--dim); }
+      .homeguard-five summary:hover { color: var(--fg); }
+      .homeguard-five-rows { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+      .homeguard-five-row {
+        display: grid;
+        grid-template-columns: 92px 1fr;
+        gap: 6px;
+        align-items: center;
+        padding: 4px 6px;
+        border: 1px solid var(--edge);
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--surface-solid, #0d1320) 86%, var(--fg) 14%);
+      }
+      .homeguard-five-name { font-weight: 600; color: var(--fg); font-size: 10.5px; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+      .homeguard-five-name small { color: var(--dim); font-weight: 400; font-size: 9.5px; word-break: break-all; }
+      .homeguard-five-flags { display: flex; gap: 4px; flex-wrap: wrap; }
+      .homeguard-flag {
+        display: inline-flex;
+        align-items: center;
+        height: 18px;
+        padding: 0 6px;
+        border-radius: var(--rounded-pill);
+        border: 1px solid var(--edge);
+        font-size: 9.5px;
+        color: var(--dim);
+      }
+      .homeguard-flag[data-on="1"] { color: var(--success); border-color: color-mix(in srgb, var(--success) 45%, transparent); }
+      .homeguard-flag[data-on="0"] { opacity: .62; }
+      .homeguard-audit { display: flex; flex-direction: column; gap: 5px; margin-top: 4px; }
+      .homeguard-audit-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 10.5px; color: var(--dim); }
+      .homeguard-audit-checks { display: flex; flex-wrap: wrap; gap: 4px; }
+      .homeguard-audit-check {
+        display: inline-flex;
+        align-items: center;
+        height: 19px;
+        padding: 0 7px;
+        border-radius: var(--rounded-pill);
+        border: 1px solid var(--edge);
+        font-size: 10px;
+        color: var(--dim);
+      }
+      .homeguard-audit-check[data-ok="1"] { color: var(--success); border-color: color-mix(in srgb, var(--success) 45%, transparent); }
+      .homeguard-audit-check[data-ok="0"] { color: var(--offline); border-color: color-mix(in srgb, var(--offline) 45%, transparent); }
+      .homeguard-audit-log { font-size: 10px; color: var(--dim); }
+      .homeguard-audit-log summary { cursor: pointer; }
+      .homeguard-audit-line { font-family: var(--font-code); font-size: 9.5px; line-height: 1.5; word-break: break-all; padding: 1px 0; }
       /* ══ 项目 · 连仓全生命周期（登记/移除） ══ */
       .projects-form { border: 1px solid var(--edge); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; background: var(--veil); }
       .projects-form-head { font-size: 11px; color: var(--dim); }
@@ -8400,22 +8466,22 @@ body[data-theme="crimson"] {
             if (homeguardConfirmOkEl) homeguardConfirmOkEl.disabled = false;
           }
         }
-        function renderHomeguardGraph(arsenal, controlAvailable) {
+        function renderHomeguardGraph(arsenal, controlAvailable, stats) {
           const wrap = document.createElement("div");
           wrap.className = "homeguard-console";
           const head = document.createElement("div");
           head.className = "homeguard-graph-head";
-          const cfgOn = arsenal.configured_on != null ? arsenal.configured_on : arsenal.layers_on;
-          const cfgTotal = arsenal.configured_total != null ? arsenal.configured_total : arsenal.layers_total;
+          const cfgOn = stats.configuredOn;
+          const cfgTotal = stats.total;
           const count = document.createElement("span");
           count.className = "homeguard-graph-stat";
-          count.textContent = `已部署 ${mindText(cfgOn)} / ${mindText(cfgTotal)}`;
+          count.textContent = `攻性已部署 ${mindText(cfgOn)} / ${mindText(cfgTotal)}`;
           const runChip = document.createElement("span");
           runChip.className = "homeguard-graph-stat";
-          runChip.textContent = `运行确认 ${mindText(arsenal.layers_on)} / ${mindText(arsenal.layers_total)}`;
+          runChip.textContent = `运行确认 ${mindText(stats.layersOn)} / ${mindText(stats.total)}`;
           const posture = document.createElement("span");
           posture.className = "homeguard-graph-stat";
-          posture.textContent = zhText(ZH_TEXT.posture, arsenal.configured_posture_level || arsenal.posture, "未知");
+          posture.textContent = zhText(ZH_TEXT.posture, stats.level, "未知");
           const hint = document.createElement("span");
           hint.className = "homeguard-graph-hint";
           hint.textContent = controlAvailable ? "点击节点 = 开/关该武器（需二次确认）· 悬停看说明" : "控制入口不可用：仅可查看布防图";
@@ -8455,7 +8521,12 @@ body[data-theme="crimson"] {
           ];
           for (const cat of cats) {
             const block = arsenal[cat.key] && typeof arsenal[cat.key] === "object" ? arsenal[cat.key] : {};
-            const items = block.items && typeof block.items === "object" ? block.items : {};
+            const itemsRaw = block.items && typeof block.items === "object" ? block.items : {};
+            const items = {};
+            for (const [itemName, itemVal] of Object.entries(itemsRaw)) {
+              if (cat.key === "weapons" && itemName === "eggshell") continue;
+              items[itemName] = itemVal;
+            }
             const names = Object.keys(items);
             const hx = cat.hub.x;
             const hy = cat.hub.y;
@@ -8521,15 +8592,61 @@ body[data-theme="crimson"] {
               svg.appendChild(g);
             });
           }
-          const cfgCoreOn = cfgOn != null ? cfgOn : 0;
-          const cfgCoreTotal = cfgTotal != null ? cfgTotal : 0;
-          const coreColor = cfgCoreOn > 0 ? "#22c55e" : "#94a3b8";
+          const coreColor = stats.configuredOn > 0 ? "#22c55e" : "#94a3b8";
           svg.appendChild(E("circle", { cx, cy, r: 48, fill: "#141b2d", stroke: coreColor, "stroke-width": "2.2", filter: "url(#hgFwGlow)" }));
           svg.appendChild(E("text", { x: cx, y: cy - 7, "text-anchor": "middle", "font-size": "15", fill: "#f5f3ff", "font-weight": "700" }, "攻性防壁"));
-          svg.appendChild(E("text", { x: cx, y: cy + 9, "text-anchor": "middle", "font-size": "11.5", fill: "#c4b5fd" }, `${cfgCoreOn} / ${cfgCoreTotal} 已部署`));
-          svg.appendChild(E("text", { x: cx, y: cy + 24, "text-anchor": "middle", "font-size": "9.5", fill: "#94a3b8" }, `${mindText(arsenal.layers_on)} / ${mindText(arsenal.layers_total)} 运行确认`));
+          svg.appendChild(E("text", { x: cx, y: cy + 9, "text-anchor": "middle", "font-size": "11.5", fill: "#c4b5fd" }, `${stats.configuredOn} / ${stats.total} 已部署`));
+          svg.appendChild(E("text", { x: cx, y: cy + 24, "text-anchor": "middle", "font-size": "9.5", fill: "#94a3b8" }, `${stats.layersOn} / ${stats.total} 运行确认`));
           box.appendChild(svg);
           wrap.append(box);
+
+          // 五态明细（configured → implemented → mounted → running → observed）
+          const allRows = [];
+          for (const catKey of ["weapons", "deception", "skill_counterattack"]) {
+            const block = arsenal[catKey] && typeof arsenal[catKey] === "object" ? arsenal[catKey] : {};
+            const itemsRaw = block.items && typeof block.items === "object" ? block.items : {};
+            for (const [itemName, item] of Object.entries(itemsRaw)) allRows.push([itemName, item || {}]);
+          }
+          const detail = document.createElement("details");
+          detail.className = "homeguard-five";
+          const summaryEl = document.createElement("summary");
+          summaryEl.textContent = `武器五态明细（${allRows.length} 项 · 部署/实现/挂载/运行/观测）`;
+          detail.appendChild(summaryEl);
+          const rowsEl = document.createElement("div");
+          rowsEl.className = "homeguard-five-rows";
+          for (const [itemName, item] of allRows) {
+            const row = document.createElement("div");
+            row.className = "homeguard-five-row";
+            row.dataset.weapon = itemName;
+            const nameEl = document.createElement("div");
+            nameEl.className = "homeguard-five-name";
+            const zhName = FIREWALL_WEAPON_ZH[itemName] || itemName;
+            const nameMain = document.createElement("span");
+            nameMain.textContent = itemName === "eggshell" ? `${zhName}（边界盾）` : zhName;
+            const nameSub = document.createElement("small");
+            nameSub.textContent = `${itemName} · ${item.state || "unknown"}${item.data_quality ? ` · 质量 ${item.data_quality}` : ""}`;
+            nameEl.append(nameMain, nameSub);
+            const flags = document.createElement("div");
+            flags.className = "homeguard-five-flags";
+            const flagList = [
+              ["部署", item.configured === true || item.enabled === true],
+              ["实现", item.implemented === true],
+              ["挂载", item.mounted === true],
+              ["运行", item.running === true],
+              ["观测", item.observed === true],
+            ];
+            for (const [label, on] of flagList) {
+              const chip = document.createElement("span");
+              chip.className = "homeguard-flag";
+              chip.dataset.on = on ? "1" : "0";
+              chip.textContent = `${on ? "✓" : "·"} ${label}`;
+              flags.appendChild(chip);
+            }
+            row.append(nameEl, flags);
+            rowsEl.appendChild(row);
+          }
+          detail.appendChild(rowsEl);
+          wrap.append(detail);
           return wrap;
         }
         function tokenSourceLabel(ctrl) {
@@ -8569,13 +8686,86 @@ body[data-theme="crimson"] {
           const controlAvailable = Boolean(ctrl && ctrl.available === true);
           const em = data.emergency && typeof data.emergency === "object" ? data.emergency : {};
           const killActive = em.kill_signal_active === true;
-          const configuredOn = data.configured_on != null ? data.configured_on : data.layers_on;
-          const configuredTotal = data.configured_total != null ? data.configured_total : data.layers_total;
-          const cfgLevel = data.configured_posture_level || data.posture_level;
           const det = data.detector && typeof data.detector === "object" ? data.detector : null;
+          const boundary = data.boundary && typeof data.boundary === "object"
+            ? data.boundary
+            : (arsenal && arsenal.boundary && typeof arsenal.boundary === "object" ? arsenal.boundary : null);
+          const offensiveStats = (() => {
+            const ar = arsenal || {};
+            const items = {};
+            for (const key of ["weapons", "deception", "skill_counterattack"]) {
+              const raw = ar[key] && ar[key].items && typeof ar[key].items === "object" ? ar[key].items : {};
+              for (const [name, it] of Object.entries(raw)) {
+                if (name !== "eggshell" && it && typeof it === "object") items[name] = it;
+              }
+            }
+            const fallbackTotal = Object.keys(items).length;
+            const fallbackConfigured = Object.values(items).filter((it) => it.enabled === true).length;
+            const total = data.offensive_configured_total != null ? data.offensive_configured_total : fallbackTotal;
+            const configuredOn = data.offensive_configured_on != null ? data.offensive_configured_on : fallbackConfigured;
+            const layersOn = data.offensive_layers_on != null ? data.offensive_layers_on : Object.values(items).filter((it) => it.effective_enabled === true).length;
+            const level = data.offensive_configured_posture_level
+              || (configuredOn === 0 ? "off" : total > 0 && configuredOn >= total ? "high" : "std");
+            return { configuredOn, total, layersOn, level };
+          })();
+
+          if (boundary) {
+            const bKids = [];
+            const bWrap = document.createElement("div");
+            bWrap.className = "homeguard-boundary";
+            const bHead = document.createElement("div");
+            bHead.className = "homeguard-boundary-head";
+            const bTitle = document.createElement("span");
+            bTitle.className = "homeguard-boundary-title";
+            bTitle.textContent = "边界盾 · Eggshell（传统攻击前置防线）";
+            const modeZh = { shadow: "影子模式（只记录）", enforce: "拦截模式", mixed: "混合模式", headers_only: "仅安全头", disabled: "已关闭", unknown: "未知" };
+            const modeChip = document.createElement("span");
+            modeChip.className = "homeguard-mode-chip" + (boundary.enabled === true ? "" : " is-off");
+            modeChip.dataset.mode = boundary.mode || "unknown";
+            modeChip.textContent = modeZh[boundary.mode || "unknown"] || boundary.mode || "未知";
+            const mountChip = document.createElement("span");
+            mountChip.className = "homeguard-mode-chip" + (boundary.mounted === true ? "" : " is-off");
+            mountChip.dataset.mode = boundary.mounted === true ? "enforce" : "unknown";
+            mountChip.textContent = boundary.mounted === true ? (boundary.running === true ? "已挂载 · 运行中" : "已挂载") : "未挂载";
+            bHead.append(bTitle, modeChip, mountChip);
+            bWrap.append(bHead);
+            const bDesc = document.createElement("div");
+            bDesc.className = "homeguard-boundary-desc";
+            bDesc.textContent = "OWASP 六式（输入清洗/安全头/CSRF/暴力破解/请求体/SSRF）；出厂默认影子模式（只记录不拦截）。攻性武器默认关闭，需显式部署。";
+            bWrap.append(bDesc);
+            const modesEl = document.createElement("div");
+            modesEl.className = "homeguard-boundary-modes";
+            const formZh = { input_sanitizer: "输入清洗", security_headers: "安全头", csrf_guard: "CSRF", brute_force_guard: "暴力破解", request_body_guard: "请求体", ssrf_guard: "SSRF" };
+            for (const [fname, form] of Object.entries(boundary.forms || {})) {
+              const chip = document.createElement("span");
+              const mode = form && form.mode ? form.mode : "unknown";
+              const on = form && form.enabled === true;
+              chip.className = "homeguard-mode-chip" + (on ? "" : " is-off");
+              chip.dataset.mode = on ? mode : "disabled";
+              chip.textContent = `${formZh[fname] || fname} · ${on ? (mode === "shadow" ? "影子" : mode === "enforce" ? "拦截" : mode) : "关"}`;
+              modesEl.append(chip);
+            }
+            if (modesEl.childNodes.length) bWrap.append(modesEl);
+            const bEnabled = boundary.enabled === true;
+            const bBtn = document.createElement("button");
+            bBtn.type = "button";
+            bBtn.className = "homeguard-btn" + (bEnabled ? "" : " is-primary");
+            bBtn.textContent = bEnabled ? "关闭边界盾" : "开启边界盾（影子）";
+            bBtn.disabled = !controlAvailable || homeguardActing;
+            bBtn.addEventListener("click", () => {
+              requestFirewallAction(
+                { action: "set_weapon", weapon: "eggshell", enabled: !bEnabled },
+                `${bEnabled ? "关闭" : "开启"}边界盾：蛋壳边界`,
+                bEnabled ? "关闭蛋壳边界（传统攻击前置防线）；攻性武器不受影响。" : "开启蛋壳边界盾（按 eggshell.yaml 当前模式运行，出厂为影子：只记录不拦截）。",
+              );
+            });
+            bWrap.append(bBtn);
+            bKids.push(bWrap);
+            homeguardBodyEl.append(mindBlock("边界盾 · Eggshell", bKids));
+          }
 
           if (arsenal && arsenal.loaded === true) {
-            homeguardBodyEl.append(mindBlock("攻性防壁布防图谱", [renderHomeguardGraph(arsenal, controlAvailable)]));
+            homeguardBodyEl.append(mindBlock("攻性防壁布防图谱", [renderHomeguardGraph(arsenal, controlAvailable, offensiveStats)]));
           } else {
             const q = arsenal ? zhText(ZH_TEXT.data_quality, arsenal.data_quality, arsenal.data_quality || "未知") : "缺失";
             homeguardBodyEl.append(mindBlock("攻性防壁布防图谱", [mindEl("div", "mind-empty", `布防配置不可用（${q}）。不展示合成布防图。`)]));
@@ -8586,12 +8776,12 @@ body[data-theme="crimson"] {
           consoleWrap.className = "homeguard-console";
           const cHead = document.createElement("div");
           cHead.className = "homeguard-console-head";
-          const curLevelId = String(cfgLevel || "");
+          const curLevelId = String(offensiveStats.level || "off");
           const curLevel = FIREWALL_LEVELS.find((lv) => lv.id === curLevelId);
-          const curZh = curLevel ? curLevel.label : zhText(ZH_TEXT.posture, cfgLevel, "未知");
+          const curZh = curLevel ? curLevel.label : zhText(ZH_TEXT.posture, curLevelId, "未知");
           const curChip = document.createElement("span");
           curChip.className = "homeguard-console-chip" + (curLevelId === "high" ? " is-on" : "");
-          curChip.textContent = `当前：${curZh} · 已部署 ${mindText(configuredOn)} / ${mindText(configuredTotal)} · 运行确认 ${mindText(data.layers_on)} / ${mindText(data.layers_total)}`;
+          curChip.textContent = `当前：${curZh} · 攻性已部署 ${mindText(offensiveStats.configuredOn)} / ${mindText(offensiveStats.total)} · 运行确认 ${mindText(offensiveStats.layersOn)} / ${mindText(offensiveStats.total)}`;
           cHead.append(curChip);
           if (killActive) {
             const killChip = document.createElement("span");
@@ -8661,7 +8851,15 @@ body[data-theme="crimson"] {
           clearBtn.addEventListener("click", () => {
             requestFirewallAction({ action: "clear_master_signal" }, "清除 master_off 信号", "删除 master_off 信号文件，允许重新部署。");
           });
-          coreOps.append(masterBtn, clearBtn);
+          const resetBtn = document.createElement("button");
+          resetBtn.type = "button";
+          resetBtn.className = "homeguard-btn";
+          resetBtn.textContent = "恢复出厂默认";
+          resetBtn.disabled = !controlAvailable || homeguardActing;
+          resetBtn.addEventListener("click", () => {
+            requestFirewallAction({ action: "reset_defaults" }, "恢复出厂默认", "删除运行期覆盖，回到出厂配置（边界盾影子开启、攻性武器全关、清除 master_off 信号）。");
+          });
+          coreOps.append(masterBtn, clearBtn, resetBtn);
           if (killActive && em.signal_mtime) {
             const mt = document.createElement("div");
             mt.className = "homeguard-notes";
@@ -8679,6 +8877,59 @@ body[data-theme="crimson"] {
             ctrlNote.textContent = `控制入口：可用 · 令牌来源：${tokenSourceLabel(ctrl)} · 两段式确认：${ttl} · 点击后需在确认条二次确认，执行结果写审计日志。部署状态以 arsenal 配置为准；运行确认由当前进程挂载证据决定（未挂载时保持 0，不假报生效）。`;
           }
           consoleWrap.append(ctrlNote);
+
+          const checks = ctrl && Array.isArray(ctrl.checks) ? ctrl.checks : [];
+          const recent = ctrl && Array.isArray(ctrl.recent_actions) ? ctrl.recent_actions : [];
+          const audit = document.createElement("div");
+          audit.className = "homeguard-audit";
+          const auditHead = document.createElement("div");
+          auditHead.className = "homeguard-audit-head";
+          const passed = checks.filter((c) => c && c.ok === true).length;
+          const selfLabel = document.createElement("span");
+          selfLabel.textContent = checks.length ? `运行自检 ${passed} / ${checks.length} 通过` : "运行自检：无数据";
+          const selfBtn = document.createElement("button");
+          selfBtn.type = "button";
+          selfBtn.className = "homeguard-btn";
+          selfBtn.textContent = "重新自检";
+          selfBtn.addEventListener("click", () => {
+            refreshHomeguard();
+            setHomeguardStatus("已重新拉取态势与自检结果", "");
+          });
+          auditHead.append(selfLabel, selfBtn);
+          audit.append(auditHead);
+          if (checks.length) {
+            const checkWrap = document.createElement("div");
+            checkWrap.className = "homeguard-audit-checks";
+            for (const c of checks) {
+              const chip = document.createElement("span");
+              chip.className = "homeguard-audit-check";
+              chip.dataset.ok = c && c.ok === true ? "1" : "0";
+              chip.textContent = `${c && c.ok === true ? "✓" : "✗"} ${(c && c.label) || (c && c.id) || "检查"}`;
+              if (c && c.detail) chip.title = c.detail;
+              checkWrap.append(chip);
+            }
+            audit.append(checkWrap);
+          }
+          if (recent.length) {
+            const logBox = document.createElement("details");
+            logBox.className = "homeguard-audit-log";
+            const logSum = document.createElement("summary");
+            logSum.textContent = `最近动作（${recent.length} 条）`;
+            logBox.append(logSum);
+            for (const line of recent.slice().reverse()) {
+              const ln = document.createElement("div");
+              ln.className = "homeguard-audit-line";
+              ln.textContent = line;
+              logBox.append(ln);
+            }
+            audit.append(logBox);
+          } else {
+            const none = document.createElement("div");
+            none.className = "homeguard-notes";
+            none.textContent = "暂无动作记录（执行部署/拆除等动作后会写入审计日志）";
+            audit.append(none);
+          }
+          consoleWrap.append(audit);
           consoleKids.push(consoleWrap);
           homeguardBodyEl.append(mindBlock("攻性防壁控制台", consoleKids));
 

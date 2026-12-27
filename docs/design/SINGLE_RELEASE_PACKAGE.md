@@ -1,6 +1,6 @@
 # 单发行包契约（0.6.1）· 一个包即全部服务
 
-> 状态：0.6.1 实施基线 · 2026-12-26
+> 状态：0.6.1 实施基线 · 2026-12-27（P0 防壁默认档位/配置隔离/Eggshell 挂载/Detector 巡检）
 > 适用：`F:\SiqqisPet`（对外唯一发行仓 / 唯一发行形态：桌宠前端 + 内嵌硅炁核心）
 > 关联：[install.md](../../install.md) · [CORE_RUNTIME.md](CORE_RUNTIME.md) · [../BRAND_NEUTRALITY_CONTRACT.md](../BRAND_NEUTRALITY_CONTRACT.md) · [../ui/MODEL_CONFIG_CONTRACT.md](../ui/MODEL_CONFIG_CONTRACT.md)
 
@@ -21,7 +21,7 @@
 | `config/`（根） | 桌宠出厂配置（平台表 / 状态契约 / 工坊 / 形象导入） | ✅ | ✅ |
 | `tools/`、`vendor/`、`providers/`、`plugins/` | 工坊、启动器源码与二进制、Mochi2D 运行时、Provider 注册表、插件市场包 | ✅ | ✅ |
 | `scripts/` | 桌宠脚本 + 核心运维脚本（`payload_scope.py`、`release_check.py`、`verify_engine.py`、`siqqis_release_preflight.py`、`siqqis_release_acceptance.py` 等） | ✅ | ✅ |
-| `tests/` | 核心契约与单测（77 项） | ✅ | ✅ |
+| `tests/` | 核心契约与单测（82 项） | ✅ | ✅ |
 | `docs/` | 桌宠 + 核心设计/契约文档 | ✅ | ✅ |
 | `install.py`、`launch.py`、`scan_purity.py` | 核心安装/身体窗口启动/品牌中立扫描 | ✅ | ✅ |
 | `install.md`、`README.md`、`NOTICE`、`LICENSE`、`engine/LICENSE` | 用户安装引导与许可（壳 MIT + 引擎 BUSL-1.1） | ✅ | ✅ |
@@ -132,9 +132,9 @@ python engine/scripts/governance/repo_link.py remove --id my-project
 
 **知识图谱（W3-c，已落地；0.6.1 节点详情）**：`build_product_kg.py`（docs/repos/code/memory → `engine/data/{knowledge_graph.json,kg_lite.json,kg_skeleton.json,doc_index.json,kg_slices/}`，Wenpu 查询层兼容）；`GET /api/siqqis/kg/{summary,search,node}` + `POST /api/siqqis/kg/rebuild`；`kg_preflight.py` 产品自包含；`kg_confidence.py` 置信画像；桌宠左栏「知识」面板 + `GET /api/pet/kg` + `GET /api/pet/kg/node`（详情+入出边+邻居跳转）+ `POST /api/pet/kg/rebuild`。契约：[EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md](../ui/EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md)。
 
-**攻性防壁（0.6.1 交互控制面，已落地）**：左栏「防壁」→「攻性防壁」详情卡（SVG 布防图谱 + 档位步进 拆除/部署/升档 + 核级 master_off/清除 signal + 单武器开关 + 二次确认条）；core `GET /api/siqqis/firewall/situation`、`/api/siqqis/firewall/control/{status,confirm,apply}`（Bearer + 120s 一次性 confirm token；令牌 env 优先否则本机 0600 文件按需生成）；桌宠 `GET /api/pet/home-guard` + `POST /api/pet/firewall/control`（写闸门）。契约：[EMBODIMENT_HOME_GUARD_CONTRACT.md](../ui/EMBODIMENT_HOME_GUARD_CONTRACT.md)。
+**攻性防壁（0.6.1 交互控制面 + P0 真实化，已落地）**：左栏「防壁」→「攻性防壁」详情卡，拆分为「边界盾 · Eggshell」与「攻性 7 武器」：出厂攻性 7 项全关（合规锁），边界盾默认影子 ON（`eggshell.yaml` 六形态，真实挂载于单包 core）并配安全头 enforce；图谱 7 攻性节点 + 五态明细（configured/implemented/mounted/running/observed）+ 档位步进 拆除/部署/升档/恢复出厂默认 + 核级 master_off/清除 signal + 单武器开关 + 运行自检 6 项 + 最近审计 + 二次确认条。配置隔离：种子 `engine/config/firewall/arsenal.yaml` 只读，运行期覆盖 `engine/data/firewall/arsenal.runtime.yaml`；`core_scheduler` 每周期跑 `detector.py --scan --json` 写 `latest_verdict.json`/`attack_log.jsonl`；`firewall/mount.py` 挂载 ASGI 中间件（`SIQQIS_EGGSHELL=off` 可关、`EGGSHELL_CSRF_SECRET` 0600 自动生成）。core `GET /api/siqqis/firewall/situation`、`/api/siqqis/firewall/control/{status,confirm,apply}`（Bearer + 120s 一次性 confirm token；令牌 env 优先否则本机 0600 文件按需生成）；桌宠 `GET /api/pet/home-guard` + `POST /api/pet/firewall/control`（写闸门）。契约：[EMBODIMENT_HOME_GUARD_CONTRACT.md](../ui/EMBODIMENT_HOME_GUARD_CONTRACT.md)。
 
-**诚实边界**：三支柱 + 攻性防壁交互控制面均已落地为本机自包含能力；面板盘点与保留只读/CLI 边界见 [PET_INTERACTION_AUDIT.md](../ui/PET_INTERACTION_AUDIT.md)；不做跨机同步、向量语义检索、AST 函数级调用图；`F:\siqqis` 旧独立核心仓已删除（bundle 备份保留）。后续演进见 `docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md`。
+**诚实边界**：三支柱 + 攻性防壁交互控制面均已落地为本机自包含能力；防壁侧真实挂载仅边界盾 Eggshell + 探测器巡检，攻性 7 项中仅 control_plane/observability 为在岗组件，honeytrap/semantic_guard/deception 等尚未挂载（运行确认诚实为 0）；面板盘点与保留只读/CLI 边界见 [PET_INTERACTION_AUDIT.md](../ui/PET_INTERACTION_AUDIT.md)；不做跨机同步、向量语义检索、AST 函数级调用图；`F:\siqqis` 旧独立核心仓已删除（bundle 备份保留）。后续演进见 `docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md`。
 
 ## 8. 升级 / 回滚 / 卸载
 
@@ -146,23 +146,24 @@ python engine/scripts/governance/repo_link.py remove --id my-project
 
 - 发行包不含任何密钥：打包器断言 `model_config.json` / `.env*`（除 `.example`）/ `*.db` / `.bak` 不得入包；`.gitignore` 排除 `engine/data/` 运行数据。
 - 核心只监听 `127.0.0.1:8899`；桌宠本机 API 只监听回环，写操作校验同源 + JSON + 进程一次性令牌（`x-pet-token`）。
-- 攻性防壁控制走双闸：Bearer 管理员令牌（`SIQQIS_FIREWALL_ADMIN_TOKEN` 优先；否则 `engine/data/runtime/firewall_admin_token` 0600 按需生成）+ 120 秒一次性 `confirm_token`（动作绑定、用后即焚）+ 桌面二次确认条；`engine/data/runtime/` 随运行数据忽略不入包。
+- 攻性防壁控制走双闸：Bearer 管理员令牌（`SIQQIS_FIREWALL_ADMIN_TOKEN` 优先；否则 `engine/data/runtime/firewall_admin_token` 0600 按需生成）+ 120 秒一次性 `confirm_token`（动作绑定、用后即焚）+ 桌面二次确认条；种子 `engine/config/firewall/arsenal.yaml` 只读，运行期覆盖与 `eggshell_csrf_secret`、`firewall/` 数据均落 `engine/data/`（随运行数据忽略不入包）；攻性 7 项出厂全关，边界盾默认影子。
 - 活动 hook 只写白名单字段，stdin 摘要写日志前脱敏（Bearer / `sk-` 等）。
 - `repo_link.py` 只读写注册表与 git 元数据（只读），不读肢体仓文件内容、不执行肢体仓脚本。
 
 ## 10. 验收与证据（2026-12-26 实测）
 
-> 证据目录：上游运维备份 `backups/siqqis_sync_20261225/evidence/` 下 `single_release_0.5.0_*`（历史基线）与 `single_release_0.6.1_{live,preflight,acceptance}.json`（本轮实测）。
+> 证据目录：上游运维备份 `backups/siqqis_sync_20261225/evidence/` 下 `single_release_0.5.0_*`（历史基线）与 `single_release_0.6.1_{live,preflight,acceptance,p0_runtime_live}.json`（本轮实测）。
 
 | 项 | 结果 | 说明 |
 |---|---|---|
-| 核心单测/契约 | ✅ `python -m unittest discover -s tests -q` → **77 OK**（0.6.1 实测） | 含 `test_core_profile`（34 路由）、`test_llm_router`、`test_product_invariants`、`test_install`、`test_repo_link`、`test_firewall_control`（含 configured vs runtime、deploy 5 项 / deploy_full 8 项 / teardown 0）、`test_repo_pulse`（register/remove）、`test_core_memory`（update/delete） |
+| 核心单测/契约 | ✅ `python -m unittest discover -s tests -q` → **82 OK**（0.6.1+P0 实测） | 含 `test_core_profile`（34 路由）、`test_llm_router`、`test_product_invariants`、`test_install`、`test_repo_link`、`test_firewall_control`（configured vs runtime、deploy/deploy_full/teardown/reset_defaults）、`test_firewall_runtime`（P0 种子只读+运行期覆盖、Eggshell 真挂载与门控、detector 调度步骤）、`test_core_digest`、`test_repo_pulse`（register/remove）、`test_core_memory`（update/delete） |
 | 桌宠单测 | ✅ `npm test` → **81 pass / 0 fail**（0.6.1 实测） | 桥契约覆盖防壁控制（env/本地 token/双闸/失败）、register/remove、memoryUpdate/Delete、getKgNode、关闭态零请求；`core_lifecycle` 覆盖默认本仓根与降级 |
-| 交互真机门 | ✅ `npm run test:home-guard`（24 PASS）· `npm run test:panels`（14 PASS）· `npm run test:growth`（10 PASS）· `npm run test:chat`（16 PASS） | 防壁无结论卡/图谱节点开关/部署→升档切换；项目/记忆/知识全生命周期；成长 5 卡可视 + 口径展开 + 刷新；对话未配置模型引导条 + CTA + 中文错误；写闸门 403（0.6.1 实测） |
+| 交互真机门 | ✅ `npm run test:home-guard`（24 PASS）· `npm run test:panels`（14 PASS）· `npm run test:growth`（10 PASS）· `npm run test:chat`（16 PASS） | 防壁边界盾分组/六形态/五态/自检/审计/恢复出厂/图谱节点开关/部署→升档切换；项目/记忆/知识全生命周期；成长 5 卡可视 + 口径展开 + 刷新；对话未配置模型引导条 + CTA + 中文错误；写闸门 403（0.6.1+P0 实测） |
 | 静态/结构门 | ✅ `npm run verify` RESULT PASS；`verify_engine` engine ok；`scan_purity.py --include-engine` 与 `scan_purity.mjs` 0 命中 | 含单发行包接线门（`launcher.env` 无本机绝对路径、hook/main 活动根 = `<repo>/engine`） |
 | UI 布局门 | ✅ `node test/ui_layout.check.mjs` 全部通过 | 隔离 `--user-data-dir`；B5 记忆/B5b 项目/B5c 知识/B5d 防壁（改名与开合） |
 | 打包自检（0.5.0 历史基线） | ✅ `package/siqqis-pet-0.5.0.tar.gz`（2313 文件 / 75.2 MiB，默认形象包）与 `siqqis-pet-0.5.0-no-assets.tar.gz`（61.5 MiB） | 0.5.0 打包实测留档；0.6.1 结构改动不触碰打包器，发布前可按 `npm run package` 重打新版本包 |
 | 干净解包探针（0.5.0 历史基线） | ✅ 解包到临时目录：`verify_engine` rc0、unittest OK、purity 0 命中；隔离端口 18899 supervisor 拉起 core → `/healthz` 200 `routes=18`；全量必含件齐（含 `engine/LICENSE`） | 0.5.0 打包实测留档，不依赖 git 元数据或外部 core 路径 |
 | 单仓实机 E2E（0.5.0 历史基线） | ✅ 停旧 `F:\siqqis` core/桌宠 → 数据迁至 `F:\SiqqisPet\engine\data` → 仅从本仓启动桌宠（无任何 `SIQQIS_*` env）：electron(3992) → supervisor(7084, `F:\SiqqisPet\engine\scripts\ops\...`) → core(16920, cwd `F:\SiqqisPet\engine`) 8899 | 0.5.0 实测留档：`/healthz` 200 `profile=siqqis-core routes=18`；`/api/pet/embodiment` `connected`；`/api/pet/status` `activity=working`；调度 `invariants pass 8/0`、RSI 五相位 rc 全 0 |
 | 发行前门 | ✅ preflight **7/7 PASS**；acceptance **8/8 PASS** | acceptance 首跑 `pet_connected` 因刚启动 warm-up 超 1.5s 记 fail，重跑 8/8，端点实测 0.08–0.13s（已如实记录） |
-| 发布门 | ✅ `python scripts/release_check.py` **7/7 PASS**（version / tests / worktree / payload-scope 1564 文件 / purity / payload-audit / release） | `release.py` 暂存改走 `payload_scope.iter_payload`（与 `install.py` 同一清单），不再夹带 `launcher.env` 等根文件 |
+| 发布门 | ✅ `python scripts/release_check.py` **7/7 PASS**（version / tests / worktree / payload-scope / purity / payload-audit / release） | `release.py` 暂存改走 `payload_scope.iter_payload`（与 `install.py` 同一清单），不再夹带 `launcher.env` 等根文件 |
+| P0 实机写闸门验证 | ✅ `single_release_0.6.1_p0_runtime_live.json`：经桌宠 `POST /api/pet/firewall/control` 实测 `deploy` → 攻性 4/7 `std`（运行期覆盖生成、seed sha 不变、边界影子）→ `deploy_full` → 7/7 `high` → `reset_defaults` → 0/7 `off`（覆盖删除、边界影子恢复、seed 不变） | 6 项自检全绿；Pet 读面与 core 一致 |

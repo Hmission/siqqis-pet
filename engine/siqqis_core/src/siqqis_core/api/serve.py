@@ -97,13 +97,12 @@ def _build_siqqis_core_app():
     from siqqis_core.api.llm_router import router as llm_router
 
     app = FastAPI(title=f"{external_title()} Core", version="0.1.0")
-    # 单包 core 真实在岗的防壁能力只有控制面与观测投影；其余武器未挂载 → 运行态诚实为 0
-    app.state.firewall_runtime_state = {
-        "control_plane": {"mounted": True, "running": True, "data_quality": "ok"},
-        "observability": {"mounted": True, "running": True, "data_quality": "ok"},
-    }
     app.include_router(build_core_router())
     app.include_router(llm_router)
+    # 单包 core 真实在岗：边界盾 Eggshell + 控制面 + 观测面 + detector 巡检（其余攻性武器未挂载 → 运行确认 0）
+    from siqqis_core.firewall.mount import mount_core_firewall
+
+    app.state.firewall_runtime_state = mount_core_firewall(app)
     app.router.routes[:] = [
         rt for rt in app.router.routes
         if str(getattr(rt, "path", "")).startswith("/api/")

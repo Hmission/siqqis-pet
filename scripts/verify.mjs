@@ -130,6 +130,13 @@ const requiredFiles = [
   'test/panel_lifecycle.check.mjs',
   'tests/test_firewall_control.py',
   'engine/siqqis_core/src/siqqis_core/api/firewall_router.py',
+  'tests/test_firewall_runtime.py',
+  'tests/test_core_digest.py',
+  'engine/siqqis_core/src/siqqis_core/firewall/mount.py',
+  'engine/siqqis_core/src/siqqis_core/firewall/paths.py',
+  'engine/scripts/firewall/arsenal_toggle.py',
+  'engine/config/firewall/arsenal.yaml',
+  'engine/config/firewall/eggshell.yaml',
 ];
 
 for (const f of requiredFiles) {
@@ -223,6 +230,10 @@ if (fs.existsSync(htmlPath)) {
     ['id="homeguard-confirm"', '攻性防壁二次确认条 DOM'],
     ['/api/pet/home-guard', '攻性防壁读取接线'],
     ['/api/pet/firewall/control', '攻性防壁控制写接线'],
+    ['reset_defaults', '攻性防壁恢复出厂动作'],
+    ['边界盾 · Eggshell', '攻性防壁边界盾分组'],
+    ['homeguard-five', '攻性防壁五态明细'],
+    ['运行自检', '攻性防壁运行自检'],
     ['id="rail-model"', '左栏模型配置入口'],
     ['id="model-panel"', '模型配置面板 DOM'],
     ['/api/pet/model-config', '模型配置读写接线'],

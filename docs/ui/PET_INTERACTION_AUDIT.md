@@ -1,6 +1,6 @@
 # 桌宠前端交互与全生命周期盘点（PET_INTERACTION_AUDIT）
 
-> 状态：0.6.1 实施基线 · 2026-12-26
+> 状态：0.6.1 实施基线 · 2026-12-27（P0 防壁真实化：边界盾/五态/自检/审计/恢复出厂）
 > 触发：大王指出「家门→防壁 / 详情卡→攻性防壁」，并要求盘点「哪些能力被裁剪成不可交互的死功能，正常应可交互、可管理全生命周期」。
 > 范围：`apps/pet/public/index.html` 全部左栏入口/面板/托盘入口 × `apps/pet/main.js` 本机路由 × `embodiment_bridge.js` × 内嵌 core 控制面。
 
@@ -15,7 +15,7 @@
 
 | 能力 | 修复前（不合理裁剪） | 修复后（全生命周期） |
 |---|---|---|
-| **攻性防壁**（原名「家门防壁」） | 只有「结论 / 敲门记录 / 应急与边界」三块只读摘要；`control` 字段显示了却无入口；看不到 `arsenal` 武器/档位，无法部署或开关 | 左栏更名 **防壁**，详情卡更名 **攻性防壁**；新增 SVG 布防图谱（中心 `已部署 x/y` + 兵器/伪装/技能反制三瓣 + 8 武器节点，点击开关）；档位步进（拆除 `teardown` / 部署 `deploy` 5 常规 / 升档 `deploy_full` 8 全员）；核级开关（`master_off` / `clear_master_signal`）；每次动作走二次确认条 → `POST /api/pet/firewall/control` → core `confirm→apply` 双闸（Bearer + 120s 一次性 confirm token）→ 刷新态势；控制不可用/缺 arsenal 诚实降级 |
+| **攻性防壁**（原名「家门防壁」） | 只有「结论 / 敲门记录 / 应急与边界」三块只读摘要；`control` 字段显示了却无入口；看不到 `arsenal` 武器/档位，无法部署或开关 | 左栏更名 **防壁**，详情卡更名 **攻性防壁**；P0 起拆分为「边界盾 · Eggshell」与「攻性 7 武器」：边界盾默认影子开 + 六形态 + 开关；SVG 布防图谱（中心 `已部署 x/y` + 三瓣 + 7 攻性节点，点击开关）+ 五态明细（部署/实现/挂载/运行/观测）；档位步进（拆除 `teardown` / 部署 `deploy` / 升档 `deploy_full` / 恢复出厂 `reset_defaults`）；核级开关（`master_off` / `clear_master_signal`）；运行自检 6 项 + 最近审计日志；每次动作走二次确认条 → `POST /api/pet/firewall/control` → core `confirm→apply` 双闸（Bearer + 120s 一次性 confirm token）→ 刷新态势；控制不可用/缺 arsenal 诚实降级 |
 | **项目 · 连仓** | 只读列表 + 刷新脉动；登记/移除必须手工跑 `repo_link.py`，面板成半死功能 | 新增登记表单（路径/id/显示名/kind/tier，Enter 可提交）；登记成功自动脉动；每行肢体「移除」两次点击确认（5 秒复位，母仓不可移除）；错误码与中文信息原样展示；CLI 保留给脚本化 |
 | **记忆 · 跨项目** | 能搜/导入/新增，但改不了、删不掉；写错只能去翻 SQLite/CLI | 每条记忆「编辑」预填表单（标题/内容/范围/项目/类型/标签）→「更新记忆」→ `POST /api/pet/memory/update`；「删除」两次点击确认 → `POST /api/pet/memory/delete`（默认软删）；编辑取消/关闭清态；CLI 保留 |
 | **知识图谱** | 只能搜和重建；节点列表是静态 div，看不到入/出边与相邻节点 | 结果行可点 → `GET /api/pet/kg/node?id=` 展示节点元信息 + 出边/入边（关系 + 邻居类型 + 标签 + 总数）；邻居可继续点击跳转；「关闭详情」/Esc 收起；重建成功自动收起旧详情；节点不存在/失败诚实显示原因 |
@@ -26,7 +26,7 @@
 
 | 入口/面板 | 读 | 管理/写 | 判定 | 后端真源 / 边界 |
 |---|---|---|---|---|
-| **防壁 · 攻性防壁** | 态势 / 探测器 / 敲门记录 / 应急与外沿 / arsenal 全量 | 单武器开关、档位 拆除/部署/升档、master_off、清除 signal | ✅ 全生命周期（本轮补齐） | `/api/pet/home-guard`、`POST /api/pet/firewall/control` → `/api/siqqis/firewall/{situation,control/{status,confirm,apply}}`；令牌 env 优先，否则本机 0600 文件自动生成；不改 YAML 旁路，只走 `arsenal_toggle` |
+| **防壁 · 攻性防壁** | 态势 / 边界盾六形态 / 攻性 7 武器五态 / 探测器 / 敲门记录 / 应急与外沿 / 自检 6 项 / 最近审计 | 单武器开关、档位 拆除/部署/升档、恢复出厂默认、master_off、清除 signal | ✅ 全生命周期 + 真实挂载与巡检（P0） | `/api/pet/home-guard`、`POST /api/pet/firewall/control` → `/api/siqqis/firewall/{situation,control/{status,confirm,apply}}`；令牌 env 优先，否则本机 0600 文件自动生成；种子只读 + 运行期 `arsenal.runtime.yaml` 覆盖；只走 `arsenal_toggle` 审计路径 |
 | **项目 · 连仓** | 母仓/肢体身份、head/分支/脏数、脉动新鲜度 | 刷新脉动、表单登记、两次点击移除 | ✅ 全生命周期（本轮补齐） | `/api/pet/projects/{,pulse,add,remove}` → `/api/siqqis/subrepos/{,pulse,register,remove}`；只写注册表 + 只读 git 元数据，不动肢体仓文件 |
 | **记忆 · 跨项目** | 搜索/scope/统计、列表 | 新增、编辑、软删、宿主记忆只读导入 | ✅ 全生命周期（本轮补齐；彻底删除/恢复留 CLI/DB 防误删） | `/api/pet/memory/{,add,update,delete,ingest}` → `/api/siqqis/memory/{,add,update,delete,ingest}`；独立 `memories.db`，不写宿主 `MEMORY.md` |
 | **知识图谱** | 图规模/命中、搜索/类型筛选 | 查看节点详情 + 入出边 + 邻居跳转、重建图谱 | ✅ 全生命周期（本轮补齐；派生索引不提供手工编节点） | `/api/pet/kg`、`/api/pet/kg/node`、`POST /api/pet/kg/rebuild` → `/api/siqqis/kg/{search,node,rebuild}` |
@@ -40,6 +40,17 @@
 | **锁定 / 隐宠** | 锁定/隐宠状态 | 一键锁定（位置/尺寸/穿透）、隐宠显隐 | ✅ 完整；解锁走托盘右键（防误点，契约写明） | 本机窗口状态；`panel_bounds.js` / 托盘 |
 | **状态胶囊 / 小宠事件卡** | 治理分/失败数/心跳；平台小宠事件证据 | —（观测面） | ○ 只读合理 | 状态投影 + 本地 hook；无写对象 |
 | **托盘菜单** | 面板快捷入口/面板缩放/锁定/退出 | 打开各面板、重置缩放、显隐控制 | ✅ 与左栏同一组 open* 入口（防壁已更名同步） | `main.js` Tray |
+
+## 2.1 P0 补强（2026-12-27）：从「可交互配置面」到「真实边界 + 可自检」
+
+| 项 | 实现/证据 |
+|---|---|
+| 默认档位澄清 | 攻性 7 项出厂全 OFF（合规锁）；边界盾 Eggshell 独立分组、默认影子 ON（记录不拦截）+ 安全头 enforce；面板顶部显示攻性档位与运行确认，不把边界盾计成攻性部署 |
+| 配置隔离 | 种子 `engine/config/firewall/arsenal.yaml` 只读（实测 deploy/deploy_full/reset 后 sha 不变）；运行期覆盖 `engine/data/firewall/arsenal.runtime.yaml`；`reset_defaults` 删除覆盖并清 signal |
+| Eggshell 真挂载 | `firewall/mount.py` 在 core ASGI 挂载六形态中间件（`SIQQIS_EGGSHELL=off` 直通、`EGGSHELL_CSRF_SECRET` 0600 自动生成）；`csrf_guard.exempt_paths` 放行 `/api/`、`/healthz` |
+| Detector 巡检 | `core_scheduler` 每周期 `detector.py --scan --json` 写 `latest_verdict.json` + `attack_log.jsonl`，调度状态记 `firewall_detector`；新鲜度阈值 `SIQQIS_FIREWALL_DETECTOR_MAX_AGE_S` |
+| 五态与自检 | 每武器 `configured/implemented/mounted/running/observed/data_quality/freshness`；控制台「运行自检 6 项」+ 最近 10 条审计；图谱下五态明细展开 |
+| 实机验证 | 经桌宠写闸门 `deploy` → 攻性 4/7 std → `deploy_full` → 7/7 high → `reset_defaults` → 0/7 off；seed 未改、覆盖文件按动作生成/删除；证据 `backups/siqqis_sync_20261225/evidence/single_release_0.6.1_p0_runtime_live.json` |
 
 ## 3. 保留的合理边界（不是死功能）
 
@@ -55,9 +66,9 @@
 
 | 门 | 命令 | 结果 |
 |---|---|---|
-| 核心单测（含防壁控制全生命周期） | `npm run test:core`（`python -m unittest discover -s tests -q`） | **77 OK**（含 `tests/test_firewall_control.py` 配置/运行分层与档位、`tests/test_core_digest.py` 收件箱摘要 dedup/失败诚实、`test_repo_pulse.py` register/remove、`test_core_memory.py` update/delete） |
+| 核心单测（含防壁控制全生命周期 + P0 运行期/挂载） | `npm run test:core`（`python -m unittest discover -s tests -q`） | **82 OK**（含 `tests/test_firewall_control.py` 配置/运行分层与档位、`tests/test_firewall_runtime.py` 种子只读+运行期覆盖+Eggshell 真挂载+detector 调度、`tests/test_core_digest.py` 收件箱摘要与 detector 步骤、`test_repo_pulse.py` register/remove、`test_core_memory.py` update/delete） |
 | 桥与前端单测 | `npm test` | **81 pass / 0 fail**（getHomeGuard 白名单、controlFirewall 双闸/本地令牌/失败、register/remove、memoryUpdate/Delete、getKgNode、关闭态零请求） |
-| 攻性防壁真机门 | `npm run test:home-guard` | **24 PASS**：改名、四块齐（无结论卡）+ 头部态势芯片、控制不可用禁用、quiet 8 节点图谱、点节点→确认条→confirm→apply（Bearer + 一次性 token）→刷新节点、档位取消零请求、teardown→刷新、**部署→控制台切到「部署」5/8 std→升档切到「升档」8/8 high**、视觉可读性（三主题实色/深色图谱/标签无重叠）、不可达/关闭零请求 |
+| 攻性防壁真机门 | `npm run test:home-guard` | **24 PASS**：改名、四块齐（无结论卡）+ 头部态势芯片、边界盾分组/六形态/五态明细 8 行、自检 6/6 + 审计、控制不可用禁用、quiet 7 攻性节点图谱、点节点→确认条→confirm→apply（Bearer + 一次性 token）→刷新节点、档位取消零请求、teardown→刷新、**部署→「部署」4/7 std→升档→「升档」7/7 high→恢复出厂→0/7 off 边界影子开**、视觉可读性、不可达/关闭零请求 |
 | 面板生命周期真机门 | `npm run test:panels` | **14 PASS**：无令牌写闸门 403 不触达 core；项目登记/自动脉动/重复 id 错误/两次点击移除；记忆编辑预填/更新/两次点击删除/空态；知识节点详情/出边邻居跳转/关闭详情 |
 | 成长真机门 | `npm run test:growth` | **10 PASS**：5 卡结构（通道/技能树/思维框架/上下文增益/演化）+ 进度环/条形图/统计块 + 口径展开/收起 + 刷新触发新请求 + warming 诚实 + 不可达/关闭零请求 |
 | 对话真机门 | `npm run test:chat` | **16 PASS**：写闸门 403/参数校验/流式发送/Markdown/续聊/失败诚实 + 未配置模型中文错误 + 引导条 + 「去配置模型」跳转模型面板 + 关闭零请求 |

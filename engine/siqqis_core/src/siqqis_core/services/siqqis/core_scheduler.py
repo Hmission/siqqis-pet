@@ -258,6 +258,22 @@ def run_cycle(
             kg_entry["counts"] = kg_data.get("counts")
         entry["knowledge_graph"] = kg_entry
         entry["executed"].append("PATROL:build_product_kg (知识图谱刷新)")
+        # 防壁检测器巡检（纯本地只读扫描 → data/firewall/latest_verdict.json + attack_log.jsonl）
+        fd = run([python_exe, str(project_root / "scripts" / "firewall" / "detector.py"), "--scan", "--json"], 60)
+        fd_entry: Dict[str, Any] = {"rc": int(fd.get("rc", -1))}
+        try:
+            fd_data = json.loads((fd.get("stdout") or "").strip().splitlines()[-1]) if (fd.get("stdout") or "").strip() else {}
+        except (ValueError, IndexError):
+            fd_data = {}
+        if isinstance(fd_data, dict):
+            fd_entry["verdict"] = fd_data.get("verdict")
+            fd_entry["data_quality"] = fd_data.get("data_quality")
+            fd_entry["ts"] = fd_data.get("ts")
+            fd_entry["suspicious_signal_count"] = fd_data.get("suspicious_signal_count")
+        if fd_entry["rc"] != 0:
+            fd_entry["error"] = str(fd.get("stderr") or "")[-200:]
+        entry["firewall_detector"] = fd_entry
+        entry["executed"].append("PATROL:firewall_detector (防壁检测)")
         now = datetime.now(timezone.utc)
         # PATROL-33：跨项目记忆 · 宿主记忆目录只读导入（due 6h）
         if _is_due(state.get("last_memory_mirror_at"), 6, now):

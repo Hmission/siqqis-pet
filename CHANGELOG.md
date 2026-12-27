@@ -35,6 +35,17 @@
 - **提示音无声根因修复**：`pet_sfx.readNumber()` 对 localStorage 缺键 `Number(null)=0` → 默认音量恒为 0；改为缺失/空串回落 fallback（0.35）；声音页新增音量滑杆、百分比、试听按钮与 `siqqisSfx.preview()`；`ui_layout` A9/A2b 增默认音量>0、滑杆/试听断言。
 - **全局面板实色**：三主题 `--surface-card` 改为不透明实色（`#0d1320` / `#ffffff` / `#1d0c10`），所有面板卡片不再透出宠物背景；测试/文档统计刷新（77 py / 81 node；test:growth 10 / test:chat 16 / test:home-guard 24 PASS）。
 
+### 追加（0.6.1 第三轮 · 防壁 P0：默认档位澄清 + 配置隔离 + Eggshell 真挂载 + Detector 巡检 + 五态自检）
+
+- **默认档位澄清（合规锁）**：出厂 `arsenal.yaml` 仅边界盾 `eggshell.enabled: true`（`eggshell.yaml` 默认影子 shadow：只记录不拦截，安全头 enforce），攻性 7 项全部 OFF；面板拆分为「边界盾 · Eggshell」与「攻性防壁（7 项）」，攻性档位只看 `offensive_configured_*`；顶层 `configured_*`/`posture_level` 覆盖全 8 槽并文档说明，不混报。
+- **配置隔离**：新增 `siqqis_core/firewall/paths.py`（seed/runtime/effective 三出口）；`arsenal_toggle.py` 写运行期覆盖 `engine/data/firewall/arsenal.runtime.yaml`（原子写），种子 `engine/config/firewall/arsenal.yaml` 只读永不改写，读时 runtime → seed 回落；新增动作 `reset_defaults`（删覆盖 + 清 `master_off.signal`，审计 `RESET_DEFAULTS`）。
+- **Eggshell 真挂载**：新增 `siqqis_core/firewall/mount.py`（`mount_core_firewall`），在 `serve.py` 装配动态子类 `CoreEggshellMiddleware`，按 `arsenal_toggle.is_enabled("eggshell")` 门控（`SIQQIS_EGGSHELL=off` 或配置关则直通）；启动/中间件初始化自动补齐 0600 `engine/data/runtime/eggshell_csrf_secret`（env `EGGSHELL_CSRF_SECRET` 优先）；`eggshell.yaml` `csrf_guard.exempt_paths` 放行 `/api/` 与 `/healthz`；`runtime_state` 如实上报 `eggshell/detector/control_plane/observability` 在岗。
+- **Detector 巡检**：`core_scheduler` 每周期执行 `engine/scripts/firewall/detector.py --scan --json`（60s 超时），写 `engine/data/firewall/{latest_verdict.json,attack_log.jsonl}`，调度状态记 `last_run.firewall_detector` 与 `PATROL:firewall_detector`；`firewall_router` 以 `SIQQIS_FIREWALL_DETECTOR_MAX_AGE_S`（默认 7500s）判新鲜度。
+- **五态 + 自检 + 审计**：situation/arsenal 每武器新增 `configured/implemented/mounted/running/observed/data_quality/freshness`；新增 `boundary` 块（mode/六形态）与 `offensive_*` 聚合；`control` 新增 `checks`（6 项：arsenal_config/eggshell_config/eggshell_secret/detector_verdict/runtime_mount/control_token）与 `recent_actions`（toggle.log 最近 10 条）；`_control_status` 之前未接收 runtime_state 的签名缺陷同步修复。
+- **桌宠面板**：`renderHomeguard` 增边界盾分组卡（模式 chip/六形态 chip/开关）、攻性 7 节点图谱（排除 eggshell）+ `<details>` 五态明细 8 行、控制台显示 `当前：X · 攻性已部署 a/7 · 运行确认 b/b` +「恢复出厂默认」按钮、控制台下方运行自检 n/m + 重新自检 + 自检芯片 + 最近审计；`embodiment_bridge` 白名单透传 `boundary/offensive_*/recent_actions/checks` 与节点五态字段。
+- **测试**：新增 `tests/test_firewall_runtime.py`（4 项：出厂默认/运行期隔离与 reset/Eggshell 挂载门控与 enforce/detector 步骤）；`tests/test_core_digest.py` 增 detector 调度断言；`test/embodiment_home_guard.test.js` 与 `test/home_guard_embodiment.check.mjs` 升 P0 断言（24 PASS）。核心单测 **82 OK**；实机经桌宠写闸门实测 `deploy` → 攻性 4/7 std（覆盖生成/seed 不变）→ `deploy_full` → 7/7 high → `reset_defaults` → 0/7 off（覆盖删除/seed 不变），证据 `single_release_0.6.1_p0_runtime_live.json`。
+- **文档**：更新 `EMBODIMENT_HOME_GUARD_CONTRACT.md`、`CORE_RUNTIME.md`（§2.5/§3/§5/§8）、`SINGLE_RELEASE_PACKAGE.md`、`PET_INTERACTION_AUDIT.md`、`README.md`、`install.md`、`ORGAN_MASTER_TREE.md`、`organ_manifest.json`、`EMBODIMENT_CAPABILITIES_ROADMAP.md`、`INDEX.md`。
+
 ## [0.6.0] - 2026-12-26
 
 ### Changed

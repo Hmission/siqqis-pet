@@ -143,7 +143,7 @@ function resolveFirewallAdminToken(env = process.env, coreHome = "") {
   }
 }
 
-const FIREWALL_ACTIONS = new Set(["set_weapon", "deploy", "deploy_full", "teardown", "master_off", "clear_master_signal"]);
+const FIREWALL_ACTIONS = new Set(["set_weapon", "deploy", "deploy_full", "teardown", "master_off", "clear_master_signal", "reset_defaults"]);
 
 async function controlFirewall(input = {}, { env = process.env, coreHome = "", timeoutMs } = {}) {
   const config = resolveConfig(env);
@@ -562,6 +562,12 @@ function _homeGuardFail(config, state, reason) {
     configured_on: null,
     configured_total: null,
     configured_posture_level: null,
+    boundary: null,
+    offensive_configured_on: null,
+    offensive_configured_total: null,
+    offensive_configured_posture_level: null,
+    offensive_layers_on: null,
+    offensive_layers_total: null,
     layers_on: null,
     layers_total: null,
     live_on: null,
@@ -573,6 +579,37 @@ function _homeGuardFail(config, state, reason) {
     detector: null,
     arsenal: null,
     stranger: null,
+  };
+}
+
+function _safeBoundary(b) {
+  if (!b || typeof b !== "object") return null;
+  const forms = {};
+  const rawForms = b.forms && typeof b.forms === "object" ? b.forms : {};
+  for (const [name, f] of Object.entries(rawForms)) {
+    if (!f || typeof f !== "object") continue;
+    forms[name] = { enabled: f.enabled === true, mode: _strOrNull(f.mode) || "unknown" };
+  }
+  return {
+    slot: _strOrNull(b.slot) || "eggshell",
+    enabled: b.enabled === true,
+    effective_enabled: b.effective_enabled === true,
+    state: _strOrNull(b.state) || "unknown",
+    configured: b.configured === true,
+    implemented: b.implemented === true,
+    mounted: b.mounted === true,
+    running: b.running === true,
+    observed: b.observed === true,
+    data_quality: _strOrNull(b.data_quality),
+    freshness: b.freshness && typeof b.freshness === "object"
+      ? { state: _strOrNull(b.freshness.state), age_sec: _numOrNull(b.freshness.age_sec) }
+      : null,
+    note: _strOrNull(b.note) || "",
+    mode: _strOrNull(b.mode) || "unknown",
+    forms,
+    forms_loaded: b.forms_loaded === true,
+    forms_status: _strOrNull(b.forms_status),
+    forms_reason: _strOrNull(b.forms_reason),
   };
 }
 
@@ -588,6 +625,13 @@ function _safeArsenal(a) {
     configured_total: _numOrNull(a.configured_total),
     configured_posture: _strOrNull(a.configured_posture),
     configured_posture_level: _strOrNull(a.configured_posture_level),
+    boundary: _safeBoundary(a.boundary),
+    offensive_configured_on: _numOrNull(a.offensive_configured_on),
+    offensive_configured_total: _numOrNull(a.offensive_configured_total),
+    offensive_configured_posture: _strOrNull(a.offensive_configured_posture),
+    offensive_configured_posture_level: _strOrNull(a.offensive_configured_posture_level),
+    offensive_layers_on: _numOrNull(a.offensive_layers_on),
+    offensive_layers_total: _numOrNull(a.offensive_layers_total),
     weapons: null,
     deception: null,
     skill_counterattack: null,
@@ -602,6 +646,15 @@ function _safeArsenal(a) {
       items[name] = {
         enabled: it.enabled === true,
         effective_enabled: it.effective_enabled === true,
+        configured: it.configured === true,
+        implemented: it.implemented === true,
+        mounted: it.mounted === true,
+        running: it.running === true,
+        observed: it.observed === true,
+        data_quality: _strOrNull(it.data_quality),
+        freshness: it.freshness && typeof it.freshness === "object"
+          ? { state: _strOrNull(it.freshness.state), age_sec: _numOrNull(it.freshness.age_sec) }
+          : null,
         state: _strOrNull(it.state) || "unknown",
         note: _strOrNull(it.note) || "",
         impl: _strOrNull(it.impl) || "",
@@ -628,6 +681,12 @@ async function getHomeGuard({ env = process.env, timeoutMs } = {}) {
     res.configured_on = _numOrNull(raw.configured_on);
     res.configured_total = _numOrNull(raw.configured_total);
     res.configured_posture_level = _strOrNull(raw.configured_posture_level);
+    res.boundary = _safeBoundary(raw.boundary);
+    res.offensive_configured_on = _numOrNull(raw.offensive_configured_on);
+    res.offensive_configured_total = _numOrNull(raw.offensive_configured_total);
+    res.offensive_configured_posture_level = _strOrNull(raw.offensive_configured_posture_level);
+    res.offensive_layers_on = _numOrNull(raw.offensive_layers_on);
+    res.offensive_layers_total = _numOrNull(raw.offensive_layers_total);
     res.layers_on = _numOrNull(raw.layers_on);
     res.layers_total = _numOrNull(raw.layers_total);
     res.live_on = _numOrNull(raw.live_on);
@@ -651,6 +710,15 @@ async function getHomeGuard({ env = process.env, timeoutMs } = {}) {
           auth: _strOrNull(ctl.auth),
           confirm_ttl_sec: _numOrNull(ctl.confirm_ttl_sec),
           token_source: _strOrNull(ctl.token_source),
+          recent_actions: Array.isArray(ctl.recent_actions) ? ctl.recent_actions.slice(0, 20).map((x) => String(x).slice(0, 240)) : null,
+          checks: Array.isArray(ctl.checks)
+            ? ctl.checks.slice(0, 16).filter((c) => c && typeof c === "object").map((c) => ({
+                id: _strOrNull(c.id),
+                label: _strOrNull(c.label),
+                ok: c.ok === true,
+                detail: _strOrNull(c.detail),
+              }))
+            : null,
         }
       : null;
     const edge = raw.external_edge && typeof raw.external_edge === "object" ? raw.external_edge : null;

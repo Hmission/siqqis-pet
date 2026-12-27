@@ -167,6 +167,38 @@ const FIREWALL_QUIET = {
     skill_counterattack: { on: 0, total: 0, items: {} },
   },
 };
+FIREWALL_QUIET.boundary = {
+  slot: "eggshell", enabled: true, effective_enabled: true, state: "running", configured: true, implemented: true,
+  mounted: true, running: true, observed: false, data_quality: "ok", freshness: { state: "fresh", age_sec: 5 },
+  note: "边界防护", mode: "shadow", forms_loaded: true, forms_status: "ok", forms_reason: null,
+  forms: {
+    input_sanitizer: { enabled: true, mode: "shadow" }, security_headers: { enabled: true, mode: "enforce" },
+    csrf_guard: { enabled: true, mode: "shadow" }, brute_force_guard: { enabled: true, mode: "shadow" },
+    request_body_guard: { enabled: true, mode: "shadow" }, ssrf_guard: { enabled: true, mode: "shadow" },
+  },
+};
+FIREWALL_QUIET.offensive_configured_on = 7;
+FIREWALL_QUIET.offensive_configured_total = 7;
+FIREWALL_QUIET.offensive_configured_posture_level = "high";
+FIREWALL_QUIET.offensive_layers_on = 7;
+FIREWALL_QUIET.offensive_layers_total = 7;
+FIREWALL_QUIET.control.recent_actions = ["2026-12-27T00:00:00Z  DEPLOY weapons source=api"];
+FIREWALL_QUIET.control.checks = [
+  { id: "arsenal_config", label: "防壁配置可读", ok: true, detail: "arsenal.runtime.yaml" },
+  { id: "eggshell_config", label: "蛋壳六式配置", ok: true, detail: "shadow" },
+  { id: "eggshell_secret", label: "CSRF 本机密钥", ok: true, detail: "file" },
+  { id: "detector_verdict", label: "探测器判词文件", ok: true, detail: "present" },
+  { id: "runtime_mount", label: "运行态挂载证据", ok: true, detail: "control_plane, eggshell, observability" },
+  { id: "control_token", label: "控制令牌", ok: true, detail: "env" },
+];
+for (const cat of ["weapons", "deception", "skill_counterattack"]) {
+  for (const it of Object.values(((FIREWALL_QUIET.arsenal[cat] || {}).items) || {})) {
+    Object.assign(it, { configured: true, implemented: true, mounted: true, running: true, observed: false, data_quality: "ok", freshness: { state: "fresh", age_sec: 5 } });
+  }
+}
+for (const k of ["boundary", "offensive_configured_on", "offensive_configured_total", "offensive_configured_posture_level", "offensive_layers_on", "offensive_layers_total"]) {
+  FIREWALL_QUIET.arsenal[k] = k === "boundary" ? FIREWALL_QUIET.boundary : FIREWALL_QUIET[k];
+}
 
 function startMock() {
   const state = { calls: [], firewall: FIREWALL_UNKNOWN, controlCalls: [] };
@@ -190,24 +222,67 @@ function startMock() {
         if (url.endsWith("/confirm")) return send(200, { confirm_token: `ct-${state.controlCalls.length}`, expires_in: 120, action: body });
         const fw = state.firewall;
         const arsenal = fw.arsenal || {};
-        if (body && body.action === "set_weapon" && body.weapon && arsenal.weapons && arsenal.weapons.items && arsenal.weapons.items[body.weapon]) {
-          const it = arsenal.weapons.items[body.weapon];
-          it.enabled = body.enabled === true;
-          it.effective_enabled = it.enabled;
-          it.state = it.enabled ? "live" : "disabled";
-          if (it.enabled) { fw.layers_on = 8; fw.live_on = 6; arsenal.layers_on = 8; arsenal.live_on = 6; arsenal.weapons.on = 7; fw.posture_level = "high"; }
-          else { fw.layers_on = Math.max(0, (fw.layers_on || 1) - 1); fw.live_on = Math.max(0, (fw.live_on || 1) - 1); arsenal.layers_on = fw.layers_on; arsenal.live_on = fw.live_on; arsenal.weapons.on = Math.max(0, (arsenal.weapons.on || 1) - 1); fw.posture_level = "std"; }
-          const cfgCount = Object.values(((arsenal.weapons || {}).items) || {}).filter((x) => x.enabled === true).length + Object.values(((arsenal.deception || {}).items) || {}).filter((x) => x.enabled === true).length;
-          fw.configured_on = cfgCount; fw.configured_total = 8; fw.configured_posture_level = cfgCount === 0 ? "off" : cfgCount === 8 ? "high" : "std"; fw.configured_posture = cfgCount === 0 ? "all_disabled" : cfgCount === 8 ? "full" : "partial";
-          arsenal.configured_on = cfgCount; arsenal.configured_total = 8; arsenal.configured_posture_level = fw.configured_posture_level; arsenal.configured_posture = fw.configured_posture;
-          return send(200, { ok: true, message: `${it.enabled ? "enabled" : "disabled"} ${body.weapon}` });
+        const recalc = () => {
+          const wItems = ((arsenal.weapons || {}).items) || {};
+          const dItems = ((arsenal.deception || {}).items) || {};
+          const allEntries = [...Object.entries(wItems), ...Object.entries(dItems)];
+          const offEntries = allEntries.filter(([n]) => n !== "eggshell");
+          const cfgAll = allEntries.filter(([, x]) => x.enabled === true).length;
+          const cfgOff = offEntries.filter(([, x]) => x.enabled === true).length;
+          const effAll = allEntries.filter(([, x]) => x.effective_enabled === true).length;
+          const effOff = offEntries.filter(([, x]) => x.effective_enabled === true).length;
+          const lvlOf = (n, t) => (n === 0 ? "off" : t > 0 && n >= t ? "high" : "std");
+          const postOf = (n, t) => (n === 0 ? "all_disabled" : t > 0 && n >= t ? "full" : "partial");
+          fw.configured_on = cfgAll; fw.configured_total = allEntries.length;
+          fw.configured_posture = postOf(cfgAll, allEntries.length); fw.configured_posture_level = lvlOf(cfgAll, allEntries.length);
+          fw.layers_on = effAll; fw.layers_total = allEntries.length;
+          fw.posture = postOf(effAll, allEntries.length); fw.posture_level = lvlOf(effAll, allEntries.length);
+          fw.offensive_configured_on = cfgOff; fw.offensive_configured_total = offEntries.length;
+          fw.offensive_configured_posture = postOf(cfgOff, offEntries.length); fw.offensive_configured_posture_level = lvlOf(cfgOff, offEntries.length);
+          fw.offensive_layers_on = effOff; fw.offensive_layers_total = offEntries.length;
+          Object.assign(arsenal, {
+            configured_on: fw.configured_on, configured_total: fw.configured_total,
+            configured_posture: fw.configured_posture, configured_posture_level: fw.configured_posture_level,
+            layers_on: fw.layers_on, layers_total: fw.layers_total, posture: fw.posture,
+            offensive_configured_on: fw.offensive_configured_on, offensive_configured_total: fw.offensive_configured_total,
+            offensive_configured_posture: fw.offensive_configured_posture, offensive_configured_posture_level: fw.offensive_configured_posture_level,
+            offensive_layers_on: fw.offensive_layers_on, offensive_layers_total: fw.offensive_layers_total,
+          });
+          const egg = wItems.eggshell || {};
+          const eggOn = egg.enabled === true;
+          fw.boundary = Object.assign({}, fw.boundary || {}, {
+            enabled: eggOn, configured: eggOn, effective_enabled: egg.effective_enabled === true,
+            state: egg.state || (eggOn ? "running" : "disabled"),
+            mode: eggOn ? ((fw.boundary && fw.boundary.mode && fw.boundary.mode !== "disabled") ? fw.boundary.mode : "shadow") : "disabled",
+          });
+          arsenal.boundary = fw.boundary;
+          if (arsenal.weapons) arsenal.weapons.on = Object.values(wItems).filter((x) => x.effective_enabled === true).length;
+          if (arsenal.deception) arsenal.deception.on = Object.values(dItems).filter((x) => x.effective_enabled === true).length;
+        };
+        const pushLog = (line) => {
+          if (fw.control && typeof fw.control === "object") {
+            if (!Array.isArray(fw.control.recent_actions)) fw.control.recent_actions = [];
+            fw.control.recent_actions.push(line);
+          }
+        };
+        if (body && body.action === "set_weapon" && body.weapon) {
+          const it = (arsenal.weapons && arsenal.weapons.items && arsenal.weapons.items[body.weapon]) || (arsenal.deception && arsenal.deception.items && arsenal.deception.items[body.weapon]);
+          if (it) {
+            it.enabled = body.enabled === true;
+            it.configured = it.enabled;
+            it.effective_enabled = it.enabled;
+            it.running = it.enabled;
+            it.state = it.enabled ? "live" : "disabled";
+            recalc();
+            pushLog(`2026-12-27T00:00:01Z  ${it.enabled ? "ENABLE" : "DISABLE"}  ${body.weapon}  source=api`);
+            return send(200, { ok: true, message: `${it.enabled ? "enabled" : "disabled"} ${body.weapon}` });
+          }
         }
         if (body && body.action === "teardown") {
-          if (arsenal.weapons) for (const it of Object.values(arsenal.weapons.items || {})) { it.enabled = false; it.effective_enabled = false; it.state = "disabled"; }
-          if (arsenal.deception) for (const it of Object.values(arsenal.deception.items || {})) { it.enabled = false; it.effective_enabled = false; it.state = "disabled"; }
-          fw.posture_level = "off"; fw.layers_on = 0; fw.live_on = 0;
-          fw.configured_on = 0; fw.configured_total = 8; fw.configured_posture = "all_disabled"; fw.configured_posture_level = "off";
-          if (arsenal) { arsenal.posture = "all_disabled"; arsenal.layers_on = 0; arsenal.layers_total = 8; arsenal.live_on = 0; arsenal.configured_on = 0; arsenal.configured_total = 8; arsenal.configured_posture = "all_disabled"; arsenal.configured_posture_level = "off"; if (arsenal.weapons) arsenal.weapons.on = 0; if (arsenal.deception) arsenal.deception.on = 0; }
+          if (arsenal.weapons) for (const it of Object.values(arsenal.weapons.items || {})) { it.enabled = false; it.configured = false; it.effective_enabled = false; it.running = false; it.state = "disabled"; }
+          if (arsenal.deception) for (const it of Object.values(arsenal.deception.items || {})) { it.enabled = false; it.configured = false; it.effective_enabled = false; it.running = false; it.state = "disabled"; }
+          recalc();
+          pushLog("2026-12-27T00:00:02Z  TEARDOWN weapons.*  source=api");
           return send(200, { ok: true, message: "disabled 8 weapons" });
         }
         if (body && (body.action === "deploy" || body.action === "deploy_full")) {
@@ -215,25 +290,27 @@ function startMock() {
           const setSlot = (cat, name, en, eff) => {
             const it = arsenal[cat] && arsenal[cat].items && arsenal[cat].items[name];
             if (!it) return;
-            it.enabled = en;
-            it.effective_enabled = eff;
+            it.enabled = en; it.configured = en; it.effective_enabled = eff; it.running = en && eff;
             it.state = eff ? "live" : en ? "mounted" : "disabled";
           };
           for (const n of ["eggshell", "detector", "honeytrap", "semantic_guard", "immune_learner", "control_plane", "observability"]) {
             const en = full ? true : !["honeytrap", "semantic_guard"].includes(n);
-            const eff = en && ["control_plane", "observability"].includes(n);
+            const eff = en && ["eggshell", "control_plane", "observability"].includes(n);
             setSlot("weapons", n, en, eff);
           }
           setSlot("deception", "deception", full, false);
-          const cfgCount = full ? 8 : 5;
-          const lvl = full ? "high" : "std";
-          const post = full ? "full" : "partial";
-          fw.configured_on = cfgCount; fw.configured_total = 8; fw.configured_posture = post; fw.configured_posture_level = lvl;
-          fw.posture = post; fw.posture_level = lvl; fw.layers_on = 2; fw.live_on = 2;
-          arsenal.configured_on = cfgCount; arsenal.configured_total = 8; arsenal.configured_posture = post; arsenal.configured_posture_level = lvl;
-          arsenal.posture = post; arsenal.layers_on = 2; arsenal.layers_total = 8; arsenal.live_on = 2;
-          arsenal.weapons.on = 2; arsenal.deception.on = 0;
+          recalc();
+          pushLog(`2026-12-27T00:00:03Z  ${full ? "DEPLOY_FULL" : "DEPLOY"}  weapons.*  source=api`);
           return send(200, { ok: true, message: `deploy${full ? "_full" : ""} enabled ${full ? 3 : 5} slots` });
+        }
+        if (body && body.action === "reset_defaults") {
+          for (const it of Object.values((arsenal.weapons || {}).items || {})) { it.enabled = false; it.configured = false; it.effective_enabled = false; it.running = false; it.state = "disabled"; }
+          for (const it of Object.values((arsenal.deception || {}).items || {})) { it.enabled = false; it.configured = false; it.effective_enabled = false; it.running = false; it.state = "disabled"; }
+          const egg = arsenal.weapons && arsenal.weapons.items && arsenal.weapons.items.eggshell;
+          if (egg) { egg.enabled = true; egg.configured = true; egg.effective_enabled = true; egg.running = true; egg.state = "running"; }
+          recalc();
+          pushLog("2026-12-27T00:00:04Z  RESET_DEFAULTS  source=api");
+          return send(200, { ok: true, message: "factory defaults restored (boundary shadow on; offensive weapons off)" });
         }
         return send(200, { ok: true, message: `${body && body.action ? body.action : "ok"} accepted` });
       }
@@ -389,7 +466,7 @@ async function main() {
     const need = ["攻性防壁布防图谱", "攻性防壁控制台", "敲门记录", "应急与边界"];
     if (
       need.every((b) => panel.blocks.includes(b)) &&
-      panel.text.includes("0 / 8") && panel.text.includes("0 次") &&
+      panel.text.includes("攻性已部署 0 / 0") && panel.text.includes("0 次") &&
       panel.text.includes("未配置管理员令牌") && panel.text.includes("本进程未观测到外沿") &&
       panel.text.includes("布防配置不可用") &&
       panel.levels === 3 && panel.disabledLevels === 3 && panel.nodes === 0
@@ -410,14 +487,16 @@ async function main() {
           if (!body) return null;
           const t = body.textContent || '';
           const nodes = body.querySelectorAll('svg g[data-weapon]').length;
-          return t.includes('安静') && t.includes('全员设防') && nodes === 8 ? { text: t, nodes, svg: !!body.querySelector('svg'), levels: body.querySelectorAll('.homeguard-level').length } : null;
+          const fiveRows = body.querySelectorAll('.homeguard-five-row').length;
+          return t.includes('安静') && t.includes('全员设防') && nodes === 7 && t.includes('边界盾 · Eggshell') && t.includes('影子模式') && t.includes('攻性已部署 7 / 7') && t.includes('运行自检 6 / 6') && fiveRows === 8
+            ? { text: t, nodes, fiveRows, svg: !!body.querySelector('svg'), levels: body.querySelectorAll('.homeguard-level').length } : null;
         })()`),
       10000,
       "quiet 态图谱渲染",
     );
-    if (quiet.text.includes("8 / 8") && quiet.text.includes("3 次") && quiet.text.includes("环境变量 SIQQIS_FIREWALL_ADMIN_TOKEN") && quiet.svg && quiet.levels === 3) {
-      ok("C quiet：安静 / 全员设防 / 8 / 8 / 3 次 / 8 节点图谱 / 3 档 / 令牌来源可见");
-    } else bad("C quiet 渲染不符", JSON.stringify({ nodes: quiet.nodes, levels: quiet.levels, sample: quiet.text.slice(0, 220) }));
+    if (quiet.text.includes("7 / 7") && quiet.text.includes("3 次") && quiet.text.includes("环境变量 SIQQIS_FIREWALL_ADMIN_TOKEN") && quiet.svg && quiet.levels === 3) {
+      ok("C quiet：安静 / 全员设防 / 攻性 7/7 / 边界盾影子 / 7 节点图谱 / 五态 8 行 / 自检 6/6 / 3 档 / 令牌来源可见");
+    } else bad("C quiet 渲染不符", JSON.stringify({ nodes: quiet.nodes, fiveRows: quiet.fiveRows, levels: quiet.levels, sample: quiet.text.slice(0, 260) }));
 
     const readability = await waitFor(
       () =>
@@ -470,8 +549,8 @@ async function main() {
       "视觉可读性探针",
     );
     const solid = ["star-sea", "moon", "crimson"].every((t) => readability.themes[t].cardA === 1 && readability.themes[t].blockA === 1 && readability.themes[t].levelA === 1);
-    if (solid && readability.graphA === 1 && readability.graphSum != null && readability.graphSum < 200 && readability.labels === 8 && readability.labelFont >= 13 && readability.overlap === 0 && readability.outOfBox === 0 && readability.titleCount === 1) {
-      ok(`C 视觉：三主题卡/内块/档位全实色 · 图谱深色不透明(rgb和${readability.graphSum}) · 8 标签字号${readability.labelFont}px 无重叠/不越界 · 标题不重复`);
+    if (solid && readability.graphA === 1 && readability.graphSum != null && readability.graphSum < 200 && readability.labels === 7 && readability.labelFont >= 13 && readability.overlap === 0 && readability.outOfBox === 0 && readability.titleCount === 1) {
+      ok(`C 视觉：三主题卡/内块/档位全实色 · 图谱深色不透明(rgb和${readability.graphSum}) · 7 标签字号${readability.labelFont}px 无重叠/不越界 · 标题不重复`);
     } else bad("C 视觉可读性不符", JSON.stringify(readability));
 
     const clickedNode = await cdp.evaluate(`(() => {
@@ -615,14 +694,14 @@ async function main() {
           const std = body.querySelector('.homeguard-level[data-level="std"]');
           const status = (document.getElementById('homeguard-status') || {}).textContent || '';
           if (!t.includes('当前：部署') || !active || active.dataset.level !== 'std' || !std || std.getAttribute('aria-checked') !== 'true') return null;
-          if (!t.includes('已部署 5 / 8') || !t.includes('运行确认 2 / 8')) return null;
+          if (!t.includes('攻性已部署 4 / 7') || !t.includes('运行确认 2 / 7')) return null;
           return { activeLevel: active.dataset.level, status, text: t };
         })()`),
       10000,
       "部署后控制台切换",
     );
     if (deployedState.activeLevel === "std" && deployedState.status.includes("已执行：布防档位：部署") && deployedState.status.includes("deploy enabled 5 slots")) {
-      ok("C 部署：控制台切到「部署」✓ · 已部署 5/8 · 运行确认 2/8 · 状态显示 deploy enabled 5 slots");
+      ok("C 部署：控制台切到「部署」✓ · 攻性已部署 4/7 · 运行确认 2/7 · 状态显示 deploy enabled 5 slots");
     } else bad("C 部署后切换不符", JSON.stringify(deployedState));
 
     const deployCalls = mock.state.controlCalls;
@@ -647,15 +726,36 @@ async function main() {
           if (!body) return null;
           const t = body.textContent || '';
           const active = body.querySelector('.homeguard-level.is-active');
-          return t.includes('当前：升档') && active && active.dataset.level === 'high' && t.includes('已部署 8 / 8') ? { activeLevel: active.dataset.level } : null;
+          return t.includes('当前：升档') && active && active.dataset.level === 'high' && t.includes('攻性已部署 7 / 7') ? { activeLevel: active.dataset.level } : null;
         })()`),
       10000,
       "升档后控制台切换",
     );
     const highCalls = mock.state.controlCalls;
     if (highState.activeLevel === "high" && highCalls.length === 8 && highCalls[6].body && highCalls[6].body.action === "deploy_full" && highCalls[7].body && highCalls[7].body.action === "deploy_full" && highCalls[7].body.confirm_token === "ct-7") {
-      ok("C 升档：控制台切到「升档」✓ · 已部署 8/8 · action=deploy_full");
+      ok("C 升档：控制台切到「升档」✓ · 攻性已部署 7/7 · action=deploy_full");
     } else bad("C 升档后切换不符", JSON.stringify({ state: highState, calls: highCalls.slice(6) }));
+
+    // 恢复出厂默认 → 边界盾影子开 + 攻性全关
+    await cdp.evaluate(`(() => { const btn = [...document.querySelectorAll('#homeguard-body .homeguard-btn')].find((b) => b.textContent.includes('恢复出厂默认')); if (btn) btn.click(); return !!btn; })()`);
+    await waitFor(() => cdp.evaluate(`(() => { const bar = document.getElementById('homeguard-confirm'); const txt = (document.getElementById('homeguard-confirm-text') || {}).textContent || ''; return bar && !bar.hidden && txt.includes('恢复出厂默认') ? txt : null; })()`), 6000, "恢复出厂确认条");
+    await cdp.evaluate("document.getElementById('homeguard-confirm-ok').click(); true");
+    const resetState = await waitFor(
+      () =>
+        cdp.evaluate(`(() => {
+          const body = document.getElementById('homeguard-body');
+          if (!body) return null;
+          const t = body.textContent || '';
+          const active = body.querySelector('.homeguard-level.is-active');
+          return t.includes('当前：拆除') && active && active.dataset.level === 'off' && t.includes('攻性已部署 0 / 7') && t.includes('影子模式') ? { active: active.dataset.level, text: t } : null;
+        })()`),
+      10000,
+      "恢复出厂后控制台刷新",
+    );
+    const resetCalls = mock.state.controlCalls;
+    if (resetState.active === "off" && resetCalls.length === 10 && resetCalls[8].body && resetCalls[8].body.action === "reset_defaults" && resetCalls[9].body && resetCalls[9].body.action === "reset_defaults" && resetCalls[9].body.confirm_token === "ct-9") {
+      ok("C 恢复出厂默认：confirm→apply reset_defaults → 攻性 0/7 拆除 + 边界盾影子保留");
+    } else bad("C 恢复出厂不符", JSON.stringify({ active: resetState && resetState.active, calls: resetCalls.slice(8) }));
 
     mock.state.firewall = FIREWALL_UNKNOWN;
     mock.state.controlCalls = [];

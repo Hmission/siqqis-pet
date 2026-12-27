@@ -91,7 +91,7 @@
     },
     {
       "id": "defense.firewall",
-      "name": "攻性防壁（交互控制面）",
+      "name": "攻性防壁（交互控制面 + 边界盾真实挂载）",
       "status": "live",
       "routes": [
         "/api/siqqis/firewall/situation",
@@ -103,7 +103,7 @@
         "docs/ui/EMBODIMENT_HOME_GUARD_CONTRACT.md",
         "docs/ui/PET_INTERACTION_AUDIT.md"
       ],
-      "notes": "态势 + 图形化布防图谱/档位步进/master_off 核级开关/单武器开关（桌宠「防壁」→「攻性防壁」）；Bearer + 120s 一次性 confirm token；本地 0600 令牌按需生成（env SIQQIS_FIREWALL_ADMIN_TOKEN 优先）"
+      "notes": "边界盾 Eggshell 真实挂载（默认影子 ON/六形态）+ 攻性 7 武器默认 OFF/五态/图谱/档位步进（含 reset_defaults）/master_off/单武器开关/自检/审计；种子只读+运行期 arsenal.runtime.yaml 覆盖；detector 每周期巡检；Bearer + 120s 一次性 confirm token；本地 0600 令牌按需生成（env SIQQIS_FIREWALL_ADMIN_TOKEN 优先）"
     },
     {
       "id": "chat.m1",

@@ -26,7 +26,7 @@ core 38 路由：`/healthz`；数据 35 条 —— `/api/siqqis/observation`、`
 ### 2.1 core 内置 LLM 模型解析链（`siqqis_core.model_config`）
 
 1. **显式覆盖**：`SIQQIS_MODEL_ENDPOINT` + `SIQQIS_MODEL_NAME`（可选 `SIQQIS_MODEL_API_KEY`/`SIQQIS_MODEL_PROVIDER`）。
-2. **本机用户配置（发行产品主路径）**：`<data_root>/model_config.json`（默认 `engine/data/model_config.json`，`SIQQIS_MODEL_CONFIG_FILE` 可覆盖）。由桌宠左栏「模型」面板写入（`POST /api/pet/model-config`，本机写闸门），schema `siqqis.model_config.v1`：`{provider, endpoint, model, api_key, updated_at}`。**发行包不携带任何 Key**（`data/` 不进 payload、不进 git）；密钥不回显、不打印。每次调用时解析（保存即生效，无需重启 core）。
+2. **本机用户配置（发行产品主路径）**：`<data_root>/model_config.json`（默认 `engine/data/model_config.json`，`SIQQIS_MODEL_CONFIG_FILE` 可覆盖）。由桌宠对话面板内「模型设置」写入（`POST /api/pet/model-config`，本机写闸门），schema `siqqis.model_config.v1`：`{provider, endpoint, model, api_key, updated_at}`。**发行包不携带任何 Key**（`data/` 不进 payload、不进 git）；密钥不回显、不打印。每次调用时解析（保存即生效，无需重启 core）。
 3. **API 配置中心卡片（母仓/开发态兼容）**：读 `data/gateway/configs.json`（路径可按 §3 覆盖）→ 选卡（`SIQQIS_MODEL_CONFIG_ID` → `config/sub_brain.py::SUB_BRAIN_CONFIG_ID` → 首个可用 chat-completions LLM 卡；跳过停用/非 llm/仅 `/responses` 卡）→ 用加密钥匙解密 `credentials.encrypted_data` 得 `api_key` → 归一 endpoint → OpenAI 兼容 `POST {endpoint}` + `Authorization: Bearer`。
 4. **都没有** → `503 model_not_configured` / SSE `model_not_configured`；卡片显式指定 `/responses` 或凭证解密失败 → `503 model_config_error`（诚实，不补绿）。
 5. 响应携带 `model_source`（`env_override` / `local_file` / `config_center:<config_id>`），便于观测模型来源；不输出密钥。
@@ -103,7 +103,7 @@ core 38 路由：`/healthz`；数据 35 条 —— `/api/siqqis/observation`、`
 | `SIQQIS_FIREWALL_ADVERSARY_DIR` | `engine/data/firewall/adversary_profiles` | 敌手指纹档目录覆盖（测试隔离） |
 | `SIQQIS_FIREWALL_TRUSTED_PROXIES` | — | 受信代理网段（逗号分隔；决定 `X-Forwarded-For` 是否采信，见 `firewall/identity.py`） |
 | `SIQQIS_MODEL_ENDPOINT` / `SIQQIS_MODEL_NAME` / `SIQQIS_MODEL_API_KEY` / `SIQQIS_MODEL_PROVIDER` | — | core 内置 LLM 的**显式覆盖**（最高优先级，开发/运维用） |
-| `SIQQIS_MODEL_CONFIG_FILE` | `<data_root>/model_config.json` | 本机用户模型配置路径（默认由桌宠「模型」面板写入 `engine/data/model_config.json`） |
+| `SIQQIS_MODEL_CONFIG_FILE` | `<data_root>/model_config.json` | 本机用户模型配置路径（默认由桌宠「对话 → 模型设置」写入 `engine/data/model_config.json`） |
 | `SIQQIS_MODEL_CONFIG_ID` | `config/sub_brain.py::SUB_BRAIN_CONFIG_ID` | 从 API 配置中心选定 LLM 模型卡（默认卡：`dashscope_1789791881836` / deepseek-v4.1-flash；母仓/开发态兼容） |
 | `SIQQIS_MODEL_CONFIGS_PATH` / `API_GATEWAY_CONFIG_PATH` | `<storage_root>/data/gateway/configs.json` | API 配置中心模型卡文件路径 |
 | `SIQQIS_GATEWAY_ENCRYPTION_KEY` / `API_GATEWAY_ENCRYPTION_KEY` | 产品/engine 根 `.env.development` → `.env.production` → `.env` → 机器指纹开发密钥 | 解密配置中心卡片 `credentials.encrypted_data`（Fernet，同上游 EncryptionService 口径） |

@@ -203,7 +203,7 @@
       "docs": [
         "docs/ui/MODEL_CONFIG_CONTRACT.md"
       ],
-      "notes": "桌宠左栏「模型」面板写入 engine/data/model_config.json（0600，不回显、不入包）；SIQQIS_MODEL_* 仍为显式覆盖"
+      "notes": "桌宠对话面板「模型设置」写入 engine/data/model_config.json（0600，不回显、不入包）；SIQQIS_MODEL_* 仍为显式覆盖"
     },
     {
       "id": "organ.registry",

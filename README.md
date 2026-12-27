@@ -186,7 +186,7 @@ python engine/scripts/search/kg_preflight.py "连仓脉动" --json
 
 ### 5) 模型与受控对话
 
-- **发行包不携带任何 API Key**：在左栏「模型」面板填 API Key / 模型名 / Base URL / Provider，保存到本机 `engine/data/model_config.json`（0600，gitignore，不回显、不入包）；留空表示保持已保存 Key；`ollama` / `vllm` 本机模型无需 Key。
+- **发行包不携带任何 API Key**：在左栏「对话 → 模型设置」填 API Key / 模型名 / Base URL / Provider，保存到本机 `engine/data/model_config.json`（0600，gitignore，不回显、不入包）；留空表示保持已保存 Key；`ollama` / `vllm` 本机模型无需 Key。
 - 解析顺序：`SIQQIS_MODEL_*` 环境变量显式覆盖 → 本机 `model_config.json` → API 配置中心卡片（母仓/开发态兼容）。每次调用时解析，保存即生效。
 - **受控对话**：只有你显式发送才调用；写闸门（同源 + JSON + `x-pet-token`）；消息 ≤4000 字、历史 ≤24 条；可中止；常驻成本/副作用告知；不落第二份聊天历史。未配置模型时诚实返回中文可操作提示（`model_not_configured`），对话面板同时显示引导条与「去配置模型」按钮，不假装回答。
 - 契约：[docs/ui/MODEL_CONFIG_CONTRACT.md](docs/ui/MODEL_CONFIG_CONTRACT.md)。
@@ -227,7 +227,7 @@ npm start                  # 或 Windows 双击 硅炁桌宠.exe（无黑窗启�
 
 启动后桌宠自动拉起本仓 core（`127.0.0.1:8899`，`/healthz` 返回 `profile=siqqis-core`、`routes=38`）。然后：
 
-1. **填模型**：左栏「模型」面板填 API Key / 模型名 / Base URL / Provider → 保存即生效，可开始对话。
+1. **填模型**：左栏「对话」→ 展开「模型设置」填 API Key / 模型名 / Base URL / Provider → 保存即生效，可开始对话（未配置时打开对话会自动展开设置并禁用发送）。
 2. **接 IDE**（可选，每个宿主单独授权）：`python scripts/hooks/install_hook.py --host qoder --json`（用户级可加 `--settings C:\Users\<你>\.qoder-cn\settings.json`）；`--host dsh --settings <hooks.json> --json`。
 3. **连仓一个项目**：左栏「项目」→ 表单填项目目录（或 `repo_link.py add --path D:\work\my-project --id my-project`）→ 自动脉动；可随时两次点击移除。
 4. **导入宿主记忆 / 记一条**（可选）：左栏「记忆」→「导入宿主记忆」/ 新增 / 编辑 / 删除，或 `python engine/scripts/agent/memory_cli.py ingest --scope user --json`。

@@ -132,7 +132,7 @@ function startMock() {
           return;
         }
         if (state.chatMode === "not_configured") {
-          emit({ type: "error", message: "model_not_configured: 在桌宠「模型」面板填写 API Key / 模型 / 接口地址，或设置 SIQQIS_MODEL_ENDPOINT / SIQQIS_MODEL_NAME" });
+          emit({ type: "error", message: "model_not_configured: 在桌宠「对话 → 模型设置」填写 API Key / 模型 / 接口地址，或设置 SIQQIS_MODEL_ENDPOINT / SIQQIS_MODEL_NAME" });
           res.end();
           return;
         }

@@ -357,4 +357,4 @@ if (forbidden.length) {
 const size = fs.statSync(archive).size;
 console.log(`[package] RESULT OK ${archive} (${(size / 1024 / 1024).toFixed(1)} MiB, mode=${mode})`);
 console.log(`[package] 默认包: ${defaultPacks.join(",") || "(none)"} · 裁掉: ${dropPacks.length} 个形象包`);
-console.log("[package] 安装：解包到目标目录（建议 D 盘独立目录，如 D:\\siqqis）→ npm install → npm start（或双击 硅炁桌宠.exe）；模型 Key 在桌宠「模型」面板填写；详见 install.md");
+console.log("[package] 安装：解包到目标目录（建议 D 盘独立目录，如 D:\\siqqis）→ npm install → npm start（或双击 硅炁桌宠.exe）；模型 Key 在桌宠「对话 → 模型设置」填写；详见 install.md");

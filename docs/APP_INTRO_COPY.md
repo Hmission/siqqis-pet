@@ -41,7 +41,7 @@
 >
 > 桌宠本身负责让 AI 的忙碌看得见：Qoder / DeepSeek Harness hook 真机验证，没证据只报静息/离线，永不假亮；多小宠、动作表情、形象衣橱、zip 资产接入、可选形象工坊；静息 2.5 秒后 0 帧。
 >
-> 本地优先、无账号、无云端；发行包不携带 API Key，模型 Key 在「模型」面板填写、只存本机。桌宠壳 MIT 开源；内嵌核心 BUSL-1.1（个人/非商用免费）；角色美术资产单独授权。
+> 本地优先、无账号、无云端；发行包不携带 API Key，模型 Key 在「对话 → 模型设置」填写、只存本机。桌宠壳 MIT 开源；内嵌核心 BUSL-1.1（个人/非商用免费）；角色美术资产单独授权。
 
 **English**
 > Siqqis is a silicon companion that lives on your desktop: the pet is her embodiment (face and hands), while the embedded core (`127.0.0.1:8899`) is the life itself — holding your projects, memory and knowledge and running its own heartbeat. One package starts everything.

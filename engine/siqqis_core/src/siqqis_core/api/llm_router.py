@@ -87,7 +87,7 @@ def _not_configured_response() -> JSONResponse:
             "answer": "",
             "reply": "",
             "error": "model_not_configured",
-            "detail": "在桌宠「模型」面板填写 API Key / 模型 / 接口地址（写本机 engine/data/model_config.json），"
+            "detail": "在桌宠「对话 → 模型设置」填写 API Key / 模型 / 接口地址（写本机 engine/data/model_config.json），"
                       "或设置 SIQQIS_MODEL_ENDPOINT / SIQQIS_MODEL_NAME",
         },
     )
@@ -164,7 +164,7 @@ async def llm_think_stream(request: Request):
 
     async def gen() -> AsyncIterator[str]:
         if cfg is None:
-            yield _sse({"type": "error", "message": "model_not_configured: 在桌宠「模型」面板填写 API Key / 模型 / 接口地址，或设置 SIQQIS_MODEL_ENDPOINT / SIQQIS_MODEL_NAME"})
+            yield _sse({"type": "error", "message": "model_not_configured: 在桌宠「对话 → 模型设置」填写 API Key / 模型 / 接口地址，或设置 SIQQIS_MODEL_ENDPOINT / SIQQIS_MODEL_NAME"})
             return
         if cfg.get("error"):
             yield _sse({"type": "error", "message": f"model_config_error: {cfg.get('error')}"})

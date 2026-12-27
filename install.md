@@ -252,7 +252,7 @@ npm test
 | `verify:core` / unittest 未过 | 停，报哪个用例；多为 Python 依赖没装全 → 核对 `engine/requirements.txt` |
 | `/healthz` 连不上 | 看 `<安装目录>/engine/data/runtime/siqqis_core_supervisor.log` 与端口 8899 是否被占；不抢杀陌生进程 |
 | 缺形象资产 | 报「无形象，将显示引导页」，**不算**失败（可用 `npm run sync-assets` 或形象包接入） |
-| 没填模型 Key | 报 `/api/llm/ask` 返回 `503 model_not_configured`，引导去桌宠「模型」面板填 Key |
+| 没填模型 Key | 报 `/api/llm/ask` 返回 `503 model_not_configured`，引导去桌宠「对话 → 模型设置」填 Key |
 | 需要管理员权限 | 停，交给用户，不自行提权 |
 | 需要下载权重 / 装外部工具 | 停，先请求**单独授权**（见 08） |
 | 任何一步结果不确定 | 按「未完成」报，可重试；不按「成功」报 |
@@ -289,5 +289,5 @@ npm test
 
 ## 10 一句话摘要（给 Agent 的执行提示）
 
-> 先确认用户明确说了「装」→ 核 Node ≥20 / Python ≥3.10 → 解包/克隆到 `D:\siqqis` → `npm install` + `pip install -r engine/requirements.txt` → 报 installed → `npm run verify` + `python scripts/verify_engine.py` + `npm run verify:core` → 报 loaded → `npm test` + 启动 + `curl http://127.0.0.1:8899/healthz` → 报 verified → 引导桌宠「模型」面板填 Key → 需要时 `install_hook.py` 接 IDE → 需要时在桌宠「项目」面板登记连仓（或 `repo_link.py add`）。三档逐条报，缺一档就是没装完。
+> 先确认用户明确说了「装」→ 核 Node ≥20 / Python ≥3.10 → 解包/克隆到 `D:\siqqis` → `npm install` + `pip install -r engine/requirements.txt` → 报 installed → `npm run verify` + `python scripts/verify_engine.py` + `npm run verify:core` → 报 loaded → `npm test` + 启动 + `curl http://127.0.0.1:8899/healthz` → 报 verified → 引导桌宠「对话 → 模型设置」填 Key → 需要时 `install_hook.py` 接 IDE → 需要时在桌宠「项目」面板登记连仓（或 `repo_link.py add`）。三档逐条报，缺一档就是没装完。
 > 要「接 IDE」走 `HOOK_INSTALL_CONTRACT.md`；要「装形象」走 `ASSET_IMPORT_CONTRACT.md`；要「生成形象」走 `TOOLCHAIN_CONTRACT.md`。**缺件就报缺什么，不假报可用。**

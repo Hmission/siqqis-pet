@@ -92,8 +92,8 @@
 | 身体窗口 | `LIVE` | UI `/`、`launch.py` | 8888 可选解剖视图，不拥有记忆；桌宠为默认具身面 |
 | 单一数据根 | `LIVE` | `SIQQIS_HOME` / `SIQQIS_STORAGE_ROOT` | body、chat、daemon 必须同根 |
 | 单实例 | `LIVE` | 命名锁 + 端口检查 | 重复窗口退出；已有生命服务 attach |
-| 公共模型 | `LIVE` | 桌宠「模型」面板（`engine/data/model_config.json`）+ `SIQQIS_MODEL_*` 覆盖 | 发行包不带 Key；未配置诚实 `model_not_configured` |
-| 模型未配置降级 | `LIVE` | `/api/llm/ask` → 503 `model_not_configured` | core 可启动，聊天快速提示去「模型」面板配置 |
+| 公共模型 | `LIVE` | 对话面板「模型设置」（`engine/data/model_config.json`）+ `SIQQIS_MODEL_*` 覆盖 | 发行包不带 Key；未配置诚实 `model_not_configured` |
+| 模型未配置降级 | `LIVE` | `/api/llm/ask` → 503 `model_not_configured` | core 可启动，聊天快速提示去「对话 → 模型设置」配置 |
 | 项目连仓 / 脉动 | `LIVE` | `repo_link.py`、`repo_pulse.py`、`/api/siqqis/subrepos[/pulse]`、左栏「项目」 | 只读 git 元数据；每周期脉动 + 手动刷新 |
 | 跨项目记忆 | `LIVE` | `engine/data/agent_memory/memories.db`、`/api/siqqis/memory*`、左栏「记忆」 | 用户/项目 scopes；宿主记忆目录只读导入；对话自动注入 |
 

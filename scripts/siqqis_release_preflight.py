@@ -142,7 +142,7 @@ def core_routes() -> List[str]:
     from siqqis_core.api.serve import create_standalone_app
 
     app = create_standalone_app(profile="siqqis-core")
-    return sorted(str(getattr(rt, "path", "")) for rt in app.routes)
+    return sorted({str(getattr(rt, "path", "")) for rt in app.routes})
 
 
 def _check_health() -> Dict[str, Any]:

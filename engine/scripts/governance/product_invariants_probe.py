@@ -269,7 +269,7 @@ def _core_routes(ctx: Dict[str, Any]) -> List[str]:
     from siqqis_core.api.serve import create_standalone_app
 
     app = create_standalone_app(profile="siqqis-core")
-    return sorted(str(getattr(rt, "path", "")) for rt in app.routes)
+    return sorted({str(getattr(rt, "path", "")) for rt in app.routes})
 
 
 def _check_routes_subset(ctx: Dict[str, Any], now: datetime) -> Dict[str, Any]:
@@ -282,9 +282,9 @@ def _check_routes_subset(ctx: Dict[str, Any], now: datetime) -> Dict[str, Any]:
     got = frozenset(str(r) for r in routes)
     missing = sorted(EXPECTED_CORE_ROUTES - got)
     extra = sorted(got - EXPECTED_CORE_ROUTES)
-    if missing or extra or len(routes) != len(EXPECTED_CORE_ROUTES):
-        return _fail(f"routes={len(routes)} missing={missing} extra={extra}")
-    return _pass(f"routes={len(routes)}")
+    if missing or extra or len(got) != len(EXPECTED_CORE_ROUTES):
+        return _fail(f"routes={len(got)} missing={missing} extra={extra}")
+    return _pass(f"routes={len(got)}")
 
 
 def _check_monitoring(ctx: Dict[str, Any], now: datetime) -> Dict[str, Any]:

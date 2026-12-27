@@ -30,7 +30,7 @@
     "verified": [
       "npm test",
       "npm start",
-      "GET http://127.0.0.1:8899/healthz -> profile=siqqis-core, routes=37"
+      "GET http://127.0.0.1:8899/healthz -> profile=siqqis-core, routes=38"
     ]
   },
   "capabilities": [

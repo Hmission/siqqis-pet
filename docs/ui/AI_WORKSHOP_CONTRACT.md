@@ -7,10 +7,10 @@
 
 ## 1. 入口与一级 tab
 
-左侧栏展开态一级 tab 顺序：**形象 / 主题 / 声音 / AI 工坊** ─（分隔线）─ **锁定 / 隐宠** 双按钮条（详见 [SMALL_PETS_VISIBILITY_CONTRACT](SMALL_PETS_VISIBILITY_CONTRACT.md)）。
-- 「AI 工坊」独立一级 tab，点击直接打开 AI 新形象工坊（不再藏在「形象」面板里）。
+左侧栏展开态外观组顺序：**形象 / 工坊 / 主题 / 声音**（工坊与形象相邻）─（分隔线）─ **锁定 / 隐宠** 双按钮条（详见 [SMALL_PETS_VISIBILITY_CONTRACT](SMALL_PETS_VISIBILITY_CONTRACT.md)）。
+- 「工坊」（原 AI 工坊）独立一级 tab，位于形象下方，点击直接打开形象工坊（不再藏在「形象」面板里）。
 - 「形象」面板只保留：形象包列表（选择卡片高度约 40px；无配饰区——配饰归皮肤；无工坊入口——工坊已独立一级 tab）。
-- 工坊打开时「AI 工坊」高亮（`aria-pressed=true` + `.active`），关闭/空白/Esc 清除。
+- 工坊打开时「工坊」高亮（`aria-pressed=true` + `.active`），关闭/空白/Esc 清除。
 - 同一时刻只允许一个一级面板：打开工坊自动收起 `#gallery`，反之亦然。
 
 ## 2. 工坊形态与样式
@@ -92,7 +92,7 @@ click #rail-workshop 或 触发
 ## 5. 验收
 
 - `test/ui_layout.check.mjs`：
-  - 左侧栏含 形象/主题/声音/AI 工坊/锁定 五个按钮；点 AI 工坊开弹层、高亮；
+  - 左侧栏含 形象/工坊/主题/声音/锁定 五个按钮；点工坊开弹层、高亮；
   - 弹层宽度 ≤380px；只有 文字生成/上传图片 两个 tab（无 皮肤装饰）；
   - 激活 tab 为四边描边（computed box-shadow 不含 `inset` 下划线）；
   - 就绪夹具下：tab/输入/开始按钮可见，gate 隐藏。

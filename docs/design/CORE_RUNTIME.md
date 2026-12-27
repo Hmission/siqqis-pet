@@ -17,11 +17,11 @@
 | 剖面 | 入口 | 用途 |
 |---|---|---|
 | `full`（默认） | `python -m siqqis_core.api.serve serve` | 8888 身体窗口后端（全量路由） |
-| `siqqis-core` | `python -m siqqis_core.api.serve serve --profile siqqis-core --host 127.0.0.1 --port 8899` | 单软件核心（37 条：`/healthz` + 34 数据路由 + 2 条 core LLM 路由） |
+| `siqqis-core` | `python -m siqqis_core.api.serve serve --profile siqqis-core --host 127.0.0.1 --port 8899` | 单软件核心（38 条：`/healthz` + 35 数据路由 + 2 条 core LLM 路由） |
 
 core 路由由 `api/siqqis_core_router.py` **显式**构建（只导入 6 个子路由体 + observation/chat 投影），不加载全量 `siqqis_router`，也不加载 8 个 dev body（`mind_body`/`north_star_body`/`blocks_body`/`nodes_body`/`model_health_body`/`organization_health_body`/`life_chain_body`/`dashboard_snapshot`）。契约测试：`tests/test_core_profile.py`。
 
-core 37 路由：`/healthz`；数据 34 条 —— `/api/siqqis/observation`、`/api/siqqis/skyeye`、`/api/siqqis/vitals`、`/api/siqqis/firewall/situation`、`/api/siqqis/firewall/control/{status,confirm,apply}`、`/api/siqqis/evolution/{pending,accept/{id},reject/{id}}`、`/api/siqqis/chat/{stream,history}`、`/api/siqqis/outbox`（含 `/{item_id}/ack`、`ack-all`、`ack-batch`、`restore-batch`、`stream`）、`/api/siqqis/subrepos`、`/api/siqqis/subrepos/{pulse,register,remove}`、`/api/siqqis/memory`、`/api/siqqis/memory/{add,ingest,update,delete}`、`/api/siqqis/kg/{summary,search,node,rebuild}`、`/api/honey/{free-login,admin/probe,bait}`（始终挂载；攻性关闭时 404、开启时触陷审计）；core LLM 2 条 —— `POST /api/llm/ask`、`POST /api/llm/think-stream`（`chat*` 的推理后端；模型解析链见 §3，未配置返回 503/SSE error `model_not_configured`，不假装回答）。
+core 38 路由：`/healthz`；数据 35 条 —— `/api/siqqis/observation`、`/api/siqqis/skyeye`、`/api/siqqis/vitals`、`/api/siqqis/firewall/situation`、`/api/siqqis/firewall/control/{status,confirm,apply}`、`/api/siqqis/evolution/{pending,accept/{id},reject/{id}}`、`/api/siqqis/chat/{stream,history}`、`/api/siqqis/outbox`（含 `/{item_id}/ack`、`ack-all`、`ack-batch`、`restore-batch`、`stream`）、`/api/siqqis/subrepos`、`/api/siqqis/subrepos/{pulse,register,remove}`、`/api/siqqis/memory`、`/api/siqqis/memory/{add,ingest,update,delete}`、`/api/siqqis/kg/{summary,search,node,rebuild}`、`/api/siqqis/knowledge/overview`（记忆/图谱/生命周期只读总览）、`/api/honey/{free-login,admin/probe,bait}`（始终挂载；攻性关闭时 404、开启时触陷审计）；core LLM 2 条 —— `POST /api/llm/ask`、`POST /api/llm/think-stream`（`chat*` 的推理后端；模型解析链见 §3，未配置返回 503/SSE error `model_not_configured`，不假装回答）。
 
 ### 2.1 core 内置 LLM 模型解析链（`siqqis_core.model_config`）
 
@@ -47,7 +47,13 @@ core 37 路由：`/healthz`；数据 34 条 —— `/api/siqqis/observation`、`
 - 对话注入：`api/llm_router.py` 的 `/api/llm/ask`（响应 `memory_used`）与 `/api/llm/think-stream`（`meta.memory_used`）按问题关键词取最多 3 条相关记忆（≤1200 字）作为 system 上下文；无命中不注入。
 - 调度 PATROL-33（due 6h）：`memory_cli.py ingest --scope user --json`（宿主记忆目录只读导入），结果记 `entry.memory_mirror`。
 
-### 2.4 知识图谱（`kg_body.py`，契约 `docs/ui/EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md`）
+### 2.4 知识 / 记忆生命周期总览（`knowledge_overview_body.py`，契约 `docs/ui/EMBODIMENT_KNOWLEDGE_OVERVIEW_CONTRACT.md`）
+
+- 路由：`GET /api/siqqis/knowledge/overview`（只读聚合，不写任何数据）：`memory`（memories.db stats/软删比/最近宿主导入与新鲜度/仅软删轮转状态）+ `knowledge_graph`（kg summary/置信画像/构建新鲜度）+ `nine_d`（若存在 `engine/data/agent_memory/nine_d_memories.json` 则只读统计维度/分类/待同步；否则诚实 `available:false, reason:"not_integrated"`）+ `governance`（warnings/kg_policy/kg_coverage/memory_deleted_ratio）+ `schema=siqqis.knowledge_overview.v1`。
+- 桌宠：`GET /api/pet/knowledge/overview`（桥 `getKnowledgeOverview()`）→ 知识面板「总览」tab；缺源显示未知/原因，不补 0；不自动轮转、不删除记忆。
+- 说明：当前单包没有自动记忆轮转引擎（rotation.mode=`soft_delete_only`, auto_archive=false）；9D 记忆总线未随单包接入（无 nine_d_memories.json → not_integrated）。
+
+### 2.4.1 知识图谱（`kg_body.py`，契约 `docs/ui/EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md`）
 
 - 构建：`engine/scripts/search/build_product_kg.py`（stdlib-only，~0.3s）→ `engine/data/{knowledge_graph.json,kg_lite.json,kg_skeleton.json,doc_index.json,kg_slices/}` + `knowledge_graph/manifest.json`；与既有 Wenpu 查询层布局兼容；`kg_confidence.py` 提供置信画像（Wenpu hotspots/coupling 消费）；`kg_preflight.py` 为产品自包含预检。
 - 路由：`GET /api/siqqis/kg/summary`、`GET /api/siqqis/kg/search`、`GET /api/siqqis/kg/node?id=`、`POST /api/siqqis/kg/rebuild`（缺图诚实 `available=false`；重建失败 502）；桌宠「知识」面板经 `GET /api/pet/kg` / `GET /api/pet/kg/node`（节点详情+入出边+邻居跳转）/`POST /api/pet/kg/rebuild` 消费。
@@ -134,7 +140,7 @@ core 37 路由：`/healthz`；数据 34 条 —— `/api/siqqis/observation`、`
 | `disk_health` | 磁盘容量 | 数据盘可用 ≥ 512 MiB 且 ≥ 1% |
 | `state_file_split` | 状态文件单源 | DB/状态/锁/治理目录均在 `engine/data` 内；若设 `SIQQIS_HOME`/`SIQQIS_STORAGE_ROOT`/`SIQQIS_DATA_ROOT` 须解析到 `engine/` 或 `engine/data/` |
 | `declared_path_resolvable` | 声明路径可解析 | `siqqis.plugin.json` 声明的 `entry`/`ui_path`/`install`/`adapter_docs` 及核心运行时文件（serve/siqqis_core_router/supervisor/sentinel/brand/invariants/budget 配置）全部存在 |
-| `routes_subset` | 路由⊆能力注册 | core 剖面路由集合 == 契约 37 条（无缺、无多；含始终挂载的 `/api/honey/*` 3 条） |
+| `routes_subset` | 路由⊆能力注册 | core 剖面路由集合 == 契约 38 条（无缺、无多；含始终挂载的 `/api/honey/*` 3 条与知识生命周期总览 1 条） |
 | `monitoring_blind_spots` | 可观测覆盖 | 调度 state 存在、≤24h、`cycles≥1`、`last_run.executed` 含 3 项核心步骤 + RSI 五相位、`rsi` 五键可读（另可含 repo_pulse / KG / core_digest） |
 | `feedback_system` | 反馈回路健康 | `feedback_events` 可读且行数 > 0 且最新 `created_at` ≤ 30 天 |
 | `agent_sovereignty` | 主权与边界 | supervisor 默认监听回环（`--host default 127.0.0.1`）、单实例锁 owner alive、数据根无越界覆盖 |
@@ -173,6 +179,7 @@ core 37 路由：`/healthz`；数据 34 条 —— `/api/siqqis/observation`、`
 
 - `python scan_purity.py --include-engine`：tracked 文本/路径零违禁词（含扫描器正负对照 `--self-test`）。
 - `python -m unittest tests.test_firewall_runtime -q`（8 项）：P0 运行期覆盖/种子只读/reset_defaults/Eggshell 挂载与门控 + P1 瓮城/语义/伪装挂载、关闭 404、热切换、统一审计、重启持久化；`tests/test_core_digest.py` 含 detector 调度步骤。
+- `python -m unittest tests.test_knowledge_overview -q`（3 项）：总览聚合（记忆/图谱/调度/9D/治理）、缺源诚实、置信候选告警。
 - `python scripts/verify_engine.py`、`python -m unittest discover -s tests -q`、`python scripts/release_check.py`（版本/测试/worktree/payload/purity/payload-audit/release）。
 - `python scripts/siqqis_release_preflight.py`（7 项：health / route_surface / store_sentinel / scheduler_freshness / single_instance / resource_budget / backup_restore）。
 - `python scripts/siqqis_release_acceptance.py`（8 项：core_loopback / pet_connected / forbidden_ports_closed / resource_budget / backup_restore / honest_failure / single_instance / scheduler_freshness）。

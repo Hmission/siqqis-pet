@@ -2,7 +2,7 @@
 
 > 定位：桌宠是 siqqis 的**具身**（身体/窗口），能力真源在本仓 `engine/`（单发行包 0.5.x 起；原「母仓」为历史语境）。
 >
-> **0.6.1 现役口径**：单发行包（桌宠壳 + 内嵌 `siqqis-core` 8899，37 路由）；W0–W9 中提到的 8099 思考链/母仓真源为当时快照；0.5.x 新增 W3-a/b/c 三支柱——[项目 · 连仓](EMBODIMENT_PROJECTS_CONTRACT.md)、[跨项目记忆](EMBODIMENT_MEMORY_CONTRACT.md)、[知识图谱](EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md)；0.6.1 起三支柱 + 攻性防壁均支持完整交互生命周期，盘点见 [PET_INTERACTION_AUDIT](PET_INTERACTION_AUDIT.md)。
+> **0.6.1 现役口径**：单发行包（桌宠壳 + 内嵌 `siqqis-core` 8899，38 路由）；W0–W9 中提到的 8099 思考链/母仓真源为当时快照；0.5.x 新增 W3-a/b/c 三支柱——[项目 · 连仓](EMBODIMENT_PROJECTS_CONTRACT.md)、[跨项目记忆](EMBODIMENT_MEMORY_CONTRACT.md)、[知识图谱](EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md)；0.6.1 起三支柱 + 攻性防壁均支持完整交互生命周期，盘点见 [PET_INTERACTION_AUDIT](PET_INTERACTION_AUDIT.md)。
 > 1.0 为发行瘦身回滚的能力，按本路线图**一波一冻结契约、V1 一次成型**依次接回；每波独立验收门，可单独回滚。
 > 总原则：**不复制真源**（不在桌宠建第二收件箱/第二记忆/第二任务表）、**三态诚实**（connected / unavailable / disabled，未知为 null 不报 0）、**可选连接**（`PET_EMBODIMENT=off` 时行为=1.0，离线三能力零回归）。
 
@@ -34,6 +34,7 @@
 | **W9** | **品牌统一 + 中文映射 + 复用原聊天客户端** | 同 W1–W8 + `GET /api/chat/history` | 可见品牌统一「硅炁」；待办摘要等英文词前端中文化；对话恢复原 `chat_client.js/chat.css`（单层卡片，修皮肤旧规则双层） | ✅ 本轮落地 · [契约](EMBODIMENT_CHAT_CONTRACT.md) |
 | **W10** | **攻性防壁交互控制面 + 面板全生命周期 + 交互盘点**（0.6.1） | `/api/siqqis/firewall/control/{status,confirm,apply}`、`/api/siqqis/subrepos/{register,remove}`、`/api/siqqis/memory/{update,delete}`、`/api/siqqis/kg/node` | 左栏「家门」→「防壁」、详情卡→「攻性防壁」；SVG 布防图谱/档位/核级开关/二次确认；项目登记+移除；记忆编辑+软删；知识节点详情+邻居跳转 | ✅ 0.6.1 本轮落地 · [防壁契约](EMBODIMENT_HOME_GUARD_CONTRACT.md) · [盘点](PET_INTERACTION_AUDIT.md) |
 | **W11** | **防壁 P0：默认档位澄清 + 配置隔离 + Eggshell 真挂载 + Detector 巡检 + 五态自检**（0.6.1） | `firewall/mount.py`、`firewall/paths.py`、`arsenal_toggle.reset_defaults`、`situation.{boundary,offensive_*,capabilities}`、`control.{checks,recent_actions}` | 边界盾与攻性 7 项分组；出厂攻性全关/边界影子开；种子只读+运行期覆盖；六形态真实中间件；探测器调度巡检；图谱五态明细+自检 6 项+审计+恢复出厂 | ✅ 0.6.1 P0 落地 · [防壁契约](EMBODIMENT_HOME_GUARD_CONTRACT.md) · [盘点](PET_INTERACTION_AUDIT.md) |
+| **W12** | **侧边栏治理 + 生命周期总览**（0.6.1） | `GET /api/siqqis/knowledge/overview`、`GET /api/pet/knowledge/overview`、`#knowledge-panel` 三 tab | 对话内嵌模型（未配置自动展开+禁用发送）；知识合并记忆/图谱 + 总览图形化（记忆池/图谱/生命周期流/治理健康）；AI 工坊→工坊；左栏四组排序（13→11 入口） | ✅ 0.6.1 落地 · [总览契约](EMBODIMENT_KNOWLEDGE_OVERVIEW_CONTRACT.md) · [盘点](PET_INTERACTION_AUDIT.md) |
 
 ## 2. 每波交付模板（缺一不算完成）
 

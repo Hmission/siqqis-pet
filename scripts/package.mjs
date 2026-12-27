@@ -265,6 +265,8 @@ const mustHaveFiles = [
   "engine/siqqis_core/src/siqqis_core/firewall/mount.py",
   "engine/siqqis_core/src/siqqis_core/firewall/paths.py",
   "engine/siqqis_core/src/siqqis_core/firewall/deception.py",
+  "engine/siqqis_core/src/siqqis_core/services/siqqis/knowledge_overview_body.py",
+  "docs/ui/EMBODIMENT_KNOWLEDGE_OVERVIEW_CONTRACT.md",
   "engine/scripts/firewall/honey_trap_endpoint.py",
   "engine/scripts/firewall/prompt_bomb_middleware.py",
   "engine/scripts/firewall/honey_trap_registry.py",

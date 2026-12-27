@@ -769,6 +769,24 @@ function startServer() {
         proxyChatHistory(req, res, url);
         return;
       }
+      // 知识/记忆生命周期总览（只读聚合：记忆库 + 图谱 + 调度 + 9D 状态）
+      if (urlPath === "/api/pet/knowledge/overview" && req.method === "GET") {
+        EMBODIMENT.getKnowledgeOverview()
+          .then((data) => sendJson(res, 200, data))
+          .catch((err) =>
+            sendJson(res, 200, {
+              ok: false,
+              schema: EMBODIMENT.KNOWLEDGE_OVERVIEW_SCHEMA,
+              state: "unavailable",
+              reason: String((err && err.message) || err),
+              memory: null,
+              knowledge_graph: null,
+              nine_d: null,
+              governance: null,
+            }),
+          );
+        return;
+      }
       // 知识图谱：GET 检索/概览；POST /rebuild 写闸门触发重建（docs/repos/code/memory）
       if (urlPath === "/api/pet/kg" && req.method === "GET") {
         const q = url.searchParams.get("q") || "";

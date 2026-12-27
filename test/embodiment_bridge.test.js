@@ -370,6 +370,39 @@ test("getKnowledge 连通：透传 graph/items，缺图时 reason=graph_missing"
   }
 });
 
+test("getKnowledgeOverview 连通：透传记忆/图谱/9D/治理；缺源与关闭态诚实", async () => {
+  const overview = {
+    ok: true,
+    schema: "siqqis.knowledge_overview.v1",
+    generated_at: "2026-12-27T03:00:00Z",
+    memory: { available: true, stats: { total: 12, deleted: 3 }, deleted_ratio: 0.2, rotation: { mode: "soft_delete_only", auto_archive: false } },
+    knowledge_graph: { available: true, confidence: { usage_policy: "citable", coverage: 1.0 } },
+    nine_d: { available: false, reason: "not_integrated" },
+    governance: { warnings: ["not_integrated"], kg_policy: "citable" },
+  };
+  const mock = await startMock((req, res) => {
+    if (req.url === "/api/siqqis/knowledge/overview") json(res, 200, overview);
+    else json(res, 404, { ok: false });
+  });
+  try {
+    const env = { SIQQIS_CORE_URL: `http://127.0.0.1:${mock.port}` };
+    const ok = await bridge.getKnowledgeOverview({ env });
+    assert.equal(ok.ok, true);
+    assert.equal(ok.schema, "siqqis.pet.knowledge_overview.v1");
+    assert.equal(ok.state, "connected");
+    assert.equal(ok.memory.stats.total, 12);
+    assert.equal(ok.knowledge_graph.confidence.usage_policy, "citable");
+    assert.equal(ok.nine_d.reason, "not_integrated");
+    assert.equal(ok.governance.kg_policy, "citable");
+    const off = await bridge.getKnowledgeOverview({ env: { PET_EMBODIMENT: "off" } });
+    assert.equal(off.ok, false);
+    assert.equal(off.state, "disabled");
+    assert.equal(off.memory, null);
+  } finally {
+    mock.server.close();
+  }
+});
+
 test("rebuildKnowledge 走 POST /api/siqqis/kg/rebuild，失败如实报", async () => {
   const mock = await startMock((req, res) => {
     if (req.method === "POST" && req.url === "/api/siqqis/kg/rebuild") {

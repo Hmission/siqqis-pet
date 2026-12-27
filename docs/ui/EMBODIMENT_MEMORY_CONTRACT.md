@@ -28,7 +28,7 @@
 - stable_id：显式 root → `file:<scope>:<project_id>:<relpath>`；宿主默认目录 → `host_memory:<root名>:<stem>`；重复导入幂等。
 - 返回：`{ok, scope, project_id, roots, files_scanned, inserted, updated, unchanged, skipped, errors, note?}`。
 
-## 4. 核心路由（siqqis-core 剖面，37 条）
+## 4. 核心路由（siqqis-core 剖面，38 条）
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
@@ -37,6 +37,7 @@
 | `POST` | `/api/siqqis/memory/ingest` | body `{scope, root?, project_id?}` → 导入摘要（同 §3）；`ok=false` → 400 |
 | `POST` | `/api/siqqis/memory/update` | body `{id, ...fields}`（title/content/kind/description/tags/project_id/scope 任意组合）→ `{ok, schema, entry}`；缺 id 400 `id_required`；非法 scope/缺内容 400；不存在/已删 404 `memory_not_found` |
 | `POST` | `/api/siqqis/memory/delete` | body `{id, hard?}` → `{ok, id, hard, stats}`（默认软删）；缺 id 400；不存在/已删 404 `memory_not_found` |
+| `GET` | `/api/siqqis/knowledge/overview` | 只读生命周期总览（记忆 stats/软删/宿主导入/轮转 + 图谱 + 9D + 治理告警），见 [EMBODIMENT_KNOWLEDGE_OVERVIEW_CONTRACT.md](EMBODIMENT_KNOWLEDGE_OVERVIEW_CONTRACT.md) |
 
 ## 5. 对话注入（`api/llm_router.py`）
 
@@ -71,15 +72,15 @@ python engine/scripts/agent/memory_cli.py stats [--json]
 | `POST /api/pet/memory/update` | 写闸门 → `memoryUpdate()` → core `/api/siqqis/memory/update`；缺 id 直接失败 `id_required` |
 | `POST /api/pet/memory/delete` | 写闸门 → `memoryDelete(id)` → core `/api/siqqis/memory/delete` |
 
-UI：左栏「记忆」→ `#memory-panel`：搜索框 + 范围（全部/用户/项目）+ 搜索；「导入宿主记忆」；记忆表单（标题 / 范围 / 项目 id / 内容 / 类型 / 标签）；列表显示条目标题、scope/项目徽标、kind、内容预览、标签/更新时间/来源，并为每条提供「编辑」「删除」：
+UI：左栏「知识」→ `#knowledge-panel` →「记忆」tab（`#memory-pane`；默认总览 tab）：搜索框 + 范围（全部/用户/项目）+ 搜索；「导入宿主记忆」；记忆表单（标题 / 范围 / 项目 id / 内容 / 类型 / 标签）；列表显示条目标题、scope/项目徽标、kind、内容预览、标签/更新时间/来源，并为每条提供「编辑」「删除」：
 - **编辑**：点击后预填表单（标题/内容/类型/标签/范围/项目 id），按钮切「更新记忆」+ 编辑提示 +「取消编辑」；保存 → `POST /api/pet/memory/update`（`id` + 字段，tags 以数组回写）；成功后清空编辑态并刷新；
 - **删除**：两次点击确认（首次→「再点确认删除」，5 秒未确认复位且不发请求；再次点击 → `POST /api/pet/memory/delete`，默认软删）；删掉正在编辑的条目会同步清空编辑态；
 - 状态行显示命中数/库统计或中文失败原因；空态给出导入与新增指引。
 
 ## 9. 验收门
 
-- `tests/test_core_memory.py`：往返 CRUD/scope 隔离/检索/软硬删除/stable_id 幂等/导入幂等/宿主目录缺省/注入/37 路由/API（含 update 改标题与重复 delete 404）。
-- `tests/test_core_profile.py`（37 路由精确集合）、`product_invariants_probe.routes_subset`、`siqqis_release_preflight.route_surface`。
+- `tests/test_core_memory.py`：往返 CRUD/scope 隔离/检索/软硬删除/stable_id 幂等/导入幂等/宿主目录缺省/注入/38 路由/API（含 update 改标题与重复 delete 404）。
+- `tests/test_core_profile.py`（38 路由精确集合）、`product_invariants_probe.routes_subset`、`siqqis_release_preflight.route_surface`。
 - `test/embodiment_bridge.test.js`（getMemory/addMemory/ingestMemory/memoryUpdate/memoryDelete）、`npm run test:panels`（Electron：编辑预填→更新→两次点击删除→空态）、`scripts/verify.mjs` 静态门、`lint_frontend.mjs`。
 
 ## 10. 不做

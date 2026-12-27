@@ -44,7 +44,7 @@ A local-first silicon companion on your desktop — link your projects, keep cro
 你（主权锚点 · 审批者）
 └─ 硅炁生命 · core 127.0.0.1:8899 · 一个数据根 engine/data
    ├─ 桌宠（具身：脸与手）   左栏：待办 / 邮件 / 对话 / 防壁 / 成长 / 项目 / 记忆 / 知识
-   │                          另：形象 / 主题 / 声音 / 模型 / AI 工坊 / 锁定 · 隐宠
+   │                          另：形象 / 工坊 / 主题 / 声音 / 锁定 · 隐宠（模型设置内嵌对话）
    ├─ 身体窗口 8888（可选）   解剖视图与体检镜，可开可关；`python launch.py`
    ├─ 感官 ─────────────────  IDE hook 证据（T0）／进程枚举（T2）
    ├─ 脑 ───────────────────  用户/项目记忆库 + 本地知识图谱（docs/repos/code/memory）
@@ -159,6 +159,16 @@ python engine/scripts/search/kg_preflight.py "连仓脉动" --json
 - **安全双闸**：每次动作先进二次确认条 → 桌宠写闸门（同源 + JSON + `x-pet-token`）→ core `POST /firewall/control/confirm` 取 120 秒一次性 `confirm_token` → `POST /firewall/control/apply` 执行并写审计；管理员令牌优先 `SIQQIS_FIREWALL_ADMIN_TOKEN`，否则 core 在本机 `engine/data/runtime/firewall_admin_token` 按需生成（0600）。
 - **诚实降级**：控制不可用/缺 arsenal 配置/上游不可达时明示原因，档位禁用、不画合成图；`SIQQIS_HONEY_TRAPS=off`（攻性总闸）与 `SIQQIS_EGGSHELL=off`（边界盾闸）优先级更高，不绕过。
 - 契约：[docs/ui/EMBODIMENT_HOME_GUARD_CONTRACT.md](docs/ui/EMBODIMENT_HOME_GUARD_CONTRACT.md) · 交互盘点：[docs/ui/PET_INTERACTION_AUDIT.md](docs/ui/PET_INTERACTION_AUDIT.md)。
+### 3.6) 知识（记忆 · 图谱 · 生命周期总览）
+
+左栏「知识」合并原「记忆」与「知识图谱」，顶部三 tab：**总览 / 记忆 / 知识图谱**。
+
+- **总览（默认）**：只读聚合真实数据 — 记忆池（活跃/软删条数、用户/项目环图、类型条形图、宿主导入时间/新鲜度、轮转状态）；知识图谱（节点/边数、节点/关系类型条、置信口径/覆盖/候选边、构建新鲜度）；生命周期流（宿主记忆导入 → 记忆库 → 图谱派生索引 → 9D 记忆总线）；治理健康（告警芯片、图谱口径、软删占比）。缺源/未接入显示未知与原因，不补 0。
+- **记忆**：检索 / 新增 / 编辑 / 两次确认软删 / 导入宿主记忆（沿用 `memories.db` 与 `/api/pet/memory/*`）。
+- **知识图谱**：搜索 / 类型筛选 / 重建 / 节点详情 / 入出边 / 邻居跳转（沿用派生 KG 与 `/api/pet/kg/*`）。
+- **诚实边界**：当前仅软删除、未启用自动记忆轮转/归档；9D 记忆总线未随单包接入（显示「未接入」）；记忆库与图谱派生索引两库分离，不混写。
+- 契约：[docs/ui/EMBODIMENT_KNOWLEDGE_OVERVIEW_CONTRACT.md](docs/ui/EMBODIMENT_KNOWLEDGE_OVERVIEW_CONTRACT.md)。
+
 ### 4) 桌宠具身（IDE 状态 · 形象 · 界面）
 
 | 能力 | 说明 |
@@ -170,7 +180,7 @@ python engine/scripts/search/kg_preflight.py "连仓脉动" --json
 | 🪄 **形象生成（可选）** | 上传立绘 → 拆层 → 绑骨 → 出可动 `.moc3` 形象；provider 可插拔。 |
 | 📦 **资产接入** | 把一个 zip / 目录交给 AI 即可安装；路径穿越、可执行代码、zip 炸弹全部拒绝且零残留。 |
 | 🌙 **静息功耗契约** | 2500ms 无外部活动 → 全停（0 帧 / 0 挂起 rAF / CSS 动画暂停）；单 ticker 30fps；主画布 `maxPixelRatio=1.5`。 |
-| 🧩 **左栏面板** | 待办 · 邮件（核心调度自动投递周期摘要）· 对话（未配置模型有引导条直达模型面板）· 防壁 · 成长（5 卡可视化 + 刷新 + 口径展开）· 项目 · 记忆 · 知识 · 形象 · 主题 · 声音（音量滑杆 + 试听）· 模型 · AI 工坊 · 锁定/隐宠；`PET_EMBODIMENT=off` 可关闭具身面回纯桌宠。 |
+| 🧩 **左栏面板** | 分为四组：日常（待办 · 邮件（核心调度自动投递周期摘要）· 对话（内嵌模型设置，未配置自动展开并禁用发送））· 守护（防壁 · 成长（5 卡可视化 + 刷新 + 口径展开））· 本地资产（项目 · 知识（总览 / 记忆 / 知识图谱三 tab））· 外观与创作（形象 · 工坊 · 主题 · 声音（音量滑杆 + 试听））· 底部锁定/隐宠；`PET_EMBODIMENT=off` 可关闭具身面回纯桌宠。 |
 
 界面有取舍：桌宠只放「与你现在有关的」——待办待确认、邮件、对话、攻性防壁控制、成长摘要与本地管理面（项目/记忆/知识，全部可登记/编辑/删除/重建）；内部治理自省（评分明细、飘移、复盘记账）留在 core 控制台，不塞进桌面。
 
@@ -183,7 +193,7 @@ python engine/scripts/search/kg_preflight.py "连仓脉动" --json
 
 ### 6) 单软件核心运行时（Runtime）
 
-- **一个 core，37 条路由**：`siqqis-core` 剖面只监听 `127.0.0.1:8899`；`/healthz` + 34 条数据路由（含 `/api/honey/{free-login,admin/probe,bait}` 始终挂载、关闭 404）+ 2 条 LLM 路由（观测/天眼/体征/攻性防壁态势与控制面/演化待办/对话/收件箱/连仓登记移除与脉动/记忆增改删/知识图谱与节点详情/模型）。
+- **一个 core，38 条路由**：`siqqis-core` 剖面只监听 `127.0.0.1:8899`；`/healthz` + 35 条数据路由（含 `/api/honey/{free-login,admin/probe,bait}` 始终挂载、关闭 404、`/api/siqqis/knowledge/overview` 知识与记忆生命周期总览）+ 2 条 LLM 路由（观测/天眼/体征/攻性防壁态势与控制面/演化待办/对话/收件箱/连仓登记移除与脉动/记忆增改删/知识图谱与节点详情/生命周期总览/模型）。
 - **单实例监督器**：`engine/scripts/ops/siqqis_core_supervisor.py` 原子锁 + 崩溃自动拉起；端口被无关进程占用时报错，不误杀、不混数据根。
 - **数据根**：`engine/data/`（SQLite 单库 `siqqis_core.db` 8 表 + 视图、`agent_memory/memories.db`、`knowledge_graph*.json`、`runtime/`、`logs/`、`model_config.json`）。
 - **周期调度**：8 条产品硬不变量（DB/磁盘/状态单源/声明路径/路由集合/可观测/反馈回路/主权边界）+ 收件箱摘要/演化健康 + 连仓脉动 + 宿主记忆导入 + 知识图谱刷新 + **防壁探测器巡检** + RSI 五相位；状态原子落 `engine/data/runtime/siqqis_core_scheduler_state.json`。
@@ -215,7 +225,7 @@ npm run sync-assets        # 可选：把角色模型同步进来（需 PET_MODE
 npm start                  # 或 Windows 双击 硅炁桌宠.exe（无黑窗启动器）
 ```
 
-启动后桌宠自动拉起本仓 core（`127.0.0.1:8899`，`/healthz` 返回 `profile=siqqis-core`、`routes=37`）。然后：
+启动后桌宠自动拉起本仓 core（`127.0.0.1:8899`，`/healthz` 返回 `profile=siqqis-core`、`routes=38`）。然后：
 
 1. **填模型**：左栏「模型」面板填 API Key / 模型名 / Base URL / Provider → 保存即生效，可开始对话。
 2. **接 IDE**（可选，每个宿主单独授权）：`python scripts/hooks/install_hook.py --host qoder --json`（用户级可加 `--settings C:\Users\<你>\.qoder-cn\settings.json`）；`--host dsh --settings <hooks.json> --json`。
@@ -228,8 +238,8 @@ npm start                  # 或 Windows 双击 硅炁桌宠.exe（无黑窗启�
 ### 验证与发布门
 
 ```bash
-npm test                 # node:test（81 项）：状态源往返 / 模型配置 / 面板几何 / 桥（防壁控制/连仓/记忆/知识）等
-npm run test:core        # python -m unittest discover -s tests -q（86 项：核心契约 / 37 路由 / 防壁控制面与档位 / P0 运行期隔离+Eggshell 挂载 / P1 瓮城·语义·伪装挂载与热切换 / 核心摘要 / 模型 / 记忆 / KG / 安装 / 连仓）
+npm test                 # node:test（82 项）：状态源往返 / 模型配置 / 面板几何 / 桥（防壁控制/连仓/记忆/知识/生命周期总览）等
+npm run test:core        # python -m unittest discover -s tests -q（89 项：核心契约 / 38 路由 / 防壁控制面与档位 / P0 运行期隔离+Eggshell 挂载 / P1 瓮城·语义·伪装挂载与热切换 / 知识生命周期总览 / 核心摘要 / 模型 / 记忆 / KG / 安装 / 连仓）
 npm run verify           # 结构 / 接线 / 契约 / 前后端死代码门 + 状态行为门（含单发行包接线门）
 npm run verify:engine    # python scripts/verify_engine.py（核心必需件 + daemon 导入闭包）
 npm run verify:core      # verify_engine + test:core + scan_purity.py --include-engine
@@ -246,7 +256,7 @@ npm run package          # verify 后打单发行包 tar.gz（默认只带默认
 npm run release:check    # 发布门（版本一致 / 测试 / worktree / payload / purity / audit / release）
 ```
 
-维护者发版前另跑：`python scripts/siqqis_release_preflight.py`（7 项：健康 / 路由面 / 单库哨兵 / 调度新鲜度 / 单实例 / 资源预算 / 备份还原）与 `python scripts/siqqis_release_acceptance.py`（8 项本机实机验收）。当前实测：**37 路由 · 86 py tests · 81 node tests · preflight 7/7 · acceptance 8/8 · purity 0 命中**。
+维护者发版前另跑：`python scripts/siqqis_release_preflight.py`（7 项：健康 / 路由面 / 单库哨兵 / 调度新鲜度 / 单实例 / 资源预算 / 备份还原）与 `python scripts/siqqis_release_acceptance.py`（8 项本机实机验收）。当前实测：**38 路由 · 89 py tests · 82 node tests · preflight 7/7 · acceptance 8/8 · purity 0 命中**。
 
 > 干净克隆（无模型资产）下 `npm run verify` 应保持 PASS；缺模型时 `doctor` 给 WARN（引导页形态）而非 FAIL。
 
@@ -264,7 +274,7 @@ npm run release:check    # 发布门（版本一致 / 测试 / worktree / payloa
 F:\SiqqisPet  (或 D:\siqqis)
 ├─ apps/pet/            桌宠壳（Electron 主进程 / 渲染端 / 状态投影 / 具身桥 / 记忆与模型代理）
 ├─ engine/              硅炁核心（core 8899）
-│  ├─ siqqis_core/      API 剖面 + 37 路由 + 调度 + 记忆/KG/连仓/防壁控制视图
+│  ├─ siqqis_core/      API 剖面 + 38 路由 + 调度 + 记忆/KG/连仓/防壁控制/生命周期视图
 │  ├─ scripts/          supervisor / 预检 / 验收 / 治理 / 连仓 / 记忆 CLI / 图谱构建
 │  ├─ database/         SQLite 桥（feedback/metrics/rules/memory）
 │  ├─ config/           出厂配置（repo_registry / 平台表 / 不变量 / 预算）
@@ -315,7 +325,7 @@ F:\SiqqisPet  (或 D:\siqqis)
 
 | 状态 | 当前内容 |
 |---|---|
-| ✅ 已可用（实测） | 桌宠形象/衣橱/静息功耗 · IDE 状态播报（Qoder/DSH）· 对话与流式 · 攻性防壁交互（边界盾 Eggshell + 瓮城/语义/伪装真实挂载 · 攻性 7 武器图谱与档位 / 五态自检 / 审计 / 恢复出厂 / 二次确认）· 连仓登记/移除/脉动 · 项目/记忆/知识面板全生命周期（编辑/删除/节点详情）· 跨项目记忆（导入/搜索/新增/编辑/软删/注入）· 知识图谱（构建/查询/节点详情/重建）· 单软件 core 37 路由与监督器 · 三态/门禁/打包 |
+| ✅ 已可用（实测） | 桌宠形象/衣橱/静息功耗 · IDE 状态播报（Qoder/DSH）· 对话内嵌模型设置与流式对话 · 攻性防壁交互（边界盾 Eggshell + 瓮城/语义/伪装真实挂载 · 攻性 7 武器图谱与档位 / 五态自检 / 审计 / 恢复出厂 / 二次确认）· 连仓登记/移除/脉动 · 知识合并面板（总览生命周期可视化 / 记忆增删改 / 图谱检索重建与节点详情）· 跨项目记忆（导入/搜索/新增/编辑/软删/注入）· 知识图谱（构建/查询/节点详情/重建）· 单软件 core 38 路由与监督器 · 三态/门禁/打包 |
 | 🟡 部分可用 | 宿主扩展注册（payload 可装，扩展 API 未真机验证）· 多 IDE 记忆（先支持宿主记忆目录存在的宿主，缺失如实空态）· 记忆检索为关键词（非向量语义）· 图谱为文件级（非 AST 符号图）· 成长协议（摘要/技能树） |
 | 🟠 预览 | 对话工具调用/高危确认投影（已接，真实执行面随宿主/路由） |
 | ⛔ 未开放（已登记） | 自主执行 M3/权限档位 · 情绪引擎 · 跨机同步 · 向量语义检索 · AST 函数级调用图 · 开机自启 / 首次模型向导（由安装步骤覆盖） |
@@ -329,7 +339,7 @@ F:\SiqqisPet  (或 D:\siqqis)
 |---|---|
 | [install.md](install.md) | **安装与连仓唯一事实源**（装到哪 / 怎么装 / 模型 Key / 三态验收 / 连仓 / 记忆 / 图谱 / 升级回滚卸载） |
 | [docs/design/SINGLE_RELEASE_PACKAGE.md](docs/design/SINGLE_RELEASE_PACKAGE.md) | 单发行包契约（目录地图 / 路径默认值 / 连仓 / 边界） |
-| [docs/design/CORE_RUNTIME.md](docs/design/CORE_RUNTIME.md) | 核心运行时（core 8899 / 37 路由 / 调度 / SQLite / 监督器 / 模型解析链） |
+| [docs/design/CORE_RUNTIME.md](docs/design/CORE_RUNTIME.md) | 核心运行时（core 8899 / 38 路由 / 调度 / SQLite / 监督器 / 模型解析链） |
 | [docs/design/CYBER_LIFE_MODEL.md](docs/design/CYBER_LIFE_MODEL.md) | 赛博生命模型（生命不变量 / 生命周期 / 成熟度 / 失败模式） |
 | [docs/design/ORGAN_MASTER_TREE.md](docs/design/ORGAN_MASTER_TREE.md) | 器官总纲（能力总账 / 状态图例 / 0.6.1 单软件口径） |
 | [docs/design/LIFE_SERVICE_RUNTIME.md](docs/design/LIFE_SERVICE_RUNTIME.md) | 一生命一核心一数据根 · 启动保活 · 公开投影契约 |
@@ -337,6 +347,7 @@ F:\SiqqisPet  (或 D:\siqqis)
 | [docs/ui/EMBODIMENT_MEMORY_CONTRACT.md](docs/ui/EMBODIMENT_MEMORY_CONTRACT.md) | 跨项目记忆契约（SQLite / 导入 / 注入 / 面板编辑+软删） |
 | [docs/ui/EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md](docs/ui/EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md) | 知识图谱契约（构建 / 查询 / 节点详情与邻居 / 重建 / 面板） |
 | [docs/ui/EMBODIMENT_HOME_GUARD_CONTRACT.md](docs/ui/EMBODIMENT_HOME_GUARD_CONTRACT.md) | 攻性防壁契约（态势 / 布防图谱 / 档位 / 核级开关 / 双闸令牌） |
+| [docs/ui/EMBODIMENT_KNOWLEDGE_OVERVIEW_CONTRACT.md](docs/ui/EMBODIMENT_KNOWLEDGE_OVERVIEW_CONTRACT.md) | 知识与记忆生命周期总览契约（知识合并面板三 tab + 只读聚合 API + 缺源/9D 诚实边界） |
 | [docs/ui/PET_INTERACTION_AUDIT.md](docs/ui/PET_INTERACTION_AUDIT.md) | 桌宠前端交互与全生命周期盘点（0.6.1） |
 | [docs/ui/MODEL_CONFIG_CONTRACT.md](docs/ui/MODEL_CONFIG_CONTRACT.md) | 模型配置面板契约（Key 不回显、不入包） |
 | [docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md](docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md) | 具身面波次与契约索引（W0–W10 + 0.5.x 三支柱 + 0.6.1 交互版） |
@@ -381,11 +392,11 @@ F:\SiqqisPet  (或 D:\siqqis)
 - **Offensive firewall (防壁 → 攻性防壁)** — split into a real mounted **Eggshell boundary shield** (default ON in shadow mode, six forms) and **7 offensive weapons default OFF**; interactive SVG graph with five-state detail (configured/implemented/mounted/running/observed), posture stepper (teardown/deploy/deploy_full/reset_defaults), core master_off / clear signal, 6-item self-check and recent audit log, two-step confirmation, pet write gate + core bearer/120s one-time confirm token (local 0600 token auto-generated or env override); read-only seed config + isolated runtime override (`arsenal.runtime.yaml`); detector scanning every scheduler cycle; P1 mounts honeytrap (`/api/honey/*` always mounted, disabled 404, unified `honey_triggered` audit), semantic guard (prompt-bomb footer only on decoys), deception (dynamic headers + fake-vuln decoy pages with `banner_served` audit) with immediate hot toggle via config/master_off.signal/env; honest external-edge UNKNOWN (loopback only); honest degradation when unavailable.
 - **Desktop pet** — honest IDE activity (T0 hooks for Qoder & DSH, T2 process fallback; never fakes *working*), multi-pet stage, actions/expressions, wardrobe, optional character workshop & zip import, depth parallax, 0-frame idle power contract, 12 rail panels.
 - **Controlled chat & model config** — no API key ships in the package; fill it in the 「模型」 panel (`engine/data/model_config.json`, mode 0600, never echoed); explicit-send streaming chat with local write gate, abort and cost notice; honest `503 model_not_configured` when unset.
-- **Single-software runtime** — `siqqis-core` profile on loopback 8899 with **37 routes**, single-instance supervisor with crash restart, SQLite store, scheduled heartbeat (8 hard invariants + linking pulse + memory import + KG refresh + firewall detector + RSI phases).
+- **Single-software runtime** — `siqqis-core` profile on loopback 8899 with **38 routes**, single-instance supervisor with crash restart, SQLite store, scheduled heartbeat (8 hard invariants + linking pulse + memory import + KG refresh + firewall detector + RSI phases).
 
 **Quick install** (recommended `D:\siqqis`): clone or extract the release → `npm install` → `python -m pip install -r engine/requirements.txt` → `npm start` (or `硅炁桌宠.exe`) → fill the 「模型」 panel → optional `install_hook.py` and `repo_link.py add`.
 
-**Verify**: `npm test` (81) · `npm run test:core` (86) · `npm run test:home-guard` · `npm run test:panels` · `npm run verify` · `npm run verify:core` · `npm run purity` · `npm run release:check` · maintainer preflight (7/7) & acceptance (8/8).
+**Verify**: `npm test` (82) · `npm run test:core` (89) · `npm run test:home-guard` · `npm run test:panels` · `npm run verify` · `npm run verify:core` · `npm run purity` · `npm run release:check` · maintainer preflight (7/7) & acceptance (8/8).
 
 **Honest boundaries**: keyword (not vector) memory search; file-level (not AST symbol) graph; no cross-machine sync; M1 + part of M2 only — no autonomous high-risk execution, no claim of consciousness or subjective experience; offline means local status/pet/memory/KG, model chat still uses your configured endpoint.
 

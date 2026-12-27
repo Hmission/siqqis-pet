@@ -57,6 +57,15 @@
 - **文档**：更新 `EMBODIMENT_HOME_GUARD_CONTRACT.md`、`CORE_RUNTIME.md`、`SINGLE_RELEASE_PACKAGE.md`、`PET_INTERACTION_AUDIT.md`、`README.md`、`install.md`、`quickstart.json`、`ORGAN_MASTER_TREE.md`、`organ_manifest.json`、`EMBODIMENT_CAPABILITIES_ROADMAP.md`、`EMBODIMENT_*_CONTRACT.md`、`INDEX.md`、`APP_INTRO_COPY.md`（路由 37 / 测试 86 / P1 说明）。
 - **暂缓**：P2 母仓高级治理（周演练/反追踪三签/predictive drift/correlation feedback 专页）不进默认发行包。
 
+### 追加（0.6.1 第五轮 · 侧边栏治理：对话合并模型 + 知识合并记忆/图谱 + 生命周期总览 + 分组排序）
+
+- **对话 + 模型合并**：移除独立左栏「模型」入口与 `#model-panel`；`#chat-panel` 头部新增 `#model-state-chip` + `#chat-model-toggle`，模型表单内嵌 `#chat-model-settings`。未配置模型时打开对话自动展开设置、显示引导条、禁用输入与发送按钮（自然无法对话）；保存成功后折叠恢复输入；清除配置重新展开并禁用；`chat-open-model` 改为面板内展开聚焦；`/api/pet/model-config` 与 `model_config.json` 不变。
+- **知识 + 记忆合并**：移除独立「记忆」「知识」入口与 `#memory-panel`/`#kg-panel` 浮层；新增 `#rail-knowledge` → `#knowledge-panel` 三 tab（总览 / 记忆 / 知识图谱），记忆 CRUD/导入与图谱检索/重建/节点详情能力全部保留；底层仍是 `memories.db` + 派生 KG 两库分离，不混写。
+- **生命周期总览（P0-B）**：新增 core `GET /api/siqqis/knowledge/overview`（路由契约 37→38，同步 `test_core_profile`/`test_llm_router`/`test_core_memory`/`test_product_kg`/preflight/invariants/文档）+ 桌宠 `GET /api/pet/knowledge/overview` + 桥 `getKnowledgeOverview()`；总览展示记忆池（scope 环图/类型条/软删/宿主导入新鲜度/轮转）、知识图谱（节点/关系条/置信口径与覆盖/构建新鲜度）、生命周期流（宿主导入→记忆库→图谱→9D）、治理健康告警；缺源/9D 未接入（`not_integrated`）诚实显示不补 0；仅只读，不自动轮转/删除。
+- **工坊改名**：左栏「AI 工坊」→「工坊」（面板/aria/tooltip 同步；内部 `#workshop` id/路由不变），与「形象」相邻。
+- **左栏排序与分组**：13 个功能入口精简为 11 个并按四组排列 —— 日常（待办/邮件/对话）· 守护（防壁/成长）· 本地资产（项目/知识）· 外观与创作（形象/工坊/主题/声音）+ 底部锁定/隐宠；组间分隔线。
+- **测试与文档**：新增 `tests/test_knowledge_overview.py`（3 项：聚合/缺源/置信告警）；`test/embodiment_bridge.test.js` 增 `getKnowledgeOverview`；`test/panel_lifecycle.check.mjs` 更新为知识合一面板 16 PASS；`test/chat_embodiment.check.mjs` 更新内嵌模型 16 PASS；`test/ui_layout.check.mjs` 更新左栏顺序/工坊/知识三 tab；核心单测 **89 OK**、`npm test` **82 pass**；新增 `docs/ui/EMBODIMENT_KNOWLEDGE_OVERVIEW_CONTRACT.md`，同步 README/install/quickstart/CORE_RUNTIME/SINGLE_RELEASE_PACKAGE/ORGAN_MASTER_TREE/organ_manifest/APP_INTRO_COPY/CHAT/MODEL/MEMORY/KG 契约/交互盘点/UI 暴露审计/roadmap/INDEX。
+
 ## [0.6.0] - 2026-12-26
 
 ### Changed

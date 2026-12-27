@@ -304,9 +304,21 @@ async function main() {
     })()`);
     const btnMap = Object.fromEntries(tabInfo.buttons.map((b) => [b.id, b.text]));
     assert(
-      btnMap["rail-skin"] === "形象" && btnMap["rail-theme"] === "主题" && btnMap["rail-sound"] === "声音" && btnMap["rail-lock"] === "锁定" && btnMap["rail-pets"] === "隐宠",
-      "A2b 左侧栏拆成 形象/主题/声音 三个一级 tab，底部锁定/隐宠双按钮条",
+      btnMap["rail-skin"] === "形象" && btnMap["rail-workshop"] === "工坊" && btnMap["rail-theme"] === "主题" && btnMap["rail-sound"] === "声音" && btnMap["rail-lock"] === "锁定" && btnMap["rail-pets"] === "隐宠",
+      "A2b 左侧栏形象组：形象/工坊/主题/声音，底部锁定/隐宠双按钮条",
       JSON.stringify(tabInfo.buttons),
+    );
+    assert(
+      !btnMap["rail-model"] && !btnMap["rail-memory"] && !btnMap["rail-kg"] && btnMap["rail-knowledge"] === "知识" && btnMap["rail-chat"] === "对话",
+      "A2b 左侧栏合并：无独立模型/记忆/图谱入口，保留对话与知识",
+      JSON.stringify(tabInfo.buttons),
+    );
+    const railOrder = tabInfo.buttons.map((b) => b.id);
+    const wantOrder = ["rail-todos", "rail-inbox", "rail-chat", "rail-homeguard", "rail-growth", "rail-projects", "rail-knowledge", "rail-skin", "rail-workshop", "rail-theme", "rail-sound", "rail-lock", "rail-pets"];
+    assert(
+      JSON.stringify(railOrder) === JSON.stringify(wantOrder),
+      "A2b 左侧栏分组排序：日常/守护/资产/外观（形象与工坊相邻）/底部固定",
+      JSON.stringify(railOrder),
     );
     assert(
       tabInfo.pair.length === 2 && tabInfo.pair[0].id === "rail-lock" && tabInfo.pair[0].text === "锁定" && tabInfo.pair[1].id === "rail-pets" && tabInfo.pair[1].text === "隐宠",
@@ -931,33 +943,45 @@ async function main() {
       assert(Math.abs(shift.closed - shift.before) <= 2, "B4 皮肤卡关闭后角色归位", `B4 关闭未归位：${JSON.stringify(shift)}`);
     }
 
-    // ---- B5 跨项目记忆面板（0.5.0 产品记忆面；旧治理记忆面 rail-mind/mind-panel 不得回流）----
-    const memoryPresence = await cdp.evaluate(`(() => ({
-      rail: Boolean(document.getElementById('rail-memory')),
-      panel: Boolean(document.getElementById('memory-panel')),
+    // ---- B5 知识合并面板（总览 / 记忆 / 知识图谱；旧独立记忆/图谱入口不得回流）----
+    const knowledgePresence = await cdp.evaluate(`(() => ({
+      rail: Boolean(document.getElementById('rail-knowledge')),
+      panel: Boolean(document.getElementById('knowledge-panel')),
+      tabs: [...document.querySelectorAll('#knowledge-panel .knowledge-tab')].map((b) => (b.textContent || '').trim()),
+      memoryPane: Boolean(document.getElementById('memory-pane')),
+      kgPane: Boolean(document.getElementById('kg-pane')),
+      overview: Boolean(document.getElementById('knowledge-overview')),
       legacyRail: Boolean(document.getElementById('rail-mind')),
-      legacyPanel: Boolean(document.getElementById('mind-panel'))
+      legacyPanel: Boolean(document.getElementById('mind-panel')),
+      oldMemoryRail: Boolean(document.getElementById('rail-memory')),
+      oldKgRail: Boolean(document.getElementById('rail-kg')),
+      oldModelRail: Boolean(document.getElementById('rail-model')),
     }))()`);
-    assert(memoryPresence.rail && memoryPresence.panel, "B5 记忆入口与面板就位", `B5 记忆入口/面板缺失：${JSON.stringify(memoryPresence)}`);
-    assert(!memoryPresence.legacyRail && !memoryPresence.legacyPanel, "B5 旧治理记忆面未回流", `B5 旧治理记忆面回流：${JSON.stringify(memoryPresence)}`);
-    await cdp.evaluate("document.getElementById('rail-memory').click(); true");
-    await new Promise((r) => setTimeout(r, 250));
-    const memoryOpen = await cdp.evaluate(`(() => {
-      const panel = document.getElementById('memory-panel');
+    assert(knowledgePresence.rail && knowledgePresence.panel && knowledgePresence.overview, "B5 知识入口与合并面板就位", `B5 知识入口/面板缺失：${JSON.stringify(knowledgePresence)}`);
+    assert(knowledgePresence.tabs.join(',') === '总览,记忆,知识图谱' && knowledgePresence.memoryPane && knowledgePresence.kgPane, "B5 知识面板三 tab（总览/记忆/知识图谱）就位", JSON.stringify(knowledgePresence));
+    assert(!knowledgePresence.legacyRail && !knowledgePresence.legacyPanel && !knowledgePresence.oldMemoryRail && !knowledgePresence.oldKgRail && !knowledgePresence.oldModelRail, "B5 旧独立记忆/图谱/模型入口未回流", JSON.stringify(knowledgePresence));
+    await cdp.evaluate("document.getElementById('rail-knowledge').click(); true");
+    await new Promise((r) => setTimeout(r, 300));
+    const knowledgeOpen = await cdp.evaluate(`(() => {
+      const panel = document.getElementById('knowledge-panel');
       return {
         open: Boolean(panel && panel.classList.contains('open') && !panel.hidden),
-        railActive: Boolean(document.getElementById('rail-memory') && document.getElementById('rail-memory').classList.contains('active')),
+        railActive: Boolean(document.getElementById('rail-knowledge') && document.getElementById('rail-knowledge').classList.contains('active')),
         style: panel ? getComputedStyle(panel).display : ''
       };
     })()`);
-    assert(memoryOpen.open && memoryOpen.railActive && memoryOpen.style !== 'none', "B5 记忆面板可打开", `B5 记忆面板打开失败：${JSON.stringify(memoryOpen)}`);
-    await cdp.evaluate("document.getElementById('memory-close').click(); true");
+    assert(knowledgeOpen.open && knowledgeOpen.railActive && knowledgeOpen.style !== 'none', "B5 知识面板可打开", `B5 知识面板打开失败：${JSON.stringify(knowledgeOpen)}`);
+    await cdp.evaluate("document.getElementById('knowledge-tab-memory').click(); true");
+    await new Promise((r) => setTimeout(r, 200));
+    const memPane = await cdp.evaluate(`(() => { const p = document.getElementById('memory-pane'); return Boolean(p && !p.hidden); })()`);
+    assert(memPane, "B5 记忆 tab 可切换并显示记忆分栏", "B5 记忆分栏未显示");
+    await cdp.evaluate("document.getElementById('knowledge-close').click(); true");
     await new Promise((r) => setTimeout(r, 150));
-    const memoryClosed = await cdp.evaluate(`(() => {
-      const panel = document.getElementById('memory-panel');
+    const knowledgeClosed = await cdp.evaluate(`(() => {
+      const panel = document.getElementById('knowledge-panel');
       return Boolean(panel && !panel.classList.contains('open') && panel.hidden);
     })()`);
-    assert(memoryClosed, "B5 记忆面板可关闭", "B5 记忆面板关闭失败");
+    assert(knowledgeClosed, "B5 知识面板可关闭", "B5 知识面板关闭失败");
 
     // ---- B5b 连仓项目面板可开可关 ----
     const projectsPresence = await cdp.evaluate(`(() => ({
@@ -984,30 +1008,29 @@ async function main() {
     })()`);
     assert(projectsClosed, "B5b 项目面板可关闭", "B5b 项目面板关闭失败");
 
-    // ---- B5c 知识图谱面板可开可关 ----
-    const kgPresence = await cdp.evaluate(`(() => ({
-      rail: Boolean(document.getElementById('rail-kg')),
-      panel: Boolean(document.getElementById('kg-panel'))
-    }))()`);
-    assert(kgPresence.rail && kgPresence.panel, "B5c 知识入口与面板就位", `B5c 知识入口/面板缺失：${JSON.stringify(kgPresence)}`);
-    await cdp.evaluate("document.getElementById('rail-kg').click(); true");
-    await new Promise((r) => setTimeout(r, 300));
+    // ---- B5c 知识面板图谱 tab 可开可关 ----
+    await cdp.evaluate("document.getElementById('rail-knowledge').click(); true");
+    await new Promise((r) => setTimeout(r, 250));
+    await cdp.evaluate("document.getElementById('knowledge-tab-kg').click(); true");
+    await new Promise((r) => setTimeout(r, 250));
     const kgOpen = await cdp.evaluate(`(() => {
-      const panel = document.getElementById('kg-panel');
+      const panel = document.getElementById('knowledge-panel');
+      const pane = document.getElementById('kg-pane');
       return {
         open: Boolean(panel && panel.classList.contains('open') && !panel.hidden),
-        railActive: Boolean(document.getElementById('rail-kg') && document.getElementById('rail-kg').classList.contains('active')),
+        paneVisible: Boolean(pane && !pane.hidden),
+        railActive: Boolean(document.getElementById('rail-knowledge') && document.getElementById('rail-knowledge').classList.contains('active')),
         style: panel ? getComputedStyle(panel).display : ''
       };
     })()`);
-    assert(kgOpen.open && kgOpen.railActive && kgOpen.style !== 'none', "B5c 知识面板可打开", `B5c 知识面板打开失败：${JSON.stringify(kgOpen)}`);
-    await cdp.evaluate("document.getElementById('kg-close').click(); true");
+    assert(kgOpen.open && kgOpen.paneVisible && kgOpen.railActive && kgOpen.style !== 'none', "B5c 知识图谱 tab 可打开", `B5c 知识图谱 tab 打开失败：${JSON.stringify(kgOpen)}`);
+    await cdp.evaluate("document.getElementById('knowledge-close').click(); true");
     await new Promise((r) => setTimeout(r, 150));
     const kgClosed = await cdp.evaluate(`(() => {
-      const panel = document.getElementById('kg-panel');
+      const panel = document.getElementById('knowledge-panel');
       return Boolean(panel && !panel.classList.contains('open') && panel.hidden);
     })()`);
-    assert(kgClosed, "B5c 知识面板可关闭", "B5c 知识面板关闭失败");
+    assert(kgClosed, "B5c 知识面板可关闭（图谱 tab）", "B5c 知识面板关闭失败");
 
     // ---- B5d 攻性防壁面板（改名/可开可关/二次确认条与图谱容器就位）----
     const guardPresence = await cdp.evaluate(`(() => ({

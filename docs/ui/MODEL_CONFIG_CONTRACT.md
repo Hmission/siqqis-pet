@@ -1,10 +1,10 @@
-# 模型配置契约（桌宠「模型」面板 · 本机 API Key 输入）
+# 模型配置契约（对话内嵌「模型设置」· 本机 API Key 输入）
 
 > 状态：0.4.3（2026-12-25）· 适用：`F:\SiqqisPet` 发行产品 · 关联：`docs/design/CORE_RUNTIME.md §2.1`（0.5.0 起单发行包）
 
 ## 1. 定位
 
-发行产品**不携带任何 API Key**。用户在桌宠左栏「模型」面板填写 API Key / 模型名 / 接口地址 / Provider，保存到本机产品数据文件；core 的对话（`/api/llm/*`）与后台系统调用（`local_llm_client`，如 RSI 演化分类）共用该配置，保存即生效，无需重启 core。
+发行产品**不携带任何 API Key**。用户在桌宠左栏「对话」面板内的「模型设置」区（`#chat-model-settings`）填写 API Key / 模型名 / 接口地址 / Provider，保存到本机产品数据文件；core 的对话（`/api/llm/*`）与后台系统调用（`local_llm_client`，如 RSI 演化分类）共用该配置，保存即生效，无需重启 core。左栏不再提供独立「模型」入口。
 
 ## 2. 本机存储
 
@@ -45,7 +45,7 @@
 
 ## 4. 前端面板
 
-- 入口：左栏「模型」按钮（`#rail-model`）；面板 `#model-panel`（`role=dialog`）。
+- 入口：左栏「对话」面板头部模型状态芯片 `#model-state-chip` +「模型设置」开关 `#chat-model-toggle`；设置区 `#chat-model-settings`（嵌在 `#chat-panel` 内，未配置时打开对话自动展开；配置后折叠可再展开）。
 - 字段：API Key（`type=password`，已保存只显示占位「已配置（留空表示不修改）」，不回显明文）、模型名、接口地址（Base URL）、Provider。
 - 按钮：保存（`#model-save`）/ 清除配置（`#model-clear`）；状态芯片 `#model-state-chip`（已配置/未配置/未连接）+ `#model-status` 文案。
 - 交互：打开面板拉取 GET；保存后清空密钥输入框并刷新状态；外点/Esc/切换其他面板自动收起。

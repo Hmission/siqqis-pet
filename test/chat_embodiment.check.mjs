@@ -175,6 +175,8 @@ function startMock() {
 }
 
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), "pet-chat-check-"));
+const MODEL_CFG = path.join(WORK, "model-config.json");
+const MODEL_CFG_BODY = JSON.stringify({ schema: "siqqis.model_config.v1", provider: "openai_compatible", endpoint: "http://127.0.0.1:9/v1", model: "mock-model", api_key: "sk-mock" });
 const DATA_ROOT = path.join(WORK, "activity-root");
 fs.mkdirSync(DATA_ROOT, { recursive: true });
 let current = null;
@@ -199,7 +201,7 @@ async function launch({ siqqisUrl, embodiment = "on" }) {
     SIQQIS_CORE_AUTOSTART: "off",
     PET_EMBODIMENT: embodiment,
     SIQQIS_CORE_URL: siqqisUrl,
-    SIQQIS_MODEL_CONFIG_FILE: path.join(WORK, "missing-model-config.json"),
+    SIQQIS_MODEL_CONFIG_FILE: MODEL_CFG,
     PET_EMBODIMENT_TIMEOUT_MS: "1200",
     PET_WORKSHOP_LOCAL_CONFIG: path.join(WORK, "missing-workshop.local.json"),
   };
@@ -238,6 +240,7 @@ async function attachCdp(PORT, DBG) {
 async function main() {
   const mock = await startMock();
   try {
+    fs.writeFileSync(MODEL_CFG, MODEL_CFG_BODY);
     const first = await launch({ siqqisUrl: `http://127.0.0.1:${mock.port}` });
     const cdp = await attachCdp(first.PORT, first.DBG);
     const token = await cdp.evaluate(`(document.querySelector('meta[name="pet-local-token"]') || {}).content || ""`);
@@ -353,39 +356,45 @@ async function main() {
       12000,
       "未配置模型错误提示",
     );
-    if (modelErr.includes("模型」面板")) ok("D2 未配置模型：错误气泡提示「尚未配置模型」并指路「模型」面板");
+    if (modelErr.includes("模型设置")) ok("D2 未配置模型：错误气泡提示「尚未配置模型」并指路「对话 → 模型设置」");
     else bad("D2 未配置模型错误文案不符", modelErr.slice(0, 160));
     mock.state.chatMode = "normal";
 
-    const hint = await waitFor(
+    // 移除模型配置 → 关闭再打开对话面板：内嵌模型设置自动展开、发送被禁用、提示直达
+    fs.unlinkSync(MODEL_CFG);
+    await cdp.evaluate("document.getElementById('chat-close').click(); true");
+    await sleep(200);
+    await cdp.evaluate("document.getElementById('rail-chat').click(); true");
+    const unconfigured = await waitFor(
       () =>
         cdp.evaluate(`(() => {
-          const el = document.getElementById('chat-model-hint');
-          if (!el || el.hidden) return null;
-          const t = el.textContent || '';
-          return t.includes('尚未配置模型') && t.includes('去配置模型') ? t : null;
+          const hint = document.getElementById('chat-model-hint');
+          const settings = document.getElementById('chat-model-settings');
+          const input = document.getElementById('dws-chat-input');
+          const send = document.getElementById('dws-chat-send');
+          if (!hint || hint.hidden || !settings || settings.hidden) return null;
+          const t = hint.textContent || '';
+          if (!t.includes('尚未配置模型') || !t.includes('去配置模型')) return null;
+          return { hint: t, settingsVisible: !settings.hidden, inputDisabled: Boolean(input && input.disabled), sendDisabled: Boolean(send && send.disabled) };
         })()`),
-      6000,
-      "对话面板模型引导条",
+      8000,
+      "对话内嵌模型设置自动展开",
     );
-    if (hint.includes("尚未配置模型") && hint.includes("去配置模型")) ok("D2 引导条：未配置模型时对话面板显示提示 + 「去配置模型」按钮");
-    else bad("D2 引导条缺失", hint);
-    await cdp.evaluate("document.getElementById('chat-open-model').click(); true");
-    const jumped = await waitFor(
-      () =>
-        cdp.evaluate(`(() => {
-          const mp = document.getElementById('model-panel');
-          const cp = document.getElementById('chat-panel');
-          return mp && mp.classList.contains('open') && cp && !cp.classList.contains('open') ? true : null;
-        })()`),
-      6000,
-      "点击去配置模型打开模型面板",
-    );
-    if (jumped) ok("D2 引导条交互：点击「去配置模型」关闭对话并打开模型配置面板");
-    else bad("D2 跳转模型面板失败");
-    await cdp.evaluate("document.getElementById('model-close').click(); true");
+    if (unconfigured.settingsVisible && unconfigured.inputDisabled && unconfigured.sendDisabled) {
+      ok("D2 未配置模型：对话面板自动展开「模型设置」、提示可见、输入/发送禁用（自然无法对话）");
+    } else bad("D2 未配置模型 UI 不符", JSON.stringify(unconfigured));
+    const stayedOpen = await cdp.evaluate(`(() => {
+      document.getElementById('chat-open-model').click();
+      const cp = document.getElementById('chat-panel');
+      const settings = document.getElementById('chat-model-settings');
+      return Boolean(cp && cp.classList.contains('open') && settings && !settings.hidden);
+    })()`);
+    if (stayedOpen) ok("D2 引导条交互：点击「去配置模型」保持在对话面板内展开内嵌模型设置");
+    else bad("D2 引导条交互失败");
+    await cdp.evaluate("document.getElementById('chat-close').click(); true");
 
     stopApp();
+    fs.writeFileSync(MODEL_CFG, MODEL_CFG_BODY);
 
     // ── E：上游不可达 ──
     const deadPort = await freePort();

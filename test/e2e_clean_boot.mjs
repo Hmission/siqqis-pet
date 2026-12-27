@@ -4,7 +4,7 @@
 //   A1 无假告警：干净根下 activity.state 不得为 alert，页面不得出现"生命服务暂时不可用"这类常驻假警
 //   A2 不假亮：小宠槽位数 = 注册表 enabled 数；无 hook 证据时没有任何槽亮成 live/weak/done/error
 //   A3 证据到位就亮：真跑一次 hook 写新鲜证据 → 对应槽变 live 且文案为「执行中」（端到端，不 mock）
-//   A4 工坊门控：一级 tab「AI 工坊」打开即部署引导（说明+状态+复制指南针提示词），未就绪隐藏生成区
+//   A4 工坊门控：一级 tab「工坊」打开即部署引导（说明+状态+复制指南针提示词），未就绪隐藏生成区
 //
 // 为什么必须真启：单测能盖住投影函数，盖不住"空根冷启动时 UI 会不会自己造一条告警"。
 import fs from "node:fs";
@@ -325,8 +325,8 @@ async function main() {
     const b = document.querySelector('#rail-workshop');
     return b ? { exists: true, visible: b.getBoundingClientRect().width > 0, text: b.textContent.trim() } : { exists: false };
   })()`);
-  if (railBtn.exists && railBtn.visible && railBtn.text === "AI 工坊") ok("A4 一级 tab「AI 工坊」可见");
-  else bad("A4「AI 工坊」一级 tab 不可见", JSON.stringify(railBtn));
+  if (railBtn.exists && railBtn.visible && railBtn.text === "工坊") ok("A4 一级 tab「工坊」可见");
+  else bad("A4「工坊」一级 tab 不可见", JSON.stringify(railBtn));
 
   await cdp.evaluate("document.querySelector('#rail-workshop').click()");
   await waitFor(

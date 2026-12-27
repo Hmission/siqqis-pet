@@ -53,8 +53,8 @@
         if (s === 'timeout' || /aborted|abort/i.test(s)) return '请求超时，请稍后重试';
         if (s === 'empty_message') return '消息为空';
         if (s === 'message_too_long') return '消息过长（上限 4000 字）';
-        if (/^model_not_configured/i.test(s)) return '尚未配置模型：请到「模型」面板填写 API Key / 模型 / 接口地址（本机模型可留空 Key）';
-        if (/^model_config_error/i.test(s)) return '模型配置有误：请在「模型」面板检查接口地址 / Key';
+        if (/^model_not_configured/i.test(s)) return '尚未配置模型：请在「对话 → 模型设置」填写 API Key / 模型 / 接口地址（本机模型可留空 Key）';
+        if (/^model_config_error/i.test(s)) return '模型配置有误：请在「对话 → 模型设置」检查接口地址 / Key';
         if (/^llm_unavailable/i.test(s)) return '模型调用失败：' + s.replace(/^llm_unavailable:\s*/i, '').slice(0, 120);
         var m = /^http_(\d+)$/.exec(s);
         if (m) return '服务返回 ' + m[1];

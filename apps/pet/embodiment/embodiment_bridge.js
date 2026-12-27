@@ -18,6 +18,7 @@ const PROJECTS_SCHEMA = "siqqis.pet.projects.v1";
 const MEMORY_SCHEMA = "siqqis.pet.memory.v1";
 const KG_SCHEMA = "siqqis.pet.knowledge.v1";
 const KG_NODE_SCHEMA = "siqqis.pet.kg_node.v1";
+const KNOWLEDGE_OVERVIEW_SCHEMA = "siqqis.pet.knowledge_overview.v1";
 const FIREWALL_CONTROL_SCHEMA = "siqqis.pet.firewall_control.v1";
 const SUGGESTION_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const DEFAULT_BASE_URL = "http://127.0.0.1:8899";
@@ -811,6 +812,45 @@ async function getKnowledge({ q = "", type = "", limit = 20, env = process.env, 
   }
 }
 
+function _overviewFail(config, state, reason) {
+  return {
+    ok: false,
+    schema: KNOWLEDGE_OVERVIEW_SCHEMA,
+    state,
+    reason: reason || null,
+    generated_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+    base_url: config.baseUrl,
+    memory: null,
+    knowledge_graph: null,
+    nine_d: null,
+    governance: null,
+  };
+}
+
+async function getKnowledgeOverview({ env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return _overviewFail(config, "disabled", "embodiment_disabled");
+  try {
+    const data = await _requestJson(config, "/api/siqqis/knowledge/overview", { timeoutMs });
+    if (!data || typeof data !== "object") return _overviewFail(config, "unavailable", "bad_payload");
+    if (data.ok === false) return _overviewFail(config, "unavailable", _strOrNull(data.error) || "overview_error");
+    return {
+      ok: true,
+      schema: KNOWLEDGE_OVERVIEW_SCHEMA,
+      state: "connected",
+      reason: null,
+      generated_at: _strOrNull(data.generated_at),
+      base_url: config.baseUrl,
+      memory: data.memory && typeof data.memory === "object" ? data.memory : null,
+      knowledge_graph: data.knowledge_graph && typeof data.knowledge_graph === "object" ? data.knowledge_graph : null,
+      nine_d: data.nine_d && typeof data.nine_d === "object" ? data.nine_d : null,
+      governance: data.governance && typeof data.governance === "object" ? data.governance : null,
+    };
+  } catch (err) {
+    return _overviewFail(config, "unavailable", _reasonOf(err));
+  }
+}
+
 async function rebuildKnowledge({ env = process.env, timeoutMs } = {}) {
   const config = resolveConfig(env);
   if (!config.enabled) return { ok: false, schema: KG_SCHEMA, state: "disabled", reason: "embodiment_disabled", rebuilt: false, graph: null };
@@ -1131,6 +1171,7 @@ module.exports = {
   MEMORY_SCHEMA,
   KG_SCHEMA,
   KG_NODE_SCHEMA,
+  KNOWLEDGE_OVERVIEW_SCHEMA,
   FIREWALL_CONTROL_SCHEMA,
   CHAT_MAX_MESSAGE_CHARS,
   CHAT_MAX_HISTORY,
@@ -1155,6 +1196,7 @@ module.exports = {
   memoryDelete,
   ingestMemory,
   getKnowledge,
+  getKnowledgeOverview,
   getKgNode,
   rebuildKnowledge,
   controlFirewall,

@@ -287,6 +287,19 @@ function startMock() {
         }
         return send(404, { ok: false, schema: "siqqis.kg_node.v1", error: "node_not_found", id });
       }
+      // 知识/记忆生命周期总览（P0-B）
+      if (url === "/api/siqqis/knowledge/overview" && req.method === "GET") {
+        return send(200, {
+          ok: true, schema: "siqqis.knowledge_overview.v1", generated_at: "2026-12-27T03:00:00Z",
+          memory: { available: true, stats: { total: state.memories.length, deleted: 0, by_scope: { user: state.memories.length, project: 0 }, by_kind: { note: state.memories.length }, by_project: {} }, deleted_ratio: 0,
+            last_ingest: { at: "2026-12-27T02:00:00Z", freshness: { state: "fresh", age_sec: 60 }, run: { ran: true, files_scanned: 1, inserted: 1, updated: 0 } },
+            rotation: { mode: "soft_delete_only", auto_archive: false, note: "当前仅支持软删除；未启用自动归档/清理策略" } },
+          knowledge_graph: { available: true, summary: { built_at: "2026-12-27T02:30:00Z", by_type: { code_unit: 1, module: 1 }, by_relation: { belongs_to: 1 }, counts: { nodes: 2, edges: 1 } },
+            confidence: { usage_policy: "citable", coverage: 1, ambiguous_ratio: 0 }, last_build: { at: "2026-12-27T02:30:00Z", freshness: { state: "fresh", age_sec: 60 }, run: { rc: 0 } } },
+          nine_d: { available: false, reason: "not_integrated", note: "单发行包未接入 9D 记忆总线（无 nine_d_memories.json）；当前产品记忆库为 memories.db" },
+          governance: { warnings: ["not_integrated"], kg_policy: "citable", kg_coverage: 1, memory_deleted_ratio: 0 },
+        });
+      }
       // 桌宠轮询所需的底座端点（最小诚实响应）
       if (url === "/api/siqqis/firewall/situation") return send(200, { schema: "siqqis_core.firewall.situation.v1", verdict: "quiet", summary_cn: "攻性防壁 · 安静" });
       if (url === "/api/siqqis/skyeye") return send(200, { governance: { score: 95, passed: 46, failed: 1, total: 55 }, nine_chains: {}, bridges: { healthy: 5, total: 6 }, daemon: { status: "running" }, inbox_pending: 0, hotspots: [] });
@@ -476,12 +489,21 @@ async function main() {
 
     await cdp.evaluate("document.getElementById('projects-close').click(); true");
 
-    // ── 2：记忆面板（编辑预填 → 更新 → 两次点击删除） ──
-    await cdp.evaluate("document.getElementById('rail-memory').click(); true");
+    // ── 2：知识面板（合并：总览/记忆/图谱）→ 记忆编辑/更新/删除 ──
+    await cdp.evaluate("document.getElementById('rail-knowledge').click(); true");
+    const overviewText = await waitFor(
+      () => cdp.evaluate(`(() => { const t = (document.getElementById('knowledge-overview') || {}).textContent || ''; return t.includes('记忆池') && t.includes('生命周期') && t.includes('9D 记忆总线') ? t : null; })()`),
+      10000,
+      "知识总览首屏",
+    );
+    if (overviewText.includes("知识图谱") && overviewText.includes("治理健康") && overviewText.includes("未接入")) {
+      ok("2 知识总览：合并面板默认总览展示 记忆池/知识图谱/生命周期/9D 未接入/治理健康");
+    } else bad("2 知识总览渲染不符", overviewText.slice(0, 200));
+    await cdp.evaluate("document.getElementById('knowledge-tab-memory').click(); true");
     await waitFor(
       () => cdp.evaluate(`(() => { const t = (document.getElementById('memory-list') || {}).textContent || ''; return t.includes('旧标题') ? t : null; })()`),
       10000,
-      "记忆面板首屏",
+      "记忆分栏首屏",
     );
     await cdp.evaluate(`(() => {
       const item = [...document.querySelectorAll('#memory-list .memory-item')].find((r) => (r.textContent || '').includes('旧标题'));
@@ -560,14 +582,11 @@ async function main() {
     if (memEmpty.includes("暂无记忆") && delCall && delCall.body.id === "mem_1") ok("2 记忆删除：第二次点击 → /api/siqqis/memory/delete（id=mem_1）→ 空态");
     else bad("2 记忆删除链路不符", JSON.stringify(delCall && delCall.body));
 
-    await cdp.evaluate("document.getElementById('memory-close').click(); true");
-
-    // ── 3：知识图谱（节点详情 → 出边邻居跳转 → 关闭详情） ──
-    await cdp.evaluate("document.getElementById('rail-kg').click(); true");
+    await cdp.evaluate("document.getElementById('knowledge-tab-kg').click(); true");
     await waitFor(
       () => cdp.evaluate(`(() => { const t = (document.getElementById('kg-list') || {}).textContent || ''; return t.includes('demo.py') ? t : null; })()`),
       10000,
-      "知识面板首屏",
+      "图谱分栏首屏",
     );
     await cdp.evaluate(`(() => {
       const row = [...document.querySelectorAll('#kg-list .kg-item')].find((r) => (r.textContent || '').includes('demo.py'));
@@ -617,7 +636,14 @@ async function main() {
     if (closed) ok("3 知识详情关闭：详情隐藏，列表保留");
     else bad("3 知识详情关闭失败");
 
-    await cdp.evaluate("document.getElementById('kg-close').click(); true");
+    await cdp.evaluate("document.getElementById('knowledge-close').click(); true");
+    const knowledgeClosed = await waitFor(
+      () => cdp.evaluate("(() => { const p = document.getElementById('knowledge-panel'); return p && p.hidden && !p.classList.contains('open') ? true : null; })()"),
+      5000,
+      "关闭知识面板",
+    );
+    if (knowledgeClosed) ok("3 知识面板关闭：合并面板整体关闭");
+    else bad("3 知识面板关闭失败");
     stopApp();
   } finally {
     stopApp();

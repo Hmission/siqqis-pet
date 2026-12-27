@@ -78,7 +78,7 @@ npm start                                     # 或 Windows 双击 硅炁桌宠.
 
 启动自动完成：
 
-1. 桌宠主进程检查 `http://127.0.0.1:8899/healthz`；未起则拉起本仓 `engine/scripts/ops/siqqis_core_supervisor.py` → core 以 `siqqis-core` 剖面监听 `127.0.0.1:8899`（37 条路由，单实例锁 + 崩溃自动拉起）；
+1. 桌宠主进程检查 `http://127.0.0.1:8899/healthz`；未起则拉起本仓 `engine/scripts/ops/siqqis_core_supervisor.py` → core 以 `siqqis-core` 剖面监听 `127.0.0.1:8899`（38 条路由，单实例锁 + 崩溃自动拉起）；
 2. 桌宠窗口出现；左栏「邮件 / 待办 / 对话 / 防壁 / 成长 / 项目 / 记忆 / 知识 / 模型 / 形象 / 主题 / 声音」按本仓 core 数据工作；攻性防壁控制/项目登记/记忆编辑删除/知识节点详情都可直接在面板操作；
 3. 无需任何环境变量或手工路径配置（`SIQQIS_CORE_HOME` 默认即本仓根）。
 
@@ -275,8 +275,8 @@ npm test
 
 | 项 | 位置 / 值 |
 |---|---|
-| core 监听 | `127.0.0.1:8899`（`siqqis-core` 剖面，37 路由；仅回环） |
-| 健康检查 | `GET http://127.0.0.1:8899/healthz` → `profile=siqqis-core`、`routes=37` |
+| core 监听 | `127.0.0.1:8899`（`siqqis-core` 剖面，38 路由；仅回环） |
+| 健康检查 | `GET http://127.0.0.1:8899/healthz` → `profile=siqqis-core`、`routes=38` |
 | 核心调度 | 进程内 `core_scheduler`（8 条产品硬不变量 + PATROL-7/33/40 + RSI 五相位）；状态 `engine/data/runtime/siqqis_core_scheduler_state.json` |
 | 数据根 | `engine/data/`（SQLite 单库 `siqqis_core.db`、`runtime/`、`logs/`、`model_config.json`） |
 | 监督器 | `engine/scripts/ops/siqqis_core_supervisor.py`（单实例锁 `engine/data/runtime/siqqis_core_supervisor.lock`；日志 `siqqis_core_supervisor.log`） |

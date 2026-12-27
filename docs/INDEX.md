@@ -39,7 +39,8 @@
 | [EMBODIMENT_HOME_GUARD_CONTRACT](ui/EMBODIMENT_HOME_GUARD_CONTRACT.md) | 具身桥 · 攻性防壁契约（防壁）：W8 收口 + 0.6.1 交互 + P0 默认档位/配置隔离/Eggshell 挂载/Detector 巡检/五态自检 + P1 瓮城·语义·伪装挂载/热切换/敲门审计/外沿诚实 |
 | [EMBODIMENT_PROJECTS_CONTRACT](ui/EMBODIMENT_PROJECTS_CONTRACT.md) | 项目 · 连仓面板契约（W3-a：注册表 + repo_pulse 快照 + `/api/siqqis/subrepos[/pulse|register|remove]` + 左栏「项目」面板「登记/脉动/两次确认移除」） |
 | [EMBODIMENT_MEMORY_CONTRACT](ui/EMBODIMENT_MEMORY_CONTRACT.md) | 跨项目记忆契约（W3-b：用户/项目记忆库 + `/api/siqqis/memory*` 含 update/delete + 宿主记忆只读导入 + 对话注入 + 左栏「记忆」面板编辑/软删） |
-| [EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT](ui/EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md) | 知识图谱契约（W3-c：docs/repos/code/memory 图谱 + `/api/siqqis/kg/*` + `/api/pet/kg/node` 节点详情/邻居跳转 + Wenpu 查询兼容 + 左栏「知识」面板） |
+| [EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT](ui/EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md) | 知识图谱契约（W3-c：docs/repos/code/memory 图谱 + `/api/siqqis/kg/*` + `/api/pet/kg/node` 节点详情/邻居跳转 + Wenpu 查询兼容 + 知识面板「图谱」tab） |
+| [EMBODIMENT_KNOWLEDGE_OVERVIEW_CONTRACT](ui/EMBODIMENT_KNOWLEDGE_OVERVIEW_CONTRACT.md) | 知识与记忆生命周期总览契约（合并面板总览/记忆/图谱三 tab + `/api/siqqis/knowledge/overview` + `/api/pet/knowledge/overview` + 缺源/9D 诚实边界） |
 | [PET_INTERACTION_AUDIT](ui/PET_INTERACTION_AUDIT.md) | 桌宠前端交互与全生命周期盘点（0.6.1 + P0/P1：防壁/项目/记忆/知识补齐、边界盾/五态/自检/审计/恢复出厂/敲门明细/外沿提示 + 保留只读/CLI边界 + 验证门） |
 | [UI_EXPOSURE_AUDIT](ui/UI_EXPOSURE_AUDIT.md) | 前端 UI 暴露面审计（卡片清单 / 该看·不该看分级 / 能力映射矩阵 / 攻性防壁·星图未映射结论） |
 | [PANEL_SCALE_LOCK_CONTRACT](ui/PANEL_SCALE_LOCK_CONTRACT.md) | 面板缩放与锁定 |
@@ -60,7 +61,7 @@
 
 | 文档 | 用途 |
 |---|---|
-| [design/CORE_RUNTIME](design/CORE_RUNTIME.md) | 核心运行时（siqqis-core 8899 / 37 路由 / 调度 / SQLite / 监督器 / 模型解析链） |
+| [design/CORE_RUNTIME](design/CORE_RUNTIME.md) | 核心运行时（siqqis-core 8899 / 38 路由 / 调度 / SQLite / 监督器 / 模型解析链） |
 | [design/SINGLE_RELEASE_PACKAGE](design/SINGLE_RELEASE_PACKAGE.md) | 单发行包契约（0.6.1：本仓即全部服务；安装/验证/连仓/交互面/升级回滚/边界） |
 | [BRAND_NEUTRALITY_CONTRACT](BRAND_NEUTRALITY_CONTRACT.md) | 品牌中立契约（三词禁用 + 扫描器口径） |
 | [design/LIFE_SERVICE_RUNTIME](design/LIFE_SERVICE_RUNTIME.md) | 运行时说明（0.4.x 期；core 8899 取代 8099 生命服务） |

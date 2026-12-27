@@ -46,6 +46,7 @@ EXPECTED_CORE_ROUTES = {
     "/api/honey/free-login",
     "/api/honey/admin/probe",
     "/api/honey/bait",
+    "/api/siqqis/knowledge/overview",
     "/api/llm/ask",
     "/api/llm/think-stream",
 }

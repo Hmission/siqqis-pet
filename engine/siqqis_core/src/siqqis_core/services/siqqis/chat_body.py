@@ -186,11 +186,16 @@ async def _adapt_king_think_stream_sse(
                             meta_sent = True
                             meta_payload: dict[str, Any] = {
                                 "type": "meta",
-                                "intent": "core_llm_stream",
+                                "intent": str(ev.get("intent") or "core_llm_stream"),
                                 "session_id": sid_out,
                             }
                             if model_out:
                                 meta_payload["model"] = model_out
+                            for _mk in ("run_id", "session_title", "mode", "permission",
+                                        "context_tokens_est", "context_budget", "context_percent",
+                                        "memory_used", "tools_enabled"):
+                                if ev.get(_mk) is not None:
+                                    meta_payload[_mk] = ev.get(_mk)
                             yield f"data: {json.dumps(meta_payload, ensure_ascii=False)}\n\n"
 
                         t = ev.get("type")
@@ -228,14 +233,15 @@ async def _adapt_king_think_stream_sse(
                         elif t == "tool_call":
                             # W15（契约 §一）：工具调用直传（compact 链不再丢工具过程）
                             tp = {"type": "tool_call", "session_id": sid_out or sid}
-                            for _k in ("tool", "args", "agent_id", "agent_name", "agent_self"):
+                            for _k in ("tool", "args", "agent_id", "agent_name", "agent_self",
+                                       "pending", "approval_id", "run_id", "step"):
                                 if ev.get(_k) is not None:
                                     tp[_k] = ev.get(_k)
                             yield f"data: {json.dumps(tp, ensure_ascii=False)}\n\n"
                         elif t == "tool_result":
                             # W15：工具结果直传（截断保护 2000 字）
                             trp = {"type": "tool_result", "session_id": sid_out or sid}
-                            for _k in ("tool", "ok", "error", "agent_id"):
+                            for _k in ("tool", "ok", "error", "agent_id", "step"):
                                 if ev.get(_k) is not None:
                                     trp[_k] = ev.get(_k)
                             _tr = ev.get("result")
@@ -243,6 +249,10 @@ async def _adapt_king_think_stream_sse(
                                 _trs = str(_tr)
                                 trp["result"] = _trs[:2000] + ("…" if len(_trs) > 2000 else "")
                             yield f"data: {json.dumps(trp, ensure_ascii=False)}\n\n"
+                        elif t in ("session", "approval", "context"):
+                            payload_ev = dict(ev)
+                            payload_ev.setdefault("session_id", sid_out or sid)
+                            yield f"data: {json.dumps(payload_ev, ensure_ascii=False)}\n\n"
                         elif t == "error":
                             _emsg = str(ev.get("error") or ev.get("message") or "错误")[:240]
                             yield f"data: {json.dumps({'type': 'error', 'message': _emsg}, ensure_ascii=False)}\n\n"
@@ -258,7 +268,8 @@ async def _adapt_king_think_stream_sse(
                                 dp = {"type": "done", "session_id": sid_out or sid}
                                 for _k in ("ok", "response", "phase", "needs_confirmation",
                                            "tool_calls", "iterations", "tool_fire", "needs_continue",
-                                           "artifacts", "duration_ms"):
+                                           "artifacts", "duration_ms", "run_id", "approval_id",
+                                           "context_percent", "usage"):
                                     if ev.get(_k) is not None:
                                         dp[_k] = ev.get(_k)
                                 yield f"data: {json.dumps(dp, ensure_ascii=False)}\n\n"
@@ -359,67 +370,48 @@ async def chat_history(
     source: str = None,
     limit: int = 50,
 ):
-    """
-    统一对话历史 API — 街道办和内核共用。
-
-    - 不传 session_id → 返回最近会话列表
-    - 传 session_id → 返回该会话的消息
-    - source 可选：siqqis / king_console，不传返回全部
-    """
-    try:
-        from king_console.chat_store import list_sessions, get_session_messages
-    except ImportError:
-        return {"ok": False, "message": "chat_store 不可用"}
+    """统一对话历史 API — 读本地 chat.db（旧 king_console.chat_store 不再作为产品主链）。"""
+    from siqqis_core.services.siqqis import chat_session_store as session_store
 
     if session_id:
-        messages = get_session_messages(session_id, limit=min(limit, 200))
-        for m in messages:
-            if m.get("ts"):
-                m["ts"] = str(m["ts"])
-        return {"ok": True, "session_id": session_id, "messages": messages}
+        rows = session_store.list_messages(session_id, limit=min(max(int(limit or 50), 1), 200))
+        messages = []
+        for m in rows:
+            item = dict(m)
+            item["ts"] = item.get("created_at")
+            item["id"] = item.get("id")
+            messages.append(item)
+        return {"ok": True, "session_id": session_id, "messages": messages,
+                "data_source": "chat_store", "empty_reason": None if messages else "no_data_yet"}
 
-    sessions = list_sessions(limit=min(limit, 200))
-    if source:
-        sessions = [s for s in sessions if s.get("source") == source]
-    for s in sessions:
-        for k in ("created_at", "updated_at"):
-            if s.get(k):
-                s[k] = str(s[k])
-    return {"ok": True, "sessions": sessions}
+    sessions, _total = session_store.list_sessions(status=source, limit=min(max(int(limit or 50), 1), 200), offset=0)
+    return {"ok": True, "sessions": sessions, "total": _total, "data_source": "chat_store"}
 
 
 @chat_router.get("/api/chat/poll")
 async def chat_poll(session_id: str, after_id: int = 0):
     """双端实时同步轮询 — 返回 session 中 id > after_id 的新消息"""
-    try:
-        from king_console.chat_store import get_new_messages
-    except ImportError:
-        return {"ok": False, "message": "chat_store 不可用"}
+    from siqqis_core.services.siqqis import chat_session_store as session_store
 
-    messages = get_new_messages(session_id, after_id, limit=50)
-    for m in messages:
-        if m.get("ts"):
-            m["ts"] = str(m["ts"])
+    messages = session_store.list_messages(session_id, after_id=int(after_id or 0), limit=50)
     return {"ok": True, "messages": messages}
 
 
 @chat_router.post("/api/chat/append")
 async def chat_append(request: Request):
     """前端追加非 LLM 消息到共享存储（卡片、错误、系统消息等）"""
-    try:
-        from king_console.chat_store import save_message
-    except ImportError:
-        return {"ok": False, "message": "chat_store 不可用"}
+    from siqqis_core.services.siqqis import chat_session_store as session_store
 
     body = await request.json()
-    session_id = body.get("session_id", "")
-    role = body.get("role", "system")
-    content = body.get("content", "")
-    source = body.get("source", "king_console")
+    body = body if isinstance(body, dict) else {}
+    session_id = str(body.get("session_id") or "").strip()
+    role = str(body.get("role") or "system")
+    content = str(body.get("content") or "")
     metadata = body.get("metadata")
-
     if not session_id or not content:
         return {"ok": False, "message": "session_id 和 content 必填"}
-
-    ok = save_message(session_id, role, content, source=source, metadata=metadata)
-    return {"ok": ok}
+    try:
+        session_store.add_message(session_id, role, content, metadata=metadata if isinstance(metadata, dict) else None)
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "message": f"{type(exc).__name__}: {exc}"}
+    return {"ok": True}

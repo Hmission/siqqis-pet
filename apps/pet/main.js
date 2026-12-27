@@ -676,6 +676,73 @@ function proxyChatHistory(req, res, url) {
     });
 }
 
+// 轻量 ReAct 工作台：/api/pet/chat/sessions* 与 approvals 代理到 core /api/siqqis/chat/*
+function proxyChatSessionApi(req, res, url, urlPath) {
+  const cfg = EMBODIMENT.resolveConfig();
+  if (!cfg.enabled) {
+    sendJson(res, 503, { ok: false, state: "disabled", reason: "embodiment_disabled" });
+    return;
+  }
+  const rest = urlPath.replace(/^\/api\/pet\/chat/, "");
+  const allowed = /^\/sessions(?:\/[A-Za-z0-9_.:-]{1,80}(?:\/(?:messages|runs|todos|compact|close))?)?$/.test(rest)
+    || /^\/approvals\/[A-Za-z0-9_.:-]{1,80}\/decide$/.test(rest);
+  if (!allowed) {
+    sendJson(res, 400, { ok: false, error: "invalid_path" });
+    return;
+  }
+  const sendUpstream = (body) => {
+    const client = cfg.baseUrl.startsWith("https:") ? require("https") : http;
+    let target;
+    try {
+      target = new URL(`${cfg.baseUrl}/api/siqqis/chat${rest}${url && url.search ? url.search : ""}`);
+    } catch {
+      sendJson(res, 502, { ok: false, state: "unavailable", reason: "bad_base_url" });
+      return;
+    }
+    const payload = body == null ? null : Buffer.from(JSON.stringify(body), "utf8");
+    const headers = { Accept: "application/json" };
+    if (payload) {
+      headers["Content-Type"] = "application/json";
+      headers["Content-Length"] = payload.length;
+    }
+    const upReq = client.request(
+      { hostname: target.hostname, port: target.port || (target.protocol === "https:" ? 443 : 80),
+        path: target.pathname + target.search, method: req.method, headers },
+      (up) => {
+        const chunks = [];
+        up.on("data", (c) => chunks.push(c));
+        up.on("end", () => {
+          if (res.headersSent) return;
+          const buf = Buffer.concat(chunks);
+          res.writeHead(up.statusCode || 502, {
+            "Content-Type": up.headers["content-type"] || "application/json; charset=utf-8",
+            "Cache-Control": "no-store",
+          });
+          res.end(buf);
+        });
+        up.on("error", () => {
+          if (!res.headersSent) sendJson(res, 502, { ok: false, state: "unavailable", reason: "unreachable" });
+        });
+      },
+    );
+    upReq.setTimeout(120000, () => {
+      try { upReq.destroy(new Error("timeout")); } catch {}
+    });
+    upReq.on("error", () => {
+      if (!res.headersSent) sendJson(res, 502, { ok: false, state: "unavailable", reason: "unreachable" });
+    });
+    if (payload) upReq.write(payload);
+    upReq.end();
+  };
+  if (req.method === "GET" || req.method === "DELETE") {
+    sendUpstream(null);
+    return;
+  }
+  readJsonBody(req, 1024 * 1024)
+    .then((body) => sendUpstream(body && typeof body === "object" ? body : {}))
+    .catch((err) => sendJson(res, 400, { ok: false, error: err.message }));
+}
+
 function startServer() {
   return new Promise((resolve) => {
     const server = http.createServer(async (req, res) => {
@@ -758,6 +825,13 @@ function startServer() {
               evolution: null,
             }),
           );
+        return;
+      }
+      if (urlPath === "/api/pet/chat/sessions" || urlPath.startsWith("/api/pet/chat/sessions/")
+          || urlPath.startsWith("/api/pet/chat/approvals/")) {
+        if (req.method !== "GET" && req.method !== "DELETE" && !passLocalWriteGate(req, res)) return;
+        if (req.method === "DELETE" && !passLocalWriteGate(req, res)) return;
+        proxyChatSessionApi(req, res, url, urlPath);
         return;
       }
       if (urlPath === "/api/pet/chat/stream" && req.method === "POST") {

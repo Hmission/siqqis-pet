@@ -1160,6 +1160,149 @@ async function getSnapshot({ env = process.env, timeoutMs } = {}) {
   };
 }
 
+// ── 轻量 ReAct 工作台：会话 / 审批桥（供测试与宿主复用；UI 直连 /api/pet/chat/* 代理）──
+function _sessionFail(reason) {
+  return { ok: false, state: "unavailable", reason: String(reason || "unavailable") };
+}
+
+async function chatSessionList({ status = "", q = "", limit = 50, offset = 0, env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return { ok: false, state: "disabled", reason: "embodiment_disabled" };
+  const params = new URLSearchParams();
+  if (status) params.set("status", status);
+  if (q) params.set("q", q);
+  params.set("limit", String(limit));
+  params.set("offset", String(offset));
+  try {
+    const data = await _requestJson(config, `/api/siqqis/chat/sessions?${params.toString()}`, { timeoutMs });
+    return data && typeof data === "object" ? data : _sessionFail("bad_payload");
+  } catch (err) {
+    return _sessionFail(err && err.reason ? err.reason : "unreachable");
+  }
+}
+
+async function chatSessionCreate({ title = "", mode = "assistant", permission = "standard", env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return { ok: false, state: "disabled", reason: "embodiment_disabled" };
+  const body = {};
+  if (title) body.title = String(title).slice(0, 80);
+  if (mode) body.mode = mode;
+  if (permission) body.permission = permission;
+  try {
+    return await _requestJson(config, "/api/siqqis/chat/sessions", { method: "POST", body, timeoutMs });
+  } catch (err) {
+    return _sessionFail(err && err.reason ? err.reason : "unreachable");
+  }
+}
+
+async function chatSessionGet(id, { env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return { ok: false, state: "disabled", reason: "embodiment_disabled" };
+  const sid = String(id || "").trim();
+  if (!CHAT_SESSION_ID_RE.test(sid)) return { ok: false, reason: "invalid_session_id" };
+  try {
+    return await _requestJson(config, `/api/siqqis/chat/sessions/${encodeURIComponent(sid)}`, { timeoutMs });
+  } catch (err) {
+    return _sessionFail(err && err.reason ? err.reason : "unreachable");
+  }
+}
+
+async function chatSessionPatch(id, patch, { env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return { ok: false, state: "disabled", reason: "embodiment_disabled" };
+  const sid = String(id || "").trim();
+  if (!CHAT_SESSION_ID_RE.test(sid)) return { ok: false, reason: "invalid_session_id" };
+  try {
+    return await _requestJson(config, `/api/siqqis/chat/sessions/${encodeURIComponent(sid)}`, {
+      method: "PATCH", body: patch && typeof patch === "object" ? patch : {}, timeoutMs,
+    });
+  } catch (err) {
+    return _sessionFail(err && err.reason ? err.reason : "unreachable");
+  }
+}
+
+async function chatSessionDelete(id, { purge = false, env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return { ok: false, state: "disabled", reason: "embodiment_disabled" };
+  const sid = String(id || "").trim();
+  if (!CHAT_SESSION_ID_RE.test(sid)) return { ok: false, reason: "invalid_session_id" };
+  try {
+    return await _requestJson(config, `/api/siqqis/chat/sessions/${encodeURIComponent(sid)}${purge ? "?purge=true" : ""}`, {
+      method: "DELETE", timeoutMs,
+    });
+  } catch (err) {
+    return _sessionFail(err && err.reason ? err.reason : "unreachable");
+  }
+}
+
+async function chatSessionMessages(id, { beforeId = null, limit = 50, env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return { ok: false, state: "disabled", reason: "embodiment_disabled" };
+  const sid = String(id || "").trim();
+  if (!CHAT_SESSION_ID_RE.test(sid)) return { ok: false, reason: "invalid_session_id" };
+  const params = new URLSearchParams();
+  if (beforeId != null) params.set("before_id", String(beforeId));
+  params.set("limit", String(limit));
+  try {
+    return await _requestJson(config, `/api/siqqis/chat/sessions/${encodeURIComponent(sid)}/messages?${params.toString()}`, { timeoutMs });
+  } catch (err) {
+    return _sessionFail(err && err.reason ? err.reason : "unreachable");
+  }
+}
+
+async function chatSessionRuns(id, { limit = 20, env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return { ok: false, state: "disabled", reason: "embodiment_disabled" };
+  const sid = String(id || "").trim();
+  if (!CHAT_SESSION_ID_RE.test(sid)) return { ok: false, reason: "invalid_session_id" };
+  try {
+    return await _requestJson(config, `/api/siqqis/chat/sessions/${encodeURIComponent(sid)}/runs?limit=${encodeURIComponent(String(limit))}`, { timeoutMs });
+  } catch (err) {
+    return _sessionFail(err && err.reason ? err.reason : "unreachable");
+  }
+}
+
+async function chatSessionCompact(id, { keepRecent = null, env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return { ok: false, state: "disabled", reason: "embodiment_disabled" };
+  const sid = String(id || "").trim();
+  if (!CHAT_SESSION_ID_RE.test(sid)) return { ok: false, reason: "invalid_session_id" };
+  const body = keepRecent != null ? { keep_recent: Number(keepRecent) } : {};
+  try {
+    return await _requestJson(config, `/api/siqqis/chat/sessions/${encodeURIComponent(sid)}/compact`, { method: "POST", body, timeoutMs });
+  } catch (err) {
+    return _sessionFail(err && err.reason ? err.reason : "unreachable");
+  }
+}
+
+async function chatSessionClose(id, { handoff = false, archive = false, env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return { ok: false, state: "disabled", reason: "embodiment_disabled" };
+  const sid = String(id || "").trim();
+  if (!CHAT_SESSION_ID_RE.test(sid)) return { ok: false, reason: "invalid_session_id" };
+  try {
+    return await _requestJson(config, `/api/siqqis/chat/sessions/${encodeURIComponent(sid)}/close`, {
+      method: "POST", body: { handoff: Boolean(handoff), archive: Boolean(archive) }, timeoutMs,
+    });
+  } catch (err) {
+    return _sessionFail(err && err.reason ? err.reason : "unreachable");
+  }
+}
+
+async function chatApprovalDecide(id, decision, { env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return { ok: false, state: "disabled", reason: "embodiment_disabled" };
+  const aid = String(id || "").trim();
+  if (!CHAT_SESSION_ID_RE.test(aid)) return { ok: false, reason: "invalid_approval_id" };
+  try {
+    return await _requestJson(config, `/api/siqqis/chat/approvals/${encodeURIComponent(aid)}/decide`, {
+      method: "POST", body: { decision: String(decision || "") }, timeoutMs,
+    });
+  } catch (err) {
+    return _sessionFail(err && err.reason ? err.reason : "unreachable");
+  }
+}
+
 module.exports = {
   SCHEMA,
   INBOX_SCHEMA,
@@ -1202,5 +1345,15 @@ module.exports = {
   controlFirewall,
   resolveFirewallAdminToken,
   buildChatPayload,
+  chatSessionList,
+  chatSessionCreate,
+  chatSessionGet,
+  chatSessionPatch,
+  chatSessionDelete,
+  chatSessionMessages,
+  chatSessionRuns,
+  chatSessionCompact,
+  chatSessionClose,
+  chatApprovalDecide,
   getSnapshot,
 };

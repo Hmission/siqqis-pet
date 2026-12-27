@@ -23,7 +23,7 @@
         "docs/design/CORE_RUNTIME.md",
         "docs/design/LIFE_SERVICE_RUNTIME.md"
       ],
-      "notes": "单软件核心 8899；一个用户一个生命一个数据根；监督器保活/崩溃拉起；38 路由（/healthz + 35 数据含 /api/honey/* 与 knowledge/overview + 2 LLM）"
+      "notes": "单软件核心 8899；一个用户一个生命一个数据根；监督器保活/崩溃拉起；46 路由（/healthz + 35 数据含 /api/honey/* 与 knowledge/overview + 2 LLM）"
     },
     {
       "id": "body.window",

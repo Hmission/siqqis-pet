@@ -106,7 +106,58 @@ class CDP {
 }
 
 function startMock() {
-  const state = { calls: [], chatCalls: [], chatMode: "normal" };
+  const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+  const state = {
+    calls: [], chatCalls: [], chatMode: "normal", deleted: [],
+    sessions: [{
+      id: "sess-history-1", title: "历史巡检", status: "active", pinned: false,
+      message_count: 2, updated_at: nowIso(), mode: "assistant", permission: "standard",
+      summary: "历史会话摘要：检查过系统与治理状态。",
+    }],
+    messages: {
+      "sess-history-1": [
+        { id: 1, role: "user", content: "之前的问题", created_at: nowIso() },
+        { id: 2, role: "assistant", content: "历史回答", created_at: nowIso() },
+      ],
+    },
+    todos: [
+      { id: "todo-1", text: "查看治理告警", status: "pending" },
+      { id: "todo-2", text: "检查防壁", status: "done" },
+    ],
+    runs: {
+      "sess-history-1": [{
+        id: "run-1", created_at: nowIso(), status: "completed", iterations: 2, tool_calls: 1,
+        steps: [
+          { seq: 1, kind: "reasoning", result_text: "先看状态" },
+          { seq: 2, kind: "tool_call", tool: "system_status", result_text: "ok" },
+        ],
+      }],
+    },
+  };
+  let nextId = 0;
+  function ensureSession(sid, title) {
+    let s = state.sessions.find((x) => x.id === sid);
+    if (!s) {
+      s = {
+        id: sid, title: title || "新对话", status: "active", pinned: false,
+        message_count: 2, updated_at: nowIso(), mode: "assistant", permission: "standard",
+        summary: "",
+      };
+      state.sessions.push(s);
+    }
+    return s;
+  }
+  function sessionDetail(sid) {
+    const sess = state.sessions.find((x) => x.id === sid);
+    if (!sess) return null;
+    return {
+      ok: true, schema: "siqqis.chat.session.v1", session: sess,
+      todos: state.todos, usage: { runs: 1, iterations: 2, tool_calls: 1, approvals: 0, duration_ms: 1200,
+        input_tokens: 100, output_tokens: 20, total_tokens: 120, estimated: true },
+      pending_approval: null, latest_run: null,
+      checkpoints: [], context: { tokens: 120, budget: 32000, percent: 1.0, message_count: sess.message_count || 0 },
+    };
+  }
   const server = http.createServer((req, res) => {
     state.calls.push(req.url);
     let raw = "";
@@ -118,12 +169,78 @@ function startMock() {
         res.end(buf);
       };
       const url = req.url.split("?")[0];
+      const query = new URL(req.url, "http://127.0.0.1").searchParams;
+      let body = null;
+      try { body = raw ? JSON.parse(raw) : {}; } catch {}
+      // ── 轻量 ReAct 工作台会话 API ──
+      if (url === "/api/siqqis/chat/sessions" && req.method === "GET") {
+        const status = query.get("status") || "";
+        const q = (query.get("q") || "").toLowerCase();
+        let list = state.sessions.filter((x) => !status || x.status === status);
+        if (q) list = list.filter((x) => String(x.title || "").toLowerCase().includes(q));
+        return send(200, { ok: true, sessions: list, total: list.length });
+      }
+      if (url === "/api/siqqis/chat/sessions" && req.method === "POST") {
+        const sid = "sess-new-" + (++nextId);
+        const sess = ensureSession(sid, (body && body.title) || "新对话");
+        if (body && body.mode) sess.mode = body.mode;
+        if (body && body.permission) sess.permission = body.permission;
+        return send(200, { ok: true, session: sess });
+      }
+      const sm = url.match(/^\/api\/siqqis\/chat\/sessions\/([A-Za-z0-9_.:-]{1,80})(?:\/(messages|runs|todos|compact|close))?$/);
+      if (sm) {
+        const sid = sm[1], sub = sm[2] || "";
+        const sess = state.sessions.find((x) => x.id === sid);
+        if (!sess) return send(404, { ok: false, error: "session_not_found" });
+        if (!sub && req.method === "GET") return send(200, sessionDetail(sid));
+        if (!sub && req.method === "PATCH") {
+          if (body && typeof body.title === "string" && body.title.trim()) sess.title = body.title.trim();
+          if (body && typeof body.pinned === "boolean") sess.pinned = body.pinned;
+          if (body && (body.status === "active" || body.status === "archived")) sess.status = body.status;
+          sess.updated_at = nowIso();
+          return send(200, sessionDetail(sid));
+        }
+        if (!sub && req.method === "DELETE") {
+          state.deleted.push(sid);
+          state.sessions = state.sessions.filter((x) => x.id !== sid);
+          return send(200, { ok: true, session_id: sid, purged: query.get("purge") === "true" });
+        }
+        if (sub === "messages" && req.method === "GET") {
+          const msgs = state.messages[sid] || [];
+          return send(200, { ok: true, session_id: sid, messages: msgs, count: msgs.length, total: msgs.length,
+            has_more: false, oldest_id: msgs.length ? 1 : null, newest_id: msgs.length ? msgs.length : null });
+        }
+        if (sub === "runs" && req.method === "GET") {
+          return send(200, { ok: true, session_id: sid, runs: state.runs[sid] || [], approvals: [],
+            usage: sessionDetail(sid).usage });
+        }
+        if (sub === "todos" && req.method === "GET") return send(200, { ok: true, session_id: sid, todos: state.todos });
+        if (sub === "todos" && req.method === "PATCH") {
+          if (body && body.id) {
+            const t = state.todos.find((x) => x.id === body.id);
+            if (t && body.status) t.status = body.status;
+          } else if (body && Array.isArray(body.items)) {
+            state.todos = body.items.map((it, i) => ({ id: "todo-" + (i + 1), text: it.text || "", status: it.status || "pending" }));
+          }
+          return send(200, { ok: true, session_id: sid, todos: state.todos });
+        }
+        if (sub === "compact" && req.method === "POST") {
+          return send(200, { ok: true, compacted: true, session_id: sid, summary: "整理后的较早对话摘要",
+            tokens_before: 120, tokens_after: 60, checkpoint_id: "ckpt-1", kept_messages: 2, source: "local_extract" });
+        }
+        if (sub === "close" && req.method === "POST") {
+          return send(200, { ok: true, session_id: sid, handoff: Boolean(body && body.handoff),
+            summary: "会话收口摘要", memory_candidates: [], checkpoint_id: "ckpt-2" });
+        }
+      }
       if (req.method === "POST" && url === "/api/siqqis/chat/stream") {
         let body = null;
         try {
           body = JSON.parse(raw || "{}");
         } catch {}
         state.chatCalls.push(body);
+        const metaSid = state.chatMode === "tools" ? "sess-tools-1" : (state.chatMode === "confirm" ? "sess-confirm-1" : "sess-mock-1");
+        ensureSession(metaSid, String((body && body.message) || "对话").slice(0, 20));
         res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache" });
         const emit = (obj) => res.write(`data: ${JSON.stringify(obj)}\n\n`);
         if (state.chatMode === "error") {
@@ -401,6 +518,79 @@ async function main() {
       10000,
       "确认轮完成",
     );
+
+    // ── H：工作台 / 会话管理 / 右抽屉 / 上下文整理 ──
+    await cdp.evaluate("document.getElementById('chat-workbench-toggle').click(); true");
+    await waitFor(() => cdp.evaluate("document.querySelector('#chat-panel .chat-card').classList.contains('workbench')"), 6000, "工作台展开");
+    const sessListText = await waitFor(
+      () => cdp.evaluate(`(() => { const t = (document.getElementById('chat-session-list') || {}).textContent || ''; return t.includes('历史巡检') ? t : null; })()`),
+      8000, "会话列表渲染",
+    );
+    if (sessListText.includes("历史巡检")) ok("H 工作台：会话侧栏加载历史会话");
+    else bad("H 会话侧栏未渲染", sessListText.slice(0, 120));
+    await cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('历史巡检')); if (it) it.click(); return !!it; })()`);
+    const histText = await waitFor(
+      () => cdp.evaluate(`(() => { const t = [...document.querySelectorAll('#dws-chat-messages .dws-chat-bubble')].map((x) => x.textContent || '').join('|'); return t.includes('历史回答') ? t : null; })()`),
+      8000, "历史消息加载",
+    );
+    const titleAfterSelect = await cdp.evaluate("(document.getElementById('chat-session-title') || {}).textContent || ''");
+    if (histText.includes("之前的问题") && titleAfterSelect.includes("历史巡检")) ok("H 会话切换：加载历史消息并更新标题");
+    else bad("H 会话切换异常", JSON.stringify({ hist: histText.slice(0, 80), title: titleAfterSelect }));
+
+    // 重命名（内联输入 + Enter）
+    await cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('历史巡检')); const b = it && [...it.querySelectorAll('button')].find((b) => b.textContent === '重命名'); if (b) b.click(); return !!b; })()`);
+    await waitFor(() => cdp.evaluate("!!document.querySelector('#chat-session-list .chat-session-rename')"), 5000, "重命名输入框");
+    await cdp.evaluate(`(() => { const inp = document.querySelector('#chat-session-list .chat-session-rename'); inp.value = '改名巡检'; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
+    await waitFor(() => Promise.resolve(mock.state.sessions.some((s) => s.title === '改名巡检')), 6000, "重命名保存");
+    const renamedTitle = await cdp.evaluate("(document.getElementById('chat-session-title') || {}).textContent || ''");
+    if (renamedTitle.includes("改名巡检")) ok("H 会话管理：重命名生效");
+    else bad("H 重命名 UI 未更新", renamedTitle);
+    // 置顶
+    await cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('改名巡检')); const b = it && [...it.querySelectorAll('button')].find((b) => b.textContent === '置顶'); if (b) b.click(); return !!b; })()`);
+    await waitFor(() => Promise.resolve(mock.state.sessions.find((s) => s.id === 'sess-history-1').pinned === true), 6000, "置顶生效");
+    ok("H 会话管理：置顶生效");
+
+    // 右抽屉：待办 / 概览 / 活动记录
+    await waitFor(() => cdp.evaluate("(document.getElementById('chat-todo-list') || {}).textContent.includes('查看治理告警')"), 6000, "待办列表");
+    await cdp.evaluate("document.querySelector('#chat-todo-list input[type=checkbox]').click(); true");
+    await waitFor(() => Promise.resolve(mock.state.todos[0].status === 'done'), 6000, "待办勾选");
+    await cdp.evaluate("document.getElementById('chat-side-tab-overview').click(); true");
+    await waitFor(() => cdp.evaluate("(document.getElementById('chat-overview-body') || {}).textContent.includes('历史会话摘要')"), 6000, "会话概览");
+    await cdp.evaluate("document.getElementById('chat-side-tab-activity').click(); true");
+    await waitFor(() => cdp.evaluate("(document.getElementById('chat-activity-list') || {}).textContent.includes('system_status')"), 6000, "活动记录");
+    ok("H 右抽屉：待办勾选 + 会话概览 + 活动记录");
+
+    // 整理上下文
+    await cdp.evaluate("document.getElementById('chat-compact-btn').click(); true");
+    await waitFor(() => Promise.resolve(mock.state.calls.includes('/api/siqqis/chat/sessions/sess-history-1/compact')), 6000, "整理上下文请求");
+    ok("H 整理上下文：经会话接口触发");
+
+    // 归档 / 恢复 / 两次确认删除
+    await cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('改名巡检')); const b = it && [...it.querySelectorAll('button')].find((b) => b.textContent === '归档'); if (b) b.click(); return !!b; })()`);
+    await waitFor(() => Promise.resolve(mock.state.sessions.find((s) => s.id === 'sess-history-1').status === 'archived'), 6000, "归档生效");
+    await cdp.evaluate("document.getElementById('chat-session-filter-archived').click(); true");
+    await waitFor(() => cdp.evaluate("(document.getElementById('chat-session-list') || {}).textContent.includes('改名巡检')"), 6000, "已归档列表");
+    await cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('改名巡检')); const b = it && [...it.querySelectorAll('button')].find((b) => b.textContent === '恢复'); if (b) b.click(); return !!b; })()`);
+    await waitFor(() => Promise.resolve(mock.state.sessions.find((s) => s.id === 'sess-history-1').status === 'active'), 6000, "恢复生效");
+    await cdp.evaluate("document.getElementById('chat-session-filter-active').click(); true");
+    await waitFor(() => cdp.evaluate("(document.getElementById('chat-session-list') || {}).textContent.includes('改名巡检')"), 6000, "进行中列表恢复");
+    await cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('改名巡检')); const b = it && [...it.querySelectorAll('button')].find((b) => b.textContent === '删除'); if (b) b.click(); return !!b; })()`);
+    const armedDelete = await waitFor(
+      () => cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('改名巡检')); const b = it && [...it.querySelectorAll('button')].find((b) => b.textContent.includes('再点确认删除')); return b ? true : null; })()`),
+      5000, "删除二次确认",
+    );
+    if (armedDelete && mock.state.deleted.length === 0) ok("H 删除保护：第一次点击只进入二次确认");
+    else bad("H 删除保护异常", JSON.stringify({ armedDelete, deleted: mock.state.deleted }));
+    await cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('改名巡检')); const b = it && [...it.querySelectorAll('button')].find((b) => b.textContent.includes('再点确认删除')); if (b) b.click(); return !!b; })()`);
+    await waitFor(() => Promise.resolve(mock.state.deleted.includes('sess-history-1')), 6000, "删除生效");
+    ok("H 归档/恢复/删除：会话生命周期操作生效");
+
+    // 新对话 + 收起工作台
+    await cdp.evaluate("document.getElementById('chat-new-session').click(); true");
+    await waitFor(() => cdp.evaluate("document.getElementById('dws-chat-empty').hidden === false"), 6000, "新对话空态");
+    ok("H 新对话：清空当前视图并进入空态");
+    await cdp.evaluate("document.getElementById('chat-workbench-toggle').click(); true");
+    await waitFor(() => cdp.evaluate("!document.querySelector('#chat-panel .chat-card').classList.contains('workbench')"), 5000, "工作台收起");
 
     // ── D：SSE error → 失败诚实 + 可再次发送 ──
     mock.state.chatMode = "error";

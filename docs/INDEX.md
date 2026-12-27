@@ -35,6 +35,7 @@
 | [EMBODIMENT_MIND_CONTRACT](ui/EMBODIMENT_MIND_CONTRACT.md) | 具身桥 · 记忆/会话契约（W4：今日会话记忆 + 心智态只读面板） |
 | [EMBODIMENT_EVOLUTION_CONTRACT](ui/EMBODIMENT_EVOLUTION_CONTRACT.md) | 具身桥 · 治理交互/复盘契约（W5：演化闭环九段 + 统计 + 时间线只读面板） |
 | [EMBODIMENT_CHAT_CONTRACT](ui/EMBODIMENT_CHAT_CONTRACT.md) | 具身桥 · 对话/指令契约（W6 + W9 修订：复用原 chat_client.js/chat.css，走 /api/pet/chat/* 写闸门 + 历史代理，compact SSE） |
+| [EMBODIMENT_CHAT_SESSION_CONTRACT](ui/EMBODIMENT_CHAT_SESSION_CONTRACT.md) | 具身工作台 · 会话/ReAct/生命周期契约（chat.db 模型、会话 API、持久审批、上下文压缩、工作台 UI、验收） |
 | [EMBODIMENT_GROWTH_CONTRACT](ui/EMBODIMENT_GROWTH_CONTRACT.md) | 具身桥 · 成长/共振契约（W7：observation growth 通道只读面板；共振如实标未就绪） |
 | [EMBODIMENT_HOME_GUARD_CONTRACT](ui/EMBODIMENT_HOME_GUARD_CONTRACT.md) | 具身桥 · 攻性防壁契约（防壁）：W8 收口 + 0.6.1 交互 + P0 默认档位/配置隔离/Eggshell 挂载/Detector 巡检/五态自检 + P1 瓮城·语义·伪装挂载/热切换/敲门审计/外沿诚实 |
 | [EMBODIMENT_PROJECTS_CONTRACT](ui/EMBODIMENT_PROJECTS_CONTRACT.md) | 项目 · 连仓面板契约（W3-a：注册表 + repo_pulse 快照 + `/api/siqqis/subrepos[/pulse|register|remove]` + 左栏「项目」面板「登记/脉动/两次确认移除」） |
@@ -62,7 +63,8 @@
 
 | 文档 | 用途 |
 |---|---|
-| [design/CORE_RUNTIME](design/CORE_RUNTIME.md) | 核心运行时（siqqis-core 8899 / 38 路由 / 调度 / SQLite / 监督器 / 模型解析链） |
+| [design/CORE_RUNTIME](design/CORE_RUNTIME.md) | 核心运行时（siqqis-core 8899 / 46 路由 / 调度 / SQLite / 监督器 / 模型解析链） |
+| [design/REACT_SELF_MANAGEMENT_PLAN](design/REACT_SELF_MANAGEMENT_PLAN.md) | 轻量 ReAct 自我管理工作台方案（现状盘点 / 迭代升级决策 / 会话与 ReAct 架构 / 波次与验收） |
 | [design/SINGLE_RELEASE_PACKAGE](design/SINGLE_RELEASE_PACKAGE.md) | 单发行包契约（0.6.1：本仓即全部服务；安装/验证/连仓/交互面/升级回滚/边界） |
 | [BRAND_NEUTRALITY_CONTRACT](BRAND_NEUTRALITY_CONTRACT.md) | 品牌中立契约（三词禁用 + 扫描器口径） |
 | [design/LIFE_SERVICE_RUNTIME](design/LIFE_SERVICE_RUNTIME.md) | 运行时说明（0.4.x 期；core 8899 取代 8099 生命服务） |

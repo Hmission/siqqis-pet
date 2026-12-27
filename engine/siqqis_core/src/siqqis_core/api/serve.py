@@ -110,7 +110,8 @@ def _build_siqqis_core_app():
 
     @app.get("/healthz", include_in_schema=False)
     def healthz():
-        return {"ok": True, "profile": "siqqis-core", "routes": len(app.router.routes)}
+        unique_paths = {str(getattr(rt, "path", "")) for rt in app.router.routes}
+        return {"ok": True, "profile": "siqqis-core", "routes": len(unique_paths)}
 
     return app
 

@@ -184,7 +184,8 @@ class LlmRouterTests(unittest.TestCase):
                              "credentials": _enc("sk-xyz")},
             })
             env = {"SIQQIS_MODEL_CONFIGS_PATH": str(p), "SIQQIS_MODEL_CONFIG_FILE": str(Path(tmp) / "no_model_config.json"), "SIQQIS_GATEWAY_ENCRYPTION_KEY": TEST_FERNET_KEY,
-                   "SIQQIS_MODEL_CONFIG_ID": "card_llm", "SIQQIS_CHAT_NATIVE_TOOLS": "0"}
+                   "SIQQIS_MODEL_CONFIG_ID": "card_llm", "SIQQIS_CHAT_NATIVE_TOOLS": "0",
+                   "SIQQIS_CHAT_DB": str(Path(tmp) / "chat.db")}
             seen = {}
 
             async def fake_chat_once(cfg, messages):
@@ -259,6 +260,7 @@ class LlmRouterTests(unittest.TestCase):
             "SIQQIS_MODEL_CONFIGS_PATH": str(Path(tmp) / "no_center.json"),
             "SIQQIS_CHAT_NATIVE_TOOLS": "0",
             "SIQQIS_MEMORY_DB": str(Path(tmp) / "mem.db"),
+            "SIQQIS_CHAT_DB": str(Path(tmp) / "chat.db"),
         }
 
     @staticmethod
@@ -432,7 +434,7 @@ class LlmRouterTests(unittest.TestCase):
         paths = {str(getattr(rt, "path", "")) for rt in self.app.routes}
         self.assertIn("/api/llm/ask", paths)
         self.assertIn("/api/llm/think-stream", paths)
-        self.assertEqual(len(paths), 38)
+        self.assertEqual(len(paths), 46)
 
 
 if __name__ == "__main__":

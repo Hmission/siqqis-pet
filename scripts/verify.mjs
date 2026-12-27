@@ -251,6 +251,10 @@ if (fs.existsSync(htmlPath)) {
     ['id="model-state-chip"', '对话模型状态芯片'],
     ['/api/pet/model-config', '模型配置读写接线'],
     ['id="model-api-key"', '模型 API Key 输入框'],
+    ['id="chat-workbench-toggle"', '对话工作台开关'],
+    ['id="chat-session-list"', '会话侧栏列表'],
+    ['id="chat-side-drawer"', '会话治理抽屉'],
+    ['id="chat-todo-list"', '会话计划待办容器'],
     ['id="rail-projects"', '左栏项目入口'],
     ['id="projects-panel"', '项目面板 DOM'],
     ['/api/pet/projects', '项目读取接线'],
@@ -307,6 +311,7 @@ if (fs.existsSync(htmlPath)) {
     for (const [needle, label] of [
       ['/api/pet/chat/stream', '对话流式接线'],
       ['/api/pet/chat/history', '对话历史接线'],
+      ['/api/pet/chat/sessions', '会话管理接线'],
       ['x-pet-token', '对话写闸门令牌'],
     ]) {
       if (cc.includes(needle)) pass(`chat_client.js has ${label}`);
@@ -358,6 +363,8 @@ if (fs.existsSync(mainPath)) {
     ['/api/pet/knowledge/overview', '知识生命周期总览本机路由'],
     ['getKnowledgeOverview', '知识总览桥接线'],
     ['/api/pet/firewall/control', '攻性防壁控制写路由'],
+    ['/api/pet/chat/sessions', '对话会话管理路由'],
+    ['proxyChatSessionApi', '对话会话管理代理函数'],
     ['panel_bounds.js', '面板缩放几何模块接线'],
     ['pet-local-token', 'local API token injection'],
     ['x-pet-token', 'local API token enforcement'],
@@ -382,6 +389,7 @@ if (fs.existsSync(mainPath)) {
     ['urlPath === "/api/pet/todos/decide"', '待办写面'],
     ['urlPath === "/api/pet/chat/stream"', '对话写面'],
     ['urlPath === "/api/pet/chat/history"', '对话历史读面'],
+    ['urlPath === "/api/pet/chat/sessions"', '对话会话读面'],
     ['urlPath === "/api/pet/growth"', '成长读面'],
     ['urlPath === "/api/pet/home-guard"', '攻性防壁读面'],
     ['urlPath === "/api/pet/firewall/control"', '攻性防壁控制写面'],

@@ -38,7 +38,7 @@ python engine/scripts/search/kg_preflight.py "连仓脉动" --json   # 预检/�
 - 置信画像：`engine/scripts/search/kg_confidence.py`（`confidence_profile`，coverage<0.80 或 ambiguous_ratio≥0.25 → candidate_only；无边 → unknown）；Wenpu `hotspots/coupling` 直接消费。
 - `kg_preflight.py` 已重写为产品自包含实现（读产品 KG 产物，不再依赖缺失的母仓构建链）。
 
-## 4. 核心路由（siqqis-core 剖面，38 条）
+## 4. 核心路由（siqqis-core 剖面，46 条）
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
@@ -63,8 +63,8 @@ UI：左栏「知识」→ `#knowledge-panel` →「知识图谱」tab（`#kg-pa
 
 ## 6. 验收门
 
-- `tests/test_product_kg.py`：fixture 构建断言（节点/边/关系/manifest/check）、GraphEngine + `kg_confidence`、KG 视图/preflight、38 路由 API、调度接线。
-- `tests/test_core_profile.py`（38 路由精确集合）、`product_invariants_probe.routes_subset`、`siqqis_release_preflight.route_surface`。
+- `tests/test_product_kg.py`：fixture 构建断言（节点/边/关系/manifest/check）、GraphEngine + `kg_confidence`、KG 视图/preflight、46 路由 API、调度接线。
+- `tests/test_core_profile.py`（46 路由精确集合）、`product_invariants_probe.routes_subset`、`siqqis_release_preflight.route_surface`。
 - `test/embodiment_bridge.test.js`（getKnowledge/rebuildKnowledge/getKgNode 成功·404·缺 id·关闭态）、`npm run test:panels`（Electron：点击节点→详情→出边邻居跳转→关闭）、`scripts/verify.mjs`、`lint_frontend.mjs`、`test/ui_layout.check.mjs`（B5c 面板开合）。
 
 ## 7. 不做

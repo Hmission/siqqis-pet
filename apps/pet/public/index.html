@@ -2101,6 +2101,49 @@ body[data-theme="crimson"] {
         cursor: pointer;
       }
       .chat-model-hint-btn:hover { border-color: var(--focus); color: var(--fg); }
+      /* 轻量 ReAct 工作台：展开后三栏（左会话 / 中对话 / 右治理抽屉）；小窗保持原样 */
+      .chat-card.workbench { width: min(1060px, calc(100% - 20px)); }
+      .chat-body { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+      .chat-main { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+      .chat-session-drawer, .chat-side-drawer { display: none; flex-direction: column; min-height: 0; background: var(--veil); }
+      .chat-card.workbench .chat-session-drawer { display: flex; width: 188px; flex: 0 0 188px; border-right: 1px solid var(--edge); }
+      .chat-card.workbench .chat-side-drawer { display: flex; width: 210px; flex: 0 0 210px; border-left: 1px solid var(--edge); }
+      .chat-session-title { color: var(--dim); font-size: 10.5px; font-weight: 400; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .chat-context-chip { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: var(--rounded-pill); border: 1px solid var(--edge); color: var(--dim); font-size: 10px; white-space: nowrap; }
+      .chat-session-head { padding: 8px; display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; }
+      .chat-session-head button, .chat-side-actions button { border: 1px solid var(--edge); border-radius: 8px; background: var(--surface-card, var(--plate)); color: var(--fg); font: 11px/1.2 var(--font-body); padding: 6px 8px; cursor: pointer; }
+      .chat-session-head button:hover, .chat-side-actions button:hover { border-color: var(--focus); }
+      .chat-session-search { width: 100%; box-sizing: border-box; border: 1px solid var(--edge); border-radius: 8px; background: var(--surface-card, var(--plate)); color: var(--fg); font: 11px/1.4 var(--font-body); padding: 5px 7px; }
+      .chat-session-tabs, .chat-side-tabs { display: flex; gap: 4px; padding: 0 8px 6px; flex: 0 0 auto; flex-wrap: wrap; }
+      .chat-session-tabs button, .chat-side-tabs button { flex: 1 1 auto; border: 1px solid var(--edge); border-radius: 999px; background: transparent; color: var(--dim); font: 10px/1.2 var(--font-body); padding: 4px 6px; cursor: pointer; }
+      .chat-session-tabs button.active, .chat-side-tabs button.active { color: var(--fg); background: var(--surface-card, var(--plate)); border-color: var(--focus); }
+      .chat-session-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 6px 8px; display: flex; flex-direction: column; gap: 4px; }
+      .chat-session-empty { padding: 12px 8px; color: var(--dim); font-size: 11px; text-align: center; }
+      .chat-session-item { border: 1px solid transparent; border-radius: 8px; padding: 6px 7px; cursor: pointer; background: transparent; color: var(--fg); text-align: left; width: 100%; box-sizing: border-box; font: 11px/1.35 var(--font-body); }
+      .chat-session-item:hover { background: var(--surface-card, var(--plate)); }
+      .chat-session-item.active { background: var(--surface-card, var(--plate)); border-color: var(--focus); }
+      .chat-session-item-title { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .chat-session-item-meta { display: block; color: var(--dim); font-size: 10px; margin-top: 2px; }
+      .chat-session-item-actions { display: flex; gap: 3px; margin-top: 4px; flex-wrap: wrap; }
+      .chat-session-item-actions button { border: 1px solid var(--edge); border-radius: 6px; background: transparent; color: var(--dim); font: 9.5px/1.1 var(--font-body); padding: 2px 4px; cursor: pointer; }
+      .chat-session-item-actions button:hover { color: var(--fg); border-color: var(--focus); }
+      .chat-session-rename { width: 100%; box-sizing: border-box; border: 1px solid var(--focus); border-radius: 6px; background: var(--surface-card, var(--plate)); color: var(--fg); font: 11px/1.3 var(--font-body); padding: 3px 5px; }
+      .chat-side-pane { display: none; flex: 1; min-height: 0; overflow-y: auto; padding: 0 9px 10px; font-size: 11px; color: var(--fg); }
+      .chat-side-pane.active { display: block; }
+      .chat-side-actions { display: flex; gap: 4px; flex-wrap: wrap; padding: 0 9px 8px; flex: 0 0 auto; }
+      .chat-side-actions button { font-size: 10px; padding: 4px 6px; }
+      .chat-side-title { font-weight: 600; margin: 8px 0 4px; font-size: 11px; }
+      .chat-side-line { color: var(--dim); line-height: 1.55; margin: 3px 0; white-space: pre-wrap; word-break: break-word; }
+      .chat-todo-item { display: flex; gap: 5px; align-items: flex-start; padding: 4px 0; border-bottom: 1px dashed var(--edge); }
+      .chat-todo-item input { margin-top: 2px; accent-color: var(--primary); }
+      .chat-todo-item.done span { color: var(--dim); text-decoration: line-through; }
+      .chat-activity-item { border-bottom: 1px dashed var(--edge); padding: 5px 0; color: var(--dim); line-height: 1.45; }
+      .chat-activity-item b { color: var(--fg); font-weight: 600; }
+      @media (max-width: 760px) {
+        .chat-card.workbench { width: calc(100% - 16px); }
+        .chat-card.workbench .chat-session-drawer { width: 154px; flex-basis: 154px; }
+        .chat-card.workbench .chat-side-drawer { width: 170px; flex-basis: 170px; }
+      }
       /* ══ 对话（W9 恢复原 chat_client.js + chat.css）：外层对齐层 + .chat-card；正文/思考/工具卡样式在 /chat.css ══ */
       #chat-panel {
         position: fixed;
@@ -3759,55 +3802,95 @@ body[data-theme="crimson"] {
     <div id="chat-panel" role="dialog" aria-modal="true" aria-label="对话（硅炁）" hidden>
       <div class="chat-card">
         <div class="chat-head">
-          <h3><span aria-hidden="true">💬</span> 对话 <span id="chat-state-chip" class="chat-state-chip" data-state="unavailable">未连接</span></h3>
+          <h3><span aria-hidden="true">💬</span> 对话 <span id="chat-state-chip" class="chat-state-chip" data-state="unavailable">未连接</span><span id="chat-session-title" class="chat-session-title" title="当前对话">新对话</span></h3>
           <div class="chat-head-actions">
+            <span id="chat-context-chip" class="chat-context-chip" title="当前上下文占用">上下文 0%</span>
+            <button id="chat-workbench-toggle" class="chat-model-toggle" type="button" aria-expanded="false" title="展开工作台（历史对话 / 计划待办 / 活动记录）">工作台</button>
             <span id="model-state-chip" class="model-state-chip" data-state="unavailable">未配置</span>
             <button id="chat-model-toggle" class="chat-model-toggle" type="button" aria-expanded="false" title="模型设置">模型设置</button>
             <button id="chat-close" type="button" title="关闭" aria-label="关闭对话">×</button>
           </div>
         </div>
-        <div class="chat-note">发送会交给硅炁处理，可查询系统状态与治理数据，写操作需你确认后执行；可能产生模型费用，仅在明确发送时调用。模型设置也在本面板内，同时用于后台调用。</div>
-        <div id="chat-model-hint" class="chat-model-hint" hidden>
-          <span id="chat-model-hint-text" class="chat-model-hint-text">尚未配置模型，暂时无法对话。请在「模型设置」填写 API Key / 模型 / 接口地址（本机模型可留空 Key）。</span>
-          <button id="chat-open-model" class="chat-model-hint-btn" type="button">去配置模型</button>
-        </div>
-        <div id="chat-model-settings" class="chat-model-settings" hidden>
-          <div class="model-body">
+        <div class="chat-body">
+          <aside id="chat-session-drawer" class="chat-session-drawer" aria-label="历史对话">
+            <div class="chat-session-head">
+              <button id="chat-new-session" type="button">＋ 新对话</button>
+              <input id="chat-session-search" class="chat-session-search" type="search" placeholder="搜索对话" autocomplete="off" />
+            </div>
+            <div class="chat-session-tabs" role="tablist" aria-label="对话筛选">
+              <button id="chat-session-filter-active" class="active" type="button" data-filter="active">进行中</button>
+              <button id="chat-session-filter-archived" type="button" data-filter="archived">已归档</button>
+            </div>
+            <div id="chat-session-list" class="chat-session-list"></div>
+            <div id="chat-session-empty" class="chat-session-empty" hidden>暂无对话</div>
+          </aside>
+          <div class="chat-main">
+            <div class="chat-note">发送会交给硅炁处理，可查询系统状态与治理数据，写操作需你确认后执行；可能产生模型费用，仅在明确发送时调用。模型设置也在本面板内，同时用于后台调用。</div>
+            <div id="chat-model-hint" class="chat-model-hint" hidden>
+              <span id="chat-model-hint-text" class="chat-model-hint-text">尚未配置模型，暂时无法对话。请在「模型设置」填写 API Key / 模型 / 接口地址（本机模型可留空 Key）。</span>
+              <button id="chat-open-model" class="chat-model-hint-btn" type="button">去配置模型</button>
+            </div>
+            <div id="chat-model-settings" class="chat-model-settings" hidden>
+              <div class="model-body">
 
-          <div class="model-note">用于对话与后台智能处理。密钥只保存在本机，不会显示或上传；留空表示保持已保存的 Key。</div>
-          <label class="model-field"><span>API Key</span><input id="model-api-key" type="password" autocomplete="off" spellcheck="false" placeholder="请输入 API Key" /></label>
-          <label class="model-field"><span>模型名</span><input id="model-name" type="text" autocomplete="off" spellcheck="false" placeholder="例如 deepseek-v4.1-flash" /></label>
-          <label class="model-field"><span>接口地址</span><input id="model-endpoint" type="text" autocomplete="off" spellcheck="false" placeholder="https://…/v1 或 …/compatible-mode/v1" /></label>
-          <label class="model-field"><span>服务类型</span>
-            <select id="model-provider">
-              <option value="openai_compatible">OpenAI 兼容</option>
-              <option value="dashscope">阿里百炼</option>
-              <option value="deepseek">DeepSeek</option>
-              <option value="doubao">豆包</option>
-              <option value="ollama">Ollama（本机，无需 Key）</option>
-              <option value="vllm">vLLM（本机，无需 Key）</option>
-            </select>
-          </label>
-          <div class="model-actions">
-            <button id="model-save" type="button">保存</button>
-            <button id="model-clear" type="button">清除配置</button>
+              <div class="model-note">用于对话与后台智能处理。密钥只保存在本机，不会显示或上传；留空表示保持已保存的 Key。</div>
+              <label class="model-field"><span>API Key</span><input id="model-api-key" type="password" autocomplete="off" spellcheck="false" placeholder="请输入 API Key" /></label>
+              <label class="model-field"><span>模型名</span><input id="model-name" type="text" autocomplete="off" spellcheck="false" placeholder="例如 deepseek-v4.1-flash" /></label>
+              <label class="model-field"><span>接口地址</span><input id="model-endpoint" type="text" autocomplete="off" spellcheck="false" placeholder="https://…/v1 或 …/compatible-mode/v1" /></label>
+              <label class="model-field"><span>服务类型</span>
+                <select id="model-provider">
+                  <option value="openai_compatible">OpenAI 兼容</option>
+                  <option value="dashscope">阿里百炼</option>
+                  <option value="deepseek">DeepSeek</option>
+                  <option value="doubao">豆包</option>
+                  <option value="ollama">Ollama（本机，无需 Key）</option>
+                  <option value="vllm">vLLM（本机，无需 Key）</option>
+                </select>
+              </label>
+              <div class="model-actions">
+                <button id="model-save" type="button">保存</button>
+                <button id="model-clear" type="button">清除配置</button>
+              </div>
+              <div id="model-status" class="model-status" role="status"></div>
+              </div>
+            </div>
+            <div id="dws-chat-panel" class="dws-chat-panel">
+              <div id="dws-chat-empty" class="dws-chat-empty">
+                <strong>和硅炁聊聊</strong>
+                <span>问点什么，或者让她看看你现在在做什么。</span>
+              </div>
+              <div id="dws-chat-messages" class="dws-chat-messages"></div>
+              <div class="dws-chat-composer">
+                <textarea id="dws-chat-input" class="dws-chat-input" rows="1" maxlength="4000" placeholder="对硅炁说点什么…（Enter 发送，Shift+Enter 换行）"></textarea>
+                <button id="dws-chat-send" class="dws-chat-send" type="button">发送</button>
+              </div>
+              <button id="dws-chat-btn" type="button" hidden>对话</button>
+              <button id="dws-chat-close" type="button" hidden>关闭</button>
+              <button id="dws-chat-expand" type="button" hidden>展开</button>
+            </div>
           </div>
-          <div id="model-status" class="model-status" role="status"></div>
-          </div>
-        </div>
-        <div id="dws-chat-panel" class="dws-chat-panel">
-          <div id="dws-chat-empty" class="dws-chat-empty">
-            <strong>和硅炁聊聊</strong>
-            <span>问点什么，或者让她看看你现在在做什么。</span>
-          </div>
-          <div id="dws-chat-messages" class="dws-chat-messages"></div>
-          <div class="dws-chat-composer">
-            <textarea id="dws-chat-input" class="dws-chat-input" rows="1" maxlength="4000" placeholder="对硅炁说点什么…（Enter 发送，Shift+Enter 换行）"></textarea>
-            <button id="dws-chat-send" class="dws-chat-send" type="button">发送</button>
-          </div>
-          <button id="dws-chat-btn" type="button" hidden>对话</button>
-          <button id="dws-chat-close" type="button" hidden>关闭</button>
-          <button id="dws-chat-expand" type="button" hidden>展开</button>
+          <aside id="chat-side-drawer" class="chat-side-drawer" aria-label="会话治理">
+            <div class="chat-side-tabs" role="tablist" aria-label="会话信息">
+              <button id="chat-side-tab-plan" class="active" type="button" data-tab="plan">计划待办</button>
+              <button id="chat-side-tab-overview" type="button" data-tab="overview">会话概览</button>
+              <button id="chat-side-tab-activity" type="button" data-tab="activity">活动记录</button>
+            </div>
+            <div class="chat-side-actions" id="chat-side-actions">
+              <button id="chat-compact-btn" type="button">整理上下文</button>
+              <button id="chat-handoff-btn" type="button">交接摘要</button>
+              <button id="chat-close-session-btn" type="button">收口</button>
+            </div>
+            <div id="chat-side-plan" class="chat-side-pane active" data-pane="plan">
+              <div class="chat-side-title">待办</div>
+              <div id="chat-todo-list"></div>
+            </div>
+            <div id="chat-side-overview" class="chat-side-pane" data-pane="overview">
+              <div id="chat-overview-body"></div>
+            </div>
+            <div id="chat-side-activity" class="chat-side-pane" data-pane="activity">
+              <div id="chat-activity-list"></div>
+            </div>
+          </aside>
         </div>
       </div>
     </div>

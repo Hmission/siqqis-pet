@@ -14,6 +14,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import time
 from typing import Any, AsyncIterator, Dict, List, Optional, Tuple
 
 from fastapi import APIRouter, Request
@@ -107,8 +108,10 @@ async def _chat_once_with_tools(
         "tool_choice": "auto",
     }
     timeout_s = float(cfg.get("timeout_s") or DEFAULT_TIMEOUT_S)
+    started = time.time()
     async with httpx.AsyncClient(timeout=timeout_s, trust_env=False) as client:
         resp = await client.post(cfg["endpoint"], json=payload, headers=headers)
+    elapsed_ms = int((time.time() - started) * 1000)
     if resp.status_code in (400, 404, 405, 422, 501):
         raise _ToolsUnsupported(f"http_{resp.status_code}")
     if resp.status_code != 200:
@@ -146,7 +149,23 @@ async def _chat_once_with_tools(
                 "name": name,
                 "arguments": args,
             })
-    return {"content": str(msg.get("content") or "").strip(), "tool_calls": calls}
+    reasoning = str(msg.get("reasoning_content") or msg.get("reasoning") or "").strip()
+    usage_raw = data.get("usage") if isinstance(data.get("usage"), dict) else {}
+    usage = {
+        "input_tokens": int(usage_raw.get("prompt_tokens") or usage_raw.get("input_tokens") or 0),
+        "output_tokens": int(usage_raw.get("completion_tokens") or usage_raw.get("output_tokens") or 0),
+        "total_tokens": int(usage_raw.get("total_tokens") or 0),
+        "estimated": False,
+    }
+    if usage["total_tokens"] <= 0:
+        usage["total_tokens"] = usage["input_tokens"] + usage["output_tokens"]
+    return {
+        "content": str(msg.get("content") or "").strip(),
+        "tool_calls": calls,
+        "reasoning": reasoning,
+        "reasoning_ms": elapsed_ms if reasoning else 0,
+        "usage": usage if (usage["input_tokens"] or usage["output_tokens"] or usage["total_tokens"]) else None,
+    }
 
 
 def _memory_context(question: str) -> Dict[str, Any]:
@@ -505,6 +524,19 @@ async def _conversation_events(
            "tool_fire": tool_call_count > 0, "model": cfg["model"]}
 
 
+async def _conversation_events(
+    cfg: Dict[str, Any],
+    question: str,
+    history: Any,
+    sid: str,
+    runtime_state: Optional[Dict[str, Any]] = None,
+) -> AsyncIterator[Dict[str, Any]]:
+    from siqqis_core.services.siqqis import chat_react
+
+    async for ev in chat_react.conversation_events(cfg, question, history, sid, runtime_state):
+        yield ev
+
+
 @router.post("/ask")
 async def llm_ask(request: Request):
     cfg = resolve_model_config()
@@ -517,7 +549,7 @@ async def llm_ask(request: Request):
     question = str(body.get("question") or "").strip()
     if not question:
         return JSONResponse(status_code=400, content={"ok": False, "error": "empty_question", "answer": "", "reply": ""})
-    sid = str(body.get("session_id") or "").strip() or "siqqis"
+    sid = str(body.get("session_id") or "").strip()
     runtime_state = getattr(request.app.state, "firewall_runtime_state", None)
     response = ""
     done: Dict[str, Any] = {}
@@ -564,8 +596,9 @@ async def llm_ask(request: Request):
     if done.get("needs_confirmation") is True:
         out["needs_confirmation"] = True
         out["phase"] = str(done.get("phase") or "recon")
-    if body.get("session_id"):
-        out["session_id"] = sid
+    out_sid = str(done.get("session_id") or meta.get("session_id") or sid or "").strip()
+    if out_sid:
+        out["session_id"] = out_sid
     return out
 
 
@@ -575,7 +608,7 @@ async def llm_think_stream(request: Request):
     body = await request.json() if request.headers.get("content-length") else {}
     body = body if isinstance(body, dict) else {}
     question = str(body.get("question") or "").strip()
-    sid = str(body.get("session_id") or "").strip() or "siqqis"
+    sid = str(body.get("session_id") or "").strip()
     history = body.get("history")
     runtime_state = getattr(request.app.state, "firewall_runtime_state", None)
 

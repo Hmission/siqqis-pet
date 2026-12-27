@@ -133,6 +133,29 @@ class ChatToolsBoundaryTests(unittest.TestCase):
         self.assertIn("未知", text)
         self.assertLessEqual(len(text), chat_tools.CONTEXT_MAX_CHARS)
 
+    def test_session_tools_registered_and_status(self):
+        names = {s["function"]["name"] for s in chat_tools.tool_specs()}
+        for name in ("session_status", "usage_status", "session_plan", "session_compact",
+                     "session_close", "session_rename", "session_archive"):
+            self.assertIn(name, names)
+        self.assertEqual(chat_tools.detect_action("整理上下文")["tool"], "session_compact")
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.dict(os.environ, {"SIQQIS_CHAT_DB": str(Path(tmp) / "chat.db")}):
+                from siqqis_core.services.siqqis import chat_session_store as store
+
+                sid = store.create_session()["id"]
+                store.replace_todos(sid, ["核对治理告警"])
+                res = chat_tools.execute_tool("session_status", {"session_id": sid})
+                self.assertTrue(res["ok"])
+                self.assertEqual(res["session"]["id"], sid)
+                self.assertEqual(len(res["todos"]), 1)
+                usage = chat_tools.execute_tool("usage_status", {"session_id": sid})
+                self.assertTrue(usage["ok"])
+                self.assertIn("usage", usage)
+                denied = chat_tools.execute_tool("session_plan", {"session_id": sid, "items": []})
+                self.assertFalse(denied["ok"])
+                self.assertEqual(denied["error"], "confirmation_required")
+
     def test_memory_search_tool_with_temp_db(self):
         with tempfile.TemporaryDirectory() as tmp:
             with mock.patch.dict(os.environ, {"SIQQIS_MEMORY_DB": str(Path(tmp) / "mem.db")}):

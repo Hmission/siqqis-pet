@@ -4,6 +4,15 @@
 
 ## [0.6.1] - 2026-12-26
 
+### 追加（2026-12-28 · 轻量 ReAct 自我管理工作台）
+
+- **会话库**：新增 `engine/siqqis_core/src/siqqis_core/services/siqqis/chat_session_store.py`（SQLite `engine/data/chat/chat.db`：sessions/messages/runs/steps/approvals/todos/checkpoints/schema_migrations；单写者/会话锁/软删+purge/审批过期/用量）；新增 `chat_context.py`（上下文预算/本地摘要/检查点/收口/记忆候选）与 `chat_react.py`（ReAct 8 轮/每轮 6 工具、DS4.1 reasoning/usage 捕获、持久审批、继续/取消/会话锁、确定性兜底）。
+- **路由/API**：新增 `chat_session_router.py` 8 条路由（`/api/siqqis/chat/sessions*` + `/api/siqqis/chat/approvals/{id}/decide`，core 38→46）；`chat_body.py` 历史/append/poll 切到新库并透传新 SSE 字段；桌宠 `main.js` 新增 `/api/pet/chat/sessions*` 写闸门代理；`embodiment_bridge.js` 新增会话桥函数。
+- **工具**：`chat_tools.py` 增 `session_status`/`usage_status` 只读 + `session_plan`/`session_compact`/`session_close`/`session_rename`/`session_archive` 受控写（共 16 只读 / 17 受控）。
+- **前端工作台**：对话面板新增工作台开关（三栏）：左会话栏（新对话/搜索/进行中/已归档/重命名/置顶/归档恢复/两次确认删除）、右抽屉（计划待办/会话概览/活动记录 + 整理上下文/交接摘要/收口）、顶栏会话标题/上下文芯片；`chat_client.js` 支持 SSE `meta/session/context/approval/thinking` 新字段与会话切换；保持旧单会话接口兼容。
+- **文档**：新增 `docs/ui/EMBODIMENT_CHAT_SESSION_CONTRACT.md`、`docs/design/REACT_SELF_MANAGEMENT_PLAN.md`；更新 `EMBODIMENT_CHAT_CONTRACT.md`、`CORE_RUNTIME.md`（46 路由 + 会话库）、`SINGLE_RELEASE_PACKAGE.md`、`PET_INTERACTION_AUDIT.md`、`README.md`、`INDEX.md`。
+- **测试**：新增 `tests/test_chat_session_store.py`（6 项）、`tests/test_chat_react.py`（8 项）；Python 118 OK、Node 82、`test:chat` 29 PASS、`verify`/`verify:core` PASS、`release:check` 7/7、route 契约同步 46。
+
 ### Added
 - **攻性防壁交互控制面（核心 + 桥 + 桌宠）**：`firewall_router.py` 增本机管理员令牌自动生成（env `SIQQIS_FIREWALL_ADMIN_TOKEN` 优先 → `<core_home>/engine/data/runtime/firewall_admin_token` 0600 按需生成）与 `control.status` 扩展（`auth/confirm_ttl_sec/token_source`）；`embodiment_bridge.controlFirewall()` 走 core `confirm → apply` 两段式（Bearer + 120s 一次性 confirm_token）+ `getHomeGuard()` 扩展白名单归一（`arsenal/detector/stranger/emergency/control`）；主进程 `POST /api/pet/firewall/control`（写闸门）。
 - **桌宠「防壁 → 攻性防壁」面板重做**：左栏「家门」更名「防壁」、详情卡标题「攻性防壁」（托盘同步）；新增 SVG 布防图谱（中心 `x/y ON` + 兵器/伪装/技能反制三瓣 + 8 武器节点，点击开关）、档位步进（拆除 `teardown` / 部署 `deploy` / 升档 `deploy_full`）、核级开关（`master_off` / `clear_master_signal`）、二次确认条（取消/Esc 不发请求）、令牌来源与不可用诚实降级、无 arsenal 不画合成图。

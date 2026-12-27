@@ -116,7 +116,8 @@ python engine/scripts/governance/repo_link.py remove --id my-project
 
 - **宿主记忆只读导入**：`memory_cli.py ingest --scope user` 读取 `~/.qoder-cn/memory` 等宿主记忆目录的主题文件（跳过 `MEMORY.md` 索引与备份，幂等）；`core_scheduler` 每 6h 自动跑一次。也可显式导入某项目文档目录：`ingest --scope project --project my-project --root D:\work\my-project\docs`。
 - **对话自动参考**：`/api/llm/ask` 与 `/api/llm/think-stream` 按问题关键词检索最多 3 条相关记忆注入上下文（响应/`meta` 带 `memory_used`）；无命中不注入；注入失败不打断对话。
-- **对话全量系统工具链（P0/P1/P2）**：每轮注入实时只读系统快照（CPU/内存/磁盘/治理/防壁/记忆图谱/连仓/收件箱）；只读工具覆盖系统、治理、防壁、项目、知识/记忆、待办、邮件、成长、天眼、服务与能力清单；写动作（防壁控制/项目登记移除脉动/记忆增改删导入/图谱重建/已读/演化审批/治理体检）必须先二次确认，执行落 `engine/data/chat/actions.jsonl` 审计。不提供任意 shell/文件读写/网络工具。
+- **对话全量系统工具链（P0/P1/P2）**：每轮注入实时只读系统快照（CPU/内存/磁盘/治理/防壁/记忆图谱/连仓/收件箱）；只读工具覆盖系统、治理、防壁、项目、知识/记忆、待办、邮件、成长、天眼、服务、能力清单与会话状态/用量；写动作（防壁控制/项目登记移除脉动/记忆增改删导入/图谱重建/已读/演化审批/治理体检/会话待办整理收口）必须先二次确认，执行落 `engine/data/chat/actions.jsonl` 审计。不提供任意 shell/文件读写/网络工具。
+- **轻量 ReAct 工作台（2026-12-28）**：会话真实落盘 `engine/data/chat/chat.db`（SQLite WAL）；对话面板可展开工作台：左栏多会话（新对话/搜索/重命名/置顶/归档恢复/两次确认删除），中间 ReAct 对话流（思考推理/工具动作/持久审批/继续/上下文整理），右抽屉（计划待办/会话概览/活动记录/整理上下文/交接摘要/收口）；会话摘要+检查点防上下文膨胀，完整历史保留可翻页；审批持久化跨 core 重启；会话级模式（日常/治理/只读/巡检）与权限（只读/标准/自主）。
 - **桌宠「记忆」面板（全生命周期）**：搜索（全部/用户/项目）、导入宿主记忆、新增；每条记忆可「编辑」（预填表单→更新）与「删除」（两次点击确认，默认软删，硬删/恢复留 CLI/DB 防误删）。
 - **边界诚实**：关键词检索（中文二元组 + ASCII 词），不是向量语义；不改写宿主 `MEMORY.md`。
 
@@ -189,12 +190,12 @@ python engine/scripts/search/kg_preflight.py "连仓脉动" --json
 
 - **发行包不携带任何 API Key**：在左栏「对话 → 模型设置」填 API Key / 模型名 / Base URL / Provider，保存到本机 `engine/data/model_config.json`（0600，gitignore，不回显、不入包）；留空表示保持已保存 Key；`ollama` / `vllm` 本机模型无需 Key。
 - 解析顺序：`SIQQIS_MODEL_*` 环境变量显式覆盖 → 本机 `model_config.json` → API 配置中心卡片（母仓/开发态兼容）。每次调用时解析，保存即生效。
-- **受控对话（单包全量能力）**：只有你显式发送才调用；写闸门（同源 + JSON + `x-pet-token`）；消息 ≤4000 字、历史 ≤24 条；可中止；常驻成本/副作用告知；不落第二份聊天历史。对话可直接查询实时系统状态、治理、防壁、连仓、记忆、知识图谱、待办、邮件、成长与天眼，并用中文回答问题；例如「系统状态怎么样」「治理评分多少」「待办有哪些」「成长情况」「部署防壁」「记住：我偏好中文回答」「重建知识图谱」。写动作进入确认条（点击「✅ 确认执行」或发送「确认」才执行，发送「取消」放弃）；模型不支持工具调用时自动退回确定性意图 + 普通对话，不阻断使用。未配置模型时诚实返回中文可操作提示（`model_not_configured`），对话面板同时显示引导条与「去配置模型」按钮，不假装回答。
+- **受控对话（单包全量能力）**：只有你显式发送才调用；写闸门（同源 + JSON + `x-pet-token`）；消息 ≤4000 字、历史 ≤24 条；可中止；常驻成本/副作用告知；会话历史以 `engine/data/chat/chat.db` 为唯一真源（旧 `history` 接口兼容）。对话可直接查询实时系统状态、治理、防壁、连仓、记忆、知识图谱、待办、邮件、成长与天眼，并用中文回答问题；例如「系统状态怎么样」「治理评分多少」「待办有哪些」「成长情况」「部署防壁」「记住：我偏好中文回答」「重建知识图谱」「整理上下文」。写动作进入确认条/持久审批（点击「✅ 确认执行」或发送「确认」才执行，发送「取消」放弃，重启 core 后待确认仍可恢复）；模型不支持工具调用时自动退回确定性意图 + 普通对话，不阻断使用。未配置模型时诚实返回中文可操作提示（`model_not_configured`），对话面板同时显示引导条与「去配置模型」按钮，不假装回答。
 - 契约：[docs/ui/MODEL_CONFIG_CONTRACT.md](docs/ui/MODEL_CONFIG_CONTRACT.md)。
 
 ### 6) 单软件核心运行时（Runtime）
 
-- **一个 core，38 条路由**：`siqqis-core` 剖面只监听 `127.0.0.1:8899`；`/healthz` + 35 条数据路由（含 `/api/honey/{free-login,admin/probe,bait}` 始终挂载、关闭 404、`/api/siqqis/knowledge/overview` 知识与记忆生命周期总览）+ 2 条 LLM 路由（对话内置 P0 系统快照、P1 只读工具、P2 确认动作；观测/天眼/体征/攻性防壁态势与控制面/演化待办/对话/收件箱/连仓登记移除与脉动/记忆增改删/知识图谱与节点详情/生命周期总览/模型）。
+- **一个 core，46 条路由**：`siqqis-core` 剖面只监听 `127.0.0.1:8899`；`/healthz` + 43 条数据路由（含会话工作台 8 条、`/api/honey/{free-login,admin/probe,bait}` 始终挂载、关闭 404、`/api/siqqis/knowledge/overview` 知识与记忆生命周期总览）+ 2 条 LLM 路由（对话内置 P0 系统快照、P1 只读工具、P2 确认动作 + ReAct/持久审批；观测/天眼/体征/攻性防壁态势与控制面/演化待办/对话/收件箱/连仓登记移除与脉动/记忆增改删/知识图谱与节点详情/生命周期总览/模型）。
 - **单实例监督器**：`engine/scripts/ops/siqqis_core_supervisor.py` 原子锁 + 崩溃自动拉起；端口被无关进程占用时报错，不误杀、不混数据根。
 - **数据根**：`engine/data/`（SQLite 单库 `siqqis_core.db` 8 表 + 视图、`agent_memory/memories.db`、`knowledge_graph*.json`、`runtime/`、`logs/`、`model_config.json`）。
 - **周期调度**：8 条产品硬不变量（DB/磁盘/状态单源/声明路径/路由集合/可观测/反馈回路/主权边界）+ 收件箱摘要/演化健康 + 连仓脉动 + 宿主记忆导入 + 知识图谱刷新 + **防壁探测器巡检** + RSI 五相位；状态原子落 `engine/data/runtime/siqqis_core_scheduler_state.json`。
@@ -226,7 +227,7 @@ npm run sync-assets        # 可选：把角色模型同步进来（需 PET_MODE
 npm start                  # 或 Windows 双击 硅炁桌宠.exe（无黑窗启动器）
 ```
 
-启动后桌宠自动拉起本仓 core（`127.0.0.1:8899`，`/healthz` 返回 `profile=siqqis-core`、`routes=38`）。然后：
+启动后桌宠自动拉起本仓 core（`127.0.0.1:8899`，`/healthz` 返回 `profile=siqqis-core`、`routes=46`）。然后：
 
 1. **填模型**：左栏「对话」→ 展开「模型设置」填 API Key / 模型名 / Base URL / Provider → 保存即生效，可开始对话（未配置时打开对话会自动展开设置并禁用发送）。
 2. **接 IDE**（可选，每个宿主单独授权）：`python scripts/hooks/install_hook.py --host qoder --json`（用户级可加 `--settings C:\Users\<你>\.qoder-cn\settings.json`）；`--host dsh --settings <hooks.json> --json`。
@@ -240,7 +241,7 @@ npm start                  # 或 Windows 双击 硅炁桌宠.exe（无黑窗启�
 
 ```bash
 npm test                 # node:test（82 项）：状态源往返 / 模型配置 / 面板几何 / 桥（防壁控制/连仓/记忆/知识/生命周期总览）等
-npm run test:core        # python -m unittest discover -s tests -q（89 项：核心契约 / 38 路由 / 防壁控制面与档位 / P0 运行期隔离+Eggshell 挂载 / P1 瓮城·语义·伪装挂载与热切换 / 知识生命周期总览 / 核心摘要 / 模型 / 记忆 / KG / 安装 / 连仓）
+npm run test:core        # python -m unittest discover -s tests -q（118 项：核心契约 / 46 路由 / 会话库与 ReAct 工作台 / 防壁控制面与档位 / P0 运行期隔离+Eggshell 挂载 / P1 瓮城·语义·伪装挂载与热切换 / 知识生命周期总览 / 核心摘要 / 模型 / 记忆 / KG / 安装 / 连仓）
 npm run verify           # 结构 / 接线 / 契约 / 前后端死代码门 + 状态行为门（含单发行包接线门）
 npm run verify:engine    # python scripts/verify_engine.py（核心必需件 + daemon 导入闭包）
 npm run verify:core      # verify_engine + test:core + scan_purity.py --include-engine
@@ -257,7 +258,7 @@ npm run package          # verify 后打单发行包 tar.gz（默认只带默认
 npm run release:check    # 发布门（版本一致 / 测试 / worktree / payload / purity / audit / release）
 ```
 
-维护者发版前另跑：`python scripts/siqqis_release_preflight.py`（7 项：健康 / 路由面 / 单库哨兵 / 调度新鲜度 / 单实例 / 资源预算 / 备份还原）与 `python scripts/siqqis_release_acceptance.py`（8 项本机实机验收）。当前实测：**38 路由 · 89 py tests · 82 node tests · preflight 7/7 · acceptance 8/8 · purity 0 命中**。
+维护者发版前另跑：`python scripts/siqqis_release_preflight.py`（7 项：健康 / 路由面 / 单库哨兵 / 调度新鲜度 / 单实例 / 资源预算 / 备份还原）与 `python scripts/siqqis_release_acceptance.py`（8 项本机实机验收）。当前实测：**46 路由 · 118 py tests · 82 node tests · test:chat 29 PASS · preflight 7/7 · acceptance 8/8 · purity 0 命中**（发布前实测以当轮为准）。
 
 > 干净克隆（无模型资产）下 `npm run verify` 应保持 PASS；缺模型时 `doctor` 给 WARN（引导页形态）而非 FAIL。
 
@@ -275,7 +276,7 @@ npm run release:check    # 发布门（版本一致 / 测试 / worktree / payloa
 F:\SiqqisPet  (或 D:\siqqis)
 ├─ apps/pet/            桌宠壳（Electron 主进程 / 渲染端 / 状态投影 / 具身桥 / 记忆与模型代理）
 ├─ engine/              硅炁核心（core 8899）
-│  ├─ siqqis_core/      API 剖面 + 38 路由 + 调度 + 记忆/KG/连仓/防壁控制/生命周期视图
+│  ├─ siqqis_core/      API 剖面 + 46 路由 + 调度 + 会话/ReAct 工作台 + 记忆/KG/连仓/防壁控制/生命周期视图
 │  ├─ scripts/          supervisor / 预检 / 验收 / 治理 / 连仓 / 记忆 CLI / 图谱构建
 │  ├─ database/         SQLite 桥（feedback/metrics/rules/memory）
 │  ├─ config/           出厂配置（repo_registry / 平台表 / 不变量 / 预算）
@@ -326,7 +327,7 @@ F:\SiqqisPet  (或 D:\siqqis)
 
 | 状态 | 当前内容 |
 |---|---|
-| ✅ 已可用（实测） | 桌宠形象/衣橱/静息功耗 · IDE 状态播报（Qoder/DSH）· 对话内嵌模型设置与流式对话 · 对话全量工具链（P0 系统快照 / P1 只读工具 / P2 确认动作 + 审计）· 攻性防壁交互（边界盾 Eggshell + 瓮城/语义/伪装真实挂载 · 攻性 7 武器图谱与档位 / 五态自检 / 审计 / 恢复出厂 / 二次确认）· 连仓登记/移除/脉动 · 知识合并面板（总览生命周期可视化 / 记忆增删改 / 图谱检索重建与节点详情）· 跨项目记忆（导入/搜索/新增/编辑/软删/注入）· 知识图谱（构建/查询/节点详情/重建）· 单软件 core 38 路由与监督器 · 三态/门禁/打包 |
+| ✅ 已可用（实测） | 桌宠形象/衣橱/静息功耗 · IDE 状态播报（Qoder/DSH）· 对话内嵌模型设置与流式对话 · 对话全量工具链（P0 系统快照 / P1 只读工具 / P2 确认动作 + 审计）· 轻量 ReAct 工作台（多会话/计划待办/持久审批/上下文压缩/收口交接）· 攻性防壁交互（边界盾 Eggshell + 瓮城/语义/伪装真实挂载 · 攻性 7 武器图谱与档位 / 五态自检 / 审计 / 恢复出厂 / 二次确认）· 连仓登记/移除/脉动 · 知识合并面板（总览生命周期可视化 / 记忆增删改 / 图谱检索重建与节点详情）· 跨项目记忆（导入/搜索/新增/编辑/软删/注入）· 知识图谱（构建/查询/节点详情/重建）· 单软件 core 46 路由与监督器 · 三态/门禁/打包 |
 | 🟡 部分可用 | 宿主扩展注册（payload 可装，扩展 API 未真机验证）· 多 IDE 记忆（先支持宿主记忆目录存在的宿主，缺失如实空态）· 记忆检索为关键词（非向量语义）· 图谱为文件级（非 AST 符号图）· 成长协议（摘要/技能树） |
 | 🟠 预览 | 多步骤自主编排（M3 规划/执行闭环；当前工具循环有界，最多 4 轮） |
 | ⛔ 未开放（已登记） | 自主执行 M3/权限档位 · 情绪引擎 · 跨机同步 · 向量语义检索 · AST 函数级调用图 · 开机自启 / 首次模型向导（由安装步骤覆盖） |
@@ -340,7 +341,7 @@ F:\SiqqisPet  (或 D:\siqqis)
 |---|---|
 | [install.md](install.md) | **安装与连仓唯一事实源**（装到哪 / 怎么装 / 模型 Key / 三态验收 / 连仓 / 记忆 / 图谱 / 升级回滚卸载） |
 | [docs/design/SINGLE_RELEASE_PACKAGE.md](docs/design/SINGLE_RELEASE_PACKAGE.md) | 单发行包契约（目录地图 / 路径默认值 / 连仓 / 边界） |
-| [docs/design/CORE_RUNTIME.md](docs/design/CORE_RUNTIME.md) | 核心运行时（core 8899 / 38 路由 / 调度 / SQLite / 监督器 / 模型解析链） |
+| [docs/design/CORE_RUNTIME.md](docs/design/CORE_RUNTIME.md) | 核心运行时（core 8899 / 46 路由 / 调度 / SQLite 会话库 / 监督器 / 模型解析链） |
 | [docs/design/CYBER_LIFE_MODEL.md](docs/design/CYBER_LIFE_MODEL.md) | 赛博生命模型（生命不变量 / 生命周期 / 成熟度 / 失败模式） |
 | [docs/design/ORGAN_MASTER_TREE.md](docs/design/ORGAN_MASTER_TREE.md) | 器官总纲（能力总账 / 状态图例 / 0.6.1 单软件口径） |
 | [docs/design/LIFE_SERVICE_RUNTIME.md](docs/design/LIFE_SERVICE_RUNTIME.md) | 一生命一核心一数据根 · 启动保活 · 公开投影契约 |
@@ -394,7 +395,7 @@ F:\SiqqisPet  (或 D:\siqqis)
 - **Offensive firewall (防壁 → 攻性防壁)** — split into a real mounted **Eggshell boundary shield** (default ON in shadow mode, six forms) and **7 offensive weapons default OFF**; interactive SVG graph with five-state detail (configured/implemented/mounted/running/observed), posture stepper (teardown/deploy/deploy_full/reset_defaults), core master_off / clear signal, 6-item self-check and recent audit log, two-step confirmation, pet write gate + core bearer/120s one-time confirm token (local 0600 token auto-generated or env override); read-only seed config + isolated runtime override (`arsenal.runtime.yaml`); detector scanning every scheduler cycle; P1 mounts honeytrap (`/api/honey/*` always mounted, disabled 404, unified `honey_triggered` audit), semantic guard (prompt-bomb footer only on decoys), deception (dynamic headers + fake-vuln decoy pages with `banner_served` audit) with immediate hot toggle via config/master_off.signal/env; honest external-edge UNKNOWN (loopback only); honest degradation when unavailable.
 - **Desktop pet** — honest IDE activity (T0 hooks for Qoder & DSH, T2 process fallback; never fakes *working*), multi-pet stage, actions/expressions, wardrobe, optional character workshop & zip import, depth parallax, 0-frame idle power contract, 12 rail panels.
 - **Controlled chat & model config** — no API key ships in the package; fill it in the 「模型」 panel (`engine/data/model_config.json`, mode 0600, never echoed); explicit-send streaming chat with local write gate, abort and cost notice; honest `503 model_not_configured` when unset.
-- **Single-software runtime** — `siqqis-core` profile on loopback 8899 with **38 routes**, single-instance supervisor with crash restart, SQLite store, scheduled heartbeat (8 hard invariants + linking pulse + memory import + KG refresh + firewall detector + RSI phases).
+- **Single-software runtime** — `siqqis-core` profile on loopback 8899 with **46 routes**, single-instance supervisor with crash restart, SQLite store, scheduled heartbeat (8 hard invariants + linking pulse + memory import + KG refresh + firewall detector + RSI phases).
 
 **Quick install** (recommended `D:\siqqis`): clone or extract the release → `npm install` → `python -m pip install -r engine/requirements.txt` → `npm start` (or `硅炁桌宠.exe`) → fill the 「模型」 panel → optional `install_hook.py` and `repo_link.py add`.
 

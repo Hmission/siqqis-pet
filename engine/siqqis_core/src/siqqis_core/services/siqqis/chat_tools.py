@@ -712,6 +712,125 @@ def _tool_capabilities_status(args: Dict[str, Any]) -> Dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
+def _session_store():
+    from siqqis_core.services.siqqis import chat_session_store
+
+    return chat_session_store
+
+
+def _tool_session_status(args: Dict[str, Any]) -> Dict[str, Any]:
+    store = _session_store()
+    sid = str(args.get("session_id") or "").strip()
+    if not sid:
+        return {"ok": False, "error": "session_id_required"}
+    sess = store.get_session(sid)
+    if sess is None:
+        return {"ok": False, "error": "session_not_found", "session_id": sid}
+    todos = store.list_todos(sid)
+    latest = store.get_latest_run(sid)
+    return {
+        "ok": True,
+        "generated_at": _now_utc(),
+        "session": {
+            "id": sess["id"], "title": sess.get("title"), "mode": sess.get("mode"),
+            "permission": sess.get("permission"), "status": sess.get("status"),
+            "message_count": sess.get("message_count"), "summary": sess.get("summary"),
+            "goal": sess.get("goal"), "plan": sess.get("plan"), "updated_at": sess.get("updated_at"),
+            "closed_at": sess.get("closed_at"),
+        },
+        "todos": todos,
+        "usage": store.session_usage(sid),
+        "pending_approval": store.get_pending_approval(sid),
+        "latest_run": ({k: latest.get(k) for k in ("id", "status", "phase", "iterations", "tool_calls", "created_at")}
+                       if isinstance(latest, dict) else None),
+    }
+
+
+def _tool_usage_status(args: Dict[str, Any]) -> Dict[str, Any]:
+    store = _session_store()
+    sid = str(args.get("session_id") or "").strip()
+    if not sid:
+        return {"ok": False, "error": "session_id_required"}
+    sess = store.get_session(sid)
+    if sess is None:
+        return {"ok": False, "error": "session_not_found", "session_id": sid}
+    try:
+        from siqqis_core.services.siqqis import chat_context
+
+        ctx = chat_context.context_meta(sid, session=sess)
+    except Exception:  # noqa: BLE001
+        ctx = {}
+    return {"ok": True, "generated_at": _now_utc(), "session_id": sid,
+            "usage": store.session_usage(sid), "context": ctx}
+
+
+def _write_session_plan(args: Dict[str, Any]) -> Dict[str, Any]:
+    store = _session_store()
+    sid = str(args.get("session_id") or "").strip()
+    if not sid:
+        return {"ok": False, "error": "session_id_required"}
+    if store.get_session(sid) is None:
+        return {"ok": False, "error": "session_not_found"}
+    items = args.get("items")
+    if not isinstance(items, list):
+        return {"ok": False, "error": "items_required"}
+    todos = store.replace_todos(sid, items, source="assistant")
+    return {"ok": True, "session_id": sid, "todos": todos}
+
+
+def _write_session_compact(args: Dict[str, Any]) -> Dict[str, Any]:
+    from siqqis_core.services.siqqis import chat_context
+
+    sid = str(args.get("session_id") or "").strip()
+    if not sid:
+        return {"ok": False, "error": "session_id_required"}
+    keep = args.get("keep_recent")
+    try:
+        keep_val = int(keep) if keep is not None else None
+    except (TypeError, ValueError):
+        keep_val = None
+    return chat_context.compact_session(sid, kind="manual_compact", keep_recent=keep_val)
+
+
+def _write_session_close(args: Dict[str, Any]) -> Dict[str, Any]:
+    from siqqis_core.services.siqqis import chat_context
+
+    sid = str(args.get("session_id") or "").strip()
+    if not sid:
+        return {"ok": False, "error": "session_id_required"}
+    return chat_context.closeout_session(
+        sid,
+        handoff=bool(args.get("handoff")),
+        archive=bool(args.get("archive")),
+    )
+
+
+def _write_session_rename(args: Dict[str, Any]) -> Dict[str, Any]:
+    store = _session_store()
+    sid = str(args.get("session_id") or "").strip()
+    title = str(args.get("title") or "").strip()
+    if not sid:
+        return {"ok": False, "error": "session_id_required"}
+    if not title:
+        return {"ok": False, "error": "title_required"}
+    sess = store.update_session(sid, title=title)
+    if sess is None:
+        return {"ok": False, "error": "session_not_found"}
+    return {"ok": True, "session": sess}
+
+
+def _write_session_archive(args: Dict[str, Any]) -> Dict[str, Any]:
+    store = _session_store()
+    sid = str(args.get("session_id") or "").strip()
+    if not sid:
+        return {"ok": False, "error": "session_id_required"}
+    target = "archived" if bool(args.get("archived", True)) else "active"
+    sess = store.update_session(sid, status=target)
+    if sess is None:
+        return {"ok": False, "error": "session_not_found"}
+    return {"ok": True, "session": sess}
+
+
 def _require_engine_path() -> None:
     if str(ENGINE) not in sys.path:
         sys.path.insert(0, str(ENGINE))
@@ -963,6 +1082,8 @@ _READ_HANDLERS = {
     "skyeye_status": (_tool_skyeye_status, "读取天眼全局态势（九链/桥/热点/成熟度）。"),
     "services_status": (_tool_services_status, "读取核心服务进程、守护锁与调度配置状态。"),
     "capabilities_status": (_tool_capabilities_status, "列出对话当前可用的只读能力与需确认的受控动作。"),
+    "session_status": (_tool_session_status, "读取当前会话摘要、待办、用量、待确认审批与最近运行。"),
+    "usage_status": (_tool_usage_status, "读取当前会话的 token/耗时用量与上下文压力。"),
 }
 
 _WRITE_HANDLERS = {
@@ -978,6 +1099,11 @@ _WRITE_HANDLERS = {
     "outbox_ack": (_write_outbox_ack, "将收件箱条目标记已读（id 或 all=true）。"),
     "evolution_decide": (_write_evolution_decide, "接受或拒绝演化建议（suggestion_id, decision）。"),
     "run_governance_check": (_write_governance_check, "运行一次快速治理体检并返回最新摘要。"),
+    "session_plan": (_write_session_plan, "更新当前会话的计划待办列表（items）。"),
+    "session_compact": (_write_session_compact, "整理当前会话上下文（摘要 + 检查点）。"),
+    "session_close": (_write_session_close, "收口当前会话（摘要/记忆候选/交接摘要）。"),
+    "session_rename": (_write_session_rename, "重命名当前会话。"),
+    "session_archive": (_write_session_archive, "归档或恢复当前会话。"),
 }
 
 _WRITE_PARAMS: Dict[str, Dict[str, Any]] = {
@@ -1042,6 +1168,35 @@ _WRITE_PARAMS: Dict[str, Dict[str, Any]] = {
         "required": ["suggestion_id", "decision"],
     },
     "run_governance_check": {"type": "object", "properties": {}},
+    "session_plan": {
+        "type": "object",
+        "properties": {
+            "session_id": {"type": "string"},
+            "items": {"type": "array", "items": {"type": "object"}},
+        },
+        "required": ["items"],
+    },
+    "session_compact": {
+        "type": "object",
+        "properties": {"session_id": {"type": "string"}, "keep_recent": {"type": "integer", "minimum": 0, "maximum": 60}},
+    },
+    "session_close": {
+        "type": "object",
+        "properties": {
+            "session_id": {"type": "string"},
+            "handoff": {"type": "boolean"},
+            "archive": {"type": "boolean"},
+        },
+    },
+    "session_rename": {
+        "type": "object",
+        "properties": {"session_id": {"type": "string"}, "title": {"type": "string"}},
+        "required": ["title"],
+    },
+    "session_archive": {
+        "type": "object",
+        "properties": {"session_id": {"type": "string"}, "archived": {"type": "boolean"}},
+    },
 }
 
 _READ_PARAMS: Dict[str, Dict[str, Any]] = {
@@ -1063,6 +1218,8 @@ _READ_PARAMS: Dict[str, Dict[str, Any]] = {
             "limit": {"type": "integer", "minimum": 1, "maximum": 40},
         },
     },
+    "session_status": {"type": "object", "properties": {"session_id": {"type": "string"}}},
+    "usage_status": {"type": "object", "properties": {"session_id": {"type": "string"}}},
 }
 
 TOOL_LABELS = {
@@ -1080,6 +1237,8 @@ TOOL_LABELS = {
     "skyeye_status": "天眼态势",
     "services_status": "服务状态",
     "capabilities_status": "能力清单",
+    "session_status": "会话状态",
+    "usage_status": "会话用量",
     "firewall_action": "防壁控制",
     "register_project": "登记项目",
     "remove_project": "移除项目",
@@ -1092,6 +1251,11 @@ TOOL_LABELS = {
     "outbox_ack": "标记已读",
     "evolution_decide": "演化审批",
     "run_governance_check": "运行治理体检",
+    "session_plan": "更新会话待办",
+    "session_compact": "整理上下文",
+    "session_close": "收口会话",
+    "session_rename": "重命名会话",
+    "session_archive": "归档会话",
 }
 
 
@@ -1208,6 +1372,17 @@ def action_summary(tool: str, args: Dict[str, Any]) -> str:
         return f"{'接受' if a.get('decision') == 'accept' else '拒绝'}演化建议 {a.get('suggestion_id')}"
     if tool == "run_governance_check":
         return "运行一次快速治理体检"
+    if tool == "session_plan":
+        items = a.get("items") if isinstance(a.get("items"), list) else []
+        return f"更新会话待办（{len(items)} 项）"
+    if tool == "session_compact":
+        return "整理当前会话上下文"
+    if tool == "session_close":
+        return "收口当前会话" + ("并生成交接摘要" if a.get("handoff") else "")
+    if tool == "session_rename":
+        return f"重命名当前会话为：{_clip(a.get('title') or '', 30)}"
+    if tool == "session_archive":
+        return "归档当前会话" if a.get("archived", True) else "恢复当前会话"
     return TOOL_LABELS.get(tool, tool)
 
 
@@ -1367,6 +1542,8 @@ def detect_action(text: str) -> Optional[Dict[str, Any]]:
         return {"tool": "kg_rebuild", "args": {}}
     if re.search(r"(连仓|项目|仓库).{0,4}(脉动|刷新|检查)|刷新.{0,4}项目|项目脉动|连仓脉动", t):
         return {"tool": "repo_pulse", "args": {}}
+    if re.search(r"(整理|压缩).{0,4}(上下文|对话)|上下文太长|compact", t):
+        return {"tool": "session_compact", "args": {}}
     if re.search(r"导入.{0,6}记忆|同步.{0,6}记忆", t):
         return {"tool": "import_memories", "args": {"scope": "project" if "项目" in raw else "user"}}
     m = re.match(r"^(?:请|帮我|麻烦)?\s*记住项目\s*([^\s:：]+)\s*[:：\s]\s*(.+)$", raw)

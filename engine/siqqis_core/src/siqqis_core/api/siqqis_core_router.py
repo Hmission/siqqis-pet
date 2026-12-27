@@ -18,6 +18,14 @@ CORE_EXACT_PATHS = frozenset({
     "/api/siqqis/chat/stream",
     "/api/siqqis/observation",
     "/api/siqqis/chat/history",
+    "/api/siqqis/chat/sessions",
+    "/api/siqqis/chat/sessions/{session_id}",
+    "/api/siqqis/chat/sessions/{session_id}/messages",
+    "/api/siqqis/chat/sessions/{session_id}/runs",
+    "/api/siqqis/chat/sessions/{session_id}/todos",
+    "/api/siqqis/chat/sessions/{session_id}/compact",
+    "/api/siqqis/chat/sessions/{session_id}/close",
+    "/api/siqqis/chat/approvals/{approval_id}/decide",
     "/api/siqqis/subrepos",
     "/api/siqqis/subrepos/pulse",
     "/api/siqqis/memory",
@@ -50,6 +58,7 @@ def route_allowed(path: str) -> bool:
 def build_core_router() -> APIRouter:
     from siqqis_core.api.firewall_router import router as firewall_router
     from siqqis_core.services.siqqis.chat_body import chat_router
+    from siqqis_core.services.siqqis.chat_session_router import router as chat_session_router
     from siqqis_core.services.siqqis.evolution_body import evolution_router
     from siqqis_core.services.siqqis.outbox_body import outbox_router
     from siqqis_core.services.siqqis.skyeye_body import skyeye_router
@@ -62,7 +71,7 @@ def build_core_router() -> APIRouter:
     from siqqis_core.services.siqqis.knowledge_overview_body import router as knowledge_overview_router
 
     router = APIRouter(tags=["siqqis-core"])
-    for sub in (skyeye_router, vitals_router, chat_router, evolution_router, outbox_router, firewall_router, projects_router, memory_router, kg_router, knowledge_overview_router):
+    for sub in (skyeye_router, vitals_router, chat_router, chat_session_router, evolution_router, outbox_router, firewall_router, projects_router, memory_router, kg_router, knowledge_overview_router):
         router.include_router(sub)
     router.include_router(observation_router, prefix="/api/siqqis")
     # chat_projection 只取 /api/siqqis/chat/history；/api/siqqis/chat/stream 由 chat_body 提供，避免重复路由

@@ -163,7 +163,7 @@ class ProductKgTests(unittest.TestCase):
         paths = {str(getattr(rt, "path", "")) for rt in app.routes}
         for p in ("/api/siqqis/kg/summary", "/api/siqqis/kg/search", "/api/siqqis/kg/node", "/api/siqqis/kg/rebuild"):
             self.assertIn(p, paths)
-        self.assertEqual(len(paths), 38)
+        self.assertEqual(len(paths), 46)
         kg_body.clear_cache()
         with mock.patch.object(kg_body, "GRAPH", self.out / "knowledge_graph.json"), \
              mock.patch.object(kg_body, "DATA_DIR", self.out), \

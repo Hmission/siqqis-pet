@@ -383,6 +383,16 @@ async function main() {
     if (unconfigured.settingsVisible && unconfigured.inputDisabled && unconfigured.sendDisabled) {
       ok("D2 未配置模型：对话面板自动展开「模型设置」、提示可见、输入/发送禁用（自然无法对话）");
     } else bad("D2 未配置模型 UI 不符", JSON.stringify(unconfigured));
+    // 回归：粘贴 API Key 后，状态刷新/关闭重开对话不得清空输入
+    await cdp.evaluate(`(() => { const el = document.getElementById('model-api-key'); el.value = 'sk-paste-secret'; el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    await cdp.evaluate("document.getElementById('chat-close').click(); true");
+    await sleep(150);
+    await cdp.evaluate("document.getElementById('rail-chat').click(); true");
+    await waitFor(() => cdp.evaluate("(() => { const s = document.getElementById('chat-model-settings'); return s && !s.hidden; })()"), 8000, "重开对话设置区");
+    await sleep(450);
+    const keptKey = await cdp.evaluate("document.getElementById('model-api-key').value");
+    if (keptKey === "sk-paste-secret") ok("D2 模型输入：API Key 粘贴后不被状态刷新清空");
+    else bad("D2 API Key 被刷新清空", JSON.stringify(keptKey));
     const stayedOpen = await cdp.evaluate(`(() => {
       document.getElementById('chat-open-model').click();
       const cp = document.getElementById('chat-panel');

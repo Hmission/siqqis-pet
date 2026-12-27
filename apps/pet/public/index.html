@@ -7286,25 +7286,28 @@ body[data-theme="crimson"] {
             }
           }
         }
-        function renderModelStatus(data) {
+        function renderModelStatus(data, opts = {}) {
           const d = data && typeof data === "object" ? data : {};
+          const fillForm = Boolean(opts && opts.fillForm === true);
           const state = d.state === "configured" ? "configured" : "not_configured";
           modelConfigured = state === "configured";
           setModelChip(state);
-          if (modelNameEl) modelNameEl.value = d.model || "";
-          if (modelEndpointEl) modelEndpointEl.value = d.endpoint || "";
-          if (modelProviderEl) {
-            const prov = d.provider || "openai_compatible";
-            if (![...modelProviderEl.options].some((o) => o.value === prov)) {
-              const opt = document.createElement("option");
-              opt.value = prov;
-              opt.textContent = prov;
-              modelProviderEl.append(opt);
+          // 只在打开设置时预填表单，避免轮询刷新把用户正在输入/粘贴的内容清空；API Key 永不在此清空
+          if (fillForm) {
+            if (modelNameEl) modelNameEl.value = d.model || "";
+            if (modelEndpointEl) modelEndpointEl.value = d.endpoint || "";
+            if (modelProviderEl) {
+              const prov = d.provider || "openai_compatible";
+              if (![...modelProviderEl.options].some((o) => o.value === prov)) {
+                const opt = document.createElement("option");
+                opt.value = prov;
+                opt.textContent = prov;
+                modelProviderEl.append(opt);
+              }
+              modelProviderEl.value = prov;
             }
-            modelProviderEl.value = prov;
           }
           if (modelApiKeyEl) {
-            modelApiKeyEl.value = "";
             modelApiKeyEl.placeholder = d.has_api_key ? "已配置（留空表示不修改）" : "请输入 API Key";
           }
           if (modelConfigured) {
@@ -7316,7 +7319,7 @@ body[data-theme="crimson"] {
           }
           setChatComposerBlocked(!modelConfigured);
         }
-        async function refreshModelConfig() {
+        async function refreshModelConfig(opts = {}) {
           if (modelBusy) return null;
           modelBusy = true;
           try {
@@ -7331,7 +7334,7 @@ body[data-theme="crimson"] {
               setModelStatus("未连上本机服务，请稍后重试", "error");
               return data;
             }
-            renderModelStatus(data);
+            renderModelStatus(data, opts);
             return data;
           } finally {
             modelBusy = false;
@@ -7339,7 +7342,7 @@ body[data-theme="crimson"] {
         }
         function openModelSettings(focusKey = false) {
           setChatModelSettings(true);
-          refreshModelConfig();
+          refreshModelConfig({ fillForm: true });
           if (focusKey) {
             setTimeout(() => {
               const keyEl = document.getElementById("model-api-key");
@@ -7354,7 +7357,7 @@ body[data-theme="crimson"] {
             const opening = !chatModelSettingsEl || chatModelSettingsEl.hidden;
             setChatModelSettings(opening);
             if (opening) {
-              refreshModelConfig();
+              refreshModelConfig({ fillForm: true });
               setTimeout(() => {
                 const keyEl = document.getElementById("model-api-key");
                 if (keyEl) {
@@ -7380,6 +7383,7 @@ body[data-theme="crimson"] {
               modelBusy = false;
               if (out && out.ok) {
                 renderModelStatus(out);
+                if (modelApiKeyEl) modelApiKeyEl.value = "";
                 if (out.state === "configured") setChatModelSettings(false);
                 if (typeof refreshChatModelHint === "function") refreshChatModelHint({ autoExpand: false });
                 notify({ kind: "system", tag: "模型", title: "模型配置已保存", key: "model-config-saved", ttl: 2600 });
@@ -7401,7 +7405,8 @@ body[data-theme="crimson"] {
               const out = await inboxWrite("/api/pet/model-config", { clear: true });
               modelBusy = false;
               if (out && out.ok) {
-                renderModelStatus(out);
+                renderModelStatus(out, { fillForm: true });
+                if (modelApiKeyEl) modelApiKeyEl.value = "";
                 setChatModelSettings(true);
                 if (typeof refreshChatModelHint === "function") refreshChatModelHint({ autoExpand: false });
                 notify({ kind: "system", tag: "模型", title: "已清除模型配置", key: "model-config-cleared", ttl: 2600 });
@@ -8589,7 +8594,7 @@ body[data-theme="crimson"] {
           } catch {
             data = null;
           }
-          if (data && data.ok === true) renderModelStatus(data);
+          if (data && data.ok === true) renderModelStatus(data, { fillForm: false });
           const configured = Boolean(data && data.ok === true && data.state === "configured");
           if (chatModelHintEl) chatModelHintEl.hidden = configured;
           if (autoExpand) setChatModelSettings(!configured);

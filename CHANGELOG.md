@@ -68,6 +68,8 @@
 
 ### 追加（0.6.1 第六轮 · 桌宠前端卡片文案去开发术语）
 
+- **修复对话内粘贴 API Key 消失**：`renderModelStatus` 每次状态刷新都执行 `modelApiKeyEl.value = ""`，而对话打开期间轮询/重开会反复调用 → 用户粘贴的 Key 被清空。改为状态刷新只更新芯片/提示/占位符，**永不改写 API Key 输入值**；模型/地址/服务类型仅在打开设置时预填（`fillForm`），成功保存后才清空 Key；新增 `test/chat_embodiment` 回归断言「粘贴后刷新/重开对话值保留」。
+
 - 全面扫描并清理用户可见卡片中的开发遗留文案（详见 `docs/ui/PET_UI_MICROCOPY_AUDIT.md`）：防壁去 OWASP/CSRF/SSRF/Eggshell/127.0.0.1/nginx/frpc/影子模式/运行确认/五态/自检/审计日志/master_off/signal/令牌 TTL，改为「边界盾 / 防护图谱 / 防护控制 / 访问记录」「全部关闭/常规防护/全面防护」「紧急关闭/恢复防护/恢复默认」「仅监测/运行中/已开启」；成长去「口径/来源 observation/不伪造」改为「查看详情/收起详情」；知识总览去 memories.db/派生索引/9D 总线/置信口径/rc/not_due 等改为用户语言并中文映射类型/关系；记忆/图谱去宿主记忆/项目 id/note/出边入边/belongs_to/id/CLI 命令；项目去母仓/肢体/head/原始 kind·tier/CLI 命令；对话/模型去 Base URL/Provider/SIQQIS_CORE_HOME/模型面板；待办/邮件/工坊/状态胶囊/小宠卡同步清理。
 - 后端 API/schema/内部 ID 与契约不变；新增 `docs/ui/PET_UI_MICROCOPY_AUDIT.md`（按卡片对照表），同步 `EMBODIMENT_HOME_GUARD_CONTRACT.md` UI 节、`docs/INDEX.md`、`README.md`、verify/package 必含清单。
 - 测试同步：`test/home_guard_embodiment.check.mjs` 增「无开发术语」断言；`test/growth_embodiment` / `test/panel_lifecycle` / `test/chat_embodiment` / `test/ui_layout` / `test/e2e_clean_boot` / `test/situation_embodiment` / `test/todos_embodiment` 更新文案断言；82 node / 89 py / verify / lint 全绿。

@@ -41,6 +41,7 @@
 | [EMBODIMENT_MEMORY_CONTRACT](ui/EMBODIMENT_MEMORY_CONTRACT.md) | 跨项目记忆契约（W3-b：用户/项目记忆库 + `/api/siqqis/memory*` 含 update/delete + 宿主记忆只读导入 + 对话注入 + 左栏「记忆」面板编辑/软删） |
 | [EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT](ui/EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md) | 知识图谱契约（W3-c：docs/repos/code/memory 图谱 + `/api/siqqis/kg/*` + `/api/pet/kg/node` 节点详情/邻居跳转 + Wenpu 查询兼容 + 知识面板「图谱」tab） |
 | [EMBODIMENT_KNOWLEDGE_OVERVIEW_CONTRACT](ui/EMBODIMENT_KNOWLEDGE_OVERVIEW_CONTRACT.md) | 知识与记忆生命周期总览契约（合并面板总览/记忆/图谱三 tab + `/api/siqqis/knowledge/overview` + `/api/pet/knowledge/overview` + 缺源/9D 诚实边界） |
+| [PET_UI_MICROCOPY_AUDIT](ui/PET_UI_MICROCOPY_AUDIT.md) | 桌宠前端卡片文案审计（用户面去开发术语：防壁/成长/知识/项目/对话/待办/工坊/小宠卡清理对照） |
 | [PET_INTERACTION_AUDIT](ui/PET_INTERACTION_AUDIT.md) | 桌宠前端交互与全生命周期盘点（0.6.1 + P0/P1：防壁/项目/记忆/知识补齐、边界盾/五态/自检/审计/恢复出厂/敲门明细/外沿提示 + 保留只读/CLI边界 + 验证门） |
 | [UI_EXPOSURE_AUDIT](ui/UI_EXPOSURE_AUDIT.md) | 前端 UI 暴露面审计（卡片清单 / 该看·不该看分级 / 能力映射矩阵 / 攻性防壁·星图未映射结论） |
 | [PANEL_SCALE_LOCK_CONTRACT](ui/PANEL_SCALE_LOCK_CONTRACT.md) | 面板缩放与锁定 |

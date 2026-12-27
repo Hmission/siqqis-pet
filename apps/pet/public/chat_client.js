@@ -49,7 +49,7 @@
         var s = String(raw == null ? '' : raw).trim();
         if (!s) return '请求失败';
         if (s === 'unreachable' || /Failed to fetch|NetworkError|fetch failed|Load failed/i.test(s)) return '无法连接硅炁';
-        if (s === 'embodiment_disabled') return '具身模式已关闭';
+        if (s === 'embodiment_disabled') return '功能已关闭';
         if (s === 'timeout' || /aborted|abort/i.test(s)) return '请求超时，请稍后重试';
         if (s === 'empty_message') return '消息为空';
         if (s === 'message_too_long') return '消息过长（上限 4000 字）';

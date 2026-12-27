@@ -353,9 +353,9 @@ async function main() {
       errorText: (document.querySelector('#workshop-error')?.textContent || '').trim(),
     };
   })()`);
-  if (gate.title.includes("需要本地部署对应模型")) ok(`A4 门控标题：${gate.title}`);
+  if (gate.title.includes("需要先部署本地模型")) ok(`A4 门控标题：${gate.title}`);
   else bad("A4 门控标题不清", JSON.stringify(gate));
-  if (gate.lead.includes("点击按钮复制提示词") && gate.lead.includes("粘贴到你的 AI 工具") && gate.lead.includes("才能使用此功能")) {
+  if (gate.lead.includes("复制部署提示词") && gate.lead.includes("AI 工具") && gate.lead.includes("即可使用")) {
     ok("A4 门控说明文案完整");
   } else {
     bad("A4 门控说明文案不符", gate.lead);

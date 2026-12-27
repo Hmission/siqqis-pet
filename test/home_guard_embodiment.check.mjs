@@ -448,7 +448,7 @@ async function main() {
     if (dom.hasTodos && dom.hasInbox && dom.hasChat && dom.hasGuard && dom.hasGrowth && !dom.hasOld && !dom.hasOldPanels) {
       ok("B 收口：具身入口=待办/邮件/对话/防壁/成长；态势/记忆/复盘入口与面板已全删");
     } else bad("B 收口 DOM 不符", JSON.stringify(dom));
-    if (dom.railGuardText === "防壁" && dom.railGuardTitle.includes("攻性防壁") && dom.guardAria === "攻性防壁" && dom.guardHead.includes("攻性防壁")) {
+    if (dom.railGuardText === "防壁" && dom.railGuardTitle.includes("防壁") && dom.guardAria === "攻性防壁" && dom.guardHead.includes("攻性防壁")) {
       ok("B 改名：左栏=防壁 · 面板/标题=攻性防壁");
     } else bad("B 改名不符", JSON.stringify({ rail: dom.railGuardText, title: dom.railGuardTitle, aria: dom.guardAria, head: dom.guardHead }));
 
@@ -464,22 +464,22 @@ async function main() {
           const levels = [...body.querySelectorAll('.homeguard-level')];
           const nodes = [...body.querySelectorAll('svg g[data-weapon]')];
           const verdict = (document.getElementById('homeguard-verdict') || {}).textContent || '';
-          return verdict.includes('攻性防壁 · 未知') && text.includes('当前：拆除')
+          return verdict.includes('未知') && text.includes('当前：全部关闭')
             ? { text, blocks, verdict, levels: levels.length, disabledLevels: levels.filter((b) => b.disabled).length, nodes: nodes.length }
             : null;
         })()`),
       10000,
       "攻性防壁面板内容渲染",
     );
-    const need = ["攻性防壁布防图谱", "攻性防壁控制台", "敲门记录", "应急与边界"];
+    const need = ["防护图谱", "防护控制", "访问记录"];
     if (
       need.every((b) => panel.blocks.includes(b)) &&
-      panel.text.includes("攻性已部署 0 / 0") && panel.text.includes("0 次") &&
-      panel.text.includes("未配置管理员令牌") && panel.text.includes("本进程未观测到外沿") &&
-      panel.text.includes("布防配置不可用") &&
+      panel.text.includes("已开启 0 / 0") && panel.text.includes("0 次") &&
+      panel.text.includes("控制功能未就绪") &&
+      panel.text.includes("防护配置暂不可用") &&
       panel.levels === 3 && panel.disabledLevels === 3 && panel.nodes === 0
     ) {
-      ok("B 渲染：四块齐（图谱/控制台/敲门/边界，无冗余结论卡）+ 头部态势芯片 + 控制不可用时档位全禁用、不画合成图");
+      ok("B 渲染：干净三块（防护图谱/防护控制/访问记录）+ 头部状态 + 控制不可用时档位全禁用、不画合成图");
     } else bad("B 面板内容不符", JSON.stringify({ blocks: panel.blocks, levels: panel.levels, disabledLevels: panel.disabledLevels, nodes: panel.nodes, sample: panel.text.slice(0, 260) }));
 
     // ── C：quiet 态 + 图形化交互全生命周期（节点开关 → 确认 → 执行 → 刷新；档位取消/确认） ──
@@ -494,16 +494,17 @@ async function main() {
           const body = document.getElementById('homeguard-body');
           if (!body) return null;
           const t = body.textContent || '';
+          const all = (document.getElementById('homeguard-panel') || {}).textContent || '';
           const nodes = body.querySelectorAll('svg g[data-weapon]').length;
           const fiveRows = body.querySelectorAll('.homeguard-five-row').length;
-          return t.includes('安静') && t.includes('全员设防') && nodes === 7 && t.includes('边界盾 · Eggshell') && t.includes('影子模式') && t.includes('攻性已部署 7 / 7') && t.includes('运行自检 6 / 6') && fiveRows === 8 && t.includes('来源分布') && t.includes('最近敲门明细') && t.includes('最近敲门审计') && t.includes('外沿（nginx/frpc）未观测')
+          return all.includes('安全') && t.includes('全面防护') && nodes === 7 && t.includes('边界盾') && t.includes('仅监测') && t.includes('已开启 7 / 7') && t.includes('运行中 7 / 7') && t.includes('访问记录') && fiveRows === 0
             ? { text: t, nodes, fiveRows, svg: !!body.querySelector('svg'), levels: body.querySelectorAll('.homeguard-level').length } : null;
         })()`),
       10000,
       "quiet 态图谱渲染",
     );
-    if (quiet.text.includes("7 / 7") && quiet.text.includes("3 次") && quiet.text.includes("环境变量 SIQQIS_FIREWALL_ADMIN_TOKEN") && quiet.svg && quiet.levels === 3) {
-      ok("C quiet：安静 / 全员设防 / 攻性 7/7 / 边界盾影子 / 7 节点图谱 / 五态 8 行 / 自检 6/6 / 3 档 / 令牌来源可见");
+    if (quiet.text.includes("7 / 7") && quiet.text.includes("3 次") && !quiet.text.includes("OWASP") && !quiet.text.includes("Eggshell") && !quiet.text.includes("127.0.0.1") && !quiet.text.includes("nginx") && !quiet.text.includes("运行自检") && !quiet.text.includes("五态") && quiet.svg && quiet.levels === 3) {
+      ok("C quiet：安全 / 全面防护 / 已开启 7/7 / 边界盾仅监测 / 7 节点图谱 / 3 档 / 无开发术语");
     } else bad("C quiet 渲染不符", JSON.stringify({ nodes: quiet.nodes, fiveRows: quiet.fiveRows, levels: quiet.levels, sample: quiet.text.slice(0, 260) }));
 
     const readability = await waitFor(
@@ -550,7 +551,7 @@ async function main() {
             labelFont: labels[0] ? labels[0].fs : 0,
             overlap,
             outOfBox,
-            titleCount: (body.textContent.match(/攻性防壁布防图谱/g) || []).length,
+            titleCount: (body.textContent.match(/防护图谱/g) || []).length,
           };
         })()`),
       10000,
@@ -573,12 +574,12 @@ async function main() {
         cdp.evaluate(`(() => {
           const bar = document.getElementById('homeguard-confirm');
           const txt = (document.getElementById('homeguard-confirm-text') || {}).textContent || '';
-          return bar && !bar.hidden && txt.includes('关闭武器：威胁检测') ? txt : null;
+          return bar && !bar.hidden && txt.includes('关闭：威胁检测') ? txt : null;
         })()`),
       6000,
       "节点点击后确认条出现",
     );
-    if (confirmOpen.includes("威胁检测") && confirmOpen.includes("确认后立即执行")) ok("C 节点点击：出现两段式确认条（关闭武器：威胁检测）");
+    if (confirmOpen.includes("威胁检测")) ok("C 节点点击：出现两段式确认条（关闭：威胁检测）");
     else bad("C 确认条文案不符", confirmOpen.slice(0, 160));
 
     if (mock.state.controlCalls.length !== 0) bad("C 确认前不应发控制请求", JSON.stringify(mock.state.controlCalls));
@@ -587,13 +588,13 @@ async function main() {
       () =>
         cdp.evaluate(`(() => {
           const s = (document.getElementById('homeguard-status') || {}).textContent || '';
-          return s.includes('已执行：关闭武器：威胁检测') ? s : null;
+          return s.includes('已完成：关闭：威胁检测') ? s : null;
         })()`),
       8000,
       "节点开关执行状态",
     );
-    if (doneStatus.includes("disabled detector")) ok("C 节点执行：状态显示已执行 + 上游 message");
-    else bad("C 节点执行状态缺 message", doneStatus.slice(0, 160));
+    if (doneStatus.includes("已完成")) ok("C 节点执行：状态显示已完成");
+    else bad("C 节点执行状态不符", doneStatus.slice(0, 160));
 
     const cc = mock.state.controlCalls;
     const c0 = cc[0] || {};
@@ -632,12 +633,12 @@ async function main() {
         cdp.evaluate(`(() => {
           const bar = document.getElementById('homeguard-confirm');
           const txt = (document.getElementById('homeguard-confirm-text') || {}).textContent || '';
-          return bar && !bar.hidden && txt.includes('布防档位：拆除') ? txt : null;
+          return bar && !bar.hidden && txt.includes('防护档位：全部关闭') ? txt : null;
         })()`),
       6000,
       "档位拆除确认条",
     );
-    if (stepConfirm.includes("拆除全部武器")) ok("C 档位：点击「拆除」出现二次确认条");
+    if (stepConfirm.includes("关闭全部防护")) ok("C 档位：点击「全部关闭」出现二次确认条");
     else bad("C 档位确认文案不符", stepConfirm.slice(0, 160));
     await cdp.evaluate("document.getElementById('homeguard-confirm-cancel').click(); true");
     await waitFor(() => cdp.evaluate("document.getElementById('homeguard-confirm').hidden === true"), 4000, "取消确认条关闭");
@@ -655,7 +656,7 @@ async function main() {
       () =>
         cdp.evaluate(`(() => {
           const s = (document.getElementById('homeguard-status') || {}).textContent || '';
-          return s.includes('已执行：布防档位：拆除') ? s : null;
+          return s.includes('已完成：防护档位：全部关闭') ? s : null;
         })()`),
       8000,
       "档位拆除执行状态",
@@ -674,22 +675,22 @@ async function main() {
       () =>
         cdp.evaluate(`(() => {
           const t = (document.getElementById('homeguard-body') || {}).textContent || '';
-          return t.includes('当前：拆除') ? t : null;
+          return t.includes('当前：全部关闭') ? t : null;
         })()`),
       8000,
       "拆除后档位刷新",
     );
-    if (offState.includes("当前：拆除")) ok("C 档位执行后刷新：控制台显示当前拆除");
+    if (offState.includes("当前：全部关闭")) ok("C 档位执行后刷新：控制台显示当前全部关闭");
     else bad("C 拆除后状态不符", offState.slice(0, 160));
 
     // 部署 → 控制台按钮应切换到「部署」（回归用户反馈：点部署不切换）
     await cdp.evaluate(`(() => { const btn = document.querySelector('#homeguard-body .homeguard-level[data-level="std"]'); if (btn) btn.click(); return !!btn; })()`);
     const deployConfirm = await waitFor(
-      () => cdp.evaluate(`(() => { const bar = document.getElementById('homeguard-confirm'); const txt = (document.getElementById('homeguard-confirm-text') || {}).textContent || ''; return bar && !bar.hidden && txt.includes('布防档位：部署') ? txt : null; })()`),
+      () => cdp.evaluate(`(() => { const bar = document.getElementById('homeguard-confirm'); const txt = (document.getElementById('homeguard-confirm-text') || {}).textContent || ''; return bar && !bar.hidden && txt.includes('防护档位：常规防护') ? txt : null; })()`),
       6000,
       "部署确认条",
     );
-    if (deployConfirm.includes("常规防壁能力")) ok("C 部署：点击「部署」出现二次确认条");
+    if (deployConfirm.includes("常用防护")) ok("C 部署：点击「常规防护」出现二次确认条");
     else bad("C 部署确认文案不符", deployConfirm.slice(0, 160));
     await cdp.evaluate("document.getElementById('homeguard-confirm-ok').click(); true");
     const deployedState = await waitFor(
@@ -701,15 +702,15 @@ async function main() {
           const active = body.querySelector('.homeguard-level.is-active');
           const std = body.querySelector('.homeguard-level[data-level="std"]');
           const status = (document.getElementById('homeguard-status') || {}).textContent || '';
-          if (!t.includes('当前：部署') || !active || active.dataset.level !== 'std' || !std || std.getAttribute('aria-checked') !== 'true') return null;
-          if (!t.includes('攻性已部署 4 / 7') || !t.includes('运行确认 2 / 7')) return null;
+          if (!t.includes('当前：常规防护') || !active || active.dataset.level !== 'std' || !std || std.getAttribute('aria-checked') !== 'true') return null;
+          if (!t.includes('已开启 4 / 7') || !t.includes('运行中 2 / 7')) return null;
           return { activeLevel: active.dataset.level, status, text: t };
         })()`),
       10000,
       "部署后控制台切换",
     );
-    if (deployedState.activeLevel === "std" && deployedState.status.includes("已执行：布防档位：部署") && deployedState.status.includes("deploy enabled 5 slots")) {
-      ok("C 部署：控制台切到「部署」✓ · 攻性已部署 4/7 · 运行确认 2/7 · 状态显示 deploy enabled 5 slots");
+    if (deployedState.activeLevel === "std" && deployedState.status.includes("已完成：防护档位：常规防护")) {
+      ok("C 部署：控制台切到「常规防护」✓ · 已开启 4/7 · 运行中 2/7");
     } else bad("C 部署后切换不符", JSON.stringify(deployedState));
 
     const deployCalls = mock.state.controlCalls;
@@ -725,7 +726,7 @@ async function main() {
 
     // 升档 → 控制台切到「升档」
     await cdp.evaluate(`(() => { const btn = document.querySelector('#homeguard-body .homeguard-level[data-level="high"]'); if (btn) btn.click(); return !!btn; })()`);
-    await waitFor(() => cdp.evaluate(`(() => { const bar = document.getElementById('homeguard-confirm'); const txt = (document.getElementById('homeguard-confirm-text') || {}).textContent || ''; return bar && !bar.hidden && txt.includes('布防档位：升档') ? txt : null; })()`), 6000, "升档确认条");
+    await waitFor(() => cdp.evaluate(`(() => { const bar = document.getElementById('homeguard-confirm'); const txt = (document.getElementById('homeguard-confirm-text') || {}).textContent || ''; return bar && !bar.hidden && txt.includes('防护档位：全面防护') ? txt : null; })()`), 6000, "全面防护确认条");
     await cdp.evaluate("document.getElementById('homeguard-confirm-ok').click(); true");
     const highState = await waitFor(
       () =>
@@ -734,19 +735,19 @@ async function main() {
           if (!body) return null;
           const t = body.textContent || '';
           const active = body.querySelector('.homeguard-level.is-active');
-          return t.includes('当前：升档') && active && active.dataset.level === 'high' && t.includes('攻性已部署 7 / 7') ? { activeLevel: active.dataset.level } : null;
+          return t.includes('当前：全面防护') && active && active.dataset.level === 'high' && t.includes('已开启 7 / 7') ? { activeLevel: active.dataset.level } : null;
         })()`),
       10000,
       "升档后控制台切换",
     );
     const highCalls = mock.state.controlCalls;
     if (highState.activeLevel === "high" && highCalls.length === 8 && highCalls[6].body && highCalls[6].body.action === "deploy_full" && highCalls[7].body && highCalls[7].body.action === "deploy_full" && highCalls[7].body.confirm_token === "ct-7") {
-      ok("C 升档：控制台切到「升档」✓ · 攻性已部署 7/7 · action=deploy_full");
+      ok("C 升档：控制台切到「全面防护」✓ · 已开启 7/7 · action=deploy_full");
     } else bad("C 升档后切换不符", JSON.stringify({ state: highState, calls: highCalls.slice(6) }));
 
     // 恢复出厂默认 → 边界盾影子开 + 攻性全关
-    await cdp.evaluate(`(() => { const btn = [...document.querySelectorAll('#homeguard-body .homeguard-btn')].find((b) => b.textContent.includes('恢复出厂默认')); if (btn) btn.click(); return !!btn; })()`);
-    await waitFor(() => cdp.evaluate(`(() => { const bar = document.getElementById('homeguard-confirm'); const txt = (document.getElementById('homeguard-confirm-text') || {}).textContent || ''; return bar && !bar.hidden && txt.includes('恢复出厂默认') ? txt : null; })()`), 6000, "恢复出厂确认条");
+    await cdp.evaluate(`(() => { const btn = [...document.querySelectorAll('#homeguard-body .homeguard-btn')].find((b) => b.textContent.includes('恢复默认')); if (btn) btn.click(); return !!btn; })()`);
+    await waitFor(() => cdp.evaluate(`(() => { const bar = document.getElementById('homeguard-confirm'); const txt = (document.getElementById('homeguard-confirm-text') || {}).textContent || ''; return bar && !bar.hidden && txt.includes('恢复默认') ? txt : null; })()`), 6000, "恢复默认确认条");
     await cdp.evaluate("document.getElementById('homeguard-confirm-ok').click(); true");
     const resetState = await waitFor(
       () =>
@@ -755,14 +756,14 @@ async function main() {
           if (!body) return null;
           const t = body.textContent || '';
           const active = body.querySelector('.homeguard-level.is-active');
-          return t.includes('当前：拆除') && active && active.dataset.level === 'off' && t.includes('攻性已部署 0 / 7') && t.includes('影子模式') ? { active: active.dataset.level, text: t } : null;
+          return t.includes('当前：全部关闭') && active && active.dataset.level === 'off' && t.includes('已开启 0 / 7') && t.includes('仅监测') ? { active: active.dataset.level, text: t } : null;
         })()`),
       10000,
       "恢复出厂后控制台刷新",
     );
     const resetCalls = mock.state.controlCalls;
     if (resetState.active === "off" && resetCalls.length === 10 && resetCalls[8].body && resetCalls[8].body.action === "reset_defaults" && resetCalls[9].body && resetCalls[9].body.action === "reset_defaults" && resetCalls[9].body.confirm_token === "ct-9") {
-      ok("C 恢复出厂默认：confirm→apply reset_defaults → 攻性 0/7 拆除 + 边界盾影子保留");
+      ok("C 恢复默认：confirm→apply reset_defaults → 已开启 0/7 + 边界盾仅监测");
     } else bad("C 恢复出厂不符", JSON.stringify({ active: resetState && resetState.active, calls: resetCalls.slice(8) }));
 
     mock.state.firewall = FIREWALL_UNKNOWN;
@@ -789,7 +790,7 @@ async function main() {
       8000,
       "不可达态诚实文案",
     );
-    if (empty2.includes("防壁态势未知")) ok("D 渲染：面板写「未连上硅炁 / 防壁态势未知」");
+    if (empty2.includes("防护状态未知")) ok("D 渲染：面板写「未连上硅炁 / 防护状态未知」");
     else bad("D 空态文案不诚实", empty2.slice(0, 160));
     stopApp();
 

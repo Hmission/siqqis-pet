@@ -284,7 +284,7 @@ async function main() {
       panel.ring && panel.bars === 3 && panel.stats >= 8 && panel.details >= 5 && panel.updated &&
       !panel.text.includes("共振（社交）")
     ) {
-      ok("B 渲染：5 张结构化卡片（通道/技能树/思维框架/上下文增益/演化）+ 进度环/条形图/统计块/口径展开/更新时间");
+      ok("B 渲染：5 张结构化卡片（通道/技能树/思维框架/上下文增益/演化）+ 进度环/条形图/统计块/详情展开/更新时间");
     } else bad("B 面板内容不符", JSON.stringify({ cards: panel.cards, ring: panel.ring, bars: panel.bars, stats: panel.stats, details: panel.details, updated: panel.updated, sample: panel.text.slice(0, 260) }));
 
     // B2：交互 — 口径展开/收起 + 刷新
@@ -293,9 +293,9 @@ async function main() {
     const detOpen = await cdp.evaluate(`(() => { const d = document.querySelector('#growth-body .growth-detail'); const b = document.querySelector('#growth-body .growth-detail-btn'); return { hidden: !!(d && d.hidden), text: b ? b.textContent : '', expanded: b ? b.getAttribute('aria-expanded') : '' }; })()`);
     await cdp.evaluate("document.querySelector('#growth-body .growth-detail-btn').click(); true");
     const detClosed = await cdp.evaluate(`(() => { const d = document.querySelector('#growth-body .growth-detail'); const b = document.querySelector('#growth-body .growth-detail-btn'); return { hidden: !!(d && d.hidden), text: b ? b.textContent : '', expanded: b ? b.getAttribute('aria-expanded') : '' }; })()`);
-    if (detBefore.hidden && detBefore.expanded === "false" && !detOpen.hidden && detOpen.expanded === "true" && detOpen.text === "收起口径" && detClosed.hidden && detClosed.expanded === "false" && detClosed.text === "查看口径") {
-      ok("B 交互：口径明细可展开/收起（aria-expanded 同步）");
-    } else bad("B 口径交互不符", JSON.stringify({ detBefore, detOpen, detClosed }));
+    if (detBefore.hidden && detBefore.expanded === "false" && !detOpen.hidden && detOpen.expanded === "true" && detOpen.text === "收起详情" && detClosed.hidden && detClosed.expanded === "false" && detClosed.text === "查看详情") {
+      ok("B 交互：详情可展开/收起（aria-expanded 同步）");
+    } else bad("B 详情交互不符", JSON.stringify({ detBefore, detOpen, detClosed }));
 
     const obsBefore = mock.state.calls.filter((u) => u === "/api/siqqis/observation").length;
     await cdp.evaluate("document.getElementById('growth-refresh').click(); true");
@@ -318,7 +318,7 @@ async function main() {
       8000,
       "warming 诚实态",
     );
-    if (warm.includes("通道状态 预热中")) ok("C 诚实：通道 warming 原样透传，分块写「未知」不补 0");
+    if (warm.includes("状态 预热中")) ok("C 诚实：通道 warming 原样透传，分块写「未知」不补 0");
     else bad("C warming 文案不符", warm.slice(0, 160));
     mock.state.observation = GROWTH_OBSERVATION;
 

@@ -481,9 +481,9 @@ async function main() {
     }
     if (!wsBlocked) fail("A2c 工坊 blocked 态未出现（空配置重检失败）");
     else {
-      assert(wsBlocked.title.includes("需要本地部署对应模型"), "A2c blocked 标题说明需部署本地模型", wsBlocked.title);
+      assert(wsBlocked.title.includes("需要先部署本地模型"), "A2c blocked 标题说明需部署本地模型", wsBlocked.title);
       assert(
-        wsBlocked.lead.includes("点击按钮复制提示词") && wsBlocked.lead.includes("粘贴到你的 AI 工具") && wsBlocked.lead.includes("才能使用此功能"),
+        wsBlocked.lead.includes("复制部署提示词") && wsBlocked.lead.includes("AI 工具") && wsBlocked.lead.includes("即可使用"),
         "A2c blocked 说明文案完整（复制提示词→AI 工具→安装后可用）",
         wsBlocked.lead,
       );

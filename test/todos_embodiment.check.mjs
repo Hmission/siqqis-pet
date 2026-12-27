@@ -329,7 +329,7 @@ async function main() {
         const cards = document.querySelectorAll('#todos-list .todo-item');
         const b = document.getElementById('rail-todos-badge');
         const empty = document.querySelector('#todos-list .todo-empty');
-        return cards.length === 0 && b && b.hidden && empty && empty.textContent.includes('暂无待决策');
+        return cards.length === 0 && b && b.hidden && empty && empty.textContent.includes('暂无待确认');
       })()`),
       10000,
       "拒绝后列表空/徽章隐藏",

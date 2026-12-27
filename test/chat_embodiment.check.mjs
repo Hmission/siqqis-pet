@@ -432,7 +432,7 @@ async function main() {
       ok("F 关闭：/api/pet/chat/stream 返回 503 disabled");
     } else bad("F 关闭态不符", `${offRes.status} ${JSON.stringify(offBody)}`);
     await waitFor(
-      () => cdp3.evaluate(`(() => { const el = document.getElementById('chat-state-chip'); return el && el.textContent.includes('具身模式已关闭'); })()`),
+      () => cdp3.evaluate(`(() => { const el = document.getElementById('chat-state-chip'); return el && el.textContent.includes('已关闭'); })()`),
       10000,
       "关闭态芯片文案",
     );

@@ -3500,15 +3500,15 @@ body[data-theme="crimson"] {
            动作/跳舞/好友 按大王判词下线（3D 动作转换效果不好；好友面板留作 WIP 文件不加载）。
            共振 2026-12-13 下线（迁往 siqqis/social，壳内不再承载）。
            记忆 2026-12-12 下线：内部能力，不给用户看。 -->
-      <button id="rail-todos" class="rail-btn" type="button" title="待办（演化待决策）" aria-pressed="false">待办<span id="rail-todos-badge" class="rail-todos-badge" hidden></span></button>
-      <button id="rail-inbox" class="rail-btn" type="button" title="邮件（收件箱）" aria-pressed="false">邮件<span id="rail-inbox-badge" class="rail-inbox-badge" hidden></span></button>
+      <button id="rail-todos" class="rail-btn" type="button" title="待办（待确认）" aria-pressed="false">待办<span id="rail-todos-badge" class="rail-todos-badge" hidden></span></button>
+      <button id="rail-inbox" class="rail-btn" type="button" title="邮件" aria-pressed="false">邮件<span id="rail-inbox-badge" class="rail-inbox-badge" hidden></span></button>
       <button id="rail-chat" class="rail-btn" type="button" title="对话（硅炁 · 含模型设置）" aria-pressed="false">对话</button>
       <div class="rail-sep"></div>
-      <button id="rail-homeguard" class="rail-btn" type="button" title="攻性防壁（防壁态势 · 部署与交互）" aria-pressed="false">防壁</button>
-      <button id="rail-growth" class="rail-btn" type="button" title="成长（硅炁成长通道）" aria-pressed="false">成长</button>
+      <button id="rail-homeguard" class="rail-btn" type="button" title="防壁（安全防护）" aria-pressed="false">防壁</button>
+      <button id="rail-growth" class="rail-btn" type="button" title="成长（成长记录）" aria-pressed="false">成长</button>
       <div class="rail-sep"></div>
-      <button id="rail-projects" class="rail-btn" type="button" title="项目（连仓 · 母子仓脉动）" aria-pressed="false">项目</button>
-      <button id="rail-knowledge" class="rail-btn" type="button" title="知识（记忆 · 知识图谱 · 生命周期总览）" aria-pressed="false">知识</button>
+      <button id="rail-projects" class="rail-btn" type="button" title="项目（本地项目）" aria-pressed="false">项目</button>
+      <button id="rail-knowledge" class="rail-btn" type="button" title="知识（记忆与图谱）" aria-pressed="false">知识</button>
       <div class="rail-sep"></div>
       <button id="rail-skin" class="rail-btn" type="button" title="形象（形象包）" aria-pressed="false">形象</button>
       <button id="rail-workshop" class="rail-btn" type="button" title="工坊（形象工坊）" aria-pressed="false">工坊</button>
@@ -3546,14 +3546,14 @@ body[data-theme="crimson"] {
       <div id="pet-card-events" class="pet-card-events"></div>
     </div>
 
-    <div id="workshop" role="dialog" aria-modal="true" aria-label="AI 新形象工坊" data-state="checking">
+    <div id="workshop" role="dialog" aria-modal="true" aria-label="工坊" data-state="checking">
       <div class="workshop-card">
         <div class="workshop-head">
-          <h3>AI 新形象工坊</h3>
+          <h3>工坊</h3>
           <button id="workshop-close" type="button" title="关闭">×</button>
         </div>
         <div id="workshop-gate" class="workshop-gate">
-          <h4 class="workshop-gate-title" id="workshop-gate-title">正在检测本地模型…</h4>
+          <h4 class="workshop-gate-title" id="workshop-gate-title">正在检查可用能力…</h4>
           <p class="workshop-gate-lead" id="workshop-gate-lead"></p>
           <ul class="workshop-gate-list" id="workshop-gate-list"></ul>
           <div class="workshop-gate-actions" id="workshop-gate-actions">
@@ -3635,7 +3635,7 @@ body[data-theme="crimson"] {
         <div class="knowledge-body">
           <div id="knowledge-overview-pane" class="knowledge-pane" data-pane="overview">
             <div class="knowledge-overview-head">
-              <span class="knowledge-overview-note">本地记忆与知识图谱的真实生命周期（只读聚合；缺源显示未知，不补 0）。</span>
+              <span class="knowledge-overview-note">汇总本机记忆与知识图谱的整体状态。</span>
               <button id="knowledge-refresh" class="knowledge-btn" type="button">刷新总览</button>
               <span id="knowledge-overview-status" class="knowledge-status" role="status"></span>
             </div>
@@ -3645,7 +3645,7 @@ body[data-theme="crimson"] {
             <div class="knowledge-pane-head"><span class="knowledge-pane-title">记忆库</span><span id="memory-state-chip" class="memory-state-chip" data-state="unavailable">未连接</span></div>
             <div class="memory-body">
 
-          <div class="memory-note">用户记忆与项目记忆存本机记忆库；可从宿主记忆目录只读导入（不改宿主文件）。对话时会按关键词自动参考相关记忆。</div>
+          <div class="memory-note">用户记忆与项目记忆保存在本机；可从常用 AI 工具的记忆目录只读导入。对话时会自动参考相关记忆。</div>
           <div class="memory-search-row">
             <input id="memory-query" class="memory-input" type="text" autocomplete="off" spellcheck="false" placeholder="搜索记忆（标题 / 内容 / 标签）" />
             <select id="memory-scope" class="memory-select" aria-label="范围">
@@ -3656,7 +3656,7 @@ body[data-theme="crimson"] {
             <button id="memory-search-btn" class="memory-btn" type="button">搜索</button>
           </div>
           <div class="memory-actions">
-            <button id="memory-ingest" class="memory-btn" type="button">导入宿主记忆</button>
+            <button id="memory-ingest" class="memory-btn" type="button">导入记忆</button>
             <span id="memory-status" class="memory-status" role="status"></span>
           </div>
           <div class="memory-form">
@@ -3669,11 +3669,11 @@ body[data-theme="crimson"] {
               </select>
             </div>
             <div class="memory-inline">
-              <input id="memory-add-project" class="memory-input" type="text" autocomplete="off" spellcheck="false" placeholder="项目 id（项目记忆必填，如连仓 id）" />
+              <input id="memory-add-project" class="memory-input" type="text" autocomplete="off" spellcheck="false" placeholder="所属项目标识（项目记忆必填）" />
               <input id="memory-content" class="memory-input" type="text" autocomplete="off" spellcheck="false" placeholder="内容（必填）" />
             </div>
             <div class="memory-inline">
-              <input id="memory-kind" class="memory-input" type="text" autocomplete="off" spellcheck="false" placeholder="类型（可选，默认 note）" />
+              <input id="memory-kind" class="memory-input" type="text" autocomplete="off" spellcheck="false" placeholder="分类（可选，如偏好、事实）" />
               <input id="memory-tags" class="memory-input" type="text" autocomplete="off" spellcheck="false" placeholder="标签（逗号分隔，可选）" />
             </div>
             <div id="memory-edit-hint" class="memory-edit-hint" hidden>正在编辑已有记忆（修改后点「更新记忆」保存）</div>
@@ -3689,9 +3689,9 @@ body[data-theme="crimson"] {
             <div class="knowledge-pane-head"><span class="knowledge-pane-title">知识图谱</span><span id="kg-state-chip" class="kg-state-chip" data-state="unavailable">未连接</span></div>
             <div class="kg-body">
 
-          <div class="kg-note">本地图谱：仓/模块/文档/代码/记忆节点与关系（belongs_to · imports · documents · references_doc）。只读检索；重建只读扫描本机文件。</div>
+          <div class="kg-note">把项目、文档、代码和记忆连成一张可检索的关系网。重建会重新读取本机文件，不会修改它们。</div>
           <div class="kg-search-row">
-            <input id="kg-query" class="kg-input" type="text" autocomplete="off" spellcheck="false" placeholder="搜索知识（如 memory_bridge / 连仓 / 记忆）" />
+            <input id="kg-query" class="kg-input" type="text" autocomplete="off" spellcheck="false" placeholder="搜索知识（文档、代码、模块、记忆）" />
             <select id="kg-type" class="kg-select" aria-label="类型">
               <option value="">全部</option>
               <option value="doc">文档</option>
@@ -3714,42 +3714,42 @@ body[data-theme="crimson"] {
       </div>
     </div>
     <!-- 项目 · 连仓（注册表 + repo_pulse 快照；只读展示 + 刷新脉动走本机写闸门） -->
-    <div id="projects-panel" role="dialog" aria-modal="true" aria-label="项目（连仓）" hidden>
+    <div id="projects-panel" role="dialog" aria-modal="true" aria-label="项目" hidden>
       <div class="projects-card">
         <div class="projects-head">
-          <h3><span aria-hidden="true">📁</span> 项目 · 连仓 <span id="projects-state-chip" class="projects-state-chip" data-state="unavailable">未连接</span></h3>
+          <h3><span aria-hidden="true">📁</span> 项目 <span id="projects-state-chip" class="projects-state-chip" data-state="unavailable">未连接</span></h3>
           <button id="projects-close" type="button" title="关闭" aria-label="关闭项目面板">×</button>
         </div>
         <div class="projects-body">
-          <div id="projects-note" class="projects-note">母仓 = 本机安装的硅炁；肢体 = 你登记过的项目仓。只读 git 元数据，不改项目文件。</div>
+          <div id="projects-note" class="projects-note">登记本机或常用项目后，可只读查看它们的 Git 状态；不会修改项目文件。</div>
           <div class="projects-actions">
-            <button id="projects-refresh" type="button">刷新脉动</button>
+            <button id="projects-refresh" type="button">刷新状态</button>
             <span id="projects-status" class="projects-status" role="status"></span>
           </div>
           <div class="projects-form">
-            <div class="projects-form-head">登记新项目（肢体）</div>
+            <div class="projects-form-head">登记新项目</div>
             <div class="projects-inline">
-              <input id="projects-path" class="projects-input" type="text" autocomplete="off" spellcheck="false" placeholder="项目目录绝对路径，如 D:\work\my-project" />
+              <input id="projects-path" class="projects-input" type="text" autocomplete="off" spellcheck="false" placeholder="项目文件夹路径，如 D:\work\my-project" />
               <button id="projects-add" class="projects-btn" type="button">登记</button>
             </div>
             <div class="projects-inline">
-              <input id="projects-id" class="projects-input" type="text" autocomplete="off" spellcheck="false" placeholder="id（可选，默认取目录名）" />
+              <input id="projects-id" class="projects-input" type="text" autocomplete="off" spellcheck="false" placeholder="标识（可选，默认取文件夹名）" />
               <input id="projects-display-name" class="projects-input" type="text" autocomplete="off" spellcheck="false" placeholder="显示名（可选）" />
             </div>
             <div class="projects-inline">
               <select id="projects-kind" class="projects-select" aria-label="项目类型">
-                <option value="agent_light">agent_light</option>
-                <option value="agent_independent">agent_independent</option>
-                <option value="resource">resource</option>
-                <option value="artifact">artifact</option>
+                <option value="agent_light">轻量代理项目</option>
+                <option value="agent_independent">独立代理项目</option>
+                <option value="resource">资源库</option>
+                <option value="artifact">产物库</option>
               </select>
               <select id="projects-tier" class="projects-select" aria-label="接入层级">
-                <option value="light">light</option>
-                <option value="full">full</option>
-                <option value="passive">passive</option>
+                <option value="light">轻量</option>
+                <option value="full">完整</option>
+                <option value="passive">只读</option>
               </select>
             </div>
-            <div class="projects-hint">登记只写连仓注册表并只读 git 元数据，不改项目文件；移除只删注册表条目（母仓不可移除）。登记后自动脉动一次。</div>
+            <div class="projects-hint">只记录项目位置并只读查看状态，不会修改项目文件；本机硅炁自身不可移除。</div>
           </div>
           <div id="projects-list" class="projects-list"></div>
         </div>
@@ -3766,7 +3766,7 @@ body[data-theme="crimson"] {
             <button id="chat-close" type="button" title="关闭" aria-label="关闭对话">×</button>
           </div>
         </div>
-        <div class="chat-note">发送会交给硅炁思考链（模型 / 专工），可能产生模型费用或触发任务；仅在明确发送时调用。模型设置在本面板内，同时用于对话与后台调用。</div>
+        <div class="chat-note">发送会交给硅炁处理，可能产生模型费用或触发任务；仅在明确发送时调用。模型设置也在本面板内，同时用于后台调用。</div>
         <div id="chat-model-hint" class="chat-model-hint" hidden>
           <span id="chat-model-hint-text" class="chat-model-hint-text">尚未配置模型，暂时无法对话。请在「模型设置」填写 API Key / 模型 / 接口地址（本机模型可留空 Key）。</span>
           <button id="chat-open-model" class="chat-model-hint-btn" type="button">去配置模型</button>
@@ -3774,18 +3774,18 @@ body[data-theme="crimson"] {
         <div id="chat-model-settings" class="chat-model-settings" hidden>
           <div class="model-body">
 
-          <div class="model-note">用于对话与系统后台调用（如演化分类）。密钥只保存在本机数据目录，不回显、不上传；留空表示保持已保存的 Key。</div>
+          <div class="model-note">用于对话与后台智能处理。密钥只保存在本机，不会显示或上传；留空表示保持已保存的 Key。</div>
           <label class="model-field"><span>API Key</span><input id="model-api-key" type="password" autocomplete="off" spellcheck="false" placeholder="请输入 API Key" /></label>
           <label class="model-field"><span>模型名</span><input id="model-name" type="text" autocomplete="off" spellcheck="false" placeholder="例如 deepseek-v4.1-flash" /></label>
-          <label class="model-field"><span>接口地址（Base URL）</span><input id="model-endpoint" type="text" autocomplete="off" spellcheck="false" placeholder="https://…/v1 或 …/compatible-mode/v1" /></label>
-          <label class="model-field"><span>Provider</span>
+          <label class="model-field"><span>接口地址</span><input id="model-endpoint" type="text" autocomplete="off" spellcheck="false" placeholder="https://…/v1 或 …/compatible-mode/v1" /></label>
+          <label class="model-field"><span>服务类型</span>
             <select id="model-provider">
-              <option value="openai_compatible">openai_compatible</option>
-              <option value="dashscope">dashscope</option>
-              <option value="deepseek">deepseek</option>
-              <option value="doubao">doubao</option>
-              <option value="ollama">ollama（本机，无需 Key）</option>
-              <option value="vllm">vllm（本机，无需 Key）</option>
+              <option value="openai_compatible">OpenAI 兼容</option>
+              <option value="dashscope">阿里百炼</option>
+              <option value="deepseek">DeepSeek</option>
+              <option value="doubao">豆包</option>
+              <option value="ollama">Ollama（本机，无需 Key）</option>
+              <option value="vllm">vLLM（本机，无需 Key）</option>
             </select>
           </label>
           <div class="model-actions">
@@ -3812,7 +3812,7 @@ body[data-theme="crimson"] {
       </div>
     </div>
     <!-- 具身桥 W3：待办 / 审批（演化待决策；只读列表 + 两段式确认写） -->
-    <div id="todos-panel" role="dialog" aria-modal="true" aria-label="待你确认（演化待决策）" hidden>
+    <div id="todos-panel" role="dialog" aria-modal="true" aria-label="待你确认" hidden>
       <div class="todos-card">
         <div class="todos-head">
           <h3><span aria-hidden="true">📋</span> 待你确认 <span id="todos-state-chip" class="todos-state-chip" data-state="unavailable">未连接</span></h3>
@@ -5079,9 +5079,9 @@ body[data-theme="crimson"] {
           const value = Number(sec);
           if (!Number.isFinite(value) || value < 0) return "";
           if (value < 5) return "刚刚";
-          if (value < 60) return `${Math.round(value)}s 前`;
-          if (value < 3600) return `${Math.round(value / 60)}m 前`;
-          return `${Math.round(value / 3600)}h 前`;
+          if (value < 60) return `${Math.round(value)} 秒前`;
+          if (value < 3600) return `${Math.round(value / 60)} 分钟前`;
+          return `${Math.round(value / 3600)} 小时前`;
         }
         function hidePlatformCard() {
           if (!petCardEl || petCardEl.hidden) return;
@@ -5104,17 +5104,14 @@ body[data-theme="crimson"] {
                   : item.state === "error"
                     ? "error"
                     : "calm";
-          const tier = item.evidence
-            ? [item.evidence.tier, item.evidence.detail].filter(Boolean).join(" · ")
-            : "";
           const age = item.freshness && item.freshness.age_sec != null ? platformAgeText(item.freshness.age_sec) : "";
-          petCardMetaEl.textContent = [tier, age ? `最后活动 ${age}` : ""].filter(Boolean).join(" ／ ");
+          petCardMetaEl.textContent = age ? `最后活动 ${age}` : "活动时间未知";
           petCardEventsEl.replaceChildren();
           const events = Array.isArray(item.events) ? item.events : [];
           if (!events.length) {
             const empty = document.createElement("div");
             empty.className = "pet-card-empty";
-            empty.textContent = "还没有逐条事件（这条平台目前只有日志级证据）";
+            empty.textContent = "暂无活动记录";
             petCardEventsEl.appendChild(empty);
           } else {
             for (const ev of events.slice().reverse()) {
@@ -5174,9 +5171,8 @@ body[data-theme="crimson"] {
         // P2：改成本地小提示（#pet-tip）—— 右上那层是全局通知的地盘，小宠不许借用。
         const petTipEl = $("pet-tip");
         function platformPetText(item) {
-          const state = PLATFORM_STATE_TEXT[item.state] || item.state || "未知";
-          const tier = item.evidence && item.evidence.tier ? ` · ${item.evidence.tier}` : "";
-          return `${item.label || item.id} · ${state}${tier}`;
+          const state = PLATFORM_STATE_TEXT[item.state] || "未知";
+          return `${item.label || item.id} · ${state}`;
         }
         function showPlatformHover(item, slot) {
           const text = platformPetText(item);
@@ -5818,13 +5814,13 @@ body[data-theme="crimson"] {
           } catch {
             const note = document.createElement("div");
             note.className = "skin-note";
-            note.textContent = "形象包列表不可用";
+            note.textContent = "形象列表暂不可用";
             forms.appendChild(note);
           }
           return forms;
         }
         function renderThemeSection() {
-          const themeSec = skinSec("主题", "配色 = 皮肤");
+          const themeSec = skinSec("主题", "桌面外观");
           const themeGrid = document.createElement("div");
           themeGrid.className = "skin-slots";
           const currentTheme = document.body.dataset.theme || "";
@@ -5992,8 +5988,8 @@ body[data-theme="crimson"] {
         const workshopRecheckBtn = $("workshop-recheck");
         const workshopCopyNoteEl = $("workshop-copy-note");
         const WORKSHOP_SETUP_LEAD =
-          "此功能需要本地部署对应模型。点击按钮复制提示词，粘贴到你的 AI 工具里面进行评估和安装后，才能使用此功能。";
-        const WORKSHOP_SETUP_PROMPT = `你正在协助部署「硅炁桌宠」AI 新形象工坊所需的本地模型与工具链。
+          "此功能需要先在本机部署生成模型。点击下方按钮复制部署提示词，交给你的 AI 工具完成安装后即可使用。";
+        const WORKSHOP_SETUP_PROMPT = `你正在协助部署「硅炁桌宠」形象工坊所需的本地模型与工具链。
 
 请先定位本机的硅炁桌宠仓库（包含 docs/ai/TOOLCHAIN_CONTRACT.md 与 config/workshop.json 的目录），以此为工作目录，严格按以下步骤做：
 
@@ -6043,8 +6039,8 @@ body[data-theme="crimson"] {
             return li;
           };
           workshopGateListEl.replaceChildren(
-            line("decompose", "拆层（See-through）", "已就位", "未就位"),
-            line("rig", "绑骨（PSD2Live）", "已就位", "未就位"),
+            line("decompose", "拆层", "已就位", "未就位"),
+            line("rig", "绑骨", "已就位", "未就位"),
             line("generate", "生图（仅文字生成需要）", "已配置", "未配置"),
           );
         }
@@ -6053,7 +6049,7 @@ body[data-theme="crimson"] {
           const { promptReady, imageReady } = workshopModeAvailability();
           if (!promptReady && !imageReady) {
             workshopEl.dataset.state = "blocked";
-            workshopGateTitleEl.textContent = "此功能需要本地部署对应模型";
+            workshopGateTitleEl.textContent = "需要先部署本地模型";
             workshopGateLeadEl.textContent = WORKSHOP_SETUP_LEAD;
             workshopGateActionsEl.hidden = false;
             workshopCopyNoteEl.hidden = true;
@@ -6839,26 +6835,26 @@ body[data-theme="crimson"] {
           attack_event: { banner_served: "诱饵响应", honey_triggered: "瓮城触陷" },
           reason: {
             unreachable: "无法连接", timeout: "超时", invalid_json: "返回数据格式异常", bad_payload: "返回数据异常",
-            growth_channel_missing: "成长通道缺失", embodiment_disabled: "具身模式已关闭", local_api_error: "本机接口异常",
+            growth_channel_missing: "成长通道缺失", embodiment_disabled: "功能已关闭", local_api_error: "操作失败",
             bad_base_url: "地址配置异常", empty_message: "消息为空", message_too_long: "消息过长", invalid_session_id: "会话标识不合法",
             invalid_action: "操作不合法", empty_ids: "未选择消息", empty_action_ids: "未选择条目", snapshot_error: "快照异常",
-            admin_token_not_configured: "未配置管理员令牌", nginx_frpc_not_observed_by_this_process: "本进程未观测到外沿",
-            local_api_unreachable: "本机接口不可达", control_failed: "控制请求失败", add_failed: "登记失败", remove_failed: "移除失败",
-            delete_failed: "删除失败", update_failed: "更新失败", confirm_failed: "确认失败", local_api_error: "本机接口异常",
-            invalid_admin_token: "管理员令牌不匹配", confirm_token_missing_or_consumed: "确认已失效，请重试",
+            admin_token_not_configured: "控制功能未就绪", nginx_frpc_not_observed_by_this_process: "外部网络状态未知",
+            local_api_unreachable: "本机服务不可达", control_failed: "操作失败", add_failed: "登记失败", remove_failed: "移除失败",
+            delete_failed: "删除失败", update_failed: "更新失败", confirm_failed: "确认失败",
+            invalid_admin_token: "验证失败，请重试", confirm_token_missing_or_consumed: "确认已失效，请重试",
             confirm_token_expired: "确认已超时，请重试", confirm_token_action_mismatch: "确认内容不一致，请重试",
-            unsupported_action: "不支持的操作", unknown_or_retired_weapon: "未知或已退役的武器",
-            firewall_admin_token_unavailable: "本机防壁令牌不可用", id_required: "缺少必填标识", weapon_required: "缺少武器标识",
-            path_required: "请填写项目目录路径", path_not_found: "项目目录不存在或不是目录", path_is_mother: "不能把硅炁自身登记为肢体",
-            id_invalid: "无法从目录名生成合法 id", id_exists: "标识已存在", path_exists: "该目录已登记", id_not_found: "未找到已登记仓",
-            kind_invalid: "项目类型不合法", tier_invalid: "接入层级不合法", cannot_remove_mother: "不能移除母仓",
+            unsupported_action: "当前不支持这个操作", unknown_or_retired_weapon: "该功能不可用",
+            firewall_admin_token_unavailable: "控制功能暂不可用", id_required: "缺少必要信息", weapon_required: "缺少操作对象",
+            path_required: "请填写项目文件夹路径", path_not_found: "项目文件夹不存在或不是目录", path_is_mother: "不能把硅炁自身登记为项目",
+            id_invalid: "无法从文件夹名生成标识", id_exists: "标识已存在", path_exists: "该文件夹已登记", id_not_found: "未找到已登记项目",
+            kind_invalid: "项目类型不合法", tier_invalid: "接入层级不合法", cannot_remove_mother: "不能移除本机硅炁",
             registry_bom: "注册表编码异常（BOM）", registry_nul: "注册表编码异常（NUL）", registry_missing: "注册表缺失", registry_invalid: "注册表格式异常",
-            memory_not_found: "记忆不存在或已删除", content_required: "内容不能为空", project_id_required: "项目记忆需填写项目 id",
-            node_not_found: "节点不存在或图谱已变化", node_required: "缺少节点标识", apply_failed: "执行失败",
-            file_missing: "探测器数据尚未产出", no_events: "无事件", no_data: "暂无数据",
+            memory_not_found: "记忆不存在或已删除", content_required: "内容不能为空", project_id_required: "项目记忆需填写所属项目",
+            node_not_found: "节点不存在或图谱已变化", node_required: "缺少节点标识", apply_failed: "操作失败",
+            file_missing: "数据尚未生成", no_events: "无记录", no_data: "暂无数据",
           },
           agent: { "nv-yao": "女妖", "hu-mei-ren": "狐美人", "zhuo-mu-niao": "啄木鸟", "lao-gui": "老龟", "hong-yan": "鸿雁", "hei-xiong-jing": "黑熊精", "qing-she-ya-tou": "青蛇丫头", "liu-yi-fei": "柳亦菲", "song-shi": "宋狮", "xian-he": "仙鹤", "yu-yan": "雨燕", "xie-zhi": "蝎子", "di-ting": "谛听" },
-          source: { digest_scheduler: "每日播报", patrol: "巡检", patrol_git: "巡检·代码提交", patrol_chain_health: "巡检·链路健康", patrol_starmap_alignment: "巡检·星图对齐", patrol_execution_engine_health: "巡检·执行引擎", patrol_repo_registry: "巡检·子仓登记", patrol_model_usage: "巡检·模型用量", patrol_nine_chain_bridge: "巡检·九链桥", patrol_offsite_backup: "巡检·异盘备份", patrol_feedback_health: "巡检·反馈健康", repo_pulse: "子仓脉搏", governance_check: "治理检查", retrospective_scheduler: "复盘提醒", weekly_review: "周度复盘", guardian_daemon: "守护进程", homeostatic: "稳态", siqqis_core_feedback_aggregation: "反馈聚合", starmap_drift: "星图漂移", rule_drift: "规则漂移", king_daemon_governance: "守护治理", spot_check_trace: "代码抽检", spot_check_traces: "代码抽检", auto_queue_promote: "队列晋升", starmap_drift: "星图漂移", manual: "手动" },
+          source: { digest_scheduler: "每日摘要", patrol: "系统巡检", patrol_git: "代码更新", patrol_chain_health: "系统巡检", patrol_starmap_alignment: "系统巡检", patrol_execution_engine_health: "系统巡检", patrol_repo_registry: "项目动态", patrol_model_usage: "模型用量", patrol_nine_chain_bridge: "系统巡检", patrol_offsite_backup: "备份检查", patrol_feedback_health: "用户反馈", repo_pulse: "项目动态", governance_check: "状态检查", retrospective_scheduler: "回顾提醒", weekly_review: "每周回顾", guardian_daemon: "系统守护", homeostatic: "状态维护", siqqis_core_feedback_aggregation: "反馈汇总", starmap_drift: "系统检查", rule_drift: "规则检查", king_daemon_governance: "系统治理", spot_check_trace: "代码检查", spot_check_traces: "代码检查", auto_queue_promote: "待处理事项", manual: "手动" },
         };
         function zhText(map, key, fallback = "未知") {
           if (key == null || key === "") return fallback;
@@ -6916,7 +6912,7 @@ body[data-theme="crimson"] {
         const growthStateChipEl = $("growth-state-chip");
         const railGrowthEl = $("rail-growth");
         const growthRefreshEl = $("growth-refresh");
-        const GROWTH_STATE_LABEL = { connected: "已连硅炁", unavailable: "未连接硅炁", disabled: "具身模式已关闭" };
+        const GROWTH_STATE_LABEL = { connected: "已连接", unavailable: "未连接", disabled: "已关闭" };
         const growthOpenDetails = new Set();
         let growthBusy = false;
         let growthLastData = null;
@@ -6966,7 +6962,7 @@ body[data-theme="crimson"] {
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = "growth-detail-btn";
-            btn.textContent = open ? "收起口径" : "查看口径";
+            btn.textContent = open ? "收起详情" : "查看详情";
             btn.setAttribute("aria-expanded", open ? "true" : "false");
             const detail = document.createElement("div");
             detail.className = "growth-detail";
@@ -6977,7 +6973,7 @@ body[data-theme="crimson"] {
               if (next) growthOpenDetails.add(key);
               else growthOpenDetails.delete(key);
               detail.hidden = !next;
-              btn.textContent = next ? "收起口径" : "查看口径";
+              btn.textContent = next ? "收起详情" : "查看详情";
               btn.setAttribute("aria-expanded", next ? "true" : "false");
             });
             card.append(btn, detail);
@@ -7018,8 +7014,8 @@ body[data-theme="crimson"] {
             const reason = data && data.reason ? `（${zhReason(data.reason)}）` : "";
             const box = mindEl("div", "growth-metric is-wide");
             const msg = state === "disabled"
-              ? "具身模式已关闭（PET_EMBODIMENT=off）。成长摘要未知。"
-              : `未连上硅炁${reason}。成长摘要未知，不做估算。`;
+              ? "功能已关闭。成长摘要未知。"
+              : `未连上硅炁${reason}。成长摘要未知。`;
             box.append(mindEl("div", "growth-empty", msg));
             growthBodyEl.append(box);
             return;
@@ -7034,21 +7030,21 @@ body[data-theme="crimson"] {
             chStatus,
             chWarm ? "warn" : "ok",
             true,
-            "来源：observation.growth 通道；status / freshness 原样透传，unknown 不补 0。",
+            "显示成长数据的更新时间与状态。",
             (card) => {
               const row = document.createElement("div");
               row.className = "growth-channel";
               const item1 = document.createElement("span");
               item1.className = "growth-channel-item";
-              item1.textContent = `通道状态 ${chStatus}`;
+              item1.textContent = `状态 ${chStatus}`;
               const item2 = document.createElement("span");
               item2.className = "growth-channel-item";
-              item2.textContent = `新鲜度 ${freshTier}${ch && ch.age_sec != null ? ` · ${ch.age_sec} 秒前` : ""}`;
+              item2.textContent = `更新 ${freshTier}${ch && ch.age_sec != null ? ` · ${ch.age_sec} 秒前` : ""}`;
               row.append(item1, item2);
               if (ch && ch.empty_reason) {
                 const item3 = document.createElement("span");
                 item3.className = "growth-channel-item";
-                item3.textContent = `原因 ${zhText(ZH_TEXT.measure, ch.empty_reason, ch.empty_reason)}`;
+                item3.textContent = `说明 ${zhText(ZH_TEXT.measure, ch.empty_reason, ch.empty_reason)}`;
                 row.append(item3);
               }
               card.append(row);
@@ -7069,7 +7065,7 @@ body[data-theme="crimson"] {
               st && st.data_available === true ? "数据可用" : st && st.data_available === false ? "数据不可用" : "未知",
               st && st.data_available === true ? "ok" : "warn",
               false,
-              "来源：observation.growth.skill_tree；仅当 percentage 有值才绘制进度环，满分口径缺失时只显示总分、不伪造百分比。",
+              "显示技能树总分与完成度；暂无数据时不显示百分比。",
               (card) => {
                 const row = document.createElement("div");
                 row.className = "growth-score-row";
@@ -7092,7 +7088,7 @@ body[data-theme="crimson"] {
                 note.className = "growth-note";
                 note.textContent = pctDisplay != null
                   ? `完成度 ${Math.round(pctDisplay)}%`
-                  : (st && st.total_max ? `满分 ${st.total_max}` : "满分口径未提供（不伪造完成度）");
+                  : (st && st.total_max ? `总分上限 ${st.total_max}` : "暂无完成度信息");
                 copy.append(main, note);
                 row.append(ring, copy);
                 card.append(row);
@@ -7109,7 +7105,7 @@ body[data-theme="crimson"] {
               thVerdict,
               th && th.verdict === "active" ? "ok" : "warn",
               false,
-              "来源：observation.growth.thinking；条长按三项最大值归一，缺失/0 如实显示（0 表示尚无记录）。",
+              "节点、关系与使用次数统计（0 表示暂无记录）。",
               (card) => {
                 const vals = [th && th.nodes_total, th && th.edges_total, th && th.usage_total]
                   .map((v) => (typeof v === "number" && Number.isFinite(v) ? v : null))
@@ -7136,7 +7132,7 @@ body[data-theme="crimson"] {
               cg ? (cg.has_notes === true ? "有笔记" : "暂无笔记") : "未知",
               cg && cg.has_notes === true ? "ok" : "warn",
               false,
-              "来源：observation.growth.context_gain；clarity_score 为 0..1 时按百分比显示，缺失显示未知。",
+              "上下文笔记数量与清晰度统计。",
               (card) => {
                 if (!cg) {
                   card.append(mindEl("div", "growth-empty", "上下文增益数据未知"));
@@ -7164,10 +7160,10 @@ body[data-theme="crimson"] {
               evMissing ? "未提供" : zhText(ZH_TEXT.measure, ev.status, "未知"),
               evMissing ? "warn" : "ok",
               false,
-              "来源：observation.growth.evolution；缺失字段显示「未知」不补 0；接受率仅在有值时显示。",
+              "演化建议的总数、待处理、已接受与接受率。",
               (card) => {
                 if (evMissing) {
-                  card.append(mindEl("div", "growth-empty", "演化统计未提供（缺失显示未知，不补 0）"));
+                  card.append(mindEl("div", "growth-empty", "暂无演化统计"));
                   return;
                 }
                 const stats = document.createElement("div");
@@ -7185,7 +7181,7 @@ body[data-theme="crimson"] {
           const updated = document.createElement("div");
           updated.className = "growth-updated";
           const ts = data.generated_at ? String(data.generated_at).replace("T", " ").replace("Z", "") : "";
-          updated.textContent = `数据更新：${ts ? ts.slice(0, 19) : "未知"}`;
+          updated.textContent = `更新于 ${ts ? ts.slice(0, 19) : "未知"}`;
           growthBodyEl.append(channelCard, grid, updated);
         }
         async function refreshGrowth(opts) {
@@ -7312,11 +7308,11 @@ body[data-theme="crimson"] {
             modelApiKeyEl.placeholder = d.has_api_key ? "已配置（留空表示不修改）" : "请输入 API Key";
           }
           if (modelConfigured) {
-            setModelStatus(`已配置：${d.model || ""} · ${d.endpoint || ""}${d.has_api_key ? " · Key 已保存" : " · 无需 Key"}`, "ok");
+            setModelStatus(`已配置：${d.model || ""}${d.has_api_key ? " · Key 已保存" : " · 无需 Key"}`, "ok");
           } else if (d.core_home_configured === false) {
-            setModelStatus("未配置 SIQQIS_CORE_HOME，无法定位产品数据目录", "error");
+            setModelStatus("无法找到本机数据目录，暂时无法保存模型配置", "error");
           } else {
-            setModelStatus("未配置：填写后保存即可用于对话与后台调用", "");
+            setModelStatus("未配置：填写后保存即可使用", "");
           }
           setChatComposerBlocked(!modelConfigured);
         }
@@ -7332,7 +7328,7 @@ body[data-theme="crimson"] {
             }
             if (!data || data.ok === false) {
               setModelChip("unavailable");
-              setModelStatus("未连上桌宠本机服务（/api/pet/model-config）", "error");
+              setModelStatus("未连上本机服务，请稍后重试", "error");
               return data;
             }
             renderModelStatus(data);
@@ -7432,7 +7428,9 @@ body[data-theme="crimson"] {
         const projectsKindEl = $("projects-kind");
         const projectsTierEl = $("projects-tier");
         const projectsAddEl = $("projects-add");
-        const PROJECTS_STATE_LABEL = { connected: "已连接", unavailable: "未连接", disabled: "具身模式已关闭" };
+        const PROJECTS_STATE_LABEL = { connected: "已连接", unavailable: "未连接", disabled: "已关闭" };
+        const PROJECT_KIND_ZH = { agent_light: "轻量代理", agent_independent: "独立代理", resource: "资源库", artifact: "产物库" };
+        const PROJECT_TIER_ZH = { light: "轻量", full: "完整", passive: "只读" };
         let projectsBusy = false;
         let projectsWriting = false;
         let projectsLastData = null;
@@ -7454,10 +7452,10 @@ body[data-theme="crimson"] {
           const map = {
             ok: "正常",
             unreachable: "不可达",
-            not_git: "非 git 仓",
-            empty_repo: "空仓（无提交）",
-            unpulsed: "待脉动",
-            no_pulse: "尚未脉动",
+            not_git: "不是 Git 项目",
+            empty_repo: "空项目",
+            unpulsed: "待刷新",
+            no_pulse: "尚未刷新",
             invalid: "无效路径",
           };
           return map[state] || state || "未知";
@@ -7473,31 +7471,28 @@ body[data-theme="crimson"] {
           if (!projectsListEl) return;
           projectsListEl.innerHTML = "";
           if (!connected) {
-            setProjectsStatus(`未连上本机核心（${d.reason || "unavailable"}）`, "error");
+            setProjectsStatus(`未连上硅炁（${zhReason(d.reason || "unavailable")}）`, "error");
             return;
           }
           const pulse = d.pulse && typeof d.pulse === "object" ? d.pulse : {};
           const repos = Array.isArray(d.repos) ? d.repos : [];
           if (pulse.available) {
             const age = typeof pulse.age_seconds === "number" ? Math.round(pulse.age_seconds) : null;
-            setProjectsStatus(`脉动 ${pulse.probed_at || ""}${age != null ? ` · ${age} 秒前` : ""}${pulse.stale ? " · 已过期" : ""}`, pulse.stale ? "error" : "");
+            setProjectsStatus(`最近刷新 ${kFmtTs(pulse.probed_at)}${age != null ? ` · ${age} 秒前` : ""}${pulse.stale ? " · 较久未更新" : ""}`, pulse.stale ? "error" : "");
           } else {
-            setProjectsStatus(`尚无脉动快照（${pulse.error || "pulse_missing"}）`, "error");
+            setProjectsStatus("尚未刷新", "error");
           }
           if (!d.registry_ok) {
             const err = document.createElement("div");
             err.className = "projects-empty";
-            err.textContent = `连仓注册表不可用：${d.registry_error || "registry_invalid"}`;
+            err.textContent = "项目列表暂时不可用，请稍后重试。";
             projectsListEl.append(err);
             return;
           }
           if (!repos.length) {
             const empty = document.createElement("div");
             empty.className = "projects-empty";
-            empty.textContent = "还没有登记任何项目仓。可在上方表单直接登记（只写注册表，不改项目文件），或在安装目录执行下面命令后点「刷新脉动」：";
-            const code = document.createElement("code");
-            code.textContent = "python engine/scripts/governance/repo_link.py add --path <你的项目目录>";
-            empty.append(code);
+            empty.textContent = "还没有登记项目，在上方填写项目文件夹路径即可登记。";
             projectsListEl.append(empty);
             return;
           }
@@ -7508,7 +7503,7 @@ body[data-theme="crimson"] {
             head.className = "projects-row-head";
             const role = document.createElement("span");
             role.className = "projects-badge" + (r.role === "mother" ? " role-mother" : "");
-            role.textContent = r.role === "mother" ? "母仓" : "肢体";
+            role.textContent = r.role === "mother" ? "本机" : "项目";
             const name = document.createElement("span");
             name.className = "projects-name";
             name.textContent = r.name || r.id || "?";
@@ -7519,13 +7514,12 @@ body[data-theme="crimson"] {
             const meta = document.createElement("div");
             meta.className = "projects-meta";
             const bits = [];
-            if (r.kind) bits.push(r.kind);
-            if (r.tier) bits.push(r.tier);
-            if (r.head) bits.push(`head ${r.head}`);
+            if (r.kind) bits.push(PROJECT_KIND_ZH[r.kind] || r.kind);
+            if (r.tier) bits.push(PROJECT_TIER_ZH[r.tier] || r.tier);
             if (r.branch) bits.push(`分支 ${r.branch}`);
             if (typeof r.dirty_count === "number") bits.push(r.dirty_count > 0 ? `未提交改动 ${r.dirty_count}` : "工作区干净");
             if (typeof r.git_commits === "number") bits.push(`${r.git_commits} 提交`);
-            meta.textContent = bits.join(" · ") || "无实测数据";
+            meta.textContent = bits.join(" · ") || "暂无状态数据";
             const pathEl = document.createElement("div");
             pathEl.className = "projects-path";
             pathEl.textContent = r.path || "";
@@ -7558,7 +7552,7 @@ body[data-theme="crimson"] {
           if (projectsPendingRemove !== id) {
             clearProjectsPendingRemove();
             projectsPendingRemove = id;
-            setProjectsStatus(`再点一次「确认移除」将删除 ${id} 的连仓登记（不改项目文件）`, "");
+            setProjectsStatus("再点一次「确认移除」将移除这个项目的登记（不影响项目文件）", "");
             if (projectsLastData) renderProjects(projectsLastData);
             projectsPendingTimer = setTimeout(() => {
               if (projectsPendingRemove === id) {
@@ -7583,7 +7577,7 @@ body[data-theme="crimson"] {
             }
             if (res && res.ok) {
               clearProjectsPendingRemove();
-              notify({ kind: "system", tag: "项目", title: `已移除连仓：${id}`, key: "projects-remove-done", ttl: 2400 });
+              notify({ kind: "system", tag: "项目", title: `已移除项目：${id}`, key: "projects-remove-done", ttl: 2400 });
               projectsWriting = false;
               if (projectsAddEl) projectsAddEl.disabled = false;
               await refreshProjects({ trigger: true });
@@ -7613,7 +7607,7 @@ body[data-theme="crimson"] {
           if (projectsTierEl && projectsTierEl.value) body.tier = projectsTierEl.value;
           projectsWriting = true;
           if (projectsAddEl) projectsAddEl.disabled = true;
-          setProjectsStatus(`正在登记 ${p}…`, "");
+          setProjectsStatus("正在登记项目…", "");
           try {
             let res = null;
             try {
@@ -7626,7 +7620,7 @@ body[data-theme="crimson"] {
               if (projectsIdEl) projectsIdEl.value = "";
               if (projectsDisplayNameEl) projectsDisplayNameEl.value = "";
               clearProjectsPendingRemove();
-              notify({ kind: "system", tag: "项目", title: "项目已登记，正在脉动", key: "projects-add-done", ttl: 2400 });
+              notify({ kind: "system", tag: "项目", title: "项目已登记，正在刷新状态", key: "projects-add-done", ttl: 2400 });
               projectsWriting = false;
               if (projectsAddEl) projectsAddEl.disabled = false;
               await refreshProjects({ trigger: true });
@@ -7698,14 +7692,17 @@ body[data-theme="crimson"] {
         const knowledgeRefreshEl = $("knowledge-refresh");
         let knowledgeTab = "overview";
         let knowledgeOverviewBusy = false;
-        const KNOWLEDGE_STATE_LABEL = { connected: "已连接", unavailable: "未连接", disabled: "具身模式已关闭" };
-        const KG_USAGE_ZH = { citable: "可引", candidate_only: "仅候选", unknown: "未知" };
+        const KNOWLEDGE_STATE_LABEL = { connected: "已连接", unavailable: "未连接", disabled: "已关闭" };
+        const KG_USAGE_ZH = { citable: "可引用", candidate_only: "仅供参考", unknown: "未知" };
+        const MEMORY_KIND_ZH = { feedback: "反馈", reference: "参考", user: "用户", preference: "偏好", decision: "决策", pattern: "模式", fact: "事实", note: "笔记" };
+        const KG_TYPE_ZH = { doc: "文档", docs: "文档", code_unit: "代码", code_units: "代码", module: "模块", modules: "模块", repo: "仓库", repos: "仓库", memory: "记忆", memories: "记忆" };
+        const KG_REL_ZH = { belongs_to: "归属", imports: "引用", references_doc: "参考文档", documents: "说明文档", relates: "关联" };
         const KG_WARNING_ZH = {
           memory_unavailable: "记忆库不可用",
-          memory_ingest_stale: "宿主导入已过期",
-          graph_missing: "知识图谱未构建",
-          kg_confidence_candidate_only: "图谱置信不足（仅候选）",
-          not_integrated: "9D 记忆未接入",
+          memory_ingest_stale: "记忆导入较久未更新",
+          graph_missing: "知识图谱尚未构建",
+          kg_confidence_candidate_only: "知识图谱可信度不足",
+          not_integrated: "9D 记忆尚未接入",
         };
 
         function setKnowledgeChip(state) {
@@ -7727,16 +7724,24 @@ body[data-theme="crimson"] {
         }
         function kFreshnessZh(fresh) {
           const st = fresh && fresh.state ? fresh.state : "unknown";
-          const map = { fresh: "新鲜", stale: "陈旧", unknown: "未知" };
-          const age = fresh && typeof fresh.age_sec === "number" ? ` · ${fresh.age_sec}s 前` : "";
+          const map = { fresh: "刚刚更新", stale: "较久未更新", unknown: "未知" };
+          let age = "";
+          if (fresh && typeof fresh.age_sec === "number") {
+            const sec = Math.max(0, Math.round(fresh.age_sec));
+            age = sec < 60 ? ` · ${sec} 秒前` : sec < 3600 ? ` · ${Math.round(sec / 60)} 分钟前` : ` · ${Math.round(sec / 3600)} 小时前`;
+          }
           return `${map[st] || "未知"}${age}`;
+        }
+        function kFmtTs(ts) {
+          if (!ts) return "未知";
+          return String(ts).replace("T", " ").replace("Z", "").slice(0, 19);
         }
         function kPct(part, total) {
           const p = Number(part) || 0;
           const t = Number(total) || 0;
           return t > 0 ? Math.round((p / t) * 100) : 0;
         }
-        function kBarList(title, entries, maxItems = 5) {
+        function kBarList(title, entries, maxItems = 5, labelMap = null) {
           const wrap = kEl("div", "knowledge-bars");
           const head = kEl("div", "knowledge-metric-title", title);
           wrap.append(head);
@@ -7751,7 +7756,7 @@ body[data-theme="crimson"] {
           const max = Math.max(...pairs.map(([, v]) => v), 1);
           for (const [name, val] of pairs) {
             const row = kEl("div", "knowledge-bar-row");
-            row.append(kEl("span", "knowledge-bar-label", name));
+            row.append(kEl("span", "knowledge-bar-label", (labelMap && labelMap[name]) || name));
             const track = kEl("span", "knowledge-bar-track");
             const fill = kEl("span", "knowledge-bar-fill");
             fill.style.width = `${Math.max(4, Math.round((val / max) * 100))}%`;
@@ -7794,7 +7799,7 @@ body[data-theme="crimson"] {
           const d = data && typeof data === "object" ? data : {};
           if (d.ok !== true) {
             setKnowledgeOverviewStatus(`未连上知识总览（${zhReason(d.reason || "unavailable")}）`, "error");
-            knowledgeOverviewEl.append(kEl("div", "kg-empty", `知识总览不可用（${zhReason(d.reason || "unavailable")}）。记忆与图谱仍可在上方标签页单独打开。`));
+            knowledgeOverviewEl.append(kEl("div", "kg-empty", `知识总览暂时不可用（${zhReason(d.reason || "unavailable")}）。记忆与知识图谱仍可在上方标签页查看。`));
             return;
           }
           const mem = d.memory && typeof d.memory === "object" ? d.memory : {};
@@ -7808,6 +7813,8 @@ body[data-theme="crimson"] {
           const ingest = mem.last_ingest && typeof mem.last_ingest === "object" ? mem.last_ingest : {};
           const rotation = mem.rotation && typeof mem.rotation === "object" ? mem.rotation : {};
           const lastBuild = kg.last_build && typeof kg.last_build === "object" ? kg.last_build : {};
+          const ingestRun = ingest.run && typeof ingest.run === "object" ? ingest.run : null;
+          const rotationLabel = rotation.mode === "soft_delete_only" ? "仅支持手动删除" : (rotation.auto_archive ? "自动清理已开启" : "未启用自动清理");
 
           // ── 记忆池卡 ──
           const memKids = [];
@@ -7827,15 +7834,13 @@ body[data-theme="crimson"] {
             legend.append(kEl("span", "", `用户记忆 ${userN} · 项目记忆 ${projN}`));
             donutRow.append(donut, legend);
             memKids.push(donutRow);
-            const kindBars = kBarList("类型分布", mStats.by_kind || {}, 5);
-            memKids.push(kindBars);
+            memKids.push(kBarList("类型分布", mStats.by_kind || {}, 5, MEMORY_KIND_ZH));
             const kv = kEl("div", "knowledge-kv");
-            const ingestRun = ingest.run && typeof ingest.run === "object" ? ingest.run : null;
             const ingestDesc = ingest.at
-              ? `${ingest.at} · ${kFreshnessZh(ingest.freshness)}${ingestRun && ingestRun.ran === true ? ` · 新增 ${ingestRun.inserted ?? "?"} / 更新 ${ingestRun.updated ?? "?"}` : ""}`
-              : "尚未记录导入";
-            const el1 = kEl("span"); el1.append("宿主导入 ", kEl("b", "", ingestDesc)); kv.append(el1);
-            const el2 = kEl("span"); el2.append("记忆轮转 ", kEl("b", "", rotation.mode === "soft_delete_only" ? "仅软删除" : String(rotation.mode || "未知"))); kv.append(el2);
+              ? `${kFmtTs(ingest.at)} · ${kFreshnessZh(ingest.freshness)}${ingestRun && ingestRun.ran === true ? ` · 新增 ${ingestRun.inserted ?? "?"} / 更新 ${ingestRun.updated ?? "?"}` : ""}`
+              : "尚未导入";
+            const el1 = kEl("span"); el1.append("最近导入 ", kEl("b", "", ingestDesc)); kv.append(el1);
+            const el2 = kEl("span"); el2.append("轮转 ", kEl("b", "", rotationLabel)); kv.append(el2);
             memKids.push(kv);
           } else {
             memKids.push(kEl("div", "kg-empty", `记忆库不可用（${zhReason(mem.reason || "memory_unavailable")}）`));
@@ -7843,9 +7848,9 @@ body[data-theme="crimson"] {
           const memCard = kMetricCard(
             "记忆池",
             mem.available && mStats ? String(Number(mStats.total) || 0) : "未知",
-            "条活跃记忆",
+            "条记忆",
             mem.available && mStats ? [
-              { text: `软删 ${Number(mStats.deleted) || 0}`, tone: (Number(mStats.deleted) || 0) > 0 ? "warn" : "" },
+              { text: `已删除 ${Number(mStats.deleted) || 0}`, tone: (Number(mStats.deleted) || 0) > 0 ? "warn" : "" },
               { text: `用户 ${Number((mStats.by_scope || {}).user) || 0}` },
               { text: `项目 ${Number((mStats.by_scope || {}).project) || 0}` },
             ] : [{ text: "不可用", tone: "bad" }],
@@ -7858,33 +7863,25 @@ body[data-theme="crimson"] {
           if (kg.available) {
             const chips = [];
             const policy = String(confidence.usage_policy || "unknown");
-            chips.push({ text: `置信：${KG_USAGE_ZH[policy] || policy}`, tone: policy === "citable" ? "ok" : policy === "candidate_only" ? "warn" : "" });
-            if (typeof confidence.coverage === "number") chips.push({ text: `覆盖 ${Math.round(confidence.coverage * 100)}%` });
-            if (typeof confidence.ambiguous_ratio === "number") chips.push({ text: `候选边 ${Math.round(confidence.ambiguous_ratio * 100)}%`, tone: confidence.ambiguous_ratio >= 0.25 ? "warn" : "" });
+            chips.push({ text: `可信度：${KG_USAGE_ZH[policy] || policy}`, tone: policy === "citable" ? "ok" : policy === "candidate_only" ? "warn" : "" });
+            if (typeof confidence.coverage === "number") chips.push({ text: `可信覆盖 ${Math.round(confidence.coverage * 100)}%` });
+            if (typeof confidence.ambiguous_ratio === "number") chips.push({ text: `待确认关系 ${Math.round(confidence.ambiguous_ratio * 100)}%`, tone: confidence.ambiguous_ratio >= 0.25 ? "warn" : "" });
             const kv = kEl("div", "knowledge-kv");
-            const el1 = kEl("span"); el1.append("构建 ", kEl("b", "", kgSummary.built_at || lastBuild.at || "未知")); kv.append(el1);
-            const el2 = kEl("span"); el2.append("新鲜度 ", kEl("b", "", kFreshnessZh(lastBuild.freshness || {}))); kv.append(el2);
-            const run = lastBuild.run && typeof lastBuild.run === "object" ? lastBuild.run : null;
-            if (run) {
-              const el3 = kEl("span"); el3.append("最近构建 ", kEl("b", "", `rc=${run.rc ?? "?"}`)); kv.append(el3);
-            }
+            const el1 = kEl("span"); el1.append("更新于 ", kEl("b", "", kFmtTs(kgSummary.built_at || lastBuild.at))); kv.append(el1);
+            const el2 = kEl("span"); el2.append("数据状态 ", kEl("b", "", kFreshnessZh(lastBuild.freshness || {}))); kv.append(el2);
             const typeEntries = kgSummary.by_type || (kgCounts ? {
               docs: kgCounts.docs, code_units: kgCounts.code_units, modules: kgCounts.modules,
               repos: kgCounts.repos, memories: kgCounts.memories,
             } : {});
-            kgKids.push(kBarList("节点类型", typeEntries, 5));
-            kgKids.push(kBarList("关系类型", kgSummary.by_relation || {}, 5));
+            kgKids.push(kBarList("节点类型", typeEntries, 5, KG_TYPE_ZH));
+            kgKids.push(kBarList("关系类型", kgSummary.by_relation || {}, 5, KG_REL_ZH));
             kgKids.push(kv);
-            kgCard = kMetricCard(
-              "知识图谱",
-              String(Number(kgCounts && kgCounts.nodes != null ? kgCounts.nodes : (kgSummary.node_count != null ? kgSummary.node_count : 0))),
-              `节点 · ${Number(kgCounts && kgCounts.edges != null ? kgCounts.edges : (kgSummary.edge_count != null ? kgSummary.edge_count : 0))} 边`,
-              chips,
-              kgKids,
-            );
+            const nodeN = Number(kgCounts && kgCounts.nodes != null ? kgCounts.nodes : (kgSummary.node_count != null ? kgSummary.node_count : 0));
+            const edgeN = Number(kgCounts && kgCounts.edges != null ? kgCounts.edges : (kgSummary.edge_count != null ? kgSummary.edge_count : 0));
+            kgCard = kMetricCard("知识图谱", String(nodeN), `${edgeN} 条关系`, chips, kgKids);
           } else {
-            kgKids.push(kEl("div", "kg-empty", `知识图谱未构建（${zhReason(kg.reason || "graph_missing")}）`));
-            kgCard = kMetricCard("知识图谱", "未知", "节点", [{ text: "未构建", tone: "bad" }], kgKids);
+            kgKids.push(kEl("div", "kg-empty", `知识图谱尚未构建（${zhReason(kg.reason || "graph_missing")}）`));
+            kgCard = kMetricCard("知识图谱", "未知", "个节点", [{ text: "尚未构建", tone: "bad" }], kgKids);
           }
           const grid = kEl("div", "knowledge-grid");
           grid.append(memCard, kgCard);
@@ -7894,59 +7891,60 @@ body[data-theme="crimson"] {
           const flowCard = kEl("div", "knowledge-metric");
           flowCard.append(kEl("div", "knowledge-section-title", "生命周期"));
           const flow = kEl("div", "knowledge-flow");
-          const ingestAt = ingest.at;
-          const ingestTone = ingestAt ? (((ingest.freshness || {}).state === "fresh") ? "ok" : ((ingest.freshness || {}).state === "stale" ? "warn" : "")) : "bad";
-          const ingestRun = ingest.run && typeof ingest.run === "object" ? ingest.run : null;
+          const ingestTone = ingest.at ? (((ingest.freshness || {}).state === "fresh") ? "ok" : ((ingest.freshness || {}).state === "stale" ? "warn" : "")) : "bad";
+          let ingestExtra = "";
+          if (ingestRun && ingestRun.ran === true) ingestExtra = ` · 新增 ${ingestRun.inserted ?? "?"} / 更新 ${ingestRun.updated ?? "?"}`;
+          else if (ingestRun && ingestRun.reason === "not_due") ingestExtra = " · 本周期无需导入";
           flow.append(kFlowStep(
             ingestTone,
-            "宿主记忆导入 → 记忆库",
-            ingestAt
-              ? `${ingestAt} · ${kFreshnessZh(ingest.freshness || {})}${ingestRun && ingestRun.ran === true ? ` · 扫描 ${ingestRun.files_scanned ?? "?"} / 新增 ${ingestRun.inserted ?? "?"} / 更新 ${ingestRun.updated ?? "?"}` : (ingestRun && ingestRun.reason ? ` · 当前周期：${ingestRun.reason}` : "")}`
-              : "尚无导入记录（会随核心调度周期尝试只读导入宿主记忆目录）",
+            "从 AI 工具导入 → 记忆库",
+            ingest.at ? `${kFmtTs(ingest.at)} · ${kFreshnessZh(ingest.freshness || {})}${ingestExtra}` : "尚未导入",
           ));
           flow.append(kFlowStep(
             mem.available ? "ok" : "bad",
-            "记忆库（memories.db）",
+            "记忆库",
             mem.available && mStats
-              ? `活跃 ${Number(mStats.total) || 0} 条 · 软删 ${Number(mStats.deleted) || 0} 条 · 轮转：${rotation.note || "未启用自动归档"}`
-              : `不可用（${mem.reason || "memory_unavailable"}）`,
+              ? `共 ${Number(mStats.total) || 0} 条 · 已删除 ${Number(mStats.deleted) || 0} 条 · 轮转：${rotationLabel}`
+              : `不可用（${zhReason(mem.reason || "memory_unavailable")}）`,
           ));
+          const kgNodeN = Number((kgCounts || {}).nodes ?? kgSummary.node_count ?? 0);
+          const kgEdgeN = Number((kgCounts || {}).edges ?? kgSummary.edge_count ?? 0);
           flow.append(kFlowStep(
             kg.available ? ((lastBuild.freshness || {}).state === "stale" ? "warn" : "ok") : "bad",
-            "知识图谱（派生索引）",
+            "知识图谱",
             kg.available
-              ? `${kgSummary.built_at || lastBuild.at || "未知"} · ${kFreshnessZh(lastBuild.freshness || {})} · 节点 ${Number((kgCounts || {}).nodes ?? kgSummary.node_count ?? 0)} / 边 ${Number((kgCounts || {}).edges ?? kgSummary.edge_count ?? 0)}`
-              : `未构建（${kg.reason || "graph_missing"}）`,
+              ? `更新于 ${kFmtTs(kgSummary.built_at || lastBuild.at)} · ${kFreshnessZh(lastBuild.freshness || {})} · ${kgNodeN} 个节点 / ${kgEdgeN} 条关系`
+              : `尚未构建（${zhReason(kg.reason || "graph_missing")}）`,
           ));
           flow.append(kFlowStep(
             nine.available ? ((nine.pending_sync || 0) > 0 ? "warn" : "ok") : "warn",
-            "9D 记忆总线",
+            "9D 记忆",
             nine.available
-              ? `${nine.total ?? "?"} 条活跃 · 待同步 ${nine.pending_sync ?? "?"} · 来源 ${nine.source || "nine_d_memories.json"}`
-              : (nine.note || "单发行包未接入 9D 记忆总线（仅只读状态，不伪造数据）"),
+              ? `${nine.total ?? "?"} 条 · 待同步 ${nine.pending_sync ?? "?"}`
+              : "尚未接入（当前使用本机记忆库）",
           ));
           flowCard.append(flow);
           knowledgeOverviewEl.append(flowCard);
 
-          // ── 治理健康 ──
+          // ── 状态概览 ──
           const govCard = kEl("div", "knowledge-metric");
-          govCard.append(kEl("div", "knowledge-section-title", "治理健康"));
+          govCard.append(kEl("div", "knowledge-section-title", "状态概览"));
           const warnings = Array.isArray(gov.warnings) ? gov.warnings : [];
           const warnWrap = kEl("div", "knowledge-warnings");
           if (!warnings.length) {
-            warnWrap.append(kEl("span", "knowledge-chip ok", "无告警（数据齐备）"));
+            warnWrap.append(kEl("span", "knowledge-chip ok", "一切正常"));
           } else {
             for (const w of warnings) warnWrap.append(kEl("span", "knowledge-chip warn", KG_WARNING_ZH[w] || String(w)));
           }
           govCard.append(warnWrap);
           const govKv = kEl("div", "knowledge-kv");
-          const g1 = kEl("span"); g1.append("图谱口径 ", kEl("b", "", KG_USAGE_ZH[gov.kg_policy] || String(gov.kg_policy || "未知"))); govKv.append(g1);
-          if (typeof gov.kg_coverage === "number") { const g2 = kEl("span"); g2.append("覆盖 ", kEl("b", "", `${Math.round(gov.kg_coverage * 100)}%`)); govKv.append(g2); }
-          if (typeof gov.memory_deleted_ratio === "number") { const g3 = kEl("span"); g3.append("软删占比 ", kEl("b", "", `${Math.round(gov.memory_deleted_ratio * 100)}%`)); govKv.append(g3); }
-          const g4 = kEl("span"); g4.append("自动轮转 ", kEl("b", "", rotation.auto_archive ? "已启用" : "未启用")); govKv.append(g4);
+          const g1 = kEl("span"); g1.append("可信度 ", kEl("b", "", KG_USAGE_ZH[gov.kg_policy] || String(gov.kg_policy || "未知"))); govKv.append(g1);
+          if (typeof gov.kg_coverage === "number") { const g2 = kEl("span"); g2.append("可信覆盖 ", kEl("b", "", `${Math.round(gov.kg_coverage * 100)}%`)); govKv.append(g2); }
+          if (typeof gov.memory_deleted_ratio === "number") { const g3 = kEl("span"); g3.append("已删除占比 ", kEl("b", "", `${Math.round(gov.memory_deleted_ratio * 100)}%`)); govKv.append(g3); }
+          const g4 = kEl("span"); g4.append("自动清理 ", kEl("b", "", rotation.auto_archive ? "已启用" : "未启用")); govKv.append(g4);
           govCard.append(govKv);
           knowledgeOverviewEl.append(govCard);
-          setKnowledgeOverviewStatus(`更新于 ${d.generated_at || "?"}`, "");
+          setKnowledgeOverviewStatus(`更新于 ${kFmtTs(d.generated_at)}`, "");
         }
         async function refreshKnowledgeOverview() {
           if (knowledgeOverviewBusy) return;
@@ -8039,7 +8037,8 @@ body[data-theme="crimson"] {
         const memoryTagsEl = $("memory-tags");
         const memoryEditHintEl = $("memory-edit-hint");
         const memoryEditCancelEl = $("memory-edit-cancel");
-        const MEMORY_STATE_LABEL = { connected: "已连接", unavailable: "未连接", disabled: "具身模式已关闭" };
+        const MEMORY_STATE_LABEL = { connected: "已连接", unavailable: "未连接", disabled: "已关闭" };
+        const MEMORY_SOURCE_ZH = { manual: "手动", host_memory: "AI 工具导入", project_file: "项目文件", api: "接口" };
         let memoryBusy = false;
         let memoryLastData = null;
         let memoryEditingId = null;
@@ -8066,7 +8065,7 @@ body[data-theme="crimson"] {
           if (!memoryListEl) return;
           memoryListEl.innerHTML = "";
           if (!connected) {
-            setMemoryStatus(`未连上本机核心（${d.reason || "unavailable"}）`, "error");
+            setMemoryStatus(`未连上硅炁（${zhReason(d.reason || "unavailable")}）`, "error");
             return;
           }
           const stats = d.stats && typeof d.stats === "object" ? d.stats : null;
@@ -8077,7 +8076,7 @@ body[data-theme="crimson"] {
           if (!items.length) {
             const empty = document.createElement("div");
             empty.className = "memory-empty";
-            empty.textContent = "暂无记忆。可以点「导入宿主记忆」（从 Qoder 等宿主记忆目录只读导入），或在上面记一条。";
+            empty.textContent = "暂无记忆。可以点击「导入记忆」，或在上面记一条。";
             memoryListEl.append(empty);
             return;
           }
@@ -8104,8 +8103,8 @@ body[data-theme="crimson"] {
             meta.className = "memory-meta";
             const bits = [];
             if (Array.isArray(m.tags) && m.tags.length) bits.push(`标签：${m.tags.join("、")}`);
-            if (m.updated_at) bits.push(`更新 ${m.updated_at}`);
-            if (m.source) bits.push(`来源 ${m.source}`);
+            if (m.updated_at) bits.push(`更新 ${kFmtTs(m.updated_at)}`);
+            if (m.source) bits.push(`来源 ${MEMORY_SOURCE_ZH[m.source] || "其他"}`);
             meta.textContent = bits.join(" · ");
             row.append(head, content, meta);
             if (m.id) {
@@ -8158,7 +8157,7 @@ body[data-theme="crimson"] {
           if (memoryBusy) return;
           memoryBusy = true;
           if (memoryIngestEl) memoryIngestEl.disabled = true;
-          setMemoryStatus("正在导入宿主记忆…", "");
+          setMemoryStatus("正在导入记忆…", "");
           try {
             let res = null;
             try {
@@ -8168,9 +8167,9 @@ body[data-theme="crimson"] {
             }
             if (res && res.ok && res.result) {
               const r = res.result;
-              const note = r.note === "no_host_memory_dirs" ? "（未找到宿主记忆目录）" : "";
-              const summary = `导入完成：扫描 ${r.files_scanned ?? 0} · 新增 ${r.inserted ?? 0} · 更新 ${r.updated ?? 0} · 未变 ${r.unchanged ?? 0} · 跳过 ${r.skipped ?? 0}${note}`;
-              notify({ kind: "system", tag: "记忆", title: `宿主记忆导入：新增 ${r.inserted ?? 0}`, key: "memory-ingest-done", ttl: 2600 });
+              const note = r.note === "no_host_memory_dirs" ? "（未找到可导入的目录）" : "";
+              const summary = `导入完成：新增 ${r.inserted ?? 0} · 更新 ${r.updated ?? 0} · 未变 ${r.unchanged ?? 0} · 跳过 ${r.skipped ?? 0}${note}`;
+              notify({ kind: "system", tag: "记忆", title: `记忆导入：新增 ${r.inserted ?? 0}`, key: "memory-ingest-done", ttl: 2600 });
               memoryBusy = false;
               await refreshMemory();
               setMemoryStatus(summary, "");
@@ -8226,7 +8225,7 @@ body[data-theme="crimson"] {
           if (memoryPendingDelete !== id) {
             clearMemoryPendingDelete();
             memoryPendingDelete = id;
-            setMemoryStatus(`再点一次「确认删除」将删除记忆 ${id}`, "");
+            setMemoryStatus("再点一次「确认删除」将删除这条记忆", "");
             if (memoryLastData) renderMemory(memoryLastData);
             memoryPendingTimer = setTimeout(() => {
               if (memoryPendingDelete === id) {
@@ -8278,7 +8277,7 @@ body[data-theme="crimson"] {
             return;
           }
           if (scope === "project" && !projectId) {
-            setMemoryStatus("项目记忆需要填写项目 id", "error");
+            setMemoryStatus("项目记忆需要填写所属项目", "error");
             return;
           }
           const editingId = memoryEditingId;
@@ -8336,8 +8335,9 @@ body[data-theme="crimson"] {
         const kgStatusEl = $("kg-status");
         const kgListEl = $("kg-list");
         const kgDetailEl = $("kg-detail");
-        const KG_STATE_LABEL = { connected: "已连接", unavailable: "未连接", disabled: "具身模式已关闭" };
+        const KG_STATE_LABEL = { connected: "已连接", unavailable: "未连接", disabled: "已关闭" };
         const KG_TYPE_LABEL = { doc: "文档", code_unit: "代码", module: "模块", repo: "仓库", memory: "记忆" };
+        const KG_CONF_ZH = { extracted: "明确", inferred: "推断", ambiguous: "待确认", missing: "未知" };
         let kgBusy = false;
         let kgDetailBusy = false;
 
@@ -8360,22 +8360,22 @@ body[data-theme="crimson"] {
           if (!kgListEl) return;
           kgListEl.innerHTML = "";
           if (!connected) {
-            setKgStatus(`未连上本机核心（${d.reason || "unavailable"}）`, "error");
+            setKgStatus(`未连上硅炁（${zhReason(d.reason || "unavailable")}）`, "error");
             return;
           }
           const graph = d.graph && typeof d.graph === "object" ? d.graph : {};
           if (graph.available === true) {
-            setKgStatus(`图：${graph.node_count ?? "?"} 节点 · ${graph.edge_count ?? "?"} 边 · 构建于 ${graph.built_at || "?"}${d.total_matched != null ? ` · 命中 ${d.total_matched}` : ""}`, "");
+            setKgStatus(`共 ${graph.node_count ?? "?"} 个节点 · ${graph.edge_count ?? "?"} 条关系 · 更新于 ${kFmtTs(graph.built_at)}${d.total_matched != null ? ` · 命中 ${d.total_matched}` : ""}`, "");
           } else {
-            setKgStatus(`图谱未构建（${graph.reason || d.reason || "graph_missing"}）：点「重建图谱」或运行 build_product_kg.py`, "error");
+            setKgStatus("还没有知识图谱，点击「重建图谱」开始构建。", "error");
           }
           const items = Array.isArray(d.items) ? d.items : [];
           if (!items.length) {
             const empty = document.createElement("div");
             empty.className = "kg-empty";
             empty.textContent = graph.available
-              ? "没有匹配的节点。换个关键词，或留空看全部节点。"
-              : "尚无图谱产物。点「重建图谱」（只读扫描本机文档/代码/记忆），或运行 python engine/scripts/search/build_product_kg.py --json。";
+              ? "没有匹配的节点。换个关键词，或留空查看全部。"
+              : "还没有知识图谱，点击「重建图谱」开始构建。";
             kgListEl.append(empty);
             return;
           }
@@ -8383,7 +8383,7 @@ body[data-theme="crimson"] {
             const row = document.createElement("button");
             row.type = "button";
             row.className = "kg-item";
-            row.title = "查看节点详情与入/出边关系";
+            row.title = "查看详情";
             row.addEventListener("click", () => loadKgNode(item.id));
             const head = document.createElement("div");
             head.className = "kg-item-head";
@@ -8415,7 +8415,8 @@ body[data-theme="crimson"] {
           btn.disabled = !nbr.id;
           const rel = document.createElement("span");
           rel.className = "kg-edge-rel";
-          rel.textContent = edge && edge.relation ? edge.relation : "关系";
+          const relKey = edge && edge.relation ? String(edge.relation) : "";
+          rel.textContent = (relKey && (KG_REL_ZH[relKey] || relKey)) || "关系";
           const nb = document.createElement("span");
           const ntype = String(nbr.type || "");
           nb.className = `kg-badge t-${ntype}`;
@@ -8454,11 +8455,7 @@ body[data-theme="crimson"] {
           closeBtn.addEventListener("click", () => hideKgDetail());
           head.append(badge, title, closeBtn);
           kgDetailEl.append(head);
-          const idEl = document.createElement("div");
-          idEl.className = "kg-detail-id";
-          idEl.textContent = `id：${node.id || ""}`;
-          kgDetailEl.append(idEl);
-          for (const [label, value] of [["模块", node.module], ["路径", node.path], ["置信度", node.confidence_level], ["说明", node.description || node.summary]]) {
+          for (const [label, value] of [["所属模块", node.module], ["位置", node.path], ["可信度", KG_CONF_ZH[String(node.confidence_level || "").toLowerCase()] || ""], ["说明", node.description || node.summary]]) {
             if (value == null || value === "") continue;
             const kv = document.createElement("div");
             kv.className = "kg-detail-kv";
@@ -8486,8 +8483,8 @@ body[data-theme="crimson"] {
             }
             edges.slice(0, 20).forEach((e) => kgDetailEl.append(kgEdgeRow(e)));
           };
-          addSection("出边", out, "out");
-          addSection("入边", inn, "in");
+          addSection("关联", out, "out");
+          addSection("被关联", inn, "in");
         }
         async function loadKgNode(nodeId) {
           const id = String(nodeId || "").trim();
@@ -8501,7 +8498,7 @@ body[data-theme="crimson"] {
               data = { ok: false, reason: (err && err.message) || "local_api_unreachable" };
             }
             renderKgNode(data);
-            if (data && data.ok === true) setKgStatus(`节点详情：${(data.node && (data.node.label || data.node.id)) || id}`, "");
+            if (data && data.ok === true) setKgStatus(`当前查看：${(data.node && (data.node.label || data.node.id)) || id}`, "");
           } finally {
             kgDetailBusy = false;
           }
@@ -8533,7 +8530,7 @@ body[data-theme="crimson"] {
           if (kgBusy) return;
           kgBusy = true;
           if (kgRebuildEl) kgRebuildEl.disabled = true;
-          setKgStatus("正在重建图谱（扫描文档/代码/记忆）…", "");
+          setKgStatus("正在重建知识图谱…", "");
           try {
             let res = null;
             try {
@@ -8544,7 +8541,7 @@ body[data-theme="crimson"] {
             if (res && res.ok) {
               const b = res.build || {};
               const c = b.counts || {};
-              notify({ kind: "system", tag: "知识", title: `图谱已重建：${c.nodes ?? "?"} 节点`, key: "kg-rebuild-done", ttl: 2600 });
+              notify({ kind: "system", tag: "知识", title: `知识图谱已更新：${c.nodes ?? "?"} 个节点`, key: "kg-rebuild-done", ttl: 2600 });
               hideKgDetail();
               kgBusy = false;
               await refreshKnowledge();
@@ -8578,7 +8575,7 @@ body[data-theme="crimson"] {
         const chatModelHintEl = $("chat-model-hint");
         const chatModelHintTextEl = $("chat-model-hint-text");
         const chatOpenModelEl = $("chat-open-model");
-        const CHAT_STATE_LABEL = { connected: "已连硅炁", unavailable: "未连接硅炁", disabled: "具身模式已关闭" };
+        const CHAT_STATE_LABEL = { connected: "已连接", unavailable: "未连接", disabled: "已关闭" };
 
         function setChatChip(state) {
           if (!chatStateChipEl) return;
@@ -8599,7 +8596,7 @@ body[data-theme="crimson"] {
           if (!configured && !modelConfigured) setChatComposerBlocked(true);
           if (!configured && chatModelHintTextEl) {
             if (data && data.core_home_configured === false) {
-              chatModelHintTextEl.textContent = "无法定位产品数据目录（SIQQIS_CORE_HOME），暂时无法保存模型配置。";
+              chatModelHintTextEl.textContent = "无法找到本机数据目录，暂时无法保存模型配置。";
             } else if (!data) {
               chatModelHintTextEl.textContent = "无法读取模型配置状态；请展开「模型设置」检查配置。";
             } else {
@@ -8660,7 +8657,7 @@ body[data-theme="crimson"] {
         const todosStateChipEl = $("todos-state-chip");
         const railTodosEl = $("rail-todos");
         const railTodosBadgeEl = $("rail-todos-badge");
-        const TODOS_STATE_LABEL = { connected: "已连硅炁", unavailable: "未连接硅炁", disabled: "具身模式已关闭" };
+        const TODOS_STATE_LABEL = { connected: "已连接", unavailable: "未连接", disabled: "已关闭" };
         let todosBusy = false;
         let todosLastCount = null;
         let todosFirstLoad = true;
@@ -8681,14 +8678,14 @@ body[data-theme="crimson"] {
             railTodosBadgeEl.textContent = num > 99 ? "99+" : String(num);
           }
           if (railTodosEl) {
-            railTodosEl.title = n == null ? "待办（演化待决策）· 未连接硅炁" : `待办（演化待决策）· ${Number(n)} 条待确认`;
+            railTodosEl.title = n == null ? "待办（待确认）· 未连接" : `待办（待确认）· ${Number(n)} 条待确认`;
           }
         }
         function applyTodosSummary(todosCap) {
           const count = todosCap && todosCap.available && todosCap.pending_count != null ? Number(todosCap.pending_count) : null;
           setTodosBadge(count);
           if (!todosFirstLoad && todosLastCount != null && count != null && count > todosLastCount) {
-            notify({ kind: "waiting", title: `有 ${count - todosLastCount} 条演化建议待你确认`, key: "todos-new" });
+            notify({ kind: "waiting", title: `有 ${count - todosLastCount} 条新事项待你确认`, key: "todos-new" });
           }
           todosLastCount = count;
           todosFirstLoad = false;
@@ -8710,14 +8707,14 @@ body[data-theme="crimson"] {
           if (!data || data.ok !== true) {
             const reason = data && data.reason ? `（${zhReason(data.reason)}）` : "";
             const msg = state === "disabled"
-              ? "具身模式已关闭（PET_EMBODIMENT=off）。待决策列表未知。"
-              : `未连上硅炁${reason}。待决策列表未知，不做估算。`;
+              ? "功能已关闭。待决策列表未知。"
+              : `未连上硅炁${reason}。待决策列表未知。`;
             todosListEl.append(todoEl("div", "todo-empty", msg));
             return;
           }
           const items = Array.isArray(data.items) ? data.items : [];
           if (!items.length) {
-            todosListEl.append(todoEl("div", "todo-empty", "暂无待决策的演化建议"));
+            todosListEl.append(todoEl("div", "todo-empty", "暂无待确认事项"));
             return;
           }
           for (const item of items) {
@@ -8725,7 +8722,7 @@ body[data-theme="crimson"] {
             card.dataset.id = item.id || "";
             const sumZh = zhSummary(item.summary || "");
             const recZh = zhSummary(item.recommendation || "");
-            const decLabel = item.decision_label && /[\u4e00-\u9fff]/.test(item.decision_label) ? item.decision_label : zhText({ king: "需大王决策", system: "系统可自决", info: "仅知会" }, item.decision_level, "待确认");
+            const decLabel = item.decision_label && /[\u4e00-\u9fff]/.test(item.decision_label) ? item.decision_label : zhText({ king: "需要你决定", system: "系统自动处理", info: "仅通知" }, item.decision_level, "待确认");
             card.append(todoEl("div", "todo-summary", sumZh || "（无摘要）"));
             const meta = [decLabel, zhText(ZH_TEXT.source, item.source, "其他来源"), fmtTodoTime(item.created_at)].join(" · ");
             card.append(todoEl("div", "todo-meta", meta));
@@ -8749,8 +8746,8 @@ body[data-theme="crimson"] {
               box.replaceChildren();
               const confirmBox = todoEl("div", "todo-confirm");
               const text = action === "accept"
-                ? "确认接受这条建议？接受只记录审批，不会自动执行（仍需 apply）。"
-                : "确认拒绝这条建议？拒绝后该建议标为 rejected。";
+                ? "确认接受这条建议？接受只记录决定，不会自动执行。"
+                : "确认拒绝这条建议？拒绝后会标记为已拒绝。";
               confirmBox.append(todoEl("div", "todo-confirm-text", text));
               const bar = todoEl("div", "todo-actions");
               const yes = todoEl("button", "todo-btn " + (action === "accept" ? "is-accept" : "is-reject"), action === "accept" ? "确认接受" : "确认拒绝");
@@ -8832,8 +8829,8 @@ body[data-theme="crimson"] {
           const state = snap && snap.state;
           const sit = snap && snap.capabilities && snap.capabilities.situation;
           if (state === "connected" && sit && sit.available && sit.governance && sit.governance.score != null) {
-            const bits = [`治理 ${sit.governance.score}`];
-            if (sit.governance.failed != null) bits.push(`失败 ${sit.governance.failed}`);
+            const failed = Number(sit.governance.failed) || 0;
+            const bits = [failed > 0 ? `有 ${failed} 项需关注` : "状态良好"];
             if (sit.vitals_bpm != null) bits.push(`心跳 ${Math.round(Number(sit.vitals_bpm))} 次/分`);
             dwCapsuleEl.textContent = `硅炁 · ${bits.join(" · ")}`;
             dwCapsuleEl.hidden = false;
@@ -8854,15 +8851,16 @@ body[data-theme="crimson"] {
         const homeguardConfirmOkEl = $("homeguard-confirm-ok");
         const homeguardConfirmCancelEl = $("homeguard-confirm-cancel");
         const railHomeguardEl = $("rail-homeguard");
-        const HOMEGUARD_STATE_LABEL = { connected: "已连硅炁", unavailable: "未连接硅炁", disabled: "具身模式已关闭" };
+        const HOMEGUARD_STATE_LABEL = { connected: "已连接", unavailable: "未连接", disabled: "已关闭" };
+        const HOMEGUARD_POSTURE_ZH = { off: "全部关闭", std: "常规防护", high: "全面防护" };
         const FIREWALL_WEAPON_ZH = {
-          eggshell: "蛋壳边界", detector: "威胁检测", honeytrap: "蜜罐诱捕", deception: "欺骗伪装",
-          semantic_guard: "语义守卫", immune_learner: "免疫学习", control_plane: "控制中枢", observability: "观测面",
+          eggshell: "边界盾", detector: "威胁检测", honeytrap: "诱捕陷阱", deception: "伪装防护",
+          semantic_guard: "提示词防护", immune_learner: "自动学习", control_plane: "控制中心", observability: "状态监测",
         };
         const FIREWALL_LEVELS = [
-          { id: "off", label: "拆除", icon: "⊘", sub: "全武器熄灯", action: "teardown", desc: "拆除全部武器：关闭 arsenal 配置中的全部能力。" },
-          { id: "std", label: "部署", icon: "◈", sub: "常规武器全启", action: "deploy", desc: "部署常规防壁能力：启用常规武器（不含需核级确认的主动反制项）。" },
-          { id: "high", label: "升档", icon: "⚡", sub: "核反制全启", action: "deploy_full", desc: "升档到全员设防：启用全部主动反制能力（含需核级确认项）。" },
+          { id: "off", label: "全部关闭", icon: "⊘", sub: "关闭全部防护", action: "teardown", desc: "关闭全部防护。" },
+          { id: "std", label: "常规防护", icon: "◈", sub: "常用防护开启", action: "deploy", desc: "开启常用防护（不含高风险反制）。" },
+          { id: "high", label: "全面防护", icon: "⚡", sub: "全部防护开启", action: "deploy_full", desc: "开启全部防护（含需要确认的反制能力）。" },
         ];
         let homeguardBusy = false;
         let homeguardActing = false;
@@ -8883,7 +8881,7 @@ body[data-theme="crimson"] {
         function applyHomeguardSummary(hgCap) {
           if (!railHomeguardEl) return;
           if (hgCap && hgCap.available) {
-            railHomeguardEl.title = `攻性防壁 · ${hgCap.summary || "状态未知"}`;
+            railHomeguardEl.title = `防壁 · ${String(hgCap.summary || "状态未知").replace(/^攻性防壁\s*·\s*/, "")}`;
           } else {
             railHomeguardEl.title = hgCap && hgCap.reason ? `攻性防壁 · 不可用（${zhReason(hgCap.reason)}）` : "攻性防壁（防壁态势 · 部署与交互）";
           }
@@ -8904,7 +8902,7 @@ body[data-theme="crimson"] {
             return;
           }
           homeguardPending = { payload, label, desc };
-          if (homeguardConfirmTextEl) homeguardConfirmTextEl.textContent = `将要执行：${label} —— ${desc} 确认后立即执行并写入审计记录。`;
+          if (homeguardConfirmTextEl) homeguardConfirmTextEl.textContent = `将要执行：${label} —— ${desc}`;
           if (homeguardConfirmOkEl) homeguardConfirmOkEl.disabled = false;
           if (homeguardConfirmEl) homeguardConfirmEl.hidden = false;
           if (homeguardConfirmOkEl && homeguardConfirmOkEl.focus) {
@@ -8926,7 +8924,7 @@ body[data-theme="crimson"] {
               res = { ok: false, reason: (err && err.message) || "control_failed" };
             }
             if (res && res.ok) {
-              setHomeguardStatus(`已执行：${pending.label}${res.message ? `（${res.message}）` : ""}`, "ok");
+              setHomeguardStatus(`已完成：${pending.label}`, "ok");
               notify({ kind: "system", tag: "攻性防壁", title: `${pending.label} 已完成`, key: "firewall-control-done", ttl: 2400 });
               homeguardActing = false;
               await refreshHomeguard();
@@ -8948,16 +8946,16 @@ body[data-theme="crimson"] {
           const cfgTotal = stats.total;
           const count = document.createElement("span");
           count.className = "homeguard-graph-stat";
-          count.textContent = `攻性已部署 ${mindText(cfgOn)} / ${mindText(cfgTotal)}`;
+          count.textContent = `已开启 ${mindText(cfgOn)} / ${mindText(cfgTotal)}`;
           const runChip = document.createElement("span");
           runChip.className = "homeguard-graph-stat";
-          runChip.textContent = `运行确认 ${mindText(stats.layersOn)} / ${mindText(stats.total)}`;
+          runChip.textContent = `运行中 ${mindText(stats.layersOn)} / ${mindText(stats.total)}`;
           const posture = document.createElement("span");
           posture.className = "homeguard-graph-stat";
-          posture.textContent = zhText(ZH_TEXT.posture, stats.level, "未知");
+          posture.textContent = HOMEGUARD_POSTURE_ZH[stats.level] || "未知";
           const hint = document.createElement("span");
           hint.className = "homeguard-graph-hint";
-          hint.textContent = controlAvailable ? "点击节点 = 开/关该武器（需二次确认）· 悬停看说明" : "控制入口不可用：仅可查看布防图";
+          hint.textContent = controlAvailable ? "点击节点可开启或关闭（需确认）" : "当前仅可查看";
           head.append(count, runChip, posture, hint);
           wrap.append(head);
 
@@ -8968,7 +8966,7 @@ body[data-theme="crimson"] {
           svg.setAttribute("viewBox", "0 0 600 400");
           svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
           svg.setAttribute("role", "img");
-          svg.setAttribute("aria-label", "攻性防壁布防图谱");
+          svg.setAttribute("aria-label", "防护图谱");
           const E = (tag, attrs, text) => {
             const el = document.createElementNS(NS, tag);
             for (const k of Object.keys(attrs || {})) el.setAttribute(k, attrs[k]);
@@ -8988,9 +8986,9 @@ body[data-theme="crimson"] {
           const cx = 300;
           const cy = 236;
           const cats = [
-            { key: "weapons", label: "兵器", color: "#22c55e", hub: { x: 300, y: 120 }, mode: "top" },
-            { key: "deception", label: "伪装", color: "#f59e0b", hub: { x: 462, y: 292 }, mode: "right" },
-            { key: "skill_counterattack", label: "技能反制", color: "#a78bfa", hub: { x: 138, y: 292 }, mode: "left" },
+            { key: "weapons", label: "防护", color: "#22c55e", hub: { x: 300, y: 120 }, mode: "top" },
+            { key: "deception", label: "诱捕", color: "#f59e0b", hub: { x: 462, y: 292 }, mode: "right" },
+            { key: "skill_counterattack", label: "反制", color: "#a78bfa", hub: { x: 138, y: 292 }, mode: "left" },
           ];
           for (const cat of cats) {
             const block = arsenal[cat.key] && typeof arsenal[cat.key] === "object" ? arsenal[cat.key] : {};
@@ -9044,14 +9042,14 @@ body[data-theme="crimson"] {
               const zhName = FIREWALL_WEAPON_ZH[name] || name;
               const labelY = cat.mode === "top" ? -(10.5 + 9) : (10.5 + 20);
               g.appendChild(E("text", { x: 0, y: labelY, "text-anchor": "middle", "font-size": "14", "font-weight": "600", fill: deployed ? "#f3e8ff" : "#cbd5e1", stroke: "rgba(6,10,20,0.92)", "stroke-width": "3", "paint-order": "stroke", "stroke-linejoin": "round" }, zhName));
-              const stateZh = retired ? "已退役" : (deployed && effective) ? "已部署 · 运行中" : deployed ? "已部署（运行未确认）" : "已关闭";
-              g.appendChild(E("title", {}, `${name} · ${zhName} · ${stateZh}${lyr.note ? ` · ${lyr.note}` : ""}`));
+              const stateZh = retired ? "不可用" : (deployed && effective) ? "已开启 · 运行中" : deployed ? "已开启 · 未运行" : "已关闭";
+              g.appendChild(E("title", {}, `${zhName} · ${stateZh}`));
               if (clickable) {
                 const onPick = () => {
                   requestFirewallAction(
                     { action: "set_weapon", weapon: name, enabled: !enabled },
-                    `${enabled ? "关闭" : "启用"}武器：${zhName}`,
-                    `${zhName}（${name}）当前${stateZh}${lyr.note ? `；${lyr.note}` : ""}。`,
+                    `${enabled ? "关闭" : "开启"}：${zhName}`,
+                    `${zhName}当前${stateZh}。`,
                   );
                 };
                 g.addEventListener("click", onPick);
@@ -9068,58 +9066,11 @@ body[data-theme="crimson"] {
           const coreColor = stats.configuredOn > 0 ? "#22c55e" : "#94a3b8";
           svg.appendChild(E("circle", { cx, cy, r: 48, fill: "#141b2d", stroke: coreColor, "stroke-width": "2.2", filter: "url(#hgFwGlow)" }));
           svg.appendChild(E("text", { x: cx, y: cy - 7, "text-anchor": "middle", "font-size": "15", fill: "#f5f3ff", "font-weight": "700" }, "攻性防壁"));
-          svg.appendChild(E("text", { x: cx, y: cy + 9, "text-anchor": "middle", "font-size": "11.5", fill: "#c4b5fd" }, `${stats.configuredOn} / ${stats.total} 已部署`));
-          svg.appendChild(E("text", { x: cx, y: cy + 24, "text-anchor": "middle", "font-size": "9.5", fill: "#94a3b8" }, `${stats.layersOn} / ${stats.total} 运行确认`));
+          svg.appendChild(E("text", { x: cx, y: cy + 9, "text-anchor": "middle", "font-size": "11.5", fill: "#c4b5fd" }, `${stats.configuredOn} / ${stats.total} 已开启`));
+          svg.appendChild(E("text", { x: cx, y: cy + 24, "text-anchor": "middle", "font-size": "9.5", fill: "#94a3b8" }, `${stats.layersOn} / ${stats.total} 运行中`));
           box.appendChild(svg);
           wrap.append(box);
 
-          // 五态明细（configured → implemented → mounted → running → observed）
-          const allRows = [];
-          for (const catKey of ["weapons", "deception", "skill_counterattack"]) {
-            const block = arsenal[catKey] && typeof arsenal[catKey] === "object" ? arsenal[catKey] : {};
-            const itemsRaw = block.items && typeof block.items === "object" ? block.items : {};
-            for (const [itemName, item] of Object.entries(itemsRaw)) allRows.push([itemName, item || {}]);
-          }
-          const detail = document.createElement("details");
-          detail.className = "homeguard-five";
-          const summaryEl = document.createElement("summary");
-          summaryEl.textContent = `武器五态明细（${allRows.length} 项 · 部署/实现/挂载/运行/观测）`;
-          detail.appendChild(summaryEl);
-          const rowsEl = document.createElement("div");
-          rowsEl.className = "homeguard-five-rows";
-          for (const [itemName, item] of allRows) {
-            const row = document.createElement("div");
-            row.className = "homeguard-five-row";
-            row.dataset.weapon = itemName;
-            const nameEl = document.createElement("div");
-            nameEl.className = "homeguard-five-name";
-            const zhName = FIREWALL_WEAPON_ZH[itemName] || itemName;
-            const nameMain = document.createElement("span");
-            nameMain.textContent = itemName === "eggshell" ? `${zhName}（边界盾）` : zhName;
-            const nameSub = document.createElement("small");
-            nameSub.textContent = `${itemName} · ${item.state || "unknown"}${item.data_quality ? ` · 质量 ${item.data_quality}` : ""}`;
-            nameEl.append(nameMain, nameSub);
-            const flags = document.createElement("div");
-            flags.className = "homeguard-five-flags";
-            const flagList = [
-              ["部署", item.configured === true || item.enabled === true],
-              ["实现", item.implemented === true],
-              ["挂载", item.mounted === true],
-              ["运行", item.running === true],
-              ["观测", item.observed === true],
-            ];
-            for (const [label, on] of flagList) {
-              const chip = document.createElement("span");
-              chip.className = "homeguard-flag";
-              chip.dataset.on = on ? "1" : "0";
-              chip.textContent = `${on ? "✓" : "·"} ${label}`;
-              flags.appendChild(chip);
-            }
-            row.append(nameEl, flags);
-            rowsEl.appendChild(row);
-          }
-          detail.appendChild(rowsEl);
-          wrap.append(detail);
           return wrap;
         }
         function tokenSourceLabel(ctrl) {
@@ -9142,8 +9093,8 @@ body[data-theme="crimson"] {
             const reason = data && data.reason ? `（${zhReason(data.reason)}）` : "";
             const box = mindEl("div", "mind-block");
             const msg = state === "disabled"
-              ? "具身模式已关闭（PET_EMBODIMENT=off）。防壁态势未知。"
-              : `未连上硅炁${reason}。防壁态势未知，不做估算。`;
+              ? "功能已关闭。防护状态未知。"
+              : `未连上硅炁${reason}。防护状态未知。`;
             box.append(mindEl("div", "mind-empty", msg));
             homeguardBodyEl.append(box);
             return;
@@ -9151,7 +9102,7 @@ body[data-theme="crimson"] {
           const calm = data.verdict === "quiet" || data.verdict === "safe";
           if (homeguardVerdictEl) {
             homeguardVerdictEl.dataset.tone = calm ? "ok" : (data.verdict && data.verdict !== "unknown" ? "warn" : "unknown");
-            homeguardVerdictEl.textContent = data.summary || zhText(ZH_TEXT.verdict, data.verdict, "未知");
+            homeguardVerdictEl.textContent = calm ? "安全" : (data.verdict && data.verdict !== "unknown" ? "需关注" : "未知");
             homeguardVerdictEl.title = data.summary || "";
           }
           const arsenal = data.arsenal && typeof data.arsenal === "object" ? data.arsenal : null;
@@ -9190,58 +9141,44 @@ body[data-theme="crimson"] {
             bHead.className = "homeguard-boundary-head";
             const bTitle = document.createElement("span");
             bTitle.className = "homeguard-boundary-title";
-            bTitle.textContent = "边界盾 · Eggshell（传统攻击前置防线）";
-            const modeZh = { shadow: "影子模式（只记录）", enforce: "拦截模式", mixed: "混合模式", headers_only: "仅安全头", disabled: "已关闭", unknown: "未知" };
+            bTitle.textContent = "边界盾";
+            const modeZh = { shadow: "仅监测", enforce: "拦截中", mixed: "部分拦截", headers_only: "基础防护", disabled: "已关闭", unknown: "未知" };
             const modeChip = document.createElement("span");
             modeChip.className = "homeguard-mode-chip" + (boundary.enabled === true ? "" : " is-off");
             modeChip.dataset.mode = boundary.mode || "unknown";
-            modeChip.textContent = modeZh[boundary.mode || "unknown"] || boundary.mode || "未知";
+            modeChip.textContent = modeZh[boundary.mode || "unknown"] || "未知";
             const mountChip = document.createElement("span");
             mountChip.className = "homeguard-mode-chip" + (boundary.mounted === true ? "" : " is-off");
             mountChip.dataset.mode = boundary.mounted === true ? "enforce" : "unknown";
-            mountChip.textContent = boundary.mounted === true ? (boundary.running === true ? "已挂载 · 运行中" : "已挂载") : "未挂载";
+            mountChip.textContent = boundary.mounted === true ? (boundary.running === true ? "运行中" : "已就绪") : "未运行";
             bHead.append(bTitle, modeChip, mountChip);
             bWrap.append(bHead);
             const bDesc = document.createElement("div");
             bDesc.className = "homeguard-boundary-desc";
-            bDesc.textContent = "OWASP 六式（输入清洗/安全头/CSRF/暴力破解/请求体/SSRF）；出厂默认影子模式（只记录不拦截）。攻性武器默认关闭，需显式部署。仅服务本机环回 127.0.0.1；外沿（nginx/frpc）未观测，不宣称公网防护。";
+            bDesc.textContent = "保护本机服务，自动记录或拦截常见网络攻击。";
             bWrap.append(bDesc);
-            const modesEl = document.createElement("div");
-            modesEl.className = "homeguard-boundary-modes";
-            const formZh = { input_sanitizer: "输入清洗", security_headers: "安全头", csrf_guard: "CSRF", brute_force_guard: "暴力破解", request_body_guard: "请求体", ssrf_guard: "SSRF" };
-            for (const [fname, form] of Object.entries(boundary.forms || {})) {
-              const chip = document.createElement("span");
-              const mode = form && form.mode ? form.mode : "unknown";
-              const on = form && form.enabled === true;
-              chip.className = "homeguard-mode-chip" + (on ? "" : " is-off");
-              chip.dataset.mode = on ? mode : "disabled";
-              chip.textContent = `${formZh[fname] || fname} · ${on ? (mode === "shadow" ? "影子" : mode === "enforce" ? "拦截" : mode) : "关"}`;
-              modesEl.append(chip);
-            }
-            if (modesEl.childNodes.length) bWrap.append(modesEl);
             const bEnabled = boundary.enabled === true;
             const bBtn = document.createElement("button");
             bBtn.type = "button";
             bBtn.className = "homeguard-btn" + (bEnabled ? "" : " is-primary");
-            bBtn.textContent = bEnabled ? "关闭边界盾" : "开启边界盾（影子）";
+            bBtn.textContent = bEnabled ? "关闭边界盾" : "开启边界盾";
             bBtn.disabled = !controlAvailable || homeguardActing;
             bBtn.addEventListener("click", () => {
               requestFirewallAction(
                 { action: "set_weapon", weapon: "eggshell", enabled: !bEnabled },
-                `${bEnabled ? "关闭" : "开启"}边界盾：蛋壳边界`,
-                bEnabled ? "关闭蛋壳边界（传统攻击前置防线）；攻性武器不受影响。" : "开启蛋壳边界盾（按 eggshell.yaml 当前模式运行，出厂为影子：只记录不拦截）。",
+                bEnabled ? "关闭边界盾" : "开启边界盾",
+                bEnabled ? "关闭边界防护。" : "开启边界防护（默认只监测，不拦截）。",
               );
             });
             bWrap.append(bBtn);
             bKids.push(bWrap);
-            homeguardBodyEl.append(mindBlock("边界盾 · Eggshell", bKids));
+            homeguardBodyEl.append(mindBlock("边界盾", bKids));
           }
 
           if (arsenal && arsenal.loaded === true) {
-            homeguardBodyEl.append(mindBlock("攻性防壁布防图谱", [renderHomeguardGraph(arsenal, controlAvailable, offensiveStats)]));
+            homeguardBodyEl.append(mindBlock("防护图谱", [renderHomeguardGraph(arsenal, controlAvailable, offensiveStats)]));
           } else {
-            const q = arsenal ? zhText(ZH_TEXT.data_quality, arsenal.data_quality, arsenal.data_quality || "未知") : "缺失";
-            homeguardBodyEl.append(mindBlock("攻性防壁布防图谱", [mindEl("div", "mind-empty", `布防配置不可用（${q}）。不展示合成布防图。`)]));
+            homeguardBodyEl.append(mindBlock("防护图谱", [mindEl("div", "mind-empty", "防护配置暂不可用，请稍后重试。")]));
           }
 
           const consoleKids = [];
@@ -9251,15 +9188,15 @@ body[data-theme="crimson"] {
           cHead.className = "homeguard-console-head";
           const curLevelId = String(offensiveStats.level || "off");
           const curLevel = FIREWALL_LEVELS.find((lv) => lv.id === curLevelId);
-          const curZh = curLevel ? curLevel.label : zhText(ZH_TEXT.posture, curLevelId, "未知");
+          const curZh = curLevel ? curLevel.label : (HOMEGUARD_POSTURE_ZH[curLevelId] || "未知");
           const curChip = document.createElement("span");
           curChip.className = "homeguard-console-chip" + (curLevelId === "high" ? " is-on" : "");
-          curChip.textContent = `当前：${curZh} · 攻性已部署 ${mindText(offensiveStats.configuredOn)} / ${mindText(offensiveStats.total)} · 运行确认 ${mindText(offensiveStats.layersOn)} / ${mindText(offensiveStats.total)}`;
+          curChip.textContent = `当前：${curZh} · 已开启 ${mindText(offensiveStats.configuredOn)} / ${mindText(offensiveStats.total)} · 运行中 ${mindText(offensiveStats.layersOn)} / ${mindText(offensiveStats.total)}`;
           cHead.append(curChip);
           if (killActive) {
             const killChip = document.createElement("span");
             killChip.className = "homeguard-console-chip is-danger";
-            killChip.textContent = "🚨 master_off 信号已触发";
+            killChip.textContent = "紧急关闭已触发";
             cHead.append(killChip);
           }
           consoleWrap.append(cHead);
@@ -9267,7 +9204,7 @@ body[data-theme="crimson"] {
           const levels = document.createElement("div");
           levels.className = "homeguard-levels";
           levels.setAttribute("role", "radiogroup");
-          levels.setAttribute("aria-label", "攻性防壁布防档位");
+          levels.setAttribute("aria-label", "防护档位");
           for (const lv of FIREWALL_LEVELS) {
             const btn = document.createElement("button");
             btn.type = "button";
@@ -9289,14 +9226,14 @@ body[data-theme="crimson"] {
             btn.append(icon, label, sub);
             btn.addEventListener("click", () => {
               if (!controlAvailable) {
-                setHomeguardStatus(`控制不可用：${zhReason((ctrl && ctrl.reason) || "admin_token_unavailable")}`, "error");
+                setHomeguardStatus(`当前无法修改：${zhReason((ctrl && ctrl.reason) || "admin_token_unavailable")}`, "error");
                 return;
               }
               if (active) {
-                setHomeguardStatus(`已在「${lv.label}」档 · 无需重复`, "");
+                setHomeguardStatus(`已在「${lv.label}」档，无需重复`, "");
                 return;
               }
-              requestFirewallAction({ action: lv.action }, `布防档位：${lv.label}`, lv.desc);
+              requestFirewallAction({ action: lv.action }, `防护档位：${lv.label}`, lv.desc);
             });
             levels.append(btn);
           }
@@ -9306,174 +9243,57 @@ body[data-theme="crimson"] {
           coreOps.className = "homeguard-core-ops";
           const coreLabel = document.createElement("div");
           coreLabel.className = "homeguard-core-label";
-          coreLabel.textContent = "核级开关（与档位正交）· master_off 信号存在即全局熄灯 · 环境变量 SIQQIS_HONEY_TRAPS=off 优先级更高";
+          coreLabel.textContent = "紧急关闭（一键停止全部防护）";
           coreOps.append(coreLabel);
           const masterBtn = document.createElement("button");
           masterBtn.type = "button";
           masterBtn.className = "homeguard-btn is-danger" + (killActive ? " is-armed" : "");
-          masterBtn.textContent = killActive ? "🚨 master_off 已触发" : "🚨 触发 master_off";
+          masterBtn.textContent = killActive ? "已紧急关闭" : "紧急关闭";
           masterBtn.disabled = !controlAvailable || homeguardActing || killActive;
           masterBtn.addEventListener("click", () => {
-            requestFirewallAction({ action: "master_off" }, "触发 master_off（全局熄灯）", "写入 master_off 信号并关闭全部武器；之后需清除信号才能恢复。");
+            requestFirewallAction({ action: "master_off" }, "紧急关闭", "立即停止全部防护；之后需点击「恢复防护」才能重新开启。");
           });
           const clearBtn = document.createElement("button");
           clearBtn.type = "button";
           clearBtn.className = "homeguard-btn";
-          clearBtn.textContent = killActive ? "♻ 清除 signal（恢复）" : "♻ 清除 signal（无信号）";
+          clearBtn.textContent = "恢复防护";
           clearBtn.disabled = !controlAvailable || homeguardActing || !killActive;
           clearBtn.addEventListener("click", () => {
-            requestFirewallAction({ action: "clear_master_signal" }, "清除 master_off 信号", "删除 master_off 信号文件，允许重新部署。");
+            requestFirewallAction({ action: "clear_master_signal" }, "恢复防护", "允许重新开启防护。");
           });
           const resetBtn = document.createElement("button");
           resetBtn.type = "button";
           resetBtn.className = "homeguard-btn";
-          resetBtn.textContent = "恢复出厂默认";
+          resetBtn.textContent = "恢复默认";
           resetBtn.disabled = !controlAvailable || homeguardActing;
           resetBtn.addEventListener("click", () => {
-            requestFirewallAction({ action: "reset_defaults" }, "恢复出厂默认", "删除运行期覆盖，回到出厂配置（边界盾影子开启、攻性武器全关、清除 master_off 信号）。");
+            requestFirewallAction({ action: "reset_defaults" }, "恢复默认", "回到初始状态：开启边界盾监测，其余防护关闭。");
           });
           coreOps.append(masterBtn, clearBtn, resetBtn);
-          if (killActive && em.signal_mtime) {
-            const mt = document.createElement("div");
-            mt.className = "homeguard-notes";
-            mt.textContent = `信号时间：${em.signal_mtime}`;
-            coreOps.append(mt);
-          }
           consoleWrap.append(coreOps);
 
           const ctrlNote = document.createElement("div");
           ctrlNote.className = "homeguard-notes";
-          if (!controlAvailable) {
-            ctrlNote.textContent = `控制不可用：${zhReason((ctrl && ctrl.reason) || "admin_token_unavailable")}；仅可查看现行态势，不提供写操作。`;
-          } else {
-            const ttl = ctrl && ctrl.confirm_ttl_sec ? `${ctrl.confirm_ttl_sec} 秒内有效` : "短时有效";
-            ctrlNote.textContent = `控制入口：可用 · 令牌来源：${tokenSourceLabel(ctrl)} · 两段式确认：${ttl} · 点击后需在确认条二次确认，执行结果写审计日志。部署状态以 arsenal 配置为准；运行确认由当前进程挂载证据决定（未挂载时保持 0，不假报生效）。边界盾/攻性武器均只挂载于本机 core；未接外沿时诱骗/伪装实际触达有限。`;
-          }
+          ctrlNote.textContent = controlAvailable
+            ? "每次操作都需要再次确认。"
+            : `当前无法修改：${zhReason((ctrl && ctrl.reason) || "admin_token_unavailable")}`;
           consoleWrap.append(ctrlNote);
 
-          const checks = ctrl && Array.isArray(ctrl.checks) ? ctrl.checks : [];
-          const recent = ctrl && Array.isArray(ctrl.recent_actions) ? ctrl.recent_actions : [];
-          const audit = document.createElement("div");
-          audit.className = "homeguard-audit";
-          const auditHead = document.createElement("div");
-          auditHead.className = "homeguard-audit-head";
-          const passed = checks.filter((c) => c && c.ok === true).length;
-          const selfLabel = document.createElement("span");
-          selfLabel.textContent = checks.length ? `运行自检 ${passed} / ${checks.length} 通过` : "运行自检：无数据";
-          const selfBtn = document.createElement("button");
-          selfBtn.type = "button";
-          selfBtn.className = "homeguard-btn";
-          selfBtn.textContent = "重新自检";
-          selfBtn.addEventListener("click", () => {
-            refreshHomeguard();
-            setHomeguardStatus("已重新拉取态势与自检结果", "");
-          });
-          auditHead.append(selfLabel, selfBtn);
-          audit.append(auditHead);
-          if (checks.length) {
-            const checkWrap = document.createElement("div");
-            checkWrap.className = "homeguard-audit-checks";
-            for (const c of checks) {
-              const chip = document.createElement("span");
-              chip.className = "homeguard-audit-check";
-              chip.dataset.ok = c && c.ok === true ? "1" : "0";
-              chip.textContent = `${c && c.ok === true ? "✓" : "✗"} ${(c && c.label) || (c && c.id) || "检查"}`;
-              if (c && c.detail) chip.title = c.detail;
-              checkWrap.append(chip);
-            }
-            audit.append(checkWrap);
-          }
-          if (recent.length) {
-            const logBox = document.createElement("details");
-            logBox.className = "homeguard-audit-log";
-            const logSum = document.createElement("summary");
-            logSum.textContent = `最近动作（${recent.length} 条）`;
-            logBox.append(logSum);
-            for (const line of recent.slice().reverse()) {
-              const ln = document.createElement("div");
-              ln.className = "homeguard-audit-line";
-              ln.textContent = line;
-              logBox.append(ln);
-            }
-            audit.append(logBox);
-          } else {
-            const none = document.createElement("div");
-            none.className = "homeguard-notes";
-            none.textContent = "暂无动作记录（执行部署/拆除等动作后会写入审计日志）";
-            audit.append(none);
-          }
-          const strangerAudit = data.stranger && typeof data.stranger === "object" ? data.stranger : null;
-          const strangerEvents = strangerAudit && Array.isArray(strangerAudit.recent_events) ? strangerAudit.recent_events : [];
-          if (strangerEvents.length) {
-            const attackBox = document.createElement("details");
-            attackBox.className = "homeguard-audit-log";
-            const attackSum = document.createElement("summary");
-            attackSum.textContent = `最近敲门审计（${strangerEvents.length} 条）`;
-            attackBox.append(attackSum);
-            for (const ev of strangerEvents.slice().reverse()) {
-              const ln = document.createElement("div");
-              ln.className = "homeguard-audit-line";
-              const kind = zhText(ZH_TEXT.attack_event, ev && ev.type, "敲门");
-              const meta = ev && (ev.trap_kind || ev.decoy_kind) ? ` · ${ev.trap_kind || ev.decoy_kind}` : "";
-              ln.textContent = `${(ev && ev.ts) || "未知时间"} · ${kind} · ${(ev && ev.method) || ""} ${(ev && ev.path) || ""}${meta}`;
-              attackBox.append(ln);
-            }
-            audit.append(attackBox);
-          }
-          consoleWrap.append(audit);
           consoleKids.push(consoleWrap);
-          homeguardBodyEl.append(mindBlock("攻性防壁控制台", consoleKids));
+          homeguardBodyEl.append(mindBlock("防护控制", consoleKids));
 
           const knockKids = [];
           const kv2 = mindEl("div", "mind-kv");
           const row2 = (k, v) => kv2.append(mindEl("span", "k", k), mindEl("span", "", v));
-          row2("近 24 小时触发", data.honey_triggered_24h == null ? "未知" : `${data.honey_triggered_24h} 次`);
+          row2("近 24 小时可疑访问", data.honey_triggered_24h == null ? "未知" : `${data.honey_triggered_24h} 次`);
           const stranger = data.stranger && typeof data.stranger === "object" ? data.stranger : null;
           if (stranger) {
-            row2("真实蜜罐命中", stranger.honey_triggered == null ? "未知" : `${stranger.honey_triggered} 次`);
-            if (stranger.synthetic_excluded != null) row2("已排除合成演练", `${stranger.synthetic_excluded} 条`);
-            const bt = stranger.by_type && typeof stranger.by_type === "object" ? stranger.by_type : null;
-            if (bt) {
-              const decoyN = bt.banner_served == null ? "未知" : `${bt.banner_served} 次`;
-              const honeyN = bt.honey_triggered == null ? "未知" : `${bt.honey_triggered} 次`;
-              row2("来源分布", `诱饵响应 ${decoyN} · 瓮城触陷 ${honeyN}`);
-            }
+            row2("累计可疑访问", stranger.honey_triggered == null ? "未知" : `${stranger.honey_triggered} 次`);
           }
-          row2("数据质量", zhText(ZH_TEXT.data_quality, data.data_quality, "未知"));
-          if (det) {
-            const fresh = det.freshness ? ` · 新鲜度 ${zhText(ZH_TEXT.freshness, det.freshness.state)}` : "";
-            row2("探测器", `${zhText(ZH_TEXT.verdict, det.verdict, "未知")}${det.reason ? `（${zhReason(det.reason)}）` : ""}${fresh}`);
-          }
-          const recentKnock = stranger && Array.isArray(stranger.recent_events) ? stranger.recent_events : [];
-          if (recentKnock.length) {
-            const knockBox = document.createElement("details");
-            knockBox.className = "homeguard-audit-log";
-            const knockSum = document.createElement("summary");
-            knockSum.textContent = `最近敲门明细（${recentKnock.length} 条）`;
-            knockBox.append(knockSum);
-            for (const ev of recentKnock.slice().reverse()) {
-              const ln = document.createElement("div");
-              ln.className = "homeguard-audit-line";
-              const kind = zhText(ZH_TEXT.attack_event, ev && ev.type, "敲门");
-              const meta = ev && (ev.trap_kind || ev.decoy_kind) ? ` · ${ev.trap_kind || ev.decoy_kind}` : "";
-              ln.textContent = `${(ev && ev.ts) || "未知时间"} · ${kind} · ${(ev && ev.method) || ""} ${(ev && ev.path) || ""}${meta}`;
-              knockBox.append(ln);
-            }
-            knockKids.push(knockBox);
-          }
+          const detState = det ? ((det.verdict === "quiet" || det.verdict === "safe") ? "正常" : (det.verdict && det.verdict !== "unknown" ? "需关注" : "未知")) : "未知";
+          row2("检测状态", detState);
           knockKids.push(kv2);
-          homeguardBodyEl.append(mindBlock("敲门记录", knockKids));
-
-          const edgeKids = [];
-          const kv3 = mindEl("div", "mind-kv");
-          const row3 = (k, v) => kv3.append(mindEl("span", "k", k), mindEl("span", "", v));
-          row3("紧急关闭信号", yesNo(em.kill_signal_active));
-          row3("环境总闸关闭", yesNo(em.env_master_off));
-          row3("控制入口", ctrl ? (ctrl.available === true ? `可用（${tokenSourceLabel(ctrl)}）` : `未开放（${zhReason(ctrl.reason)}）`) : "未知");
-          const edge = data.external_edge;
-          row3("外沿状态", edge ? `${zhText(ZH_TEXT.verdict, edge.status, "未知")}${edge.reason ? `（${zhReason(edge.reason)}）` : ""}` : "未知");
-          edgeKids.push(kv3);
-          homeguardBodyEl.append(mindBlock("应急与边界", edgeKids));
+          homeguardBodyEl.append(mindBlock("访问记录", knockKids));
         }
         async function refreshHomeguard() {
           if (homeguardBusy || homeguardActing) return;
@@ -9541,7 +9361,7 @@ body[data-theme="crimson"] {
         const inboxLetterRestoreEl = $("inbox-letter-restore");
         const railInboxEl = $("rail-inbox");
         const railInboxBadgeEl = $("rail-inbox-badge");
-        const INBOX_STATE_LABEL = { connected: "已连硅炁", unavailable: "未连接硅炁", disabled: "具身模式已关闭" };
+        const INBOX_STATE_LABEL = { connected: "已连接", unavailable: "未连接", disabled: "已关闭" };
         const INBOX_ICONS = { digest_scheduler: "💌", patrol: "🚨", governance_check: "🏛", retrospective_scheduler: "📝", weekly_review: "📅", repo_pulse: "📦", guardian_daemon: "🫀" };
         const inboxState = {
           view: "inbox",
@@ -9719,7 +9539,7 @@ body[data-theme="crimson"] {
           } else if (!items.length) {
             const empty = document.createElement("div");
             empty.className = "inbox-empty";
-            empty.textContent = view === "archived" ? "暂无自动归档" : "收件箱已连接，暂无来信。核心调度每周期会自动投递摘要。";
+            empty.textContent = view === "archived" ? "暂无归档" : "暂无来信，摘要会定期送达。";
             inboxListEl.appendChild(empty);
           } else {
             for (const item of items) inboxListEl.appendChild(buildInboxRow(item));

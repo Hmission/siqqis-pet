@@ -3,6 +3,7 @@
 > 状态：0.6.1 实施基线 · 2026-12-27（P0/P1 防壁 + 侧边栏治理：对话合并模型 / 知识合并记忆与图谱 + 生命周期总览）
 > 触发：大王指出「家门→防壁 / 详情卡→攻性防壁」，并要求盘点「哪些能力被裁剪成不可交互的死功能，正常应可交互、可管理全生命周期」。
 > 范围：`apps/pet/public/index.html` 全部左栏入口/面板/托盘入口 × `apps/pet/main.js` 本机路由 × `embodiment_bridge.js` × 内嵌 core 控制面。
+> 用户面文案审计（去开发术语）见 [PET_UI_MICROCOPY_AUDIT.md](PET_UI_MICROCOPY_AUDIT.md)。
 
 ## 0. 判定原则
 

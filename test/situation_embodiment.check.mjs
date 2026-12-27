@@ -243,12 +243,12 @@ async function main() {
           const el = document.getElementById('dw-capsule');
           if (!el || el.hidden) return null;
           const t = el.textContent || '';
-          return t.includes('硅炁') && t.includes('治理 93') ? t : null;
+          return t.includes('硅炁') && t.includes('有 2 项需关注') ? t : null;
         })()`),
       15000,
       "状态胶囊显示",
     );
-    if (capText.includes("失败 2") && capText.includes("心跳 65 次/分")) {
+    if (capText.includes("有 2 项需关注") && capText.includes("心跳 65 次/分")) {
       ok(`B 胶囊：${capText}`);
     } else bad("B 胶囊文案不全", capText);
 

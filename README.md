@@ -348,6 +348,7 @@ F:\SiqqisPet  (或 D:\siqqis)
 | [docs/ui/EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md](docs/ui/EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md) | 知识图谱契约（构建 / 查询 / 节点详情与邻居 / 重建 / 面板） |
 | [docs/ui/EMBODIMENT_HOME_GUARD_CONTRACT.md](docs/ui/EMBODIMENT_HOME_GUARD_CONTRACT.md) | 攻性防壁契约（态势 / 布防图谱 / 档位 / 核级开关 / 双闸令牌） |
 | [docs/ui/EMBODIMENT_KNOWLEDGE_OVERVIEW_CONTRACT.md](docs/ui/EMBODIMENT_KNOWLEDGE_OVERVIEW_CONTRACT.md) | 知识与记忆生命周期总览契约（知识合并面板三 tab + 只读聚合 API + 缺源/9D 诚实边界） |
+| [docs/ui/PET_UI_MICROCOPY_AUDIT.md](docs/ui/PET_UI_MICROCOPY_AUDIT.md) | 桌宠前端卡片文案审计（用户面去开发术语：防壁/成长/知识/项目/对话/待办/工坊/小宠卡清理对照） |
 | [docs/ui/PET_INTERACTION_AUDIT.md](docs/ui/PET_INTERACTION_AUDIT.md) | 桌宠前端交互与全生命周期盘点（0.6.1） |
 | [docs/ui/MODEL_CONFIG_CONTRACT.md](docs/ui/MODEL_CONFIG_CONTRACT.md) | 模型配置面板契约（Key 不回显、不入包） |
 | [docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md](docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md) | 具身面波次与契约索引（W0–W10 + 0.5.x 三支柱 + 0.6.1 交互版） |

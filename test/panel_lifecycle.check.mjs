@@ -492,12 +492,12 @@ async function main() {
     // ── 2：知识面板（合并：总览/记忆/图谱）→ 记忆编辑/更新/删除 ──
     await cdp.evaluate("document.getElementById('rail-knowledge').click(); true");
     const overviewText = await waitFor(
-      () => cdp.evaluate(`(() => { const t = (document.getElementById('knowledge-overview') || {}).textContent || ''; return t.includes('记忆池') && t.includes('生命周期') && t.includes('9D 记忆总线') ? t : null; })()`),
+      () => cdp.evaluate(`(() => { const t = (document.getElementById('knowledge-overview') || {}).textContent || ''; return t.includes('记忆池') && t.includes('生命周期') && t.includes('9D 记忆') ? t : null; })()`),
       10000,
       "知识总览首屏",
     );
-    if (overviewText.includes("知识图谱") && overviewText.includes("治理健康") && overviewText.includes("未接入")) {
-      ok("2 知识总览：合并面板默认总览展示 记忆池/知识图谱/生命周期/9D 未接入/治理健康");
+    if (overviewText.includes("知识图谱") && overviewText.includes("状态概览") && overviewText.includes("尚未接入")) {
+      ok("2 知识总览：合并面板默认总览展示 记忆池/知识图谱/生命周期/9D 尚未接入/状态概览");
     } else bad("2 知识总览渲染不符", overviewText.slice(0, 200));
     await cdp.evaluate("document.getElementById('knowledge-tab-memory').click(); true");
     await waitFor(
@@ -598,13 +598,13 @@ async function main() {
         const d = document.getElementById('kg-detail');
         if (!d || d.hidden) return null;
         const t = d.textContent || '';
-        return t.includes('demo.py') && t.includes('code:demo.py') && t.includes('belongs_to') && t.includes('核心模块') ? t : null;
+        return t.includes('demo.py') && t.includes('归属') && t.includes('核心模块') && t.includes('关联') ? t : null;
       })()`),
       10000,
       "节点详情渲染",
     );
-    if (detail1.includes("出边") && detail1.includes("belongs_to") && detail1.includes("核心模块") && detail1.includes("engine/demo.py")) {
-      ok("3 知识详情：点击节点 → /api/siqqis/kg/node → 节点/路径/出边关系与邻居可见");
+    if (detail1.includes("关联") && detail1.includes("归属") && detail1.includes("核心模块") && detail1.includes("engine/demo.py")) {
+      ok("3 知识详情：点击节点 → 节点/位置/关联关系与邻居可见");
     } else bad("3 知识详情不符", detail1.slice(0, 200));
 
     await cdp.evaluate(`(() => {
@@ -617,14 +617,14 @@ async function main() {
         const d = document.getElementById('kg-detail');
         if (!d || d.hidden) return null;
         const t = d.textContent || '';
-        return t.includes('核心模块') && t.includes('module:m') && t.includes('入边') && t.includes('demo.py') ? t : null;
+        return t.includes('核心模块') && t.includes('被关联') && t.includes('demo.py') ? t : null;
       })()`),
       10000,
       "邻居跳转详情",
     );
     const nodeCalls = mock.state.calls.filter((c) => c.path === "/api/siqqis/kg/node");
-    if (detail2.includes("module:m") && nodeCalls.length >= 2 && nodeCalls[0].url.includes("code%3Ademo.py") && nodeCalls[1].url.includes("module%3Am")) {
-      ok("3 知识跳转：点击出边邻居 → 拉取 module:m 详情（入边回到 demo.py）");
+    if (detail2.includes("核心模块") && nodeCalls.length >= 2 && nodeCalls[0].url.includes("code%3Ademo.py") && nodeCalls[1].url.includes("module%3Am")) {
+      ok("3 知识跳转：点击关联邻居 → 拉取模块详情（被关联回到 demo.py）");
     } else bad("3 知识跳转链路不符", JSON.stringify(nodeCalls.map((c) => c.url)));
 
     await cdp.evaluate("document.querySelector('#kg-detail .kg-detail-close').click(); true");

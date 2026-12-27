@@ -23,7 +23,7 @@
         "docs/design/CORE_RUNTIME.md",
         "docs/design/LIFE_SERVICE_RUNTIME.md"
       ],
-      "notes": "单软件核心 8899；一个用户一个生命一个数据根；监督器保活/崩溃拉起；34 路由（/healthz + 31 数据 + 2 LLM）"
+      "notes": "单软件核心 8899；一个用户一个生命一个数据根；监督器保活/崩溃拉起；37 路由（/healthz + 34 数据含 /api/honey/* + 2 LLM）"
     },
     {
       "id": "body.window",
@@ -103,7 +103,7 @@
         "docs/ui/EMBODIMENT_HOME_GUARD_CONTRACT.md",
         "docs/ui/PET_INTERACTION_AUDIT.md"
       ],
-      "notes": "边界盾 Eggshell 真实挂载（默认影子 ON/六形态）+ 攻性 7 武器默认 OFF/五态/图谱/档位步进（含 reset_defaults）/master_off/单武器开关/自检/审计；种子只读+运行期 arsenal.runtime.yaml 覆盖；detector 每周期巡检；Bearer + 120s 一次性 confirm token；本地 0600 令牌按需生成（env SIQQIS_FIREWALL_ADMIN_TOKEN 优先）"
+      "notes": "边界盾 Eggshell 真实挂载（默认影子 ON/六形态）+ detector 每周期巡检 + P1 瓮城（/api/honey/* 始终挂载、关闭 404、honey_triggered 审计）/语义守卫（仅诱饵响应）/伪装层（X-Powered-By/X-Request-Id + 假漏洞诱饵页、banner_served 审计）热切换；攻性 7 项默认 OFF、仅 immune_learner 未挂载（deploy_full 运行确认 6/7）；五态/图谱/档位（含 reset_defaults）/master_off/自检/敲门审计；种子只读+运行期覆盖；Bearer + 120s confirm token；本地 0600 令牌按需生成（env SIQQIS_FIREWALL_ADMIN_TOKEN 优先）"
     },
     {
       "id": "chat.m1",

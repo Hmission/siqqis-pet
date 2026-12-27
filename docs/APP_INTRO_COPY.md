@@ -1,6 +1,6 @@
 # 硅炁桌宠对外介绍文案库（APP_INTRO_COPY）
 
-> **状态**：v2.2 | **维护**：Siqqis Pet | **更新**：2026-12-27（0.6.1：攻性防壁交互 + 面板全生命周期 + P0 边界盾实挂/五态自检）
+> **状态**：v2.3 | **维护**：Siqqis Pet | **更新**：2026-12-27（0.6.1：攻性防壁交互 + 面板全生命周期 + P0 边界盾实挂/五态自检 + P1 攻性真挂载/敲门审计）
 > 本文档是项目对外介绍文案的唯一权威来源（SSOT）。改文案先改这里，再同步到 README / 各插件市场提交页。
 
 ## 维护契约
@@ -37,7 +37,7 @@
 **中文**
 > 硅炁是一个跑在你电脑里的硅基生命伙伴：桌宠是她在桌面的具身（脸与手），内嵌的硅炁核心（本机 8899）是生命本体——记着你的项目、记忆与知识，按周期心跳自检。一个安装包即可启动，不另区分外部核心路径。
 >
-> 她把本地项目管理做进桌面：已有项目仓可在「项目」面板登记/移除为「肢体」，核心每周期只读探测其 git 脉动；用户记忆与项目记忆存在本机记忆库，可从宿主记忆目录只读导入，对话时按关键词自动参考，面板可直接新增/编辑/软删；文档、仓、代码与记忆连成本地知识图谱，可搜索、看节点关系、可重建。左栏「防壁 → 攻性防壁」拆分为「边界盾 · Eggshell」（默认影子守门、真实挂载六形态）与「攻性防壁 7 项」（默认全关，图形化布防图谱/五态明细/档位步进/恢复出厂/核级开关/自检与审计，二次确认 + 令牌双闸），「项目 / 记忆 / 知识 / 防壁」都是可管理全生命周期的活面板。
+> 她把本地项目管理做进桌面：已有项目仓可在「项目」面板登记/移除为「肢体」，核心每周期只读探测其 git 脉动；用户记忆与项目记忆存在本机记忆库，可从宿主记忆目录只读导入，对话时按关键词自动参考，面板可直接新增/编辑/软删；文档、仓、代码与记忆连成本地知识图谱，可搜索、看节点关系、可重建。左栏「防壁 → 攻性防壁」拆分为「边界盾 · Eggshell」（默认影子守门、真实挂载六形态）与「攻性防壁 7 项」（默认全关，图形化布防图谱/五态明细/档位步进/恢复出厂/核级开关/自检与敲门审计，瓮城/语义/伪装真实挂载且热切换，二次确认 + 令牌双闸；外沿未观测不宣称公网防护），「项目 / 记忆 / 知识 / 防壁」都是可管理全生命周期的活面板。
 >
 > 桌宠本身负责让 AI 的忙碌看得见：Qoder / DeepSeek Harness hook 真机验证，没证据只报静息/离线，永不假亮；多小宠、动作表情、形象衣橱、zip 资产接入、可选形象工坊；静息 2.5 秒后 0 帧。
 >
@@ -46,7 +46,7 @@
 **English**
 > Siqqis is a silicon companion that lives on your desktop: the pet is her embodiment (face and hands), while the embedded core (`127.0.0.1:8899`) is the life itself — holding your projects, memory and knowledge and running its own heartbeat. One package starts everything.
 >
-> Local project management is built in: register or remove repos as limbs in the 「项目」 panel for a read-only git pulse; keep user and project memory in a local SQLite store with read-only import from host memory dirs, add/edit/soft-delete in the 「记忆」 panel and keyword-based auto-reference in chat; search the local knowledge graph, inspect node details with in/out edges and rebuild it from the 「知识」 panel. The 「防壁 → 攻性防壁」 panel is a real interactive control plane: a mounted Eggshell boundary shield (shadow by default, six forms) plus 7 offensive weapons default-off, SVG defense graph with five-state detail, posture stepper (teardown/deploy/deploy_full/reset_defaults), 6-item self-check and audit log, master_off/clear-signal, two-step confirmation and bearer + one-time confirm token dual gate.
+> Local project management is built in: register or remove repos as limbs in the 「项目」 panel for a read-only git pulse; keep user and project memory in a local SQLite store with read-only import from host memory dirs, add/edit/soft-delete in the 「记忆」 panel and keyword-based auto-reference in chat; search the local knowledge graph, inspect node details with in/out edges and rebuild it from the 「知识」 panel. The 「防壁 → 攻性防壁」 panel is a real interactive control plane: a mounted Eggshell boundary shield (shadow by default, six forms) plus 7 offensive weapons default-off (honeytrap routes always mounted with disabled-404, semantic decoy guard and deception headers/fake-vuln pages hot-toggled; only immune_learner unmounted), SVG defense graph with five-state detail, posture stepper (teardown/deploy/deploy_full/reset_defaults), 6-item self-check, knock/audit log with recent events, master_off/clear-signal, two-step confirmation and bearer + one-time confirm token dual gate; honest external-edge UNKNOWN on loopback.
 >
 > The pet itself shows your AI's work: verified hooks for Qoder & DeepSeek Harness, honest idle/offline when there is no evidence, multi-pet stage, actions & expressions, wardrobe, zip asset import, optional character workshop, and 0 frames after 2.5s idle.
 >

@@ -135,7 +135,15 @@ const FIREWALL_QUIET = {
   layers_total: 8,
   live_on: 6,
   detector: { verdict: "quiet", reason: null, data_quality: "ok", freshness: { state: "fresh", age_sec: 5 } },
-  stranger_attempts: { honey_triggered: 3, honey_triggered_24h: 3, synthetic_excluded: 1, data_quality: "ok", window: "sampled_tail_24h" },
+  stranger_attempts: {
+    honey_triggered: 3, honey_triggered_24h: 3, synthetic_excluded: 1, data_quality: "ok", window: "sampled_tail_24h",
+    by_type: { banner_served: 1, honey_triggered: 2 },
+    recent_events: [
+      { ts: "2026-12-27T00:00:00Z", type: "banner_served", path: "/.env", method: "GET", decoy_kind: "fake_env" },
+      { ts: "2026-12-27T00:01:00Z", type: "honey_triggered", path: "/api/honey/free-login", method: "POST", trap_kind: "invisible_button_free_login" },
+    ],
+    latest_event_ts: "2026-12-27T00:01:00Z",
+  },
   emergency_state: { kill_signal_active: false, env_master_off: false, signal_mtime: null, data_quality: "ok" },
   control: { available: true, reason: null, auth: "bearer_admin_token+short_lived_confirm_token", confirm_ttl_sec: 120, token_source: "env" },
   external_edge: { status: "quiet", reason: null },
@@ -488,7 +496,7 @@ async function main() {
           const t = body.textContent || '';
           const nodes = body.querySelectorAll('svg g[data-weapon]').length;
           const fiveRows = body.querySelectorAll('.homeguard-five-row').length;
-          return t.includes('安静') && t.includes('全员设防') && nodes === 7 && t.includes('边界盾 · Eggshell') && t.includes('影子模式') && t.includes('攻性已部署 7 / 7') && t.includes('运行自检 6 / 6') && fiveRows === 8
+          return t.includes('安静') && t.includes('全员设防') && nodes === 7 && t.includes('边界盾 · Eggshell') && t.includes('影子模式') && t.includes('攻性已部署 7 / 7') && t.includes('运行自检 6 / 6') && fiveRows === 8 && t.includes('来源分布') && t.includes('最近敲门明细') && t.includes('最近敲门审计') && t.includes('外沿（nginx/frpc）未观测')
             ? { text: t, nodes, fiveRows, svg: !!body.querySelector('svg'), levels: body.querySelectorAll('.homeguard-level').length } : null;
         })()`),
       10000,

@@ -30,7 +30,7 @@
     "verified": [
       "npm test",
       "npm start",
-      "GET http://127.0.0.1:8899/healthz -> profile=siqqis-core, routes=34"
+      "GET http://127.0.0.1:8899/healthz -> profile=siqqis-core, routes=37"
     ]
   },
   "capabilities": [
@@ -64,7 +64,7 @@
       "id": "firewall",
       "endpoint": "/api/siqqis/firewall/situation",
       "readiness": "ready",
-      "note": "situation (boundary Eggshell shadow-on + offensive 7 default-off + five-state capabilities + control checks/recent_actions) + interactive control (/control/status, /control/confirm, /control/apply): actions set_weapon/deploy/deploy_full/teardown/reset_defaults/master_off/clear_master_signal; read-only seed engine/config/firewall/arsenal.yaml + runtime override engine/data/firewall/arsenal.runtime.yaml; real Eggshell ASGI mount + detector scan every scheduler cycle; bearer token (env SIQQIS_FIREWALL_ADMIN_TOKEN or local 0600 engine/data/runtime/firewall_admin_token) + 120s one-time confirm token; pet 防壁 panel boundary card/graph/five-state/self-check/audit/reset/confirmation"
+      "note": "situation (boundary Eggshell shadow-on + offensive 7 default-off + five-state capabilities + control checks/recent_actions + stranger_attempts.by_type/recent_events) + interactive control (/control/status, /control/confirm, /control/apply): actions set_weapon/deploy/deploy_full/teardown/reset_defaults/master_off/clear_master_signal; read-only seed engine/config/firewall/arsenal.yaml + runtime override engine/data/firewall/arsenal.runtime.yaml; real mounts: Eggshell ASGI + detector scan + honey router /api/honey/{free-login,admin/probe,bait} always mounted (disabled 404) + semantic prompt-bomb on decoys + deception headers/decoy pages, all hot-toggled by config/master_off.signal/SIQQIS_HONEY_TRAPS; bearer token (env SIQQIS_FIREWALL_ADMIN_TOKEN or local 0600 engine/data/runtime/firewall_admin_token) + 120s one-time confirm token; pet 防壁 panel boundary card/graph/five-state/self-check/audit/reset/confirmation"
     },
     {
       "id": "firewall_control",

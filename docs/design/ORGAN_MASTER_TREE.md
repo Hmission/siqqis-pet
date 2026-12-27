@@ -3,7 +3,7 @@
 > 状态：active · v1.0 · 2026-11-26
 > 定位：发布仓的树状能力总账。它回答“有哪些器官、从哪里进、现在是否真的通”，不替代各专题 SSOT。
 >
-> **0.6.1 现役口径**：单发行包 = 桌宠具身 + 内嵌 `siqqis-core`（本机 8899，**34 路由**）；不再拉起 8099 守护进程；身体窗口 8888 为可选解剖视图（`launch.py`）；项目连仓 / 跨项目记忆 / 知识图谱 / 攻性防壁交互控制面已随包（`/api/siqqis/subrepos*`、`/api/siqqis/memory*`、`/api/siqqis/kg/*`、`/api/siqqis/firewall/control/*`）。下文 0.x 条目中出现的「8099 / 40 条公开路由 / limb registry 缺测」为当时快照；现役以 [CORE_RUNTIME.md](CORE_RUNTIME.md) 与 [SINGLE_RELEASE_PACKAGE.md](SINGLE_RELEASE_PACKAGE.md) 为准。
+> **0.6.1 现役口径**：单发行包 = 桌宠具身 + 内嵌 `siqqis-core`（本机 8899，**37 路由**）；不再拉起 8099 守护进程；身体窗口 8888 为可选解剖视图（`launch.py`）；项目连仓 / 跨项目记忆 / 知识图谱 / 攻性防壁交互控制面已随包（`/api/siqqis/subrepos*`、`/api/siqqis/memory*`、`/api/siqqis/kg/*`、`/api/siqqis/firewall/control/*`）。下文 0.x 条目中出现的「8099 / 40 条公开路由 / limb registry 缺测」为当时快照；现役以 [CORE_RUNTIME.md](CORE_RUNTIME.md) 与 [SINGLE_RELEASE_PACKAGE.md](SINGLE_RELEASE_PACKAGE.md) 为准。
 
 ## 0. 状态图例
 
@@ -163,7 +163,7 @@
 
 | 器官 | 状态 | 入口/数据 | 说明 |
 |---|---|---|---|
-| 攻性防壁 | `LIVE/PARTIAL` | `/api/siqqis/firewall/situation` + `/api/siqqis/firewall/control/{status,confirm,apply}` | 边界盾 Eggshell 真实挂载（默认影子 ON/六形态）+ detector 每周期巡检；攻性 7 项默认 OFF、控制面/图谱/档位/五态/自检/审计/恢复出厂；种子只读+运行期覆盖；除边界盾/detector/控制面/观测面外其余攻性武器未挂载（运行确认诚实 0） |
+| 攻性防壁 | `LIVE/PARTIAL` | `/api/siqqis/firewall/situation` + `/api/siqqis/firewall/control/{status,confirm,apply}` + `/api/honey/{free-login,admin/probe,bait}` | 边界盾 Eggshell 真实挂载（默认影子 ON/六形态）+ detector 每周期巡检 + P1 瓮城/语义/伪装真实挂载（关闭 404、热切换、统一审计 `honey_triggered`/`banner_served`）；攻性 7 项仅 `immune_learner` 未挂载（`deploy_full` 运行确认 6/7，诚实 0） |
 | 蛋壳防壁 | `LIVE` | `siqqis_core/firewall/mount.py` + `config/firewall/eggshell.yaml` | 单包 core 真实 ASGI 中间件挂载；默认 shadow 记录 + 安全头 enforce；`SIQQIS_EGGSHELL=off` 总闸 |
 | 24h 守护 | `PARTIAL` | `scripts/guardian` | engine 带部分守护代码 |
 | 自愈 | `INTERNAL` | self-heal/guardian | 无独立公开页 |
@@ -175,7 +175,7 @@
 |---|---|---|---|
 | 公共 engine | `LIVE` | `engine/` | 生命服务 + 公开 API |
 | 公共 UI | `LIVE` | `ui/` | 身体页/聊天/卡片/胶囊 |
-| 公开 API | `LIVE` | `siqqis-core` 34 路由（`/healthz` + 31 数据 + 2 LLM） | core 剖面精确契约；旧 40 条为历史 full 面 |
+| 公开 API | `LIVE` | `siqqis-core` 37 路由（`/healthz` + 34 数据 + 2 LLM） | core 剖面精确契约；旧 40 条为历史 full 面 |
 | plugin manifest | `READY` | `siqqis.plugin.json` | 已补 chat/growth/live/health |
 | quickstart | `READY` | `quickstart.json` | 能力状态已分层 |
 | install.py | `LIVE/PARTIAL` | `install.py` | 真实复制 payload、回执、升级保留数据；宿主扩展注册未验证 |

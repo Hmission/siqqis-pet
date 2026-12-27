@@ -78,7 +78,7 @@ npm start                                     # 或 Windows 双击 硅炁桌宠.
 
 启动自动完成：
 
-1. 桌宠主进程检查 `http://127.0.0.1:8899/healthz`；未起则拉起本仓 `engine/scripts/ops/siqqis_core_supervisor.py` → core 以 `siqqis-core` 剖面监听 `127.0.0.1:8899`（34 条路由，单实例锁 + 崩溃自动拉起）；
+1. 桌宠主进程检查 `http://127.0.0.1:8899/healthz`；未起则拉起本仓 `engine/scripts/ops/siqqis_core_supervisor.py` → core 以 `siqqis-core` 剖面监听 `127.0.0.1:8899`（37 条路由，单实例锁 + 崩溃自动拉起）；
 2. 桌宠窗口出现；左栏「邮件 / 待办 / 对话 / 防壁 / 成长 / 项目 / 记忆 / 知识 / 模型 / 形象 / 主题 / 声音」按本仓 core 数据工作；攻性防壁控制/项目登记/记忆编辑删除/知识节点详情都可直接在面板操作；
 3. 无需任何环境变量或手工路径配置（`SIQQIS_CORE_HOME` 默认即本仓根）。
 
@@ -206,6 +206,8 @@ python engine/scripts/search/kg_preflight.py "连仓脉动" --json
 - 桌宠左栏「防壁」→「攻性防壁」详情卡：先「边界盾 · Eggshell」卡（模式/六形态/开关），再 SVG 布防图谱（中心 `已部署 x/y` + 兵器/伪装/技能反制三瓣 + 7 个攻性武器节点，点击开关）+ 可展开五态明细（部署/实现/挂载/运行/观测）；档位步进「拆除 / 部署 / 升档 / 恢复出厂默认」（`teardown` / `deploy` / `deploy_full` / `reset_defaults`）；核级开关「触发 master_off / 清除 signal」；控制台下方运行自检 6 项与最近审计；每次动作需在二次确认条确认。
 - **配置隔离**：`<安装目录>/engine/config/firewall/arsenal.yaml` 是只读种子；运行期改动只写 `<安装目录>/engine/data/firewall/arsenal.runtime.yaml`；「恢复出厂默认」删除运行期覆盖并清除 `master_off.signal`。
 - **真实挂载与巡检**：Eggshell 中间件真实挂载（六形态；`SIQQIS_EGGSHELL=off` 关闭；CSRF 密钥自动生成 0600 `engine/data/runtime/eggshell_csrf_secret`）；核心调度每周期运行探测器扫描写 `engine/data/firewall/latest_verdict.json` 与 `attack_log.jsonl`。
+- **攻性真实挂载（P1）**：`/api/honey/{free-login,admin/probe,bait}` 始终挂载，攻性关闭时返回 404、开启时触陷并写 `honey_trap_catches.jsonl` + `attack_log.jsonl`；语义守卫只对 `/api/honey/*` 诱饵响应注入提示词弹头；伪装层提供动态伪装头与假漏洞诱饵页（命中写 `banner_served`）。`SIQQIS_HONEY_TRAPS=off`、`master_off.signal`、`teardown` 均立即生效，无需重启；`immune_learner` 当前未挂载（运行确认诚实 6/7，不假报）。
+- **诚实外沿**：单包 core 只监听环回，未接 nginx/frpc 时外沿状态为 UNKNOWN；面板明示「本机环回 · 外沿未观测」，不宣称公网防护。
 - 控制双闸：桌宠写闸门（同源 + JSON + `x-pet-token`）→ core `POST /api/siqqis/firewall/control/confirm` 取 120 秒一次性 `confirm_token` → `POST /api/siqqis/firewall/control/apply`（Bearer 管理员令牌 + 动作绑定 + 用后即焚）。
 - 管理员令牌无需手工配置：优先读 env `SIQQIS_FIREWALL_ADMIN_TOKEN`；未设时 core 在 `<安装目录>/engine/data/runtime/firewall_admin_token` 按需生成（0600），`control.token_source` 如实报 `env` / `local_file`。
 - 诚实降级：控制不可用/缺 arsenal 配置/上游不可达时面板明示原因，档位禁用且不画合成图；`SIQQIS_HONEY_TRAPS=off` / `SIQQIS_EGGSHELL=off` 优先级高于面板。
@@ -273,8 +275,8 @@ npm test
 
 | 项 | 位置 / 值 |
 |---|---|
-| core 监听 | `127.0.0.1:8899`（`siqqis-core` 剖面，34 路由；仅回环） |
-| 健康检查 | `GET http://127.0.0.1:8899/healthz` → `profile=siqqis-core`、`routes=34` |
+| core 监听 | `127.0.0.1:8899`（`siqqis-core` 剖面，37 路由；仅回环） |
+| 健康检查 | `GET http://127.0.0.1:8899/healthz` → `profile=siqqis-core`、`routes=37` |
 | 核心调度 | 进程内 `core_scheduler`（8 条产品硬不变量 + PATROL-7/33/40 + RSI 五相位）；状态 `engine/data/runtime/siqqis_core_scheduler_state.json` |
 | 数据根 | `engine/data/`（SQLite 单库 `siqqis_core.db`、`runtime/`、`logs/`、`model_config.json`） |
 | 监督器 | `engine/scripts/ops/siqqis_core_supervisor.py`（单实例锁 `engine/data/runtime/siqqis_core_supervisor.lock`；日志 `siqqis_core_supervisor.log`） |

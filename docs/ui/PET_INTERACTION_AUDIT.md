@@ -1,6 +1,6 @@
 # 桌宠前端交互与全生命周期盘点（PET_INTERACTION_AUDIT）
 
-> 状态：0.6.1 实施基线 · 2026-12-27（P0 防壁真实化：边界盾/五态/自检/审计/恢复出厂）
+> 状态：0.6.1 实施基线 · 2026-12-27（P0 防壁真实化 + P1 攻性武器真实挂载与敲门审计）
 > 触发：大王指出「家门→防壁 / 详情卡→攻性防壁」，并要求盘点「哪些能力被裁剪成不可交互的死功能，正常应可交互、可管理全生命周期」。
 > 范围：`apps/pet/public/index.html` 全部左栏入口/面板/托盘入口 × `apps/pet/main.js` 本机路由 × `embodiment_bridge.js` × 内嵌 core 控制面。
 
@@ -26,7 +26,7 @@
 
 | 入口/面板 | 读 | 管理/写 | 判定 | 后端真源 / 边界 |
 |---|---|---|---|---|
-| **防壁 · 攻性防壁** | 态势 / 边界盾六形态 / 攻性 7 武器五态 / 探测器 / 敲门记录 / 应急与外沿 / 自检 6 项 / 最近审计 | 单武器开关、档位 拆除/部署/升档、恢复出厂默认、master_off、清除 signal | ✅ 全生命周期 + 真实挂载与巡检（P0） | `/api/pet/home-guard`、`POST /api/pet/firewall/control` → `/api/siqqis/firewall/{situation,control/{status,confirm,apply}}`；令牌 env 优先，否则本机 0600 文件自动生成；种子只读 + 运行期 `arsenal.runtime.yaml` 覆盖；只走 `arsenal_toggle` 审计路径 |
+| **防壁 · 攻性防壁** | 态势 / 边界盾六形态 / 攻性 7 武器五态 / 探测器 / 敲门记录（来源分布 + 最近敲门明细）/ 应急与外沿 / 自检 6 项 / 最近审计（含最近敲门审计） | 单武器开关、档位 拆除/部署/升档、恢复出厂默认、master_off、清除 signal | ✅ 全生命周期 + 真实挂载/巡检/热切换（P0+P1） | `/api/pet/home-guard`、`POST /api/pet/firewall/control` → `/api/siqqis/firewall/{situation,control/{status,confirm,apply}}`；令牌 env 优先，否则本机 0600 文件自动生成；种子只读 + 运行期 `arsenal.runtime.yaml` 覆盖；瓮城/语义/伪装真实挂载且关闭 404；只走 `arsenal_toggle` 审计路径 |
 | **项目 · 连仓** | 母仓/肢体身份、head/分支/脏数、脉动新鲜度 | 刷新脉动、表单登记、两次点击移除 | ✅ 全生命周期（本轮补齐） | `/api/pet/projects/{,pulse,add,remove}` → `/api/siqqis/subrepos/{,pulse,register,remove}`；只写注册表 + 只读 git 元数据，不动肢体仓文件 |
 | **记忆 · 跨项目** | 搜索/scope/统计、列表 | 新增、编辑、软删、宿主记忆只读导入 | ✅ 全生命周期（本轮补齐；彻底删除/恢复留 CLI/DB 防误删） | `/api/pet/memory/{,add,update,delete,ingest}` → `/api/siqqis/memory/{,add,update,delete,ingest}`；独立 `memories.db`，不写宿主 `MEMORY.md` |
 | **知识图谱** | 图规模/命中、搜索/类型筛选 | 查看节点详情 + 入出边 + 邻居跳转、重建图谱 | ✅ 全生命周期（本轮补齐；派生索引不提供手工编节点） | `/api/pet/kg`、`/api/pet/kg/node`、`POST /api/pet/kg/rebuild` → `/api/siqqis/kg/{search,node,rebuild}` |
@@ -52,6 +52,18 @@
 | 五态与自检 | 每武器 `configured/implemented/mounted/running/observed/data_quality/freshness`；控制台「运行自检 6 项」+ 最近 10 条审计；图谱下五态明细展开 |
 | 实机验证 | 经桌宠写闸门 `deploy` → 攻性 4/7 std → `deploy_full` → 7/7 high → `reset_defaults` → 0/7 off；seed 未改、覆盖文件按动作生成/删除；证据 `backups/siqqis_sync_20261225/evidence/single_release_0.6.1_p0_runtime_live.json` |
 
+## 2.2 P1 补强（2026-12-27）：攻性武器真实挂载 + 敲门审计 + 诚实外沿
+
+| 项 | 实现/证据 |
+|---|---|
+| 瓮城 Honeytrap | `/api/honey/{free-login,admin/probe,bait}` 始终挂载（路由契约 34→37）；关闭时端点返回 404 且零审计；开启时假响应并写 `honey_trap_catches.jsonl` + 统一 `attack_log.jsonl (honey_triggered)` |
+| 语义守卫 SemanticGuard | `PromptBombFooterMiddleware` 仅对 `/api/honey/*`（且 semantic_guard ∧ honeytrap 开）加 `X-SIQQIS_CORE-PromptBomb-Probe`；端点仅在该开关下嵌入 `HONEY_TRAP_2026_04` 弹药，不污染正常业务响应 |
+| 伪装层 Deception | 新增 `siqqis_core/firewall/deception.py`（不依赖缺失的 human_review 包）：动态伪装头（`X-Powered-By` / `X-Request-Id`）与假漏洞诱饵页（`/.env`/`/.git/config`/`/wp-login.php` 等），命中写 `banner_served` 审计 |
+| 热切换 | 三武器均按 `is_enabled` 每请求判定：`teardown` / `master_off.signal` / `SIQQIS_HONEY_TRAPS=off` 立即生效，无需重启；`SIQQIS_EGGSHELL=off` 只熄边界盾 |
+| 敲门审计 | `stranger_attempts` 合并统计 `banner_served` + `honey_triggered`（排除 synthetic），新增 `by_type` / `recent_events` / `latest_event_ts`；bridge 白名单透传；面板敲门记录显示来源分布与最近明细，控制台审计区显示最近敲门审计 |
+| 自检与外沿诚实 | `runtime_mount` 自检要求 7 个核心挂载面齐备（缺项明示）；面板写入「仅服务本机环回 127.0.0.1；外沿（nginx/frpc）未观测，不宣称公网防护」；`immune_learner` 未挂载 → `deploy_full` 后运行确认 6/7 |
+| 实机验证 | `single_release_0.6.1_p1_runtime_live.json`：关闭时 honey/decoy 404；`deploy_full` 后探针 200（假 token/弹头/假 env/伪装头）；`stranger_attempts` 3 次（banner 1 + honey 2）；`reset_defaults` 回出厂；探针记录清理还原 |
+
 ## 3. 保留的合理边界（不是死功能）
 
 1. **待办 apply**：接受只记录审批；`--apply` 会标记谱系已执行，需要明确执行记录与评估，保留 CLI 人工触发（契约已有说明与两段式确认）。
@@ -66,9 +78,9 @@
 
 | 门 | 命令 | 结果 |
 |---|---|---|
-| 核心单测（含防壁控制全生命周期 + P0 运行期/挂载） | `npm run test:core`（`python -m unittest discover -s tests -q`） | **82 OK**（含 `tests/test_firewall_control.py` 配置/运行分层与档位、`tests/test_firewall_runtime.py` 种子只读+运行期覆盖+Eggshell 真挂载+detector 调度、`tests/test_core_digest.py` 收件箱摘要与 detector 步骤、`test_repo_pulse.py` register/remove、`test_core_memory.py` update/delete） |
+| 核心单测（含防壁控制全生命周期 + P0/P1 运行期/挂载） | `npm run test:core`（`python -m unittest discover -s tests -q`） | **86 OK**（含 `tests/test_firewall_control.py` 配置/运行分层与档位、`tests/test_firewall_runtime.py` 8 项：种子只读+运行期覆盖+Eggshell 真挂载+detector 调度+瓮城/语义/伪装挂载+热切换+统一审计+重启持久化、`tests/test_core_digest.py` 收件箱摘要与 detector 步骤、`test_repo_pulse.py` register/remove、`test_core_memory.py` update/delete） |
 | 桥与前端单测 | `npm test` | **81 pass / 0 fail**（getHomeGuard 白名单、controlFirewall 双闸/本地令牌/失败、register/remove、memoryUpdate/Delete、getKgNode、关闭态零请求） |
-| 攻性防壁真机门 | `npm run test:home-guard` | **24 PASS**：改名、四块齐（无结论卡）+ 头部态势芯片、边界盾分组/六形态/五态明细 8 行、自检 6/6 + 审计、控制不可用禁用、quiet 7 攻性节点图谱、点节点→确认条→confirm→apply（Bearer + 一次性 token）→刷新节点、档位取消零请求、teardown→刷新、**部署→「部署」4/7 std→升档→「升档」7/7 high→恢复出厂→0/7 off 边界影子开**、视觉可读性、不可达/关闭零请求 |
+| 攻性防壁真机门 | `npm run test:home-guard` | **24 PASS**：改名、四块齐（无结论卡）+ 头部态势芯片、边界盾分组/六形态/五态明细 8 行、自检 6/6 + 审计、控制不可用禁用、quiet 7 攻性节点图谱、点节点→确认条→confirm→apply（Bearer + 一次性 token）→刷新节点、档位取消零请求、teardown→刷新、**部署→「部署」4/7 std→升档→「升档」7/7 high→恢复出厂→0/7 off 边界影子开**、P1 来源分布/最近敲门明细/最近敲门审计/外沿未观测提示、视觉可读性、不可达/关闭零请求 |
 | 面板生命周期真机门 | `npm run test:panels` | **14 PASS**：无令牌写闸门 403 不触达 core；项目登记/自动脉动/重复 id 错误/两次点击移除；记忆编辑预填/更新/两次点击删除/空态；知识节点详情/出边邻居跳转/关闭详情 |
 | 成长真机门 | `npm run test:growth` | **10 PASS**：5 卡结构（通道/技能树/思维框架/上下文增益/演化）+ 进度环/条形图/统计块 + 口径展开/收起 + 刷新触发新请求 + warming 诚实 + 不可达/关闭零请求 |
 | 对话真机门 | `npm run test:chat` | **16 PASS**：写闸门 403/参数校验/流式发送/Markdown/续聊/失败诚实 + 未配置模型中文错误 + 引导条 + 「去配置模型」跳转模型面板 + 关闭零请求 |

@@ -1,4 +1,4 @@
-"""Core profile contract: 16 routes, explicit router import closure, RSI five phases."""
+"""Core profile contract: explicit router import closure, route set, RSI five phases."""
 
 from __future__ import annotations
 
@@ -43,6 +43,9 @@ EXPECTED_CORE_ROUTES = {
     "/api/siqqis/subrepos/remove",
     "/api/siqqis/memory/update",
     "/api/siqqis/memory/delete",
+    "/api/honey/free-login",
+    "/api/honey/admin/probe",
+    "/api/honey/bait",
     "/api/llm/ask",
     "/api/llm/think-stream",
 }

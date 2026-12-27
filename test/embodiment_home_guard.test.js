@@ -71,7 +71,7 @@ test("getHomeGuard 连通：firewall/situation → 摘要子集归一", async ()
     assert.deepEqual(data.external_edge, { status: "unknown", reason: "nginx_frpc_not_observed_by_this_process" });
     assert.equal(data.detector, null);
     assert.equal(data.arsenal, null);
-    assert.deepEqual(data.stranger, { honey_triggered: 0, honey_triggered_24h: 0, synthetic_excluded: null, data_quality: "ok", window: "sampled_tail_24h" });
+    assert.deepEqual(data.stranger, { honey_triggered: 0, honey_triggered_24h: 0, synthetic_excluded: null, data_quality: "ok", window: "sampled_tail_24h", by_type: null, recent_events: null, latest_event_ts: null });
     assert.equal(mock.calls.length, 1);
   } finally {
     mock.server.close();
@@ -114,7 +114,7 @@ test("getHomeGuard 扩展：arsenal/detector/stranger/control 全量归一（只
     layers_total: 8,
     live_on: 4,
     detector: { verdict: "quiet", reason: "no_events", data_quality: "ok", freshness: { state: "fresh", age_sec: 12 } },
-    stranger_attempts: { honey_triggered: 2, honey_triggered_24h: 3, synthetic_excluded: 1, data_quality: "ok", window: "sampled_tail_24h", malformed_lines: 0 },
+    stranger_attempts: { honey_triggered: 2, honey_triggered_24h: 3, synthetic_excluded: 1, data_quality: "ok", window: "sampled_tail_24h", malformed_lines: 0, by_type: { banner_served: 1, honey_triggered: 2, extra: 9 }, recent_events: [{ ts: "2026-12-27T00:00:00Z", type: "honey_triggered", path: "/api/honey/free-login", method: "POST", trap_kind: "invisible_button_free_login", severity: "high", extra: "drop" }], latest_event_ts: "2026-12-27T00:00:00Z", secret: "drop" },
     emergency_state: { kill_signal_active: false, env_master_off: false, signal_mtime: null, data_quality: "ok", secret: "x" },
     control: { available: true, reason: null, auth: "bearer_local_token+short_lived_confirm_token", confirm_ttl_sec: 120, token_source: "local_file", extra: "drop" },
     external_edge: { status: "quiet", reason: null },
@@ -147,7 +147,13 @@ test("getHomeGuard 扩展：arsenal/detector/stranger/control 全量归一（只
     assert.equal(data.detector.verdict, "quiet");
     assert.equal(data.detector.freshness.state, "fresh");
     assert.equal(data.detector.freshness.age_sec, 12);
-    assert.deepEqual(data.stranger, { honey_triggered: 2, honey_triggered_24h: 3, synthetic_excluded: 1, data_quality: "ok", window: "sampled_tail_24h" });
+    assert.deepEqual(data.stranger, {
+      honey_triggered: 2, honey_triggered_24h: 3, synthetic_excluded: 1, data_quality: "ok", window: "sampled_tail_24h",
+      by_type: { banner_served: 1, honey_triggered: 2 },
+      recent_events: [{ ts: "2026-12-27T00:00:00Z", type: "honey_triggered", path: "/api/honey/free-login", method: "POST", trap_kind: "invisible_button_free_login", decoy_kind: null, severity: "high" }],
+      latest_event_ts: "2026-12-27T00:00:00Z",
+    });
+    assert.equal("secret" in data.stranger, false);
     assert.equal(data.control.available, true);
     assert.equal(data.control.confirm_ttl_sec, 120);
     assert.equal(data.control.token_source, "local_file");

@@ -743,6 +743,24 @@ async function getHomeGuard({ env = process.env, timeoutMs } = {}) {
           synthetic_excluded: _numOrNull(saRaw.synthetic_excluded),
           data_quality: _strOrNull(saRaw.data_quality),
           window: _strOrNull(saRaw.window),
+          by_type: saRaw.by_type && typeof saRaw.by_type === "object"
+            ? {
+                banner_served: _numOrNull(saRaw.by_type.banner_served),
+                honey_triggered: _numOrNull(saRaw.by_type.honey_triggered),
+              }
+            : null,
+          recent_events: Array.isArray(saRaw.recent_events)
+            ? saRaw.recent_events.slice(-5).filter((ev) => ev && typeof ev === "object").map((ev) => ({
+                ts: _strOrNull(ev.ts),
+                type: _strOrNull(ev.type),
+                path: _strOrNull(ev.path),
+                method: _strOrNull(ev.method),
+                trap_kind: _strOrNull(ev.trap_kind),
+                decoy_kind: _strOrNull(ev.decoy_kind),
+                severity: _strOrNull(ev.severity),
+              }))
+            : null,
+          latest_event_ts: _strOrNull(saRaw.latest_event_ts),
         }
       : null;
     return res;

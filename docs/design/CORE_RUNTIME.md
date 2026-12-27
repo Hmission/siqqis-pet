@@ -17,11 +17,11 @@
 | 剖面 | 入口 | 用途 |
 |---|---|---|
 | `full`（默认） | `python -m siqqis_core.api.serve serve` | 8888 身体窗口后端（全量路由） |
-| `siqqis-core` | `python -m siqqis_core.api.serve serve --profile siqqis-core --host 127.0.0.1 --port 8899` | 单软件核心（34 条：`/healthz` + 31 数据路由 + 2 条 core LLM 路由） |
+| `siqqis-core` | `python -m siqqis_core.api.serve serve --profile siqqis-core --host 127.0.0.1 --port 8899` | 单软件核心（37 条：`/healthz` + 34 数据路由 + 2 条 core LLM 路由） |
 
 core 路由由 `api/siqqis_core_router.py` **显式**构建（只导入 6 个子路由体 + observation/chat 投影），不加载全量 `siqqis_router`，也不加载 8 个 dev body（`mind_body`/`north_star_body`/`blocks_body`/`nodes_body`/`model_health_body`/`organization_health_body`/`life_chain_body`/`dashboard_snapshot`）。契约测试：`tests/test_core_profile.py`。
 
-core 34 路由：`/healthz`；数据 31 条 —— `/api/siqqis/observation`、`/api/siqqis/skyeye`、`/api/siqqis/vitals`、`/api/siqqis/firewall/situation`、`/api/siqqis/firewall/control/{status,confirm,apply}`、`/api/siqqis/evolution/{pending,accept/{id},reject/{id}}`、`/api/siqqis/chat/{stream,history}`、`/api/siqqis/outbox`（含 `/{item_id}/ack`、`ack-all`、`ack-batch`、`restore-batch`、`stream`）、`/api/siqqis/subrepos`、`/api/siqqis/subrepos/{pulse,register,remove}`、`/api/siqqis/memory`、`/api/siqqis/memory/{add,ingest,update,delete}`、`/api/siqqis/kg/{summary,search,node,rebuild}`；core LLM 2 条 —— `POST /api/llm/ask`、`POST /api/llm/think-stream`（`chat*` 的推理后端；模型解析链见 §3，未配置返回 503/SSE error `model_not_configured`，不假装回答）。
+core 37 路由：`/healthz`；数据 34 条 —— `/api/siqqis/observation`、`/api/siqqis/skyeye`、`/api/siqqis/vitals`、`/api/siqqis/firewall/situation`、`/api/siqqis/firewall/control/{status,confirm,apply}`、`/api/siqqis/evolution/{pending,accept/{id},reject/{id}}`、`/api/siqqis/chat/{stream,history}`、`/api/siqqis/outbox`（含 `/{item_id}/ack`、`ack-all`、`ack-batch`、`restore-batch`、`stream`）、`/api/siqqis/subrepos`、`/api/siqqis/subrepos/{pulse,register,remove}`、`/api/siqqis/memory`、`/api/siqqis/memory/{add,ingest,update,delete}`、`/api/siqqis/kg/{summary,search,node,rebuild}`、`/api/honey/{free-login,admin/probe,bait}`（始终挂载；攻性关闭时 404、开启时触陷审计）；core LLM 2 条 —— `POST /api/llm/ask`、`POST /api/llm/think-stream`（`chat*` 的推理后端；模型解析链见 §3，未配置返回 503/SSE error `model_not_configured`，不假装回答）。
 
 ### 2.1 core 内置 LLM 模型解析链（`siqqis_core.model_config`）
 
@@ -60,6 +60,9 @@ core 34 路由：`/healthz`；数据 31 条 —— `/api/siqqis/observation`、`
 - 默认档位（P0）：出厂种子 `engine/config/firewall/arsenal.yaml` 仅边界盾 `eggshell.enabled: true`（`eggshell.yaml` 为 shadow 影子，只记录不拦截 + 安全头 enforce），攻性 7 项全部 OFF（合规锁）；`deploy` 补开常规 4 项 → 合计 5/8（攻性 4/7 `std`），`deploy_full` 补开 3 项主动反制（`require_king_live_auth: true`）→ 8/8（攻性 7/7 `high`），`teardown` 全关 0/8，`reset_defaults` 删运行期覆盖并清 `master_off.signal` → 回到边界影子开、攻性全关。
 - 配置隔离（P0）：`firewall/paths.py` 唯一路径出口——种子 `engine/config/firewall/arsenal.yaml` 只读永不改写；运行期覆盖 `engine/data/firewall/arsenal.runtime.yaml`（原子写，缺则回落种子）；`reset_defaults` 删除覆盖文件。`firewall_router._read_arsenal` 读有效路径（runtime → seed）。
 - Eggshell 真挂载（P0）：`firewall/mount.py::mount_core_firewall(app)` 在 `serve.py` 装配路由后挂载动态子类 `CoreEggshellMiddleware`（`arsenal_toggle.is_enabled("eggshell")` 门控，关则直通；异常回落直通不阻断本机 API）；CSRF 密钥取 env `EGGSHELL_CSRF_SECRET` 或自动生成 0600 `engine/data/runtime/eggshell_csrf_secret`。`eggshell.yaml` 六形态：`input_sanitizer` / `security_headers` / `csrf_guard` / `brute_force_guard` / `request_body_guard` / `ssrf_guard`；出厂 5 项 shadow + 安全头 enforce，`csrf_guard.exempt_paths` 含 `/api/`、`/healthz`。`SIQQIS_EGGSHELL=off` 为边界盾总闸。
+- P1 攻性真挂载（`mount.py`）：`/api/honey/{free-login,admin/probe,bait}` 始终 include_router，路由契约稳定 37；端点按 `is_enabled("honeytrap")` 每请求判定，关闭返回 404、开启服务假响应并写 `data/firewall/honey_trap_catches.jsonl` + 统一 `attack_log.jsonl (type=honey_triggered)`；`PromptBombFooterMiddleware` 仅对 `/api/honey/*`（且 semantic_guard ∧ honeytrap 开）添加 `X-SIQQIS_CORE-PromptBomb-Probe` 标头，端点同时仅在该开关下嵌入 `HONEY_TRAP_2026_04` 弹药；`CoreDeceptionMiddleware`（`firewall/deception.py`）在 `is_enabled("deception")` 时给响应加 `X-Powered-By`/`X-Request-Id` 等伪装头、命中 `deception_banner.fake_vuln_hints()` 的假漏洞路径返回诱饵页并写 `attack_log.jsonl (type=banner_served)`。三武器均不重启热切换（config / `master_off.signal` / `SIQQIS_HONEY_TRAPS=off` / `teardown` 每请求生效）。`runtime_state` 如实报告 `honeytrap/semantic_guard/deception` 已挂载运行；`immune_learner` 未挂载 → 运行确认 0（`deploy_full` 后攻性运行确认诚实 6/7）。
+- P1 统一审计：`stranger_attempts` 统计 `banner_served` + `honey_triggered`（排除 `synthetic:true`），新增 `by_type`、`recent_events`（最近 5 条）、`latest_event_ts`；`control.checks.runtime_mount` 要求 7 个核心挂载面（eggshell/detector/control_plane/observability/honeytrap/semantic_guard/deception）齐备，缺项明示。`external_edge` 保持 UNKNOWN（本机 core 只监听环回；未接 nginx/frpc 时面板不宣称公网防护）。
+- 审计路径隔离：`honey_trap_registry` / `adversary_fingerprint` / deception 支持 env 覆盖 `SIQQIS_FIREWALL_ATTACK_LOG` / `SIQQIS_FIREWALL_CATCH_LOG` / `SIQQIS_FIREWALL_ADVERSARY_DIR`（测试沙箱不污染真实数据；生产默认 `engine/data/firewall/*`）。
 - Detector 巡检（P0）：`core_scheduler` 每周期执行 `engine/scripts/firewall/detector.py --scan --json`，产出 `engine/data/firewall/latest_verdict.json` + `attack_log.jsonl`，调度状态记 `last_run.firewall_detector`；`firewall_router` 以 `SIQQIS_FIREWALL_DETECTOR_MAX_AGE_S`（默认 7500）判新鲜度，超龄/缺失 `unknown` 不补绿。
 - 五态与档位口径：每武器给出 `configured / implemented / mounted / running / observed / data_quality / freshness`，`effective_enabled = configured ∧ implemented ∧ mounted ∧ running ∧ data_quality=ok`。顶层 `configured_*`/`posture_level` 覆盖全 8 槽（含边界盾，出厂 `configured_on=1/8`、运行确认 `posture_level=std`）；前端攻性档位使用 `offensive_configured_*`（出厂 `0/7 off`），不混报。
 - 令牌：`SIQQIS_FIREWALL_ADMIN_TOKEN` 优先；未设则 core 在 `engine/data/runtime/firewall_admin_token` 按需生成 0600 本机令牌，`control.token_source` 如实报 `env` / `local_file` / `unavailable`；桌宠桥读同一来源并经写闸门 `POST /api/pet/firewall/control` 调用。
@@ -89,6 +92,10 @@ core 34 路由：`/healthz`；数据 31 条 —— `/api/siqqis/observation`、`
 | `SIQQIS_EGGSHELL` | 开 | `off` 为边界盾 Eggshell 总闸（中间件直通） |
 | `EGGSHELL_CSRF_SECRET` | —（未设则 `engine/data/runtime/eggshell_csrf_secret` 0600 按需生成） | Eggshell CSRF 守卫密钥；启动/中间件初始化时自动补齐 |
 | `SIQQIS_FIREWALL_DETECTOR_MAX_AGE_S` | `7500` | 探测器判决 `latest_verdict.json` 新鲜度阈值（秒）；超龄 → `unknown` |
+| `SIQQIS_FIREWALL_ATTACK_LOG` | `engine/data/firewall/attack_log.jsonl` | 防壁统一审计流路径覆盖（测试沙箱/运维；deception、honeytrap 写入，situation 读取） |
+| `SIQQIS_FIREWALL_CATCH_LOG` | `engine/data/firewall/honey_trap_catches.jsonl` | 瓮城触陷明细日志路径覆盖（默认 `engine/data/firewall`） |
+| `SIQQIS_FIREWALL_ADVERSARY_DIR` | `engine/data/firewall/adversary_profiles` | 敌手指纹档目录覆盖（测试隔离） |
+| `SIQQIS_FIREWALL_TRUSTED_PROXIES` | — | 受信代理网段（逗号分隔；决定 `X-Forwarded-For` 是否采信，见 `firewall/identity.py`） |
 | `SIQQIS_MODEL_ENDPOINT` / `SIQQIS_MODEL_NAME` / `SIQQIS_MODEL_API_KEY` / `SIQQIS_MODEL_PROVIDER` | — | core 内置 LLM 的**显式覆盖**（最高优先级，开发/运维用） |
 | `SIQQIS_MODEL_CONFIG_FILE` | `<data_root>/model_config.json` | 本机用户模型配置路径（默认由桌宠「模型」面板写入 `engine/data/model_config.json`） |
 | `SIQQIS_MODEL_CONFIG_ID` | `config/sub_brain.py::SUB_BRAIN_CONFIG_ID` | 从 API 配置中心选定 LLM 模型卡（默认卡：`dashscope_1789791881836` / deepseek-v4.1-flash；母仓/开发态兼容） |
@@ -127,7 +134,7 @@ core 34 路由：`/healthz`；数据 31 条 —— `/api/siqqis/observation`、`
 | `disk_health` | 磁盘容量 | 数据盘可用 ≥ 512 MiB 且 ≥ 1% |
 | `state_file_split` | 状态文件单源 | DB/状态/锁/治理目录均在 `engine/data` 内；若设 `SIQQIS_HOME`/`SIQQIS_STORAGE_ROOT`/`SIQQIS_DATA_ROOT` 须解析到 `engine/` 或 `engine/data/` |
 | `declared_path_resolvable` | 声明路径可解析 | `siqqis.plugin.json` 声明的 `entry`/`ui_path`/`install`/`adapter_docs` 及核心运行时文件（serve/siqqis_core_router/supervisor/sentinel/brand/invariants/budget 配置）全部存在 |
-| `routes_subset` | 路由⊆能力注册 | core 剖面路由集合 == 契约 34 条（无缺、无多） |
+| `routes_subset` | 路由⊆能力注册 | core 剖面路由集合 == 契约 37 条（无缺、无多；含始终挂载的 `/api/honey/*` 3 条） |
 | `monitoring_blind_spots` | 可观测覆盖 | 调度 state 存在、≤24h、`cycles≥1`、`last_run.executed` 含 3 项核心步骤 + RSI 五相位、`rsi` 五键可读（另可含 repo_pulse / KG / core_digest） |
 | `feedback_system` | 反馈回路健康 | `feedback_events` 可读且行数 > 0 且最新 `created_at` ≤ 30 天 |
 | `agent_sovereignty` | 主权与边界 | supervisor 默认监听回环（`--host default 127.0.0.1`）、单实例锁 owner alive、数据根无越界覆盖 |
@@ -165,7 +172,7 @@ core 34 路由：`/healthz`；数据 31 条 —— `/api/siqqis/observation`、`
 ## 8. 验收门禁
 
 - `python scan_purity.py --include-engine`：tracked 文本/路径零违禁词（含扫描器正负对照 `--self-test`）。
-- `python -m unittest tests.test_firewall_runtime -q`：P0 运行期覆盖/种子只读/reset_defaults/Eggshell 挂载与门控；`tests/test_core_digest.py` 含 detector 调度步骤。
+- `python -m unittest tests.test_firewall_runtime -q`（8 项）：P0 运行期覆盖/种子只读/reset_defaults/Eggshell 挂载与门控 + P1 瓮城/语义/伪装挂载、关闭 404、热切换、统一审计、重启持久化；`tests/test_core_digest.py` 含 detector 调度步骤。
 - `python scripts/verify_engine.py`、`python -m unittest discover -s tests -q`、`python scripts/release_check.py`（版本/测试/worktree/payload/purity/payload-audit/release）。
 - `python scripts/siqqis_release_preflight.py`（7 项：health / route_surface / store_sentinel / scheduler_freshness / single_instance / resource_budget / backup_restore）。
 - `python scripts/siqqis_release_acceptance.py`（8 项：core_loopback / pet_connected / forbidden_ports_closed / resource_budget / backup_restore / honest_failure / single_instance / scheduler_freshness）。

@@ -28,7 +28,11 @@ class PromptBombFooterMiddleware(BaseHTTPMiddleware):  # type: ignore[misc]
     async def dispatch(self, request: "Request", call_next: Any) -> Any:  # type: ignore[override]
         from scripts.firewall.arsenal_toggle import is_enabled
 
-        if not request.url.path.startswith("/api/honey/") or not is_enabled("semantic_guard"):
+        if (
+            not request.url.path.startswith("/api/honey/")
+            or not is_enabled("semantic_guard")
+            or not is_enabled("honeytrap")
+        ):
             return await call_next(request)
         response = await call_next(request)
         response.headers["X-SIQQIS_CORE-PromptBomb-Probe"] = "header-only-v1"

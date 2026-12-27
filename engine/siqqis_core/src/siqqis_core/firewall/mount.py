@@ -1,10 +1,13 @@
-"""单发行包 core 的防壁真实挂载：Eggshell 边界盾（六式，默认影子；受 arsenal eggshell 槽位与 kill switch 控制）。
+"""单发行包 core 的防壁真实挂载。
 
-只挂载在当前进程真实可用的能力：
-  - eggshell 中间件（ASGI）：由 eggshell.yaml + arsenal eggshell.enabled + SIQQIS_EGGSHELL 共同控制
-  - detector 由 core_scheduler 巡检步骤运行（见 core_scheduler.py）
-  - control_plane / observability 即 firewall_router 本体
-其余攻性武器（honeytrap / deception / semantic_guard / immune_learner）本波不挂载 → 运行确认保持 0，不假报。
+挂载到当前 core 进程内的能力（是否生效由 arsenal 槽位 + 全局总闸每请求热判定）：
+  - eggshell：ASGI 边界盾（六式，默认影子；`SIQQIS_EGGSHELL=off` 总闸）
+  - detector：由 core_scheduler 巡检步骤运行
+  - honeytrap：`/api/honey/*` 路由始终挂载；关闭时返回 404，开启时诱捕并记审计
+  - semantic_guard：诱饵响应提示词弹头中间件（仅作用于 `/api/honey/*` 且需 honeytrap 开）
+  - deception：伪装响应头 + 假漏洞诱饵页中间件（命中写 `banner_served` 审计）
+  - control_plane / observability：firewall_router 本体
+其余攻性武器（immune_learner）本波不挂载 → 运行确认保持 0，不假报。
 """
 from __future__ import annotations
 
@@ -48,14 +51,56 @@ def _ensure_eggshell_env(root: Path) -> None:
         logger.warning("[firewall-mount] cannot provision eggshell csrf secret: %s", exc)
 
 
+def _ok_state(**extra: Any) -> dict[str, Any]:
+    return {"mounted": True, "running": True, "data_quality": "ok", **extra}
+
+
+def _fail_state(exc: Exception) -> dict[str, Any]:
+    return {"mounted": False, "running": False, "data_quality": "error", "reason": f"{type(exc).__name__}: {exc}"}
+
+
 def mount_core_firewall(app: Any, root: Path | None = None) -> dict[str, Any]:
-    """挂载单发行包 core 可真实运行的边界盾；返回 runtime_state 供 situation 五态取证。"""
+    """挂载单发行包 core 可真实运行的防壁组件；返回 runtime_state 供 situation 五态取证。"""
     base = Path(root) if root is not None else ROOT
     if str(base) not in sys.path:
         sys.path.insert(0, str(base))
     app.state.firewall_root = str(base)
-    mounted_eggshell = False
-    eggshell_error: str | None = None
+
+    # 1) 瓮城路由：始终挂载（路由契约稳定）；关闭时由端点返回 404。
+    honey_state: dict[str, Any]
+    try:
+        from scripts.firewall.honey_trap_endpoint import build_router
+
+        app.include_router(build_router())
+        honey_state = _ok_state()
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("[firewall-mount] honeytrap mount skipped: %s", exc)
+        honey_state = _fail_state(exc)
+
+    # 2) 语义守卫（提示词弹头）：仅对 /api/honey/ 响应加标头，需 semantic_guard ∧ honeytrap 均开。
+    semantic_state: dict[str, Any]
+    try:
+        from scripts.firewall.prompt_bomb_middleware import PromptBombFooterMiddleware
+
+        app.add_middleware(PromptBombFooterMiddleware)
+        semantic_state = _ok_state()
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("[firewall-mount] semantic_guard mount skipped: %s", exc)
+        semantic_state = _fail_state(exc)
+
+    # 3) 伪装层：假漏洞诱饵页 + 动态伪装头；不依赖外部宿主包。
+    deception_state: dict[str, Any]
+    try:
+        from siqqis_core.firewall.deception import CoreDeceptionMiddleware
+
+        app.add_middleware(CoreDeceptionMiddleware, root=str(base))
+        deception_state = _ok_state()
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("[firewall-mount] deception mount skipped: %s", exc)
+        deception_state = _fail_state(exc)
+
+    # 4) 边界盾 Eggshell：最后 add_middleware = 最外层，覆盖所有出口（含诱饵与 404）。
+    eggshell_state: dict[str, Any]
     try:
         _ensure_eggshell_env(base)
         from scripts.firewall.eggshell.middleware import EggshellMiddleware
@@ -80,22 +125,20 @@ def mount_core_firewall(app: Any, root: Path | None = None) -> dict[str, Any]:
                 await super().__call__(scope, receive, send)
 
         app.add_middleware(CoreEggshellMiddleware, repo_root=str(base))
-        mounted_eggshell = True
+        eggshell_state = _ok_state()
     except Exception as exc:  # noqa: BLE001
-        eggshell_error = f"{type(exc).__name__}: {exc}"
-        logger.warning("[firewall-mount] eggshell mount skipped: %s", eggshell_error)
+        logger.warning("[firewall-mount] eggshell mount skipped: %s", exc)
+        eggshell_state = _fail_state(exc)
 
-    runtime_state: dict[str, Any] = {
+    return {
         "detector": {"mounted": True, "running": True},
-        "control_plane": {"mounted": True, "running": True, "data_quality": "ok"},
-        "observability": {"mounted": True, "running": True, "data_quality": "ok"},
-        "eggshell": (
-            {"mounted": True, "running": True, "data_quality": "ok"}
-            if mounted_eggshell
-            else {"mounted": False, "running": False, "data_quality": "error", "reason": eggshell_error}
-        ),
+        "control_plane": _ok_state(),
+        "observability": _ok_state(),
+        "eggshell": eggshell_state,
+        "honeytrap": honey_state,
+        "semantic_guard": semantic_state,
+        "deception": deception_state,
     }
-    return runtime_state
 
 
 __all__ = ["mount_core_firewall", "ROOT"]

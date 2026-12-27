@@ -28,7 +28,7 @@
 - stable_id：显式 root → `file:<scope>:<project_id>:<relpath>`；宿主默认目录 → `host_memory:<root名>:<stem>`；重复导入幂等。
 - 返回：`{ok, scope, project_id, roots, files_scanned, inserted, updated, unchanged, skipped, errors, note?}`。
 
-## 4. 核心路由（siqqis-core 剖面，34 条）
+## 4. 核心路由（siqqis-core 剖面，37 条）
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
@@ -78,8 +78,8 @@ UI：左栏「记忆」→ `#memory-panel`：搜索框 + 范围（全部/用户/
 
 ## 9. 验收门
 
-- `tests/test_core_memory.py`：往返 CRUD/scope 隔离/检索/软硬删除/stable_id 幂等/导入幂等/宿主目录缺省/注入/34 路由/API（含 update 改标题与重复 delete 404）。
-- `tests/test_core_profile.py`（34 路由精确集合）、`product_invariants_probe.routes_subset`、`siqqis_release_preflight.route_surface`。
+- `tests/test_core_memory.py`：往返 CRUD/scope 隔离/检索/软硬删除/stable_id 幂等/导入幂等/宿主目录缺省/注入/37 路由/API（含 update 改标题与重复 delete 404）。
+- `tests/test_core_profile.py`（37 路由精确集合）、`product_invariants_probe.routes_subset`、`siqqis_release_preflight.route_surface`。
 - `test/embodiment_bridge.test.js`（getMemory/addMemory/ingestMemory/memoryUpdate/memoryDelete）、`npm run test:panels`（Electron：编辑预填→更新→两次点击删除→空态）、`scripts/verify.mjs` 静态门、`lint_frontend.mjs`。
 
 ## 10. 不做

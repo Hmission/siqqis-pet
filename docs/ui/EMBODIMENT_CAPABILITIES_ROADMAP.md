@@ -2,7 +2,7 @@
 
 > 定位：桌宠是 siqqis 的**具身**（身体/窗口），能力真源在本仓 `engine/`（单发行包 0.5.x 起；原「母仓」为历史语境）。
 >
-> **0.6.1 现役口径**：单发行包（桌宠壳 + 内嵌 `siqqis-core` 8899，34 路由）；W0–W9 中提到的 8099 思考链/母仓真源为当时快照；0.5.x 新增 W3-a/b/c 三支柱——[项目 · 连仓](EMBODIMENT_PROJECTS_CONTRACT.md)、[跨项目记忆](EMBODIMENT_MEMORY_CONTRACT.md)、[知识图谱](EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md)；0.6.1 起三支柱 + 攻性防壁均支持完整交互生命周期，盘点见 [PET_INTERACTION_AUDIT](PET_INTERACTION_AUDIT.md)。
+> **0.6.1 现役口径**：单发行包（桌宠壳 + 内嵌 `siqqis-core` 8899，37 路由）；W0–W9 中提到的 8099 思考链/母仓真源为当时快照；0.5.x 新增 W3-a/b/c 三支柱——[项目 · 连仓](EMBODIMENT_PROJECTS_CONTRACT.md)、[跨项目记忆](EMBODIMENT_MEMORY_CONTRACT.md)、[知识图谱](EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md)；0.6.1 起三支柱 + 攻性防壁均支持完整交互生命周期，盘点见 [PET_INTERACTION_AUDIT](PET_INTERACTION_AUDIT.md)。
 > 1.0 为发行瘦身回滚的能力，按本路线图**一波一冻结契约、V1 一次成型**依次接回；每波独立验收门，可单独回滚。
 > 总原则：**不复制真源**（不在桌宠建第二收件箱/第二记忆/第二任务表）、**三态诚实**（connected / unavailable / disabled，未知为 null 不报 0）、**可选连接**（`PET_EMBODIMENT=off` 时行为=1.0，离线三能力零回归）。
 
@@ -60,6 +60,16 @@
 - [x] Detector 巡检：`core_scheduler` 每周期 `detector.py --scan --json` → `latest_verdict.json`/`attack_log.jsonl` + `entry.firewall_detector`
 - [x] 面板五态/自检/审计：图谱五态明细 8 行、控制台恢复出厂按钮、自检 6 项与最近 10 条审计；桥白名单透传
 - [x] 测试与实机：`tests/test_firewall_runtime.py`（4）+ `test_core_digest` detector 断言；`test:home-guard` 24 PASS；经桌宠写闸门实测 deploy→deploy_full→reset_defaults（seed 不变）
+
+### 3.11 第十三波（0.6.1 P1）：攻性武器真挂载 + 敲门审计 + 诚实外沿（2026-12-27）
+
+- [x] 瓮城 Honeytrap：`/api/honey/{free-login,admin/probe,bait}` 始终挂载（关闭 404、开启假响应），路由契约 34→37 同步测试/preflight/invariants；触陷写 `honey_trap_catches.jsonl` + `attack_log.jsonl (honey_triggered)`
+- [x] 语义守卫：`PromptBombFooterMiddleware` 挂载（`semantic_guard ∧ honeytrap` 才加标头）；端点仅在该开关下嵌入提示词弹头
+- [x] 伪装层：新增 `firewall/deception.py`（不依赖缺失 human_review）：伪装头 + 假漏洞诱饵页 + `banner_served` 审计；`mount.py` 顺序 Eggshell 最外层 / Deception / PromptBomb / 路由
+- [x] 热切换：config / `master_off.signal` / `SIQQIS_HONEY_TRAPS=off` / `teardown` 每请求即时生效；`SIQQIS_EGGSHELL=off` 仅熄边界盾
+- [x] 敲门审计：`stranger_attempts` 增 `by_type`/`recent_events`/`latest_event_ts`；桥透传；面板敲门记录来源分布+最近明细，控制台审计区最近敲门审计；`runtime_mount` 自检要求 7 核心挂载
+- [x] 诚实外沿：面板文案「仅服务本机环回；外沿（nginx/frpc）未观测，不宣称公网防护」；`immune_learner` 未挂载（deploy_full 后运行确认 6/7）
+- [x] 测试与实机：`tests/test_firewall_runtime.py` 扩至 8 项（86 OK）；`test:home-guard` 24 PASS；实机无害环回探针证据 `single_release_0.6.1_p1_runtime_live.json`（探针日志已还原）
 
 ### 3.8 第十波：W9 品牌统一 + 中文映射 + 复用原聊天客户端（2026-12-23）
 

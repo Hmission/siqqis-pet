@@ -16,12 +16,12 @@
 | 路径 | 角色 | 随发行包 | 随 git |
 |---|---|---|---|
 | `apps/pet/` | 桌宠壳（Electron 主进程 / 渲染端 / 状态投影 / 具身桥 / 模型面板 / 交互式防壁·项目·记忆·知识面板） | ✅ | ✅ |
-| `engine/` | 硅炁核心：`siqqis_core`（core 8899，34 路由）、`scripts/`（supervisor、预检、验收、治理、连仓脉动、记忆 CLI、知识图谱构建、防壁控制面）、`config/`、`requirements.txt` | ✅（代码与种子；运行数据除外） | ✅（`engine/data` 运行数据忽略） |
+| `engine/` | 硅炁核心：`siqqis_core`（core 8899，37 路由）、`scripts/`（supervisor、预检、验收、治理、连仓脉动、记忆 CLI、知识图谱构建、防壁控制面/瓮城/语义/伪装）、`config/`、`requirements.txt` | ✅（代码与种子；运行数据除外） | ✅（`engine/data` 运行数据忽略） |
 | `ui/`、`social/`、`adapters/` | 身体窗口 UI、共振客户端库、宿主适配器 | ✅ | ✅ |
 | `config/`（根） | 桌宠出厂配置（平台表 / 状态契约 / 工坊 / 形象导入） | ✅ | ✅ |
 | `tools/`、`vendor/`、`providers/`、`plugins/` | 工坊、启动器源码与二进制、Mochi2D 运行时、Provider 注册表、插件市场包 | ✅ | ✅ |
 | `scripts/` | 桌宠脚本 + 核心运维脚本（`payload_scope.py`、`release_check.py`、`verify_engine.py`、`siqqis_release_preflight.py`、`siqqis_release_acceptance.py` 等） | ✅ | ✅ |
-| `tests/` | 核心契约与单测（82 项） | ✅ | ✅ |
+| `tests/` | 核心契约与单测（86 项） | ✅ | ✅ |
 | `docs/` | 桌宠 + 核心设计/契约文档 | ✅ | ✅ |
 | `install.py`、`launch.py`、`scan_purity.py` | 核心安装/身体窗口启动/品牌中立扫描 | ✅ | ✅ |
 | `install.md`、`README.md`、`NOTICE`、`LICENSE`、`engine/LICENSE` | 用户安装引导与许可（壳 MIT + 引擎 BUSL-1.1） | ✅ | ✅ |
@@ -104,7 +104,7 @@ python scripts/hooks/install_hook.py --host dsh --settings <path\to\hooks.json> 
 |---|---|---|
 | **installed** | `node --version`、`python --version`、`npm install`、`python -m pip install -r engine/requirements.txt`、`npm run doctor` | Node ≥ 20 / Python ≥ 3.10；`doctor` 无 FAIL（缺形象资产为 WARN）；目录含 `apps/` `engine/` `ui/` |
 | **loaded** | `npm run verify`；`python scripts/verify_engine.py`；`npm run verify:core`（= `verify_engine` + `python -m unittest discover -s tests -q` + `python scan_purity.py --include-engine`）；`npm run purity` | `[verify] RESULT PASS`；`engine ok`；unittest 全绿；品牌中立扫描 0 命中 |
-| **verified** | `npm test`；`npm start`（或 `硅炁桌宠.exe`）；`curl http://127.0.0.1:8899/healthz`；`npm run e2e:clean-boot`（可选） | `node:test` 全绿；窗口出现可交互；`/healthz` 200 且 `profile=siqqis-core`、`routes=34`；小宠按 hook 证据亮灭 |
+| **verified** | `npm test`；`npm start`（或 `硅炁桌宠.exe`）；`curl http://127.0.0.1:8899/healthz`；`npm run e2e:clean-boot`（可选） | `node:test` 全绿；窗口出现可交互；`/healthz` 200 且 `profile=siqqis-core`、`routes=37`；小宠按 hook 证据亮灭 |
 
 > 说明：`siqqis_release_preflight.py`（7 项）/ `siqqis_release_acceptance.py`（8 项）是发行前自检与实机验收门（要求 core 在线与调度状态落盘），维护者发版前跑；普通安装按上表三态即可。
 
@@ -132,9 +132,9 @@ python engine/scripts/governance/repo_link.py remove --id my-project
 
 **知识图谱（W3-c，已落地；0.6.1 节点详情）**：`build_product_kg.py`（docs/repos/code/memory → `engine/data/{knowledge_graph.json,kg_lite.json,kg_skeleton.json,doc_index.json,kg_slices/}`，Wenpu 查询层兼容）；`GET /api/siqqis/kg/{summary,search,node}` + `POST /api/siqqis/kg/rebuild`；`kg_preflight.py` 产品自包含；`kg_confidence.py` 置信画像；桌宠左栏「知识」面板 + `GET /api/pet/kg` + `GET /api/pet/kg/node`（详情+入出边+邻居跳转）+ `POST /api/pet/kg/rebuild`。契约：[EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md](../ui/EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md)。
 
-**攻性防壁（0.6.1 交互控制面 + P0 真实化，已落地）**：左栏「防壁」→「攻性防壁」详情卡，拆分为「边界盾 · Eggshell」与「攻性 7 武器」：出厂攻性 7 项全关（合规锁），边界盾默认影子 ON（`eggshell.yaml` 六形态，真实挂载于单包 core）并配安全头 enforce；图谱 7 攻性节点 + 五态明细（configured/implemented/mounted/running/observed）+ 档位步进 拆除/部署/升档/恢复出厂默认 + 核级 master_off/清除 signal + 单武器开关 + 运行自检 6 项 + 最近审计 + 二次确认条。配置隔离：种子 `engine/config/firewall/arsenal.yaml` 只读，运行期覆盖 `engine/data/firewall/arsenal.runtime.yaml`；`core_scheduler` 每周期跑 `detector.py --scan --json` 写 `latest_verdict.json`/`attack_log.jsonl`；`firewall/mount.py` 挂载 ASGI 中间件（`SIQQIS_EGGSHELL=off` 可关、`EGGSHELL_CSRF_SECRET` 0600 自动生成）。core `GET /api/siqqis/firewall/situation`、`/api/siqqis/firewall/control/{status,confirm,apply}`（Bearer + 120s 一次性 confirm token；令牌 env 优先否则本机 0600 文件按需生成）；桌宠 `GET /api/pet/home-guard` + `POST /api/pet/firewall/control`（写闸门）。契约：[EMBODIMENT_HOME_GUARD_CONTRACT.md](../ui/EMBODIMENT_HOME_GUARD_CONTRACT.md)。
+**攻性防壁（0.6.1 交互控制面 + P0/P1 真实化，已落地）**：左栏「防壁」→「攻性防壁」详情卡，拆分为「边界盾 · Eggshell」与「攻性 7 武器」：出厂攻性 7 项全关（合规锁），边界盾默认影子 ON（`eggshell.yaml` 六形态，真实挂载于单包 core）并配安全头 enforce；图谱 7 攻性节点 + 五态明细（configured/implemented/mounted/running/observed）+ 档位步进 拆除/部署/升档/恢复出厂默认 + 核级 master_off/清除 signal + 单武器开关 + 运行自检 6 项 + 最近审计 + 二次确认条。配置隔离：种子 `engine/config/firewall/arsenal.yaml` 只读，运行期覆盖 `engine/data/firewall/arsenal.runtime.yaml`；`core_scheduler` 每周期跑 `detector.py --scan --json` 写 `latest_verdict.json`/`attack_log.jsonl`；`firewall/mount.py` 挂载 Eggshell ASGI 中间件（`SIQQIS_EGGSHELL=off` 可关、`EGGSHELL_CSRF_SECRET` 0600 自动生成）、始终挂载的 `/api/honey/{free-login,admin/probe,bait}`（关闭 404、开启触陷审计）、语义守卫（仅诱饵响应）与伪装层（动态伪装头 + 假漏洞诱饵页落 `banner_served`），三者 config/`master_off.signal`/`SIQQIS_HONEY_TRAPS=off`/`teardown` 热切换无需重启；`stranger_attempts` 增 `by_type`/`recent_events` 明细；`immune_learner` 未挂载（运行确认诚实 6/7）。core 37 路由；`GET /api/siqqis/firewall/situation`、`/api/siqqis/firewall/control/{status,confirm,apply}`（Bearer + 120s 一次性 confirm token；令牌 env 优先否则本机 0600 文件按需生成）；桌宠 `GET /api/pet/home-guard` + `POST /api/pet/firewall/control`（写闸门）。契约：[EMBODIMENT_HOME_GUARD_CONTRACT.md](../ui/EMBODIMENT_HOME_GUARD_CONTRACT.md)。
 
-**诚实边界**：三支柱 + 攻性防壁交互控制面均已落地为本机自包含能力；防壁侧真实挂载仅边界盾 Eggshell + 探测器巡检，攻性 7 项中仅 control_plane/observability 为在岗组件，honeytrap/semantic_guard/deception 等尚未挂载（运行确认诚实为 0）；面板盘点与保留只读/CLI 边界见 [PET_INTERACTION_AUDIT.md](../ui/PET_INTERACTION_AUDIT.md)；不做跨机同步、向量语义检索、AST 函数级调用图；`F:\siqqis` 旧独立核心仓已删除（bundle 备份保留）。后续演进见 `docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md`。
+**诚实边界**：三支柱 + 攻性防壁交互控制面均已落地为本机自包含能力；防壁侧真实挂载为边界盾 Eggshell + 探测器巡检 + 瓮城/语义守卫/伪装层，攻性 7 项中仅 `immune_learner` 未挂载（离线建议生成器，运行确认诚实 0；`deploy_full` 后攻性运行确认 6/7）；本机 core 只监听 127.0.0.1，未接 nginx/frpc 时外沿保持 UNKNOWN，不宣称公网防护；面板盘点与保留只读/CLI 边界见 [PET_INTERACTION_AUDIT.md](../ui/PET_INTERACTION_AUDIT.md)；不做跨机同步、向量语义检索、AST 函数级调用图；`F:\siqqis` 旧独立核心仓已删除（bundle 备份保留）。后续演进见 `docs/ui/EMBODIMENT_CAPABILITIES_ROADMAP.md`。
 
 ## 8. 升级 / 回滚 / 卸载
 
@@ -146,7 +146,7 @@ python engine/scripts/governance/repo_link.py remove --id my-project
 
 - 发行包不含任何密钥：打包器断言 `model_config.json` / `.env*`（除 `.example`）/ `*.db` / `.bak` 不得入包；`.gitignore` 排除 `engine/data/` 运行数据。
 - 核心只监听 `127.0.0.1:8899`；桌宠本机 API 只监听回环，写操作校验同源 + JSON + 进程一次性令牌（`x-pet-token`）。
-- 攻性防壁控制走双闸：Bearer 管理员令牌（`SIQQIS_FIREWALL_ADMIN_TOKEN` 优先；否则 `engine/data/runtime/firewall_admin_token` 0600 按需生成）+ 120 秒一次性 `confirm_token`（动作绑定、用后即焚）+ 桌面二次确认条；种子 `engine/config/firewall/arsenal.yaml` 只读，运行期覆盖与 `eggshell_csrf_secret`、`firewall/` 数据均落 `engine/data/`（随运行数据忽略不入包）；攻性 7 项出厂全关，边界盾默认影子。
+- 攻性防壁控制走双闸：Bearer 管理员令牌（`SIQQIS_FIREWALL_ADMIN_TOKEN` 优先；否则 `engine/data/runtime/firewall_admin_token` 0600 按需生成）+ 120 秒一次性 `confirm_token`（动作绑定、用后即焚）+ 桌面二次确认条；种子 `engine/config/firewall/arsenal.yaml` 只读，运行期覆盖与 `eggshell_csrf_secret`、`firewall/` 数据（`attack_log.jsonl` / `honey_trap_catches.jsonl` / `adversary_profiles`）均落 `engine/data/`（随运行数据忽略不入包）；攻性 7 项出厂全关，边界盾默认影子；`/api/honey/*` 关闭时返回 404，开启时触陷统一入审计，`SIQQIS_HONEY_TRAPS=off`/`master_off.signal` 优先熄灯。
 - 活动 hook 只写白名单字段，stdin 摘要写日志前脱敏（Bearer / `sk-` 等）。
 - `repo_link.py` 只读写注册表与 git 元数据（只读），不读肢体仓文件内容、不执行肢体仓脚本。
 
@@ -156,9 +156,9 @@ python engine/scripts/governance/repo_link.py remove --id my-project
 
 | 项 | 结果 | 说明 |
 |---|---|---|
-| 核心单测/契约 | ✅ `python -m unittest discover -s tests -q` → **82 OK**（0.6.1+P0 实测） | 含 `test_core_profile`（34 路由）、`test_llm_router`、`test_product_invariants`、`test_install`、`test_repo_link`、`test_firewall_control`（configured vs runtime、deploy/deploy_full/teardown/reset_defaults）、`test_firewall_runtime`（P0 种子只读+运行期覆盖、Eggshell 真挂载与门控、detector 调度步骤）、`test_core_digest`、`test_repo_pulse`（register/remove）、`test_core_memory`（update/delete） |
+| 核心单测/契约 | ✅ `python -m unittest discover -s tests -q` → **86 OK**（0.6.1+P0/P1 实测） | 含 `test_core_profile`（37 路由）、`test_llm_router`、`test_product_invariants`、`test_install`、`test_repo_link`、`test_firewall_control`（configured vs runtime、deploy/deploy_full/teardown/reset_defaults）、`test_firewall_runtime`（8 项：P0 种子只读+运行期覆盖、Eggshell 真挂载与门控、detector 调度 + P1 瓮城/语义/伪装挂载、关闭 404、热切换、统一审计、重启持久化）、`test_core_digest`、`test_repo_pulse`（register/remove）、`test_core_memory`（update/delete） |
 | 桌宠单测 | ✅ `npm test` → **81 pass / 0 fail**（0.6.1 实测） | 桥契约覆盖防壁控制（env/本地 token/双闸/失败）、register/remove、memoryUpdate/Delete、getKgNode、关闭态零请求；`core_lifecycle` 覆盖默认本仓根与降级 |
-| 交互真机门 | ✅ `npm run test:home-guard`（24 PASS）· `npm run test:panels`（14 PASS）· `npm run test:growth`（10 PASS）· `npm run test:chat`（16 PASS） | 防壁边界盾分组/六形态/五态/自检/审计/恢复出厂/图谱节点开关/部署→升档切换；项目/记忆/知识全生命周期；成长 5 卡可视 + 口径展开 + 刷新；对话未配置模型引导条 + CTA + 中文错误；写闸门 403（0.6.1+P0 实测） |
+| 交互真机门 | ✅ `npm run test:home-guard`（24 PASS）· `npm run test:panels`（14 PASS）· `npm run test:growth`（10 PASS）· `npm run test:chat`（16 PASS） | 防壁边界盾分组/六形态/五态/自检/审计/恢复出厂/图谱节点开关/部署→升档切换 + P1 敲门来源分布/最近敲门明细/最近敲门审计/外沿未观测提示；项目/记忆/知识全生命周期；成长 5 卡可视 + 口径展开 + 刷新；对话未配置模型引导条 + CTA + 中文错误；写闸门 403（0.6.1+P0/P1 实测） |
 | 静态/结构门 | ✅ `npm run verify` RESULT PASS；`verify_engine` engine ok；`scan_purity.py --include-engine` 与 `scan_purity.mjs` 0 命中 | 含单发行包接线门（`launcher.env` 无本机绝对路径、hook/main 活动根 = `<repo>/engine`） |
 | UI 布局门 | ✅ `node test/ui_layout.check.mjs` 全部通过 | 隔离 `--user-data-dir`；B5 记忆/B5b 项目/B5c 知识/B5d 防壁（改名与开合） |
 | 打包自检（0.5.0 历史基线） | ✅ `package/siqqis-pet-0.5.0.tar.gz`（2313 文件 / 75.2 MiB，默认形象包）与 `siqqis-pet-0.5.0-no-assets.tar.gz`（61.5 MiB） | 0.5.0 打包实测留档；0.6.1 结构改动不触碰打包器，发布前可按 `npm run package` 重打新版本包 |
@@ -167,3 +167,4 @@ python engine/scripts/governance/repo_link.py remove --id my-project
 | 发行前门 | ✅ preflight **7/7 PASS**；acceptance **8/8 PASS** | acceptance 首跑 `pet_connected` 因刚启动 warm-up 超 1.5s 记 fail，重跑 8/8，端点实测 0.08–0.13s（已如实记录） |
 | 发布门 | ✅ `python scripts/release_check.py` **7/7 PASS**（version / tests / worktree / payload-scope / purity / payload-audit / release） | `release.py` 暂存改走 `payload_scope.iter_payload`（与 `install.py` 同一清单），不再夹带 `launcher.env` 等根文件 |
 | P0 实机写闸门验证 | ✅ `single_release_0.6.1_p0_runtime_live.json`：经桌宠 `POST /api/pet/firewall/control` 实测 `deploy` → 攻性 4/7 `std`（运行期覆盖生成、seed sha 不变、边界影子）→ `deploy_full` → 7/7 `high` → `reset_defaults` → 0/7 `off`（覆盖删除、边界影子恢复、seed 不变） | 6 项自检全绿；Pet 读面与 core 一致 |
+| P1 实机无害环回探针 | ✅ `single_release_0.6.1_p1_runtime_live.json`：关闭时 `/api/honey/free-login` 与 `/.env` 均 404；`deploy_full` 后攻性配置 7/7、运行确认 6/7（仅 immune_learner 未挂载）；`/api/honey/free-login` 200 假 token+弹头标头、`/api/honey/admin/probe` 200、`/.env` 200 假 env+伪装头；`stranger_attempts` 3 次（banner 1 + honey 2）且 `by_type`/`recent_events` 有值；`reset_defaults` 回出厂（边界影子 ON/攻性 0/7），探针记录已清理还原 | 37 路由；6 项自检全绿；seed 未改 |

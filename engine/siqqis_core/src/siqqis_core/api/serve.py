@@ -99,7 +99,7 @@ def _build_siqqis_core_app():
     app = FastAPI(title=f"{external_title()} Core", version="0.1.0")
     app.include_router(build_core_router())
     app.include_router(llm_router)
-    # 单包 core 真实在岗：边界盾 Eggshell + 控制面 + 观测面 + detector 巡检（其余攻性武器未挂载 → 运行确认 0）
+    # 单包 core 真实在岗：Eggshell + 瓮城/语义/伪装 + 控制面/观测 + detector 巡检（immune_learner 未挂载 → 运行确认 0）
     from siqqis_core.firewall.mount import mount_core_firewall
 
     app.state.firewall_runtime_state = mount_core_firewall(app)

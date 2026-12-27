@@ -11,7 +11,7 @@
 - **读侧不现采**：`GET /api/siqqis/subrepos` 只拼装注册表 + 最近一次 `repo_pulse.json`；现采只发生在 `POST /api/siqqis/subrepos/pulse`（桌宠侧经本机写闸门）或调度周期里。避免面板轮询把 8899 变成 git 执行器。
 - **诚实缺省**：缺注册表 / 缺快照 / 快照过期 / 仓未入最新脉动 / 目录不可达 / 非 git 仓 → 逐项指名原因，不补绿、不报合成 0。
 
-## 2. 核心路由（siqqis-core 剖面，34 条）
+## 2. 核心路由（siqqis-core 剖面，37 条）
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
@@ -74,7 +74,7 @@ UI：左栏「项目」→ `#projects-panel`：
 
 ## 4. 验收门
 
-- 核心：`tests/test_core_profile.py`（34 路由精确集合）、`tests/test_repo_pulse.py`（真 git 探测：ok/dirty/not_git/empty_repo/unreachable + 调度接线 + register/remove 路由成功/错误/母仓拒绝）、`product_invariants_probe.routes_subset`、`siqqis_release_preflight.route_surface`。
+- 核心：`tests/test_core_profile.py`（37 路由精确集合）、`tests/test_repo_pulse.py`（真 git 探测：ok/dirty/not_git/empty_repo/unreachable + 调度接线 + register/remove 路由成功/错误/母仓拒绝）、`product_invariants_probe.routes_subset`、`siqqis_release_preflight.route_surface`。
 - 桌宠：`test/embodiment_bridge.test.js`（getProjects/pulseProjects/registerProject/removeProject 连通/错误码/关闭态）、`npm run test:panels`（Electron：写闸门 403 + 表单登记 + 重复 id 错误 + 两次点击移除 + 自动脉动）、`scripts/verify.mjs`（rail/panel/路由顺序/接线静态门）、`node scripts/lint_frontend.mjs`、`test/ui_layout.check.mjs`（B5b）。
 - 实机：`GET /api/siqqis/subrepos` 200 schema 正确；`POST /api/siqqis/subrepos/pulse` 触发脚本并落 `repo_pulse.json`；桌宠 `/api/pet/projects` 透传；调度周期 `entry.repo_pulse.rc=0`。
 

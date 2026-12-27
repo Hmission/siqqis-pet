@@ -14,13 +14,13 @@ weapons:
   honeytrap:
     enabled: false
     require_king_live_auth: true
-    note: 8099 前端埋隐形按钮 + 后端 honey_trap_endpoint 路由
+    note: 本机 core 始终挂载 /api/honey/{free-login,admin/probe,bait}（关闭返回 404；开启假响应并写 honey_triggered 审计）
     impl: scripts/firewall/honey_trap_endpoint.py
     router_prefix: /api/honey
   semantic_guard:
     enabled: false
     require_king_live_auth: true
-    note: prompt_bomb 只允许作用于诱饵响应，不污染正常业务响应
+    note: prompt_bomb 只允许作用于诱饵响应（/api/honey/* 且 honeytrap 同开），不污染正常业务响应
     impl: scripts/firewall/prompt_bomb_templates.py
     default_combo: AB
   immune_learner:
@@ -39,7 +39,7 @@ deception:
   deception:
     enabled: false
     require_king_live_auth: true
-    note: banner/OS/version/error/fake endpoint 统一伪装能力
+    note: 动态伪装头 + 假漏洞诱饵页（/.env、/.git/config、/wp-login.php 等，命中写 banner_served 审计）
     impl: scripts/firewall/deception_banner.py
 global:
   master_off_switch_env: SIQQIS_HONEY_TRAPS

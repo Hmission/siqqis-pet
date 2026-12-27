@@ -152,8 +152,10 @@ python engine/scripts/search/kg_preflight.py "连仓脉动" --json
 - **图形化布防图谱**：SVG 中心「攻性防壁 x/7 已部署」+ 兵器 / 伪装 / 技能反制三瓣 + 7 个攻性武器节点（威胁检测/蜜罐诱捕/欺骗伪装/语义守卫/免疫学习/控制中枢/观测面）；点击节点开关武器，悬停看说明；图谱下方可展开**武器五态明细**（部署/实现/挂载/运行/观测 + 原始状态与数据质量）。
 - **档位步进与出厂复位**：拆除（`teardown`，全关 0/8）/ 部署（`deploy`，常规 5 项合计，攻性 4/7 `std`）/ 升档（`deploy_full`，再启用 3 项需核级确认的主动反制 → 8/8、攻性 7/7 `high`）/ **恢复出厂默认**（`reset_defaults`，删运行期覆盖并清信号 → 边界影子开、攻性 0/7 `off`）；**核级开关**：触发 `master_off` 全局熄灯、清除 signal 恢复。
 - **运行自检与审计**：控制台下方「运行自检 6/6」芯片（布防配置 / 边界配置 / 边界密钥 / 探测器判决 / 运行挂载 / 控制令牌）可重新拉取，`<details>` 展示最近 10 条 toggle 审计；缺测诚实显示原因不补绿。
-- **真实挂载（P0）**：单包 core 真实挂载 Eggshell ASGI 中间件（`firewall/mount.py`，`eggshell.yaml` 六形态，默认影子记录）；`core_scheduler` 每周期运行探测器扫描写 `latest_verdict.json` 与 `attack_log.jsonl`。其余攻性武器当前只实现控制面与配置，未挂载则运行确认诚实为 0。
+- **真实挂载（P0 + P1）**：单包 core 真实挂载 Eggshell ASGI 中间件（`firewall/mount.py`，`eggshell.yaml` 六形态，默认影子记录）；`core_scheduler` 每周期运行探测器扫描写 `latest_verdict.json` 与 `attack_log.jsonl`。P1 起**瓮城 `/api/honey/{free-login,admin/probe,bait}` 始终挂载**（关闭时返回 404；开启时触陷写 `honey_trap_catches.jsonl` + 统一 `attack_log.jsonl` 的 `honey_triggered`）、**语义守卫**仅对 `/api/honey/*` 诱饵响应注入提示词弹头（需 honeytrap 同开）、**伪装层**挂载动态伪装头（`X-Powered-By` / `X-Request-Id`）与假漏洞诱饵页（`/.env`、`/.git/config`、`/wp-login.php`、`/admin`、`/server-status`、`/debug`，命中写 `banner_served` 审计）。`SIQQIS_HONEY_TRAPS=off`、`master_off.signal`、`teardown` 均热生效，无需重启。
 - **配置隔离（P0）**：种子 `engine/config/firewall/arsenal.yaml` 只读永不改写；运行期改动只写 `engine/data/firewall/arsenal.runtime.yaml`（缺则回落种子）；`reset_defaults` 删除运行期覆盖。
+- **敲门审计（P1）**：`stranger_attempts` 增 `by_type`（`banner_served` / `honey_triggered`）与 `recent_events` 最近 5 条明细；面板「敲门记录」可展开最近敲门明细，控制台审计区可展开最近敲门审计。
+- **诚实外沿**：本机 core 只监听 `127.0.0.1`，未接 nginx/frpc 时 `external_edge` 保持 UNKNOWN；面板明示「本机环回 · 外沿未观测」，不把已挂载说成公网已防护。当前唯一未挂载的攻性项是 `immune_learner`（离线建议生成器），`deploy_full` 已部署 7/7、运行确认诚实 6/7。
 - **安全双闸**：每次动作先进二次确认条 → 桌宠写闸门（同源 + JSON + `x-pet-token`）→ core `POST /firewall/control/confirm` 取 120 秒一次性 `confirm_token` → `POST /firewall/control/apply` 执行并写审计；管理员令牌优先 `SIQQIS_FIREWALL_ADMIN_TOKEN`，否则 core 在本机 `engine/data/runtime/firewall_admin_token` 按需生成（0600）。
 - **诚实降级**：控制不可用/缺 arsenal 配置/上游不可达时明示原因，档位禁用、不画合成图；`SIQQIS_HONEY_TRAPS=off`（攻性总闸）与 `SIQQIS_EGGSHELL=off`（边界盾闸）优先级更高，不绕过。
 - 契约：[docs/ui/EMBODIMENT_HOME_GUARD_CONTRACT.md](docs/ui/EMBODIMENT_HOME_GUARD_CONTRACT.md) · 交互盘点：[docs/ui/PET_INTERACTION_AUDIT.md](docs/ui/PET_INTERACTION_AUDIT.md)。
@@ -181,7 +183,7 @@ python engine/scripts/search/kg_preflight.py "连仓脉动" --json
 
 ### 6) 单软件核心运行时（Runtime）
 
-- **一个 core，34 条路由**：`siqqis-core` 剖面只监听 `127.0.0.1:8899`；`/healthz` + 31 条数据路由 + 2 条 LLM 路由（观测/天眼/体征/攻性防壁态势与控制面/演化待办/对话/收件箱/连仓登记移除与脉动/记忆增改删/知识图谱与节点详情/模型）。
+- **一个 core，37 条路由**：`siqqis-core` 剖面只监听 `127.0.0.1:8899`；`/healthz` + 34 条数据路由（含 `/api/honey/{free-login,admin/probe,bait}` 始终挂载、关闭 404）+ 2 条 LLM 路由（观测/天眼/体征/攻性防壁态势与控制面/演化待办/对话/收件箱/连仓登记移除与脉动/记忆增改删/知识图谱与节点详情/模型）。
 - **单实例监督器**：`engine/scripts/ops/siqqis_core_supervisor.py` 原子锁 + 崩溃自动拉起；端口被无关进程占用时报错，不误杀、不混数据根。
 - **数据根**：`engine/data/`（SQLite 单库 `siqqis_core.db` 8 表 + 视图、`agent_memory/memories.db`、`knowledge_graph*.json`、`runtime/`、`logs/`、`model_config.json`）。
 - **周期调度**：8 条产品硬不变量（DB/磁盘/状态单源/声明路径/路由集合/可观测/反馈回路/主权边界）+ 收件箱摘要/演化健康 + 连仓脉动 + 宿主记忆导入 + 知识图谱刷新 + **防壁探测器巡检** + RSI 五相位；状态原子落 `engine/data/runtime/siqqis_core_scheduler_state.json`。
@@ -213,7 +215,7 @@ npm run sync-assets        # 可选：把角色模型同步进来（需 PET_MODE
 npm start                  # 或 Windows 双击 硅炁桌宠.exe（无黑窗启动器）
 ```
 
-启动后桌宠自动拉起本仓 core（`127.0.0.1:8899`，`/healthz` 返回 `profile=siqqis-core`、`routes=34`）。然后：
+启动后桌宠自动拉起本仓 core（`127.0.0.1:8899`，`/healthz` 返回 `profile=siqqis-core`、`routes=37`）。然后：
 
 1. **填模型**：左栏「模型」面板填 API Key / 模型名 / Base URL / Provider → 保存即生效，可开始对话。
 2. **接 IDE**（可选，每个宿主单独授权）：`python scripts/hooks/install_hook.py --host qoder --json`（用户级可加 `--settings C:\Users\<你>\.qoder-cn\settings.json`）；`--host dsh --settings <hooks.json> --json`。
@@ -227,7 +229,7 @@ npm start                  # 或 Windows 双击 硅炁桌宠.exe（无黑窗启�
 
 ```bash
 npm test                 # node:test（81 项）：状态源往返 / 模型配置 / 面板几何 / 桥（防壁控制/连仓/记忆/知识）等
-npm run test:core        # python -m unittest discover -s tests -q（82 项：核心契约 / 34 路由 / 防壁控制面与档位 / P0 运行期隔离+Eggshell 挂载 / 核心摘要 / 模型 / 记忆 / KG / 安装 / 连仓）
+npm run test:core        # python -m unittest discover -s tests -q（86 项：核心契约 / 37 路由 / 防壁控制面与档位 / P0 运行期隔离+Eggshell 挂载 / P1 瓮城·语义·伪装挂载与热切换 / 核心摘要 / 模型 / 记忆 / KG / 安装 / 连仓）
 npm run verify           # 结构 / 接线 / 契约 / 前后端死代码门 + 状态行为门（含单发行包接线门）
 npm run verify:engine    # python scripts/verify_engine.py（核心必需件 + daemon 导入闭包）
 npm run verify:core      # verify_engine + test:core + scan_purity.py --include-engine
@@ -244,7 +246,7 @@ npm run package          # verify 后打单发行包 tar.gz（默认只带默认
 npm run release:check    # 发布门（版本一致 / 测试 / worktree / payload / purity / audit / release）
 ```
 
-维护者发版前另跑：`python scripts/siqqis_release_preflight.py`（7 项：健康 / 路由面 / 单库哨兵 / 调度新鲜度 / 单实例 / 资源预算 / 备份还原）与 `python scripts/siqqis_release_acceptance.py`（8 项本机实机验收）。当前实测：**34 路由 · 82 py tests · 81 node tests · preflight 7/7 · acceptance 8/8 · purity 0 命中**。
+维护者发版前另跑：`python scripts/siqqis_release_preflight.py`（7 项：健康 / 路由面 / 单库哨兵 / 调度新鲜度 / 单实例 / 资源预算 / 备份还原）与 `python scripts/siqqis_release_acceptance.py`（8 项本机实机验收）。当前实测：**37 路由 · 86 py tests · 81 node tests · preflight 7/7 · acceptance 8/8 · purity 0 命中**。
 
 > 干净克隆（无模型资产）下 `npm run verify` 应保持 PASS；缺模型时 `doctor` 给 WARN（引导页形态）而非 FAIL。
 
@@ -262,7 +264,7 @@ npm run release:check    # 发布门（版本一致 / 测试 / worktree / payloa
 F:\SiqqisPet  (或 D:\siqqis)
 ├─ apps/pet/            桌宠壳（Electron 主进程 / 渲染端 / 状态投影 / 具身桥 / 记忆与模型代理）
 ├─ engine/              硅炁核心（core 8899）
-│  ├─ siqqis_core/      API 剖面 + 34 路由 + 调度 + 记忆/KG/连仓/防壁控制视图
+│  ├─ siqqis_core/      API 剖面 + 37 路由 + 调度 + 记忆/KG/连仓/防壁控制视图
 │  ├─ scripts/          supervisor / 预检 / 验收 / 治理 / 连仓 / 记忆 CLI / 图谱构建
 │  ├─ database/         SQLite 桥（feedback/metrics/rules/memory）
 │  ├─ config/           出厂配置（repo_registry / 平台表 / 不变量 / 预算）
@@ -313,7 +315,7 @@ F:\SiqqisPet  (或 D:\siqqis)
 
 | 状态 | 当前内容 |
 |---|---|
-| ✅ 已可用（实测） | 桌宠形象/衣橱/静息功耗 · IDE 状态播报（Qoder/DSH）· 对话与流式 · 攻性防壁交互（边界盾 Eggshell 真实挂载 / 攻性 7 武器图谱与档位 / 五态自检 / 审计 / 恢复出厂 / 二次确认）· 连仓登记/移除/脉动 · 项目/记忆/知识面板全生命周期（编辑/删除/节点详情）· 跨项目记忆（导入/搜索/新增/编辑/软删/注入）· 知识图谱（构建/查询/节点详情/重建）· 单软件 core 34 路由与监督器 · 三态/门禁/打包 |
+| ✅ 已可用（实测） | 桌宠形象/衣橱/静息功耗 · IDE 状态播报（Qoder/DSH）· 对话与流式 · 攻性防壁交互（边界盾 Eggshell + 瓮城/语义/伪装真实挂载 · 攻性 7 武器图谱与档位 / 五态自检 / 审计 / 恢复出厂 / 二次确认）· 连仓登记/移除/脉动 · 项目/记忆/知识面板全生命周期（编辑/删除/节点详情）· 跨项目记忆（导入/搜索/新增/编辑/软删/注入）· 知识图谱（构建/查询/节点详情/重建）· 单软件 core 37 路由与监督器 · 三态/门禁/打包 |
 | 🟡 部分可用 | 宿主扩展注册（payload 可装，扩展 API 未真机验证）· 多 IDE 记忆（先支持宿主记忆目录存在的宿主，缺失如实空态）· 记忆检索为关键词（非向量语义）· 图谱为文件级（非 AST 符号图）· 成长协议（摘要/技能树） |
 | 🟠 预览 | 对话工具调用/高危确认投影（已接，真实执行面随宿主/路由） |
 | ⛔ 未开放（已登记） | 自主执行 M3/权限档位 · 情绪引擎 · 跨机同步 · 向量语义检索 · AST 函数级调用图 · 开机自启 / 首次模型向导（由安装步骤覆盖） |
@@ -327,7 +329,7 @@ F:\SiqqisPet  (或 D:\siqqis)
 |---|---|
 | [install.md](install.md) | **安装与连仓唯一事实源**（装到哪 / 怎么装 / 模型 Key / 三态验收 / 连仓 / 记忆 / 图谱 / 升级回滚卸载） |
 | [docs/design/SINGLE_RELEASE_PACKAGE.md](docs/design/SINGLE_RELEASE_PACKAGE.md) | 单发行包契约（目录地图 / 路径默认值 / 连仓 / 边界） |
-| [docs/design/CORE_RUNTIME.md](docs/design/CORE_RUNTIME.md) | 核心运行时（core 8899 / 34 路由 / 调度 / SQLite / 监督器 / 模型解析链） |
+| [docs/design/CORE_RUNTIME.md](docs/design/CORE_RUNTIME.md) | 核心运行时（core 8899 / 37 路由 / 调度 / SQLite / 监督器 / 模型解析链） |
 | [docs/design/CYBER_LIFE_MODEL.md](docs/design/CYBER_LIFE_MODEL.md) | 赛博生命模型（生命不变量 / 生命周期 / 成熟度 / 失败模式） |
 | [docs/design/ORGAN_MASTER_TREE.md](docs/design/ORGAN_MASTER_TREE.md) | 器官总纲（能力总账 / 状态图例 / 0.6.1 单软件口径） |
 | [docs/design/LIFE_SERVICE_RUNTIME.md](docs/design/LIFE_SERVICE_RUNTIME.md) | 一生命一核心一数据根 · 启动保活 · 公开投影契约 |
@@ -376,14 +378,14 @@ F:\SiqqisPet  (或 D:\siqqis)
 - **Project linking** — register/remove limbs in the desktop 「项目」 panel (or `repo_link.py`); read-only git pulse every scheduler cycle; automatic pulse on register.
 - **Cross-project memory** — local SQLite (`engine/data/agent_memory/memories.db`) for user + project memories; read-only import from host memory dirs; top-3 relevant memories auto-injected into `/api/llm/*` (`memory_used`); 「记忆」 panel with add/edit/soft-delete + CLI.
 - **Local knowledge graph** — docs, repos, code units and memories linked into `knowledge_graph.json` / `kg_lite.json` / `kg_skeleton.json` / `doc_index.json` / `kg_slices/` (Wenpu-compatible); 「知识」 panel with node detail, in/out edges and neighbor navigation + rebuild; `kg_preflight.py`.
-- **Offensive firewall (防壁 → 攻性防壁)** — split into a real mounted **Eggshell boundary shield** (default ON in shadow mode, six forms) and **7 offensive weapons default OFF**; interactive SVG graph with five-state detail (configured/implemented/mounted/running/observed), posture stepper (teardown/deploy/deploy_full/reset_defaults), core master_off / clear signal, 6-item self-check and recent audit log, two-step confirmation, pet write gate + core bearer/120s one-time confirm token (local 0600 token auto-generated or env override); read-only seed config + isolated runtime override (`arsenal.runtime.yaml`); detector scanning every scheduler cycle; honest degradation when unavailable.
+- **Offensive firewall (防壁 → 攻性防壁)** — split into a real mounted **Eggshell boundary shield** (default ON in shadow mode, six forms) and **7 offensive weapons default OFF**; interactive SVG graph with five-state detail (configured/implemented/mounted/running/observed), posture stepper (teardown/deploy/deploy_full/reset_defaults), core master_off / clear signal, 6-item self-check and recent audit log, two-step confirmation, pet write gate + core bearer/120s one-time confirm token (local 0600 token auto-generated or env override); read-only seed config + isolated runtime override (`arsenal.runtime.yaml`); detector scanning every scheduler cycle; P1 mounts honeytrap (`/api/honey/*` always mounted, disabled 404, unified `honey_triggered` audit), semantic guard (prompt-bomb footer only on decoys), deception (dynamic headers + fake-vuln decoy pages with `banner_served` audit) with immediate hot toggle via config/master_off.signal/env; honest external-edge UNKNOWN (loopback only); honest degradation when unavailable.
 - **Desktop pet** — honest IDE activity (T0 hooks for Qoder & DSH, T2 process fallback; never fakes *working*), multi-pet stage, actions/expressions, wardrobe, optional character workshop & zip import, depth parallax, 0-frame idle power contract, 12 rail panels.
 - **Controlled chat & model config** — no API key ships in the package; fill it in the 「模型」 panel (`engine/data/model_config.json`, mode 0600, never echoed); explicit-send streaming chat with local write gate, abort and cost notice; honest `503 model_not_configured` when unset.
-- **Single-software runtime** — `siqqis-core` profile on loopback 8899 with **34 routes**, single-instance supervisor with crash restart, SQLite store, scheduled heartbeat (8 hard invariants + linking pulse + memory import + KG refresh + firewall detector + RSI phases).
+- **Single-software runtime** — `siqqis-core` profile on loopback 8899 with **37 routes**, single-instance supervisor with crash restart, SQLite store, scheduled heartbeat (8 hard invariants + linking pulse + memory import + KG refresh + firewall detector + RSI phases).
 
 **Quick install** (recommended `D:\siqqis`): clone or extract the release → `npm install` → `python -m pip install -r engine/requirements.txt` → `npm start` (or `硅炁桌宠.exe`) → fill the 「模型」 panel → optional `install_hook.py` and `repo_link.py add`.
 
-**Verify**: `npm test` (81) · `npm run test:core` (82) · `npm run test:home-guard` · `npm run test:panels` · `npm run verify` · `npm run verify:core` · `npm run purity` · `npm run release:check` · maintainer preflight (7/7) & acceptance (8/8).
+**Verify**: `npm test` (81) · `npm run test:core` (86) · `npm run test:home-guard` · `npm run test:panels` · `npm run verify` · `npm run verify:core` · `npm run purity` · `npm run release:check` · maintainer preflight (7/7) & acceptance (8/8).
 
 **Honest boundaries**: keyword (not vector) memory search; file-level (not AST symbol) graph; no cross-machine sync; M1 + part of M2 only — no autonomous high-risk execution, no claim of consciousness or subjective experience; offline means local status/pet/memory/KG, model chat still uses your configured endpoint.
 

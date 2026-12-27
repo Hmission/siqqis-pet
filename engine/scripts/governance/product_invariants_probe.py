@@ -5,7 +5,7 @@
   2. disk_health               数据盘可用空间（≥512MB 且 ≥1%）
   3. state_file_split          DB/状态/锁/治理目录都在 engine/data 内；env 根不越界
   4. declared_path_resolvable  plugin 声明路径 + 核心运行时文件全部存在
-  5. routes_subset             core 剖面路由集合 == 契约 34 条
+  5. routes_subset             core 剖面路由集合 == 契约 37 条
   6. monitoring_blind_spots    调度 state 新鲜 + 核心步骤与 RSI 五相位齐全
   7. feedback_system           feedback_events 非空且最新记录 ≤30 天
   8. agent_sovereignty         supervisor 默认回环 + 单实例锁 owner alive + 数据桥钉 sqlite
@@ -78,6 +78,9 @@ EXPECTED_CORE_ROUTES = frozenset({
     "/api/siqqis/subrepos/remove",
     "/api/siqqis/memory/update",
     "/api/siqqis/memory/delete",
+    "/api/honey/free-login",
+    "/api/honey/admin/probe",
+    "/api/honey/bait",
     "/api/llm/ask",
     "/api/llm/think-stream",
 })

@@ -16,6 +16,7 @@ from __future__ import annotations
 import datetime as _dt
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -23,6 +24,40 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 CATCH_LOG = ROOT / "data" / "firewall" / "honey_trap_catches.jsonl"
+ATTACK_LOG = ROOT / "data" / "firewall" / "attack_log.jsonl"
+
+
+def catch_log_path() -> Path:
+    env = os.environ.get("SIQQIS_FIREWALL_CATCH_LOG", "").strip()
+    return Path(env) if env else CATCH_LOG
+
+
+def attack_log_path() -> Path:
+    env = os.environ.get("SIQQIS_FIREWALL_ATTACK_LOG", "").strip()
+    return Path(env) if env else ATTACK_LOG
+
+
+def _append_attack_audit(catch: dict[str, Any]) -> None:
+    """统一审计流：瓮城触陷同时写 attack_log.jsonl（type=honey_triggered）。"""
+    event = {
+        "ts": catch["ts"],
+        "type": "honey_triggered",
+        "event_type": "honey_triggered",
+        "source": "scripts.firewall.honey_trap_registry",
+        "path": catch.get("path"),
+        "method": catch.get("method"),
+        "client_ip": catch.get("client_ip"),
+        "user_agent": (catch.get("user_agent") or "")[:240],
+        "trap_kind": catch.get("trap_kind"),
+        "severity": catch.get("severity"),
+        "request_fp": catch.get("request_fp"),
+        "verdict": "watch",
+        "synthetic": False,
+    }
+    path = attack_log_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(event, ensure_ascii=False) + "\n")
 
 _AI_UA_HINTS = [
     "gpt",
@@ -133,9 +168,14 @@ def register_catch(
         severity = "high"
     catch["severity"] = severity
 
-    CATCH_LOG.parent.mkdir(parents=True, exist_ok=True)
-    with CATCH_LOG.open("a", encoding="utf-8") as f:
+    catch_path = catch_log_path()
+    catch_path.parent.mkdir(parents=True, exist_ok=True)
+    with catch_path.open("a", encoding="utf-8") as f:
         f.write(json.dumps(catch, ensure_ascii=False) + "\n")
+    try:
+        _append_attack_audit(catch)
+    except Exception as exc:
+        catch["attack_log_error"] = f"{type(exc).__name__}: {exc}"
 
     try:
         sys.path.insert(0, str(ROOT))

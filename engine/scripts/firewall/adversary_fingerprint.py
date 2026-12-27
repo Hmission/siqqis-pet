@@ -15,6 +15,7 @@ from __future__ import annotations
 import datetime as _dt
 import hashlib
 import json
+import os
 import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -22,6 +23,11 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 PROFILES_DIR = ROOT / "data" / "firewall" / "adversary_profiles"
+
+
+def _profiles_dir() -> Path:
+    env = os.environ.get("SIQQIS_FIREWALL_ADVERSARY_DIR", "").strip()
+    return Path(env) if env else PROFILES_DIR
 
 
 @dataclass
@@ -68,10 +74,11 @@ def record(
     severity: str = "suspicious",
     notes: str = "",
 ) -> AdversaryFingerprint:
-    PROFILES_DIR.mkdir(parents=True, exist_ok=True)
+    profiles = _profiles_dir()
+    profiles.mkdir(parents=True, exist_ok=True)
     fp_id = "fp-" + _fingerprint_hash(traits, tool_sequences or [])
     now = _now()
-    path = PROFILES_DIR / f"{fp_id}.json"
+    path = profiles / f"{fp_id}.json"
     if path.exists():
         try:
             existing = json.loads(path.read_text(encoding="utf-8"))
@@ -126,9 +133,10 @@ def record(
 
 
 def list_known() -> list[dict[str, Any]]:
-    PROFILES_DIR.mkdir(parents=True, exist_ok=True)
+    profiles = _profiles_dir()
+    profiles.mkdir(parents=True, exist_ok=True)
     out: list[dict[str, Any]] = []
-    for p in sorted(PROFILES_DIR.glob("*.json")):
+    for p in sorted(profiles.glob("*.json")):
         try:
             out.append(json.loads(p.read_text(encoding="utf-8")))
         except Exception:

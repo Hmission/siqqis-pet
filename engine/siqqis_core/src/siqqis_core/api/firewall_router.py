@@ -138,14 +138,22 @@ def build_situation(root: Path = ROOT, runtime_state: Mapping[str, Any] | None =
     synthetic_hits = 0
     invalid_timestamps = 0
     malformed = attack_read.get("malformed_lines", 0)
+    attack_types = ("banner_served", "honey_triggered")
+    by_type: dict[str, int] = {name: 0 for name in attack_types}
+    recent_events: list[dict[str, Any]] = []
+    latest_event_ts: str | None = None
     cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=24)
     for event in attack_read["events"]:
-        if event.get("type") != "banner_served" and event.get("event_type") != "banner_served":
+        etype = event.get("type") or event.get("event_type")
+        if etype not in attack_types:
+            etype = event.get("event_type")
+        if etype not in attack_types:
             continue
         if is_synthetic(event):
             synthetic_hits += 1
             continue
         production_hits += 1
+        by_type[etype] = by_type.get(etype, 0) + 1
         raw_ts = event.get("ts") or event.get("timestamp")
         try:
             if isinstance(raw_ts, (int, float)):
@@ -159,6 +167,19 @@ def build_situation(root: Path = ROOT, runtime_state: Mapping[str, Any] | None =
             continue
         if event_ts >= cutoff:
             production_hits_24h += 1
+        ts_label = event_ts.isoformat().replace("+00:00", "Z")
+        latest_event_ts = ts_label
+        brief = {
+            "ts": ts_label,
+            "type": etype,
+            "path": str(event.get("path") or ""),
+            "method": str(event.get("method") or ""),
+        }
+        for key in ("trap_kind", "decoy_kind", "severity"):
+            if event.get(key):
+                brief[key] = str(event.get(key))
+        recent_events.append(brief)
+    recent_events = recent_events[-5:]
 
     arsenal_read = _read_arsenal(root)
     configured: dict[str, bool] = {name: False for name in CAPABILITIES}
@@ -266,6 +287,9 @@ def build_situation(root: Path = ROOT, runtime_state: Mapping[str, Any] | None =
             "malformed_lines": malformed,
             "invalid_timestamps": invalid_timestamps,
             "window": "sampled_tail_24h",
+            "by_type": by_type if attack_read["status"] == "ok" else None,
+            "recent_events": recent_events if attack_read["status"] == "ok" else None,
+            "latest_event_ts": latest_event_ts if attack_read["status"] == "ok" else None,
         },
         "arsenal": {
             "loaded": arsenal_read["status"] == "ok",
@@ -390,7 +414,12 @@ def _self_checks(root: Path, runtime_state: Mapping[str, Any] | None) -> list[di
     mounted = sorted(
         name for name, val in (runtime_state or {}).items() if isinstance(val, dict) and val.get("mounted") is True
     )
-    checks.append({"id": "runtime_mount", "label": "运行态挂载证据", "ok": bool(mounted), "detail": ", ".join(mounted) or "none"})
+    required_mounts = ("eggshell", "detector", "control_plane", "observability", "honeytrap", "semantic_guard", "deception")
+    missing_mounts = [name for name in required_mounts if name not in mounted]
+    detail = ", ".join(mounted) or "none"
+    if missing_mounts:
+        detail += " · missing: " + ", ".join(missing_mounts)
+    checks.append({"id": "runtime_mount", "label": "运行态挂载证据", "ok": not missing_mounts, "detail": detail})
     return checks
 
 

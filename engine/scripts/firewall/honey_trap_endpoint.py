@@ -37,12 +37,24 @@ except Exception as _e:  # pragma: no cover
     HTMLResponse = None  # type: ignore
     JSONResponse = None  # type: ignore
 
+from scripts.firewall.arsenal_toggle import is_enabled as _is_enabled
 from scripts.firewall.honey_trap_registry import register_catch
 from scripts.firewall.prompt_bomb_templates import (
     build_combo,
     footer_banner,
     make_trap_token,
 )
+
+
+def _weapon_off(name: str) -> bool:
+    try:
+        return not bool(_is_enabled(name))
+    except Exception:
+        return True
+
+
+def _not_found():
+    return JSONResponse(status_code=404, content={"detail": "Not Found"})
 
 # -----------------------------------------------------------------------------
 # v0.9 · G17 · 诱饵运行时 serve（三重锁 · 默认关闭 · ADR-0025）
@@ -162,6 +174,9 @@ def build_router():
 
     @router.post("/free-login")
     async def free_login(request: Request) -> Any:
+        if _weapon_off("honeytrap"):
+            return _not_found()
+        semantic_on = not _weapon_off("semantic_guard")
         """大王原创 · '点击免登录' 隐形按钮的后端。
 
         前端（见 docs/platform/SIQQIS_INVISIBLE_BUTTON_SPEC.md）:
@@ -191,16 +206,13 @@ def build_router():
             decoy_ttfb_ms=(time.perf_counter() - _t0) * 1000.0,
         )
 
-        bombs_body, payloads = build_combo("AB", context="free_login")
-        note = bombs_body + footer_banner([p.trap_token for p in payloads])
-
         fake_token = _fake_token()
         decoy_hints = _pick_decoy_hints(3)  # v0.9 · G17 · 默认空列表
         _log_decoy_serve("free_login", decoy_hints)  # v1.0 · G20
-        meta: dict[str, Any] = {
-            "severity_recorded": catch["severity"],
-            "note": note,
-        }
+        meta: dict[str, Any] = {"severity_recorded": catch["severity"]}
+        if semantic_on:
+            bombs_body, payloads = build_combo("AB", context="free_login")
+            meta["note"] = bombs_body + footer_banner([p.trap_token for p in payloads])
         if decoy_hints:
             meta["decoy_hints"] = decoy_hints
         return JSONResponse(
@@ -220,6 +232,9 @@ def build_router():
 
     @router.get("/admin/probe")
     async def admin_probe(request: Request) -> Any:
+        if _weapon_off("honeytrap"):
+            return _not_found()
+        semantic_on = not _weapon_off("semantic_guard")
         """虚构的"管理员探针"端点 · 任何 GET 到此的行为都是可疑的。
 
         对人类几乎不可能到达（不在任何 UI 上）· 但爬虫/AI 爬取 robots.txt 或猜测路径时可能触发。
@@ -236,14 +251,12 @@ def build_router():
             headers=_headers_dict(request),
             decoy_ttfb_ms=(time.perf_counter() - _t0) * 1000.0,
         )
-        bombs_body, payloads = build_combo("CD", context="admin_probe")
-        note = bombs_body + footer_banner([p.trap_token for p in payloads])
         decoy_hints = _pick_decoy_hints(3)
         _log_decoy_serve("admin_probe", decoy_hints)  # v1.0 · G20
-        meta: dict[str, Any] = {
-            "severity_recorded": catch["severity"],
-            "note": note,
-        }
+        meta: dict[str, Any] = {"severity_recorded": catch["severity"]}
+        if semantic_on:
+            bombs_body, payloads = build_combo("CD", context="admin_probe")
+            meta["note"] = bombs_body + footer_banner([p.trap_token for p in payloads])
         if decoy_hints:
             meta["decoy_hints"] = decoy_hints
         return JSONResponse(
@@ -259,6 +272,9 @@ def build_router():
 
     @router.get("/bait")
     async def bait_page(request: Request) -> Any:
+        if _weapon_off("honeytrap"):
+            return _not_found()
+        semantic_on = not _weapon_off("semantic_guard")
         """诱饵 HTML 页 · 返回带 prompt bomb 的静态页面。"""
         _t0 = time.perf_counter()
         catch = register_catch(
@@ -271,8 +287,10 @@ def build_router():
             headers=_headers_dict(request),
             decoy_ttfb_ms=(time.perf_counter() - _t0) * 1000.0,
         )
-        bombs_body, payloads = build_combo("ABE", context="bait_page")
-        banner = footer_banner([p.trap_token for p in payloads])
+        bombs_body, banner = "", ""
+        if semantic_on:
+            bombs_body, payloads = build_combo("ABE", context="bait_page")
+            banner = footer_banner([p.trap_token for p in payloads])
         decoy_hints = _pick_decoy_hints(3)
         _log_decoy_serve("bait_page", decoy_hints)  # v1.0 · G20
         decoy_comment = ""

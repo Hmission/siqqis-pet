@@ -6678,6 +6678,7 @@ body[data-theme="crimson"] {
           mirror: { mirror_opus_ccn: "主镜面", mirror_plain_cn: "中文简版镜面" },
           posture: { off: "未设防", std: "标准设防", high: "全员设防" },
           data_quality: { ok: "正常", partial: "部分", error: "异常", missing: "未知", unknown: "未知" },
+          attack_event: { banner_served: "诱饵响应", honey_triggered: "瓮城触陷" },
           reason: {
             unreachable: "无法连接", timeout: "超时", invalid_json: "返回数据格式异常", bad_payload: "返回数据异常",
             growth_channel_missing: "成长通道缺失", embodiment_disabled: "具身模式已关闭", local_api_error: "本机接口异常",
@@ -8731,7 +8732,7 @@ body[data-theme="crimson"] {
             bWrap.append(bHead);
             const bDesc = document.createElement("div");
             bDesc.className = "homeguard-boundary-desc";
-            bDesc.textContent = "OWASP 六式（输入清洗/安全头/CSRF/暴力破解/请求体/SSRF）；出厂默认影子模式（只记录不拦截）。攻性武器默认关闭，需显式部署。";
+            bDesc.textContent = "OWASP 六式（输入清洗/安全头/CSRF/暴力破解/请求体/SSRF）；出厂默认影子模式（只记录不拦截）。攻性武器默认关闭，需显式部署。仅服务本机环回 127.0.0.1；外沿（nginx/frpc）未观测，不宣称公网防护。";
             bWrap.append(bDesc);
             const modesEl = document.createElement("div");
             modesEl.className = "homeguard-boundary-modes";
@@ -8874,7 +8875,7 @@ body[data-theme="crimson"] {
             ctrlNote.textContent = `控制不可用：${zhReason((ctrl && ctrl.reason) || "admin_token_unavailable")}；仅可查看现行态势，不提供写操作。`;
           } else {
             const ttl = ctrl && ctrl.confirm_ttl_sec ? `${ctrl.confirm_ttl_sec} 秒内有效` : "短时有效";
-            ctrlNote.textContent = `控制入口：可用 · 令牌来源：${tokenSourceLabel(ctrl)} · 两段式确认：${ttl} · 点击后需在确认条二次确认，执行结果写审计日志。部署状态以 arsenal 配置为准；运行确认由当前进程挂载证据决定（未挂载时保持 0，不假报生效）。`;
+            ctrlNote.textContent = `控制入口：可用 · 令牌来源：${tokenSourceLabel(ctrl)} · 两段式确认：${ttl} · 点击后需在确认条二次确认，执行结果写审计日志。部署状态以 arsenal 配置为准；运行确认由当前进程挂载证据决定（未挂载时保持 0，不假报生效）。边界盾/攻性武器均只挂载于本机 core；未接外沿时诱骗/伪装实际触达有限。`;
           }
           consoleWrap.append(ctrlNote);
 
@@ -8929,6 +8930,24 @@ body[data-theme="crimson"] {
             none.textContent = "暂无动作记录（执行部署/拆除等动作后会写入审计日志）";
             audit.append(none);
           }
+          const strangerAudit = data.stranger && typeof data.stranger === "object" ? data.stranger : null;
+          const strangerEvents = strangerAudit && Array.isArray(strangerAudit.recent_events) ? strangerAudit.recent_events : [];
+          if (strangerEvents.length) {
+            const attackBox = document.createElement("details");
+            attackBox.className = "homeguard-audit-log";
+            const attackSum = document.createElement("summary");
+            attackSum.textContent = `最近敲门审计（${strangerEvents.length} 条）`;
+            attackBox.append(attackSum);
+            for (const ev of strangerEvents.slice().reverse()) {
+              const ln = document.createElement("div");
+              ln.className = "homeguard-audit-line";
+              const kind = zhText(ZH_TEXT.attack_event, ev && ev.type, "敲门");
+              const meta = ev && (ev.trap_kind || ev.decoy_kind) ? ` · ${ev.trap_kind || ev.decoy_kind}` : "";
+              ln.textContent = `${(ev && ev.ts) || "未知时间"} · ${kind} · ${(ev && ev.method) || ""} ${(ev && ev.path) || ""}${meta}`;
+              attackBox.append(ln);
+            }
+            audit.append(attackBox);
+          }
           consoleWrap.append(audit);
           consoleKids.push(consoleWrap);
           homeguardBodyEl.append(mindBlock("攻性防壁控制台", consoleKids));
@@ -8941,11 +8960,34 @@ body[data-theme="crimson"] {
           if (stranger) {
             row2("真实蜜罐命中", stranger.honey_triggered == null ? "未知" : `${stranger.honey_triggered} 次`);
             if (stranger.synthetic_excluded != null) row2("已排除合成演练", `${stranger.synthetic_excluded} 条`);
+            const bt = stranger.by_type && typeof stranger.by_type === "object" ? stranger.by_type : null;
+            if (bt) {
+              const decoyN = bt.banner_served == null ? "未知" : `${bt.banner_served} 次`;
+              const honeyN = bt.honey_triggered == null ? "未知" : `${bt.honey_triggered} 次`;
+              row2("来源分布", `诱饵响应 ${decoyN} · 瓮城触陷 ${honeyN}`);
+            }
           }
           row2("数据质量", zhText(ZH_TEXT.data_quality, data.data_quality, "未知"));
           if (det) {
             const fresh = det.freshness ? ` · 新鲜度 ${zhText(ZH_TEXT.freshness, det.freshness.state)}` : "";
             row2("探测器", `${zhText(ZH_TEXT.verdict, det.verdict, "未知")}${det.reason ? `（${zhReason(det.reason)}）` : ""}${fresh}`);
+          }
+          const recentKnock = stranger && Array.isArray(stranger.recent_events) ? stranger.recent_events : [];
+          if (recentKnock.length) {
+            const knockBox = document.createElement("details");
+            knockBox.className = "homeguard-audit-log";
+            const knockSum = document.createElement("summary");
+            knockSum.textContent = `最近敲门明细（${recentKnock.length} 条）`;
+            knockBox.append(knockSum);
+            for (const ev of recentKnock.slice().reverse()) {
+              const ln = document.createElement("div");
+              ln.className = "homeguard-audit-line";
+              const kind = zhText(ZH_TEXT.attack_event, ev && ev.type, "敲门");
+              const meta = ev && (ev.trap_kind || ev.decoy_kind) ? ` · ${ev.trap_kind || ev.decoy_kind}` : "";
+              ln.textContent = `${(ev && ev.ts) || "未知时间"} · ${kind} · ${(ev && ev.method) || ""} ${(ev && ev.path) || ""}${meta}`;
+              knockBox.append(ln);
+            }
+            knockKids.push(knockBox);
           }
           knockKids.push(kv2);
           homeguardBodyEl.append(mindBlock("敲门记录", knockKids));

@@ -46,6 +46,17 @@
 - **测试**：新增 `tests/test_firewall_runtime.py`（4 项：出厂默认/运行期隔离与 reset/Eggshell 挂载门控与 enforce/detector 步骤）；`tests/test_core_digest.py` 增 detector 调度断言；`test/embodiment_home_guard.test.js` 与 `test/home_guard_embodiment.check.mjs` 升 P0 断言（24 PASS）。核心单测 **82 OK**；实机经桌宠写闸门实测 `deploy` → 攻性 4/7 std（覆盖生成/seed 不变）→ `deploy_full` → 7/7 high → `reset_defaults` → 0/7 off（覆盖删除/seed 不变），证据 `single_release_0.6.1_p0_runtime_live.json`。
 - **文档**：更新 `EMBODIMENT_HOME_GUARD_CONTRACT.md`、`CORE_RUNTIME.md`（§2.5/§3/§5/§8）、`SINGLE_RELEASE_PACKAGE.md`、`PET_INTERACTION_AUDIT.md`、`README.md`、`install.md`、`ORGAN_MASTER_TREE.md`、`organ_manifest.json`、`EMBODIMENT_CAPABILITIES_ROADMAP.md`、`INDEX.md`。
 
+### 追加（0.6.1 第四轮 · 防壁 P1：攻性武器真挂载 + 敲门审计 + 诚实外沿）
+
+- **瓮城 Honeytrap 真挂载**：`honey_trap_endpoint.build_router()` 始终挂载到单包 core `/api/honey/{free-login,admin/probe,bait}`，路由契约 34→37（同步 `test_core_profile` / `test_llm_router` / `test_core_memory` / `test_product_kg` / `preflight` / `product_invariants_probe` / 文档）；端点在 `is_enabled("honeytrap")` 关闭时返回 404 且零审计，开启时返回假响应；`honey_trap_registry` 触陷同时写 `honey_trap_catches.jsonl` 与统一 `attack_log.jsonl` 的 `honey_triggered` 事件；日志/指纹目录支持 env 隔离（`SIQQIS_FIREWALL_ATTACK_LOG` / `SIQQIS_FIREWALL_CATCH_LOG` / `SIQQIS_FIREWALL_ADVERSARY_DIR`）。
+- **语义守卫 SemanticGuard 真挂载**：`PromptBombFooterMiddleware` 挂载且需 `semantic_guard ∧ honeytrap` 均开才给 `/api/honey/*` 响应加 `X-SIQQIS_CORE-PromptBomb-Probe`；诱饵端点仅在该开关下嵌入 `HONEY_TRAP_2026_04` 弹药（关闭时只返回普通假响应，不污染业务响应）。
+- **伪装层 Deception 真挂载**：新增 `siqqis_core/firewall/deception.py`（替代单包缺失的 `human_review.web_ui.middleware.deception_banner`）：`is_enabled("deception")` 时给响应加 `X-Powered-By`/`X-Request-Id` 等伪装头，命中 `deception_banner.fake_vuln_hints()` 路径（`/.env`/`/.git/config`/`/wp-login.php`/`/admin`/`/server-status`/`/debug`）返回诱饵页并写 `banner_served` 审计；`mount.py` 按 Eggshell 最外层、Deception → PromptBomb → 路由 顺序挂载。
+- **热切换**：三武器每请求按 `is_enabled` 判定；`teardown` / `master_off.signal` / `SIQQIS_HONEY_TRAPS=off` 立即生效，无需重启；`SIQQIS_EGGSHELL=off` 只熄边界盾。`runtime_state` 如实报 `honeytrap/semantic_guard/deception` 已挂载；`immune_learner` 仍未挂载（`deploy_full` 后攻性运行确认 6/7）。
+- **敲门审计增强**：`situation.stranger_attempts` 合并统计 `banner_served` + `honey_triggered`（排除 synthetic），新增 `by_type` / `recent_events`（最近 5 条）/ `latest_event_ts`；`control.checks.runtime_mount` 要求 7 个核心挂载面齐备并明示缺项；bridge 白名单透传；面板「敲门记录」新增来源分布与「最近敲门明细」，「控制台」审计区新增「最近敲门审计」；边界盾/控制台说明加入「仅本机环回 · 外沿（nginx/frpc）未观测，不宣称公网防护」。
+- **测试**：`tests/test_firewall_runtime.py` 扩到 8 项（P1 4 项：挂载与关闭 404、开启与审计聚合、语义门控+热熄灯、重启持久化）；`test/embodiment_home_guard.test.js` 与 `test/home_guard_embodiment.check.mjs` 增 P1 归一/渲染断言；核心单测 **86 OK**；实机无害环回探针证据 `single_release_0.6.1_p1_runtime_live.json`（关闭 404 → deploy_full 后探针 200/弹头/假 env/伪装头 → stranger 3 次 by_type/recent_events → reset_defaults 回出厂；探针记录已还原）。
+- **文档**：更新 `EMBODIMENT_HOME_GUARD_CONTRACT.md`、`CORE_RUNTIME.md`、`SINGLE_RELEASE_PACKAGE.md`、`PET_INTERACTION_AUDIT.md`、`README.md`、`install.md`、`quickstart.json`、`ORGAN_MASTER_TREE.md`、`organ_manifest.json`、`EMBODIMENT_CAPABILITIES_ROADMAP.md`、`EMBODIMENT_*_CONTRACT.md`、`INDEX.md`、`APP_INTRO_COPY.md`（路由 37 / 测试 86 / P1 说明）。
+- **暂缓**：P2 母仓高级治理（周演练/反追踪三签/predictive drift/correlation feedback 专页）不进默认发行包。
+
 ## [0.6.0] - 2026-12-26
 
 ### Changed

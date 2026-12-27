@@ -7,7 +7,7 @@
 
 **做法：在存量基础设施上迭代升级，不重写、不另起 Node Harness、不做 DSH 兼容。**
 
-1. **定位**：桌宠对话窗升级为“轻量 IDE 式 AIOS 自我管理工作台”——用 ReAct 多步对话管理硅炁自身（系统、治理、防壁、连仓项目、记忆、知识图谱、待办、邮件、成长、天眼），并具备 IDE 级会话管理与全生命周期治理。
+1. **定位**：桌宠对话窗升级为“轻量 IDE 式硅炁自我管理工作台”——用 ReAct 多步对话管理硅炁自身（系统、治理、防壁、连仓项目、记忆、知识图谱、待办、邮件、成长、天眼），并具备 IDE 级会话管理与全生命周期治理。
 2. **路线**：保留现有 Electron 桌宠 + Python `siqqis-core`（8899）单栈；新增 3 个 core 模块 + 1 个 SQLite 会话库 + 会话 API + 工作台 UI；现有 P0/P1/P2 对话工具链、SSE 协议、写闸门、审计全部复用。
 3. **不做的**：不复制/兼容 DSH，不搬 DSH 会话格式/Cordis 插件/子代理工作流；不加代码文件编辑/终端/Shell 工具；不新增第二个常驻运行时。
 4. **结果**：会话真实落盘、多会话工作台、ReAct 步骤与推理可见、计划/待办/目标、持久审批、上下文压缩与用量、收口/交接摘要；对话回答仍只读/受控写，安全边界不破。
@@ -250,7 +250,7 @@ schema_migrations(version INTEGER PK, applied_at TEXT, note TEXT)
 - `done`：保留 `ok,response,phase,needs_confirmation,tool_calls,iterations,tool_fire,needs_continue,artifacts,duration_ms`；新增 `run_id,approval_id?,context_percent?,usage?`。
 - 错误：`error{message,code?}`，保持现有失败诚实与中文映射。
 
-不产生 `governance/routing` 假事件；如未来接入 AIOS 路由再按既有字段扩展。
+不产生 `governance/routing` 假事件；如未来接入硅炁路由再按既有字段扩展。
 
 ### 3.5 ReAct 流程
 

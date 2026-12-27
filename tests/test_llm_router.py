@@ -184,7 +184,7 @@ class LlmRouterTests(unittest.TestCase):
                              "credentials": _enc("sk-xyz")},
             })
             env = {"SIQQIS_MODEL_CONFIGS_PATH": str(p), "SIQQIS_MODEL_CONFIG_FILE": str(Path(tmp) / "no_model_config.json"), "SIQQIS_GATEWAY_ENCRYPTION_KEY": TEST_FERNET_KEY,
-                   "SIQQIS_MODEL_CONFIG_ID": "card_llm"}
+                   "SIQQIS_MODEL_CONFIG_ID": "card_llm", "SIQQIS_CHAT_NATIVE_TOOLS": "0"}
             seen = {}
 
             async def fake_chat_once(cfg, messages):
@@ -247,6 +247,186 @@ class LlmRouterTests(unittest.TestCase):
             self.assertTrue(st["has_api_key"])
             self.assertNotIn("api_key", st)
             self.assertNotIn("sk-local", json.dumps(st))
+
+    def _temp_model_env(self, tmp: str) -> dict:
+        mf = Path(tmp) / "model_config.json"
+        mf.write_text(json.dumps({
+            "schema": "siqqis.model_config.v1", "provider": "openai_compatible",
+            "endpoint": "http://127.0.0.1:9/v1", "model": "mock-model", "api_key": "sk-mock",
+        }), encoding="utf-8")
+        return {
+            "SIQQIS_MODEL_CONFIG_FILE": str(mf),
+            "SIQQIS_MODEL_CONFIGS_PATH": str(Path(tmp) / "no_center.json"),
+            "SIQQIS_CHAT_NATIVE_TOOLS": "0",
+            "SIQQIS_MEMORY_DB": str(Path(tmp) / "mem.db"),
+        }
+
+    @staticmethod
+    def _fake_snapshot() -> dict:
+        return {
+            "schema": "siqqis.chat.system_snapshot.v1",
+            "generated_at": "2026-12-27T00:00:00Z",
+            "local_time": "2026-12-27T08:00:00+08:00",
+            "host": {
+                "available": True, "os": "Windows",
+                "cpu": {"percent": 1.0, "logical_cores": 4},
+                "memory": {"percent": 20.0, "used_gb": 2.0, "total_gb": 8.0},
+                "disks": [],
+            },
+            "governance": {"available": True, "governance_score": 90, "passed": 9, "failed": 0,
+                           "total_checks": 9, "mode": "quick", "timestamp": "2026-12-27T00:00:00Z"},
+            "scheduler": {"available": True, "cycles": 3, "last_run_ts": "2026-12-27T00:00:00Z",
+                          "invariants": {"status": "pass", "passed": 8, "failed": 0}},
+            "firewall": {"available": True, "verdict": "quiet", "boundary": {"mode": "shadow"},
+                         "offensive_configured_on": 0, "offensive_configured_total": 7,
+                         "stranger_attempts": {"honey_triggered_24h": 0}},
+            "knowledge": {"available": True, "memory": {"stats": {"total": 1, "deleted": 0}},
+                          "knowledge_graph": {"counts": {"nodes": 1, "edges": 2}},
+                          "nine_d": {"available": False, "reason": "not_integrated"}},
+            "projects": {"available": True, "counts": {"total": 0}},
+            "outbox": {"available": True, "counts": {"raw_unread": 1}},
+        }
+
+    def test_deterministic_read_tool_streams_events_and_injects_snapshot(self):
+        from siqqis_core.services.siqqis import chat_tools
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env = self._temp_model_env(tmp)
+            seen = {}
+
+            async def fake_chat_once(cfg, messages):
+                seen["messages"] = messages
+                return "系统状态正常"
+
+            with mock.patch.dict(os.environ, env, clear=True), \
+                    mock.patch.object(chat_tools, "build_system_snapshot", return_value=self._fake_snapshot()), \
+                    mock.patch.object(llm_router, "_chat_once", fake_chat_once):
+                s = self.client.post("/api/llm/think-stream", json={"question": "查看系统状态", "session_id": "read-1"})
+        self.assertEqual(s.status_code, 200)
+        self.assertIn('"type": "tool_call"', s.text)
+        self.assertIn('"tool": "system_status"', s.text)
+        self.assertIn('"type": "tool_result"', s.text)
+        self.assertIn('"type": "response"', s.text)
+        self.assertIn("系统状态正常", s.text)
+        self.assertIn('"tool_fire": true', s.text)
+        joined = "\n".join(str(m.get("content") or "") for m in seen["messages"])
+        self.assertIn("实时系统上下文", joined)
+        self.assertIn("工具 system_status 实时结果", joined)
+
+    def test_write_action_requires_confirmation_and_runs_after_confirm(self):
+        from siqqis_core.services.siqqis import chat_tools
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env = self._temp_model_env(tmp)
+            with mock.patch.dict(os.environ, env, clear=True), \
+                    mock.patch.object(chat_tools, "execute_confirmed_action",
+                                      return_value={"ok": True, "message": "deploy ok", "action": "deploy"}) as exec_mock, \
+                    mock.patch.object(chat_tools, "_firewall_summary", return_value={"available": False}):
+                r1 = self.client.post("/api/llm/think-stream", json={"question": "部署防壁", "session_id": "confirm-1"})
+                self.assertIn('"needs_confirmation": true', r1.text)
+                self.assertIn('"phase": "recon"', r1.text)
+                self.assertEqual(exec_mock.call_count, 0)
+                pending = chat_tools.get_pending("confirm-1")
+                self.assertIsNotNone(pending)
+                self.assertEqual(pending["tool"], "firewall_action")
+                r2 = self.client.post("/api/llm/think-stream", json={"question": "确认", "session_id": "confirm-1"})
+                self.assertIn('"tool_fire": true', r2.text)
+                self.assertIn("已执行", r2.text)
+                self.assertEqual(exec_mock.call_count, 1)
+                self.assertIsNone(chat_tools.get_pending("confirm-1"))
+
+    def test_confirm_remember_writes_memory_and_audit(self):
+        from siqqis_core.services.siqqis import chat_tools
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env = self._temp_model_env(tmp)
+            audit = Path(tmp) / "actions.jsonl"
+            with mock.patch.dict(os.environ, env, clear=True), \
+                    mock.patch.object(chat_tools, "AUDIT_LOG", audit):
+                r1 = self.client.post("/api/llm/think-stream", json={"question": "记住：回答用中文", "session_id": "confirm-mem"})
+                self.assertIn('"needs_confirmation": true', r1.text)
+                r2 = self.client.post("/api/llm/think-stream", json={"question": "确认", "session_id": "confirm-mem"})
+                self.assertIn('"tool_fire": true', r2.text)
+                self.assertIn("已执行", r2.text)
+                from database.bridges import memory_bridge
+
+                hits = memory_bridge.search_memories("中文")
+                self.assertEqual(len(hits), 1)
+                self.assertIn("回答用中文", hits[0]["content"])
+                rows = [json.loads(line) for line in audit.read_text(encoding="utf-8").splitlines() if line.strip()]
+                self.assertEqual(rows[-1]["tool"], "remember")
+                self.assertTrue(rows[-1]["confirmed"])
+
+    def test_native_tool_loop_executes_read_tool(self):
+        from siqqis_core.services.siqqis import chat_tools
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env = self._temp_model_env(tmp)
+            env.pop("SIQQIS_CHAT_NATIVE_TOOLS", None)
+            call_count = []
+
+            async def fake_tools(cfg, messages, tools):
+                call_count.append(len(messages))
+                if len(call_count) == 1:
+                    return {"content": "", "tool_calls": [{"id": "c1", "name": "services_status", "arguments": {}}]}
+                return {"content": "服务运行正常", "tool_calls": []}
+
+            with mock.patch.dict(os.environ, env, clear=True), \
+                    mock.patch.object(chat_tools, "build_system_snapshot", return_value=self._fake_snapshot()), \
+                    mock.patch.object(chat_tools, "execute_tool", return_value={"ok": True, "core": {"pid": 1}}), \
+                    mock.patch.object(llm_router, "_chat_once_with_tools", fake_tools):
+                s = self.client.post("/api/llm/think-stream", json={"question": "现在整体感觉如何", "session_id": "native-1"})
+        self.assertEqual(s.status_code, 200)
+        self.assertIn('"tool": "services_status"', s.text)
+        self.assertIn("服务运行正常", s.text)
+        self.assertIn('"iterations": 2', s.text)
+        self.assertEqual(len(call_count), 2)
+
+    def test_native_write_tool_stages_confirmation_without_executing(self):
+        from siqqis_core.services.siqqis import chat_tools
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env = self._temp_model_env(tmp)
+            env.pop("SIQQIS_CHAT_NATIVE_TOOLS", None)
+
+            async def fake_tools(cfg, messages, tools):
+                return {"content": "", "tool_calls": [
+                    {"id": "c1", "name": "remember", "arguments": {"content": "偏好中文"}}
+                ]}
+
+            with mock.patch.dict(os.environ, env, clear=True), \
+                    mock.patch.object(chat_tools, "build_system_snapshot", return_value=self._fake_snapshot()), \
+                    mock.patch.object(llm_router, "_chat_once_with_tools", fake_tools), \
+                    mock.patch.object(chat_tools, "execute_confirmed_action") as exec_mock:
+                s = self.client.post("/api/llm/think-stream", json={"question": "现在整体感觉如何", "session_id": "native-write-1"})
+        self.assertIn('"needs_confirmation": true', s.text)
+        self.assertEqual(exec_mock.call_count, 0)
+        pending = chat_tools.pop_pending("native-write-1")
+        self.assertIsNotNone(pending)
+        self.assertEqual(pending["tool"], "remember")
+        self.assertEqual(pending["args"]["content"], "偏好中文")
+
+    def test_ask_with_deterministic_tool_returns_metadata(self):
+        from siqqis_core.services.siqqis import chat_tools
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env = self._temp_model_env(tmp)
+
+            async def fake_chat_once(cfg, messages):
+                return "治理评分 88 分"
+
+            with mock.patch.dict(os.environ, env, clear=True), \
+                    mock.patch.object(chat_tools, "build_system_snapshot", return_value=self._fake_snapshot()), \
+                    mock.patch.object(chat_tools, "execute_tool",
+                                      return_value={"ok": True, "governance": {"available": True, "governance_score": 88}}), \
+                    mock.patch.object(llm_router, "_chat_once", fake_chat_once):
+                r = self.client.post("/api/llm/ask", json={"question": "治理状态", "session_id": "ask-1"})
+        self.assertEqual(r.status_code, 200, r.text)
+        body = r.json()
+        self.assertEqual(body["answer"], "治理评分 88 分")
+        self.assertEqual(body["tools_used"], 1)
+        self.assertTrue(body["tool_fire"])
+        self.assertEqual(body["session_id"], "ask-1")
 
     def test_core_routes_include_llm(self):
         paths = {str(getattr(rt, "path", "")) for rt in self.app.routes}

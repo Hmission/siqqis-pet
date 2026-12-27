@@ -136,6 +136,23 @@ function startMock() {
           res.end();
           return;
         }
+        if (state.chatMode === "tools") {
+          emit({ type: "meta", session_id: "sess-tools-1", model: "mock-model" });
+          emit({ type: "tool_call", tool: "system_status", args: {} });
+          emit({ type: "tool_result", tool: "system_status", ok: true, result: "{}" });
+          emit({ type: "set", kind: "response", content: "系统状态正常" });
+          emit({ type: "done", session_id: "sess-tools-1", model: "mock-model", response: "系统状态正常", tool_calls: 1, iterations: 1, tool_fire: true });
+          res.end();
+          return;
+        }
+        if (state.chatMode === "confirm") {
+          emit({ type: "meta", session_id: "sess-confirm-1", model: "mock-model" });
+          emit({ type: "tool_call", tool: "firewall_action", args: { action: "deploy" }, pending: true });
+          emit({ type: "set", kind: "response", content: "即将执行：开启并部署常规防护。请确认。" });
+          emit({ type: "done", session_id: "sess-confirm-1", model: "mock-model", response: "即将执行：开启并部署常规防护。请确认。", phase: "recon", needs_confirmation: true, tool_calls: 1, iterations: 1 });
+          res.end();
+          return;
+        }
         const msg = (body && body.message) || "";
         emit({ type: "meta", session_id: "sess-mock-1", model: "mock-model" });
         emit({ type: "routing", agent_name: "狐美人", agent_self: "美人", display_text: "接单" });
@@ -322,6 +339,67 @@ async function main() {
       () => cdp.evaluate("(() => { const b = document.getElementById('dws-chat-send'); return b && b.disabled === false; })()"),
       10000,
       "第二轮完成",
+    );
+
+    // ── G：工具调用 / 确认条（单包全量对话 P1/P2 UI 回归） ──
+    mock.state.chatMode = "tools";
+    await cdp.evaluate(`(() => { const el = document.getElementById('dws-chat-input'); el.value = '查看系统状态'; return true; })()`);
+    await cdp.evaluate("document.getElementById('dws-chat-send').click(); true");
+    const toolUi = await waitFor(
+      () =>
+        cdp.evaluate(`(() => {
+          const action = [...document.querySelectorAll('#dws-chat-messages .dws-action-line')].find((e) => (e.textContent || '').includes('system_status'));
+          const bodies = [...document.querySelectorAll('#dws-chat-messages .dws-reply-body')];
+          const last = bodies.length ? (bodies[bodies.length - 1].textContent || '') : '';
+          const status = [...document.querySelectorAll('#dws-chat-messages .dws-status-line')].find((e) => (e.textContent || '').includes('工具 1 次'));
+          return action && last.includes('系统状态正常') && status ? { action: action.textContent, status: status.textContent } : null;
+        })()`),
+      15000,
+      "工具调用 UI",
+    );
+    if (toolUi && toolUi.action.includes("system_status") && toolUi.status.includes("工具 1 次")) {
+      ok("G 工具链 UI：动作行 + 状态正常回复 + 工具徽章");
+    } else bad("G 工具链 UI 不符", JSON.stringify(toolUi));
+    await waitFor(
+      () => cdp.evaluate("(() => { const b = document.getElementById('dws-chat-send'); return b && b.disabled === false; })()"),
+      10000,
+      "工具轮完成",
+    );
+
+    mock.state.chatMode = "confirm";
+    await cdp.evaluate(`(() => { const el = document.getElementById('dws-chat-input'); el.value = '部署防壁'; return true; })()`);
+    await cdp.evaluate("document.getElementById('dws-chat-send').click(); true");
+    const confirmUi = await waitFor(
+      () =>
+        cdp.evaluate(`(() => {
+          const bar = document.querySelector('.dws-confirm-bar');
+          return bar && (bar.textContent || '').includes('确认执行') ? bar.textContent : null;
+        })()`),
+      12000,
+      "确认行动条",
+    );
+    if (confirmUi) ok("G 确认条：写动作进入待确认并显示「确认执行」");
+    else bad("G 确认条缺失", confirmUi);
+    await waitFor(
+      () => cdp.evaluate("(() => { const b = document.getElementById('dws-chat-send'); return b && b.disabled === false; })()"),
+      10000,
+      "确认条完成态",
+    );
+    const beforeConfirmCalls = mock.state.chatCalls.length;
+    mock.state.chatMode = "normal";
+    await cdp.evaluate("(() => { const b = document.querySelector('.dws-confirm-bar button'); if (b) b.click(); return true; })()");
+    await waitFor(
+      () => Promise.resolve(mock.state.chatCalls.length > beforeConfirmCalls && mock.state.chatCalls[mock.state.chatCalls.length - 1].message === "确认"),
+      10000,
+      "确认发送字面确认",
+    );
+    const confirmCall = mock.state.chatCalls[mock.state.chatCalls.length - 1] || {};
+    if (confirmCall.message === "确认") ok("G 确认动作：点击「确认执行」发送字面「确认」");
+    else bad("G 确认发送不符", JSON.stringify(confirmCall).slice(0, 160));
+    await waitFor(
+      () => cdp.evaluate("(() => { const b = document.getElementById('dws-chat-send'); return b && b.disabled === false; })()"),
+      10000,
+      "确认轮完成",
     );
 
     // ── D：SSE error → 失败诚实 + 可再次发送 ──

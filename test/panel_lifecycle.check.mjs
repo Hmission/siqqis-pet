@@ -616,8 +616,9 @@ async function main() {
       () => cdp.evaluate(`(() => {
         const d = document.getElementById('kg-detail');
         if (!d || d.hidden) return null;
+        const title = ((d.querySelector('.kg-detail-title') || {}).textContent || '');
         const t = d.textContent || '';
-        return t.includes('核心模块') && t.includes('被关联') && t.includes('demo.py') ? t : null;
+        return title.includes('核心模块') && t.includes('被关联') && t.includes('demo.py') ? t : null;
       })()`),
       10000,
       "邻居跳转详情",

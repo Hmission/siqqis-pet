@@ -68,4 +68,4 @@
 - **不照搬 DSH 0.4.0**：多目录工作区、插件/Cordis/子代理体系、破坏性运行时接口迁移、检查点替换全部历史、辅助模型分任务与排队消息恢复均暂不引入；仅采纳折叠栏/`⋯`菜单/全文搜索方向（详见计划 §10）。
 - **兼容退场**：`chat_tools` 内存 pending、`goal/plan` 字段、`_expanded` rich 分支、旧 history UI 回退已删除；`/api/pet/chat/history` 与 `/api/chat/*` 端点保留至 0.7.0。
 - **回滚**：`chat.db` 独立文件；旧 `/api/llm/*` 入口保留；各业务提交可按 git revert 回退；备份 `engine/data/chat/chat.db` 可还原会话。
-- **复跑**：见 README「验证与发布门」；实机证据在 `F:\AIOS\backups\siqqis_sync_20261225\evidence\`。
+- **复跑**：见 README「验证与发布门」；实机证据保存在本机同步备份目录的 `evidence/` 下（单包证据 JSON：`single_release_0.6.1_remediation_live.json` / `single_release_0.6.1_package_remediation.json`）。

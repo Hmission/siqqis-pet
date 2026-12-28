@@ -57,6 +57,7 @@
 |---|---|
 | [audit/2026-12-12-pet-ui-closure-audit](audit/2026-12-12-pet-ui-closure-audit.md) | 2026-12-12 UI 闭环审计（历史快照，部分债已修） |
 | [audit/REACT_WORKBENCH_FULL_AUDIT_2026-12-28](audit/REACT_WORKBENCH_FULL_AUDIT_2026-12-28.md) | 轻量 ReAct 工作台全链路复查报告（规划落地判定 + 6D/星图/KG 排查 + P0–P2 整改方案） |
+| [handoff/2026-12-28-chat-workbench-window](handoff/2026-12-28-chat-workbench-window.md) | 轻量 ReAct 工作台窗口变更记录与交接（提交链 / 交付 / 验收证据 / 边界回滚 / DSH 0.4.0 观察） |
 | [handoff/2026-12-12-launcher-done](handoff/2026-12-12-launcher-done.md) | 启动器落地记录（已更名为 `硅炁桌宠.exe`） |
 | [handoff/2026-12-12-launcher-handoff](handoff/2026-12-12-launcher-handoff.md) | 启动器交接记录（历史） |
 

@@ -75,6 +75,8 @@ core 47 路由：`/healthz`；数据 44 条 —— `/api/siqqis/observation`、`
 - 桌宠面板：左栏「防壁」→「攻性防壁」详情卡：边界盾 · Eggshell 分组（模式/六形态/开关）+ 攻性 7 武器 SVG 图谱（五态明细展开）+ 控制台（拆除/部署/升档/恢复出厂默认 + 核级开关）+ 敲门记录 + 应急与边界 + 运行自检 6 项与最近审计；不可达/关闭/缺 arsenal 诚实降级不画合成图。
 ### 2.6 轻量 ReAct 工作台（`chat_session_store.py` / `chat_context.py` / `chat_react.py` / `chat_session_router.py`）
 
+> 本窗口完整提交链/交付/验收证据见 [窗口变更记录](../handoff/2026-12-28-chat-workbench-window.md)。
+
 - **会话库**：独立 SQLite `engine/data/chat/chat.db`（WAL，env `SIQQIS_CHAT_DB`）；表 `chat_sessions/messages/runs/steps/approvals/todos/checkpoints/schema_migrations`。不动 `siqqis_core.db` / `memories.db`；`data/chat/actions.jsonl` 仍是系统动作审计。
 - **会话 API（9 条）**：`GET/POST /api/siqqis/chat/sessions`（列表附全局 `usage` 含 `cache_tokens`）；`GET/PATCH/DELETE /api/siqqis/chat/sessions/{id}`；`GET .../messages`；`GET .../runs`；`GET/PATCH .../todos`；`POST .../compact`；`POST .../close`；`POST .../stop`；`POST /api/siqqis/chat/approvals/{id}/decide`；桌宠代理 `/api/pet/chat/sessions*`（写方法过本机写闸门，含 stop/purge）。
 - **ReAct**：`chat_react.conversation_events` 接管 `/api/llm/ask` 与 `/api/llm/think-stream`；最多 8 轮/每轮 6 工具（env 可调）；捕获 DS4.1 reasoning/usage（含 cache_tokens）；单轮总超时 `SIQQIS_CHAT_TURN_TIMEOUT_S`（默认 120s）→ `waiting_continue`+检查点，客户端断流/取消 → `interrupted`；写动作入持久 `chat_approvals` 并经 `chat_approval_service` 单源执行/步骤/审计/回复（与 HTTP 决定同构）；权限仅 `readonly/standard`；只读/写工具边界沿用 P0/P1/P2，会话工具拆至 `chat_session_tools.py`。

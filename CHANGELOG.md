@@ -9,9 +9,10 @@
 - **权限/模式**：移除假能力 `autonomous`（仅 `readonly|standard`）；顶栏模式/权限选择器 PATCH 生效并落事件；`interrupted` 不可被迟到完成覆盖。
 - **生命周期与 UI**：新会话事件表 `chat_session_events`（created/title_updated/pinned/status/mode/permission/compacted/closed/stopped）；移除 `goal_json/plan_json` 死字段；消息分页「加载更早」；交接摘要复制/导出 MD/JSON；记忆候选确认写记忆库；审批条取消/风险/有效至；彻底删除（二次确认 purge）；全局用量含 `cache_tokens`。
 - **工具**：新增 `session_search`/`session_handoff`；会话工具拆至 `chat_session_tools.py`（17 读/18 写=35）；前端展示/交接工具拆 `public/chat_sessions.js`；移除无消费者 `_expanded` 富视图与旧 history 回退。
-- **能力/星图/门**：`organ_manifest.json` 新增 `chat.workbench`/`core_routes`（47 条双向校验），`starmap_query.py` 回退 organ_manifest，`audit_release.py` 改为审 core manifest 双向 + 桌宠工作台面；文档口径同步 47 路由/44 数据/128 py/38 chat PASS。
-- **验证**：`npm run test:core` 128 OK、`npm test` 82 pass、`npm run test:chat` 38 PASS、`audit_release.py` PASS、`starmap_query summary` PASS；其余门禁/实机/打包见当轮证据。
+- **能力/星图/门**：`organ_manifest.json` 新增 `chat.workbench`/`core_routes`（47 条双向校验），`starmap_query.py` 回退 organ_manifest，`audit_release.py` 改为审 core manifest 双向 + 桌宠工作台面；文档口径同步 47 路由/44 数据/129 py/39 chat PASS。
+- **验证**：`npm run test:core` 129 OK、`npm test` 82 pass、`npm run test:chat` 39 PASS、`audit_release.py` PASS、`starmap_query summary` PASS；其余门禁/实机/打包见当轮证据。
 
+- **窗口记录**：新增 `docs/handoff/2026-12-28-chat-workbench-window.md`（提交链/交付/验收证据/兼容退场/DSH 0.4.0 观察），同步 INDEX、计划、会话契约、CORE_RUNTIME 与审计报告。
 - **对话顶栏与说明行（UI 修复）**：顶栏拆为「标题/连接态/会话标题 + 核心操作」，窄窗仅保留 工作台/模型设置/关闭，模式/权限/上下文/模型芯片移到工作台展开后显示；状态/标题不再被挤压换行；移除顶部常驻的模型费用/写入说明行（未配置模型引导条与审批风险提示保留）。
 
 - **工作台侧栏/会话操作（UI 迭代，对照 DSH 0.4.0）**：工作台左右两栏顶栏 `☰`/`☷` 独立折叠并持久化；每行会话操作收进 `⋯` 下拉操作卡片（重命名/置顶/归档恢复/删除/彻底删除，两次确认保留）；侧栏/`session_search` 搜索扩展到思考与工具调用记录；同步契约/计划 §10 DSH 0.4.0 观察（会话全文搜索、停止后排队恢复、辅助模型、多目录等采纳边界）。

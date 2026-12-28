@@ -1,6 +1,6 @@
 # 具身工作台 · 会话 / ReAct / 生命周期契约（2026-12-28）
 
-> 关联：[EMBODIMENT_CHAT_CONTRACT.md](EMBODIMENT_CHAT_CONTRACT.md) · [REACT_SELF_MANAGEMENT_PLAN.md](../design/REACT_SELF_MANAGEMENT_PLAN.md) · [CORE_RUNTIME.md](../design/CORE_RUNTIME.md) · 状态：2026-12-28 已按审计 P0/P1/P2 收口（core 47 路由）
+> 关联：[EMBODIMENT_CHAT_CONTRACT.md](EMBODIMENT_CHAT_CONTRACT.md) · [REACT_SELF_MANAGEMENT_PLAN.md](../design/REACT_SELF_MANAGEMENT_PLAN.md) · [CORE_RUNTIME.md](../design/CORE_RUNTIME.md) · [窗口变更记录](../handoff/2026-12-28-chat-workbench-window.md) · 状态：2026-12-28 已按审计 P0/P1/P2 收口（core 47 路由）
 > 目标：在现有 `siqqis-core` + Electron 单栈上，把桌宠对话升级为轻量 ReAct 自我管理工作台：会话真实落盘、多会话工作台、ReAct 思考/动作/观察、持久审批、计划待办、上下文压缩与用量、收口/交接。
 
 ## 0. 边界

@@ -1,7 +1,7 @@
 # 硅炁轻量 ReAct 自我管理工作台方案
 
 > 状态：W0–W4 + 审计 P0/P1/P2 整改已实施（2026-12-28；以实机/打包证据封版） · 基线：`F:\SiqqisPet` / v0.6.1 · 日期：2026-12-28
-> 关联：[CORE_RUNTIME.md](CORE_RUNTIME.md) · [SINGLE_RELEASE_PACKAGE.md](SINGLE_RELEASE_PACKAGE.md) · [EMBODIMENT_CHAT_CONTRACT.md](../ui/EMBODIMENT_CHAT_CONTRACT.md) · [CAPABILITY_MATRIX.md](CAPABILITY_MATRIX.md) · [PET_INTERACTION_AUDIT.md](../ui/PET_INTERACTION_AUDIT.md)
+> 关联：[CORE_RUNTIME.md](CORE_RUNTIME.md) · [SINGLE_RELEASE_PACKAGE.md](SINGLE_RELEASE_PACKAGE.md) · [EMBODIMENT_CHAT_CONTRACT.md](../ui/EMBODIMENT_CHAT_CONTRACT.md) · [CAPABILITY_MATRIX.md](CAPABILITY_MATRIX.md) · [PET_INTERACTION_AUDIT.md](../ui/PET_INTERACTION_AUDIT.md) · [窗口变更记录](../handoff/2026-12-28-chat-workbench-window.md)
 
 ## 0. 结论先行
 
@@ -466,7 +466,7 @@ schema_migrations(version INTEGER PK, applied_at TEXT, note TEXT)
 
 ---
 
-## 9. 实施记录（2026-12-28，含审计整改）
+## 9. 实施记录（2026-12-28，含审计整改 · 窗口闭环见 [窗口变更记录](../handoff/2026-12-28-chat-workbench-window.md)）
 
 - **会话与工作台**：`chat_session_store.py`（SQLite WAL + schema v2 迁移：移除 goal/plan 死字段、新增 `chat_session_events`、usage `cache_tokens`/`global_usage`）；`chat_session_router.py`（工作台 9 条路径 + 全局 usage/事件/停止/审批单源）；`chat_body.py` 切新库并兼容旧接口；`main.js` `/api/pet/chat/sessions*` 写闸门代理（含 stop/purge）；`embodiment_bridge.js` 会话桥函数（含 stop）。
 - **ReAct 与安全**：`chat_react.py` 实现 8 轮/6 工具、reasoning/usage（含 cache_tokens）、持久审批（经 `chat_approval_service` 单源）、单轮总超时（`SIQQIS_CHAT_TURN_TIMEOUT_S`，默认 120s → `waiting_continue`+检查点）、客户端取消（`CancelledError/GeneratorExit` → `interrupted`）、会话锁/恢复、readonly 拒写。

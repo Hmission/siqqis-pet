@@ -174,7 +174,7 @@
 
 ## 6. 本次审计声明（历史基线）
 
-- 本报告 §0–§5 为整改前只读复查记录（基线 `9e0f2c5`）；整改后代码/文档/测试状态见 §7，不再以本文旧缺口作为当前状态。
+- 本报告 §0–§5 为整改前只读复查记录（基线 `9e0f2c5`）；整改后代码/文档/测试状态见 §7，后续顶栏/折叠栏/操作菜单/全文搜索与 DSH 0.4.0 观察见 [窗口变更记录](../handoff/2026-12-28-chat-workbench-window.md)。
 - 结论基于 2026-12-28 基线 `9e0f2c5` 的代码、文档、测试、KG 与实机证据；修复后按 §4 的 P0→P1→P2 逐项复验，不能仅凭历史测试绿灯宣称“全量闭环”。
 
 ---
@@ -201,6 +201,6 @@
 | P2-1 拆模块 | ✅ 闭环 | `chat_session_tools.py`（会话工具）、`chat_approval_service.py`（审批单源）、`public/chat_sessions.js`（会话展示/交接纯工具）；`chat_tools.py` 1642→1430 行、`chat_client.js` 1806→1404 行（含新功能） |
 | P2-2 兼容退场表 | ✅ 闭环 | 删除内存 pending/`_expanded` 富视图/旧 history UI 回退；`EMBODIMENT_CHAT_SESSION_CONTRACT.md §8` 登记保留至 0.7.0 的旧端点/工具 |
 | P2-3 结构门 | ✅ 闭环 | `core_routes` 双向测试、`chat.workbench` 登记测试、starmap manifest 回退测试、`audit_release.py` 工作台面检查；`npm run test:core` 129 OK、`npm test` 82 pass、`test:chat` 39 PASS |
-| P2-4 测试补洞 | ✅ 闭环 | 新增超时/取消/停止/审批取消/缓存全局用量/事件/分页/交接导出/记忆候选/模式权限/彻底删除/starmap/manifest 双向；Electron 从 29→38 PASS |
+| P2-4 测试补洞 | ✅ 闭环 | 新增超时/取消/停止/审批取消/缓存全局用量/事件/分页/交接导出/记忆候选/模式权限/彻底删除/starmap/manifest 双向；Electron 从 29→39 PASS（含后续折叠栏/⋯菜单断言） |
 
 **残余说明**：`chat_session_store.py` 保持单 SQLite 存储层（schema/CRUD/事件/用量内聚，未再拆）；旧 `/api/pet/chat/history` 与 `/api/chat/*` 端点按退场表保留至 0.7.0；本报告 §0–§5 保留为整改前历史证据。

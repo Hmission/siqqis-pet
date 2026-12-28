@@ -200,7 +200,7 @@
 | P1-10 会话工具对齐 | ✅ 闭环 | 新增 `session_search` 读 + `session_handoff` 写并注册（17 读/18 写=35）；`test_session_search_and_handoff_tools` |
 | P2-1 拆模块 | ✅ 闭环 | `chat_session_tools.py`（会话工具）、`chat_approval_service.py`（审批单源）、`public/chat_sessions.js`（会话展示/交接纯工具）；`chat_tools.py` 1642→1430 行、`chat_client.js` 1806→1404 行（含新功能） |
 | P2-2 兼容退场表 | ✅ 闭环 | 删除内存 pending/`_expanded` 富视图/旧 history UI 回退；`EMBODIMENT_CHAT_SESSION_CONTRACT.md §8` 登记保留至 0.7.0 的旧端点/工具 |
-| P2-3 结构门 | ✅ 闭环 | `core_routes` 双向测试、`chat.workbench` 登记测试、starmap manifest 回退测试、`audit_release.py` 工作台面检查；`npm run test:core` 128 OK、`npm test` 82 pass、`test:chat` 38 PASS |
+| P2-3 结构门 | ✅ 闭环 | `core_routes` 双向测试、`chat.workbench` 登记测试、starmap manifest 回退测试、`audit_release.py` 工作台面检查；`npm run test:core` 129 OK、`npm test` 82 pass、`test:chat` 39 PASS |
 | P2-4 测试补洞 | ✅ 闭环 | 新增超时/取消/停止/审批取消/缓存全局用量/事件/分页/交接导出/记忆候选/模式权限/彻底删除/starmap/manifest 双向；Electron 从 29→38 PASS |
 
 **残余说明**：`chat_session_store.py` 保持单 SQLite 存储层（schema/CRUD/事件/用量内聚，未再拆）；旧 `/api/pet/chat/history` 与 `/api/chat/*` 端点按退场表保留至 0.7.0；本报告 §0–§5 保留为整改前历史证据。

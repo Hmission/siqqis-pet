@@ -185,6 +185,19 @@ class ChatSessionStoreTests(unittest.TestCase):
         self.assertEqual(store.get_run(r3["id"])["status"], "interrupted")
         self.assertIsNone(r2)
 
+    def test_full_text_search_covers_reasoning_and_tool_steps(self):
+        s = store.create_session(title="全文检索")
+        m = store.add_message(s["id"], "assistant", "普通回答", reasoning="隐藏推理关键字 Nebula")
+        r = store.create_run(s["id"], user_message_id=m["id"])
+        store.add_step(r["id"], s["id"], "reasoning", result="思考里的检索词 Lantern")
+        store.add_step(r["id"], s["id"], "tool_result", tool="system_status", result={"text": "工具结果里的检索词 Harbor"})
+        for q in ("Nebula", "Lantern", "Harbor", "system_status"):
+            found, n = store.list_sessions(q=q)
+            self.assertEqual(n, 1, q)
+            self.assertEqual(found[0]["id"], s["id"], q)
+        found, n = store.list_sessions(q="不存在的关键字XYZ")
+        self.assertEqual((found, n), ([], 0))
+
     def test_input_validation(self):
         with self.assertRaises(ValueError):
             store.create_session(session_id="bad/id")

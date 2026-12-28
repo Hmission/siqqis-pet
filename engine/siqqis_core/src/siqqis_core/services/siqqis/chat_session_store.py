@@ -384,9 +384,12 @@ def list_sessions(
         like = f"%{_escape_like(query)}%"
         where.append(
             "(title LIKE ? ESCAPE '\\' OR summary LIKE ? ESCAPE '\\' OR EXISTS("
-            "SELECT 1 FROM chat_messages m WHERE m.session_id=chat_sessions.id AND m.content LIKE ? ESCAPE '\\'))"
+            "SELECT 1 FROM chat_messages m WHERE m.session_id=chat_sessions.id "
+            "AND (m.content LIKE ? ESCAPE '\\' OR COALESCE(m.reasoning, '') LIKE ? ESCAPE '\\')) OR EXISTS("
+            "SELECT 1 FROM chat_steps st WHERE st.session_id=chat_sessions.id "
+            "AND (COALESCE(st.result_text, '') LIKE ? ESCAPE '\\' OR COALESCE(st.tool, '') LIKE ? ESCAPE '\\')))"
         )
-        params.extend([like, like, like])
+        params.extend([like, like, like, like, like, like])
     clause = (" WHERE " + " AND ".join(where)) if where else ""
     conn = _connect(path)
     try:

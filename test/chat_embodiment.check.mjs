@@ -51,6 +51,43 @@ async function getJson(port, urlPath) {
   const res = await fetch(`http://127.0.0.1:${port}${urlPath}`, { cache: "no-store" });
   return { status: res.status, data: await res.json() };
 }
+async function clickSessionMenuAction(cdp, title, actionText) {
+  return cdp.evaluate(`(() => {
+    const find = () => [...document.querySelectorAll('#chat-session-list .chat-session-item')]
+      .find((x) => (x.textContent || '').includes(${JSON.stringify(title)}));
+    let it = find();
+    if (!it) return false;
+    if (it.querySelector('.chat-session-menu')) {
+      const open = it.querySelector('.chat-session-more');
+      if (open) open.click();
+      it = find();
+    }
+    const more = it && it.querySelector('.chat-session-more');
+    if (!more) return false;
+    more.click();
+    it = find();
+    const btn = it && [...it.querySelectorAll('.chat-session-menu button')]
+      .find((b) => (b.textContent || '').trim() === ${JSON.stringify(actionText)});
+    if (!btn) {
+      const m = it && it.querySelector('.chat-session-more');
+      if (m) m.click();
+      return false;
+    }
+    btn.click();
+    return true;
+  })()`);
+}
+async function clickOpenMenuButton(cdp, title, text) {
+  return cdp.evaluate(`(() => {
+    const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')]
+      .find((x) => (x.textContent || '').includes(${JSON.stringify(title)}));
+    const btn = it && [...it.querySelectorAll('.chat-session-menu button')]
+      .find((b) => (b.textContent || '').includes(${JSON.stringify(text)}));
+    if (!btn) return false;
+    btn.click();
+    return true;
+  })()`);
+}
 
 class CDP {
   constructor(url) {
@@ -476,9 +513,11 @@ async function main() {
         chipOk: chipR.width > 10 && chipR.height <= 24 && chipR.width >= chipR.height,
         titleOk: titleR.width > 20 && titleR.height <= 22,
         extraHidden: getComputedStyle(extra).display === 'none',
+        paneTogglesHidden: getComputedStyle(document.getElementById('chat-toggle-sessions')).display === 'none'
+          && getComputedStyle(document.getElementById('chat-toggle-side')).display === 'none',
       };
     })()`);
-    if (headUi && !headUi.note && !headUi.overflow && headUi.withinCard && headUi.chipOk && headUi.titleOk && headUi.extraHidden) {
+    if (headUi && !headUi.note && !headUi.overflow && headUi.withinCard && headUi.chipOk && headUi.titleOk && headUi.extraHidden && headUi.paneTogglesHidden) {
       ok("B 顶栏：说明行已移除，窄窗标题/状态不挤压且仅保留核心操作");
     } else bad("B 顶栏布局异常", JSON.stringify(headUi));
     const brandText = await cdp.evaluate("document.body.innerText || ''");
@@ -611,6 +650,15 @@ async function main() {
     await cdp.evaluate("document.getElementById('chat-workbench-toggle').click(); true");
     await waitFor(() => cdp.evaluate("document.querySelector('#chat-panel .chat-card').classList.contains('workbench')"), 6000, "工作台展开");
     await waitFor(() => cdp.evaluate("(() => { const e = document.querySelector('#chat-panel .chat-head-extra'); return e && getComputedStyle(e).display !== 'none'; })()"), 4000, "工作台顶栏扩展控件");
+    await cdp.evaluate("document.getElementById('chat-toggle-sessions').click(); true");
+    await waitFor(() => cdp.evaluate("(() => { const c = document.querySelector('#chat-panel .chat-card'); const d = document.getElementById('chat-session-drawer'); return c.classList.contains('sessions-collapsed') && getComputedStyle(d).display === 'none'; })()"), 4000, "会话栏收起");
+    await cdp.evaluate("document.getElementById('chat-toggle-sessions').click(); true");
+    await waitFor(() => cdp.evaluate("(() => { const c = document.querySelector('#chat-panel .chat-card'); const d = document.getElementById('chat-session-drawer'); return !c.classList.contains('sessions-collapsed') && getComputedStyle(d).display !== 'none'; })()"), 4000, "会话栏展开");
+    await cdp.evaluate("document.getElementById('chat-toggle-side').click(); true");
+    await waitFor(() => cdp.evaluate("(() => { const c = document.querySelector('#chat-panel .chat-card'); const d = document.getElementById('chat-side-drawer'); return c.classList.contains('side-collapsed') && getComputedStyle(d).display === 'none'; })()"), 4000, "右侧栏收起");
+    await cdp.evaluate("document.getElementById('chat-toggle-side').click(); true");
+    await waitFor(() => cdp.evaluate("(() => { const c = document.querySelector('#chat-panel .chat-card'); const d = document.getElementById('chat-side-drawer'); return !c.classList.contains('side-collapsed') && getComputedStyle(d).display !== 'none'; })()"), 4000, "右侧栏展开");
+    ok("H 侧栏折叠：左右两栏可独立收起/展开");
     const sessListText = await waitFor(
       () => cdp.evaluate(`(() => { const t = (document.getElementById('chat-session-list') || {}).textContent || ''; return t.includes('历史巡检') ? t : null; })()`),
       8000, "会话列表渲染",
@@ -627,7 +675,7 @@ async function main() {
     else bad("H 会话切换异常", JSON.stringify({ hist: histText.slice(0, 80), title: titleAfterSelect }));
 
     // 重命名（内联输入 + Enter）
-    await cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('历史巡检')); const b = it && [...it.querySelectorAll('button')].find((b) => b.textContent === '重命名'); if (b) b.click(); return !!b; })()`);
+    await clickSessionMenuAction(cdp, '历史巡检', '重命名');
     await waitFor(() => cdp.evaluate("!!document.querySelector('#chat-session-list .chat-session-rename')"), 5000, "重命名输入框");
     await cdp.evaluate(`(() => { const inp = document.querySelector('#chat-session-list .chat-session-rename'); inp.value = '改名巡检'; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
     await waitFor(() => Promise.resolve(mock.state.sessions.some((s) => s.title === '改名巡检')), 6000, "重命名保存");
@@ -635,7 +683,7 @@ async function main() {
     if (renamedTitle.includes("改名巡检")) ok("H 会话管理：重命名生效");
     else bad("H 重命名 UI 未更新", renamedTitle);
     // 置顶
-    await cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('改名巡检')); const b = it && [...it.querySelectorAll('button')].find((b) => b.textContent === '置顶'); if (b) b.click(); return !!b; })()`);
+    await clickSessionMenuAction(cdp, '改名巡检', '置顶');
     await waitFor(() => Promise.resolve(mock.state.sessions.find((s) => s.id === 'sess-history-1').pinned === true), 6000, "置顶生效");
     ok("H 会话管理：置顶生效");
 
@@ -705,32 +753,28 @@ async function main() {
     await waitFor(() => cdp.evaluate("(document.getElementById('chat-session-title') || {}).textContent.includes('改名巡检')"), 8000, "切回会话");
 
     // 归档 / 恢复 / 两次确认删除
-    await cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('改名巡检')); const b = it && [...it.querySelectorAll('button')].find((b) => b.textContent === '归档'); if (b) b.click(); return !!b; })()`);
+    await clickSessionMenuAction(cdp, '改名巡检', '归档');
     await waitFor(() => Promise.resolve(mock.state.sessions.find((s) => s.id === 'sess-history-1').status === 'archived'), 6000, "归档生效");
     await cdp.evaluate("document.getElementById('chat-session-filter-archived').click(); true");
-    await waitFor(() => cdp.evaluate(`(() => {
-      const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('改名巡检'));
-      return it && [...it.querySelectorAll('button')].some((b) => b.textContent === '恢复') ? true : null;
-    })()`), 6000, "已归档列表");
-    await cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('改名巡检')); const b = it && [...it.querySelectorAll('button')].find((b) => b.textContent === '恢复'); if (b) b.click(); return !!b; })()`);
+    await waitFor(() => clickSessionMenuAction(cdp, '改名巡检', '恢复'), 7000, "已归档列表恢复菜单");
     await waitFor(() => Promise.resolve(mock.state.sessions.find((s) => s.id === 'sess-history-1').status === 'active'), 6000, "恢复生效");
     await cdp.evaluate("document.getElementById('chat-session-filter-active').click(); true");
     await waitFor(() => cdp.evaluate("(document.getElementById('chat-session-list') || {}).textContent.includes('改名巡检')"), 6000, "进行中列表恢复");
-    await cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('改名巡检')); const b = it && [...it.querySelectorAll('button')].find((b) => b.textContent === '删除'); if (b) b.click(); return !!b; })()`);
+    await clickSessionMenuAction(cdp, '改名巡检', '删除');
     const armedDelete = await waitFor(
-      () => cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('改名巡检')); const b = it && [...it.querySelectorAll('button')].find((b) => b.textContent.includes('再点确认删除')); return b ? true : null; })()`),
+      () => cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('改名巡检')); const b = it && [...it.querySelectorAll('.chat-session-menu button')].find((b) => (b.textContent || '').includes('再点确认删除')); return b ? true : null; })()`),
       5000, "删除二次确认",
     );
     if (armedDelete && mock.state.deleted.length === 0) ok("H 删除保护：第一次点击只进入二次确认");
     else bad("H 删除保护异常", JSON.stringify({ armedDelete, deleted: mock.state.deleted }));
-    await cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('改名巡检')); const b = it && [...it.querySelectorAll('button')].find((b) => b.textContent.includes('再点确认删除')); if (b) b.click(); return !!b; })()`);
+    await clickOpenMenuButton(cdp, '改名巡检', '再点确认删除');
     await waitFor(() => Promise.resolve(mock.state.deleted.includes('sess-history-1')), 6000, "删除生效");
     ok("H 归档/恢复/删除：会话生命周期操作生效");
 
     // 彻底删除 UI（二次确认 + purge=true）
-    await cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('长对话分页')); const b = it && [...it.querySelectorAll('button')].find((b) => b.textContent === '彻底删除'); if (b) b.click(); return !!b; })()`);
-    await waitFor(() => cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('长对话分页')); const b = it && [...it.querySelectorAll('button')].find((b) => b.textContent.includes('再点彻底删除')); return b ? true : null; })()`), 5000, "彻底删除二次确认");
-    await cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('长对话分页')); const b = it && [...it.querySelectorAll('button')].find((b) => b.textContent.includes('再点彻底删除')); if (b) b.click(); return !!b; })()`);
+    await clickSessionMenuAction(cdp, '长对话分页', '彻底删除');
+    await waitFor(() => cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('长对话分页')); const b = it && [...it.querySelectorAll('.chat-session-menu button')].find((b) => (b.textContent || '').includes('再点确认彻底删除')); return b ? true : null; })()`), 5000, "彻底删除二次确认");
+    await clickOpenMenuButton(cdp, '长对话分页', '再点确认彻底删除');
     await waitFor(() => Promise.resolve(mock.state.purged.includes('sess-page-1')), 6000, "彻底删除生效");
     ok("H 彻底删除：二次确认后带 purge=true");
 

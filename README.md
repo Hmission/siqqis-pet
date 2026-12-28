@@ -117,7 +117,7 @@ python engine/scripts/governance/repo_link.py remove --id my-project
 - **宿主记忆只读导入**：`memory_cli.py ingest --scope user` 读取 `~/.qoder-cn/memory` 等宿主记忆目录的主题文件（跳过 `MEMORY.md` 索引与备份，幂等）；`core_scheduler` 每 6h 自动跑一次。也可显式导入某项目文档目录：`ingest --scope project --project my-project --root D:\work\my-project\docs`。
 - **对话自动参考**：`/api/llm/ask` 与 `/api/llm/think-stream` 按问题关键词检索最多 3 条相关记忆注入上下文（响应/`meta` 带 `memory_used`）；无命中不注入；注入失败不打断对话。
 - **对话全量系统工具链（P0/P1/P2）**：每轮注入实时只读系统快照（CPU/内存/磁盘/治理/防壁/记忆图谱/连仓/收件箱）；只读工具覆盖系统、治理、防壁、项目、知识/记忆、待办、邮件、成长、天眼、服务、能力清单与会话状态/用量；写动作（防壁控制/项目登记移除脉动/记忆增改删导入/图谱重建/已读/演化审批/治理体检/会话待办整理收口）必须先二次确认，执行落 `engine/data/chat/actions.jsonl` 审计。不提供任意 shell/文件读写/网络工具。
-- **轻量 ReAct 工作台（2026-12-28）**：会话真实落盘 `engine/data/chat/chat.db`（SQLite WAL）；对话面板可展开工作台：左栏多会话（新对话/搜索/重命名/置顶/归档恢复/两次确认删除），中间 ReAct 对话流（思考推理/工具动作/持久审批/继续/上下文整理），右抽屉（计划待办/会话概览含缓存与近期事件/活动记录/交接导出 + 记忆候选确认）；会话顶部可切换模式（日常/治理/只读/巡检）与权限（只读/标准）；消息分页加载更早；发送中可停止，审批条支持确认/取消并显示风险；会话摘要+检查点防上下文膨胀，完整历史保留；审批持久化跨 core 重启且 stream/HTTP 单源执行；交接摘要可复制/导出 Markdown/JSON，记忆候选确认后写记忆库。
+- **轻量 ReAct 工作台（2026-12-28）**：会话真实落盘 `engine/data/chat/chat.db`（SQLite WAL）；对话面板可展开工作台：左栏多会话（新对话/搜索/重命名/置顶/归档恢复/两次确认删除），中间 ReAct 对话流（思考推理/工具动作/持久审批/继续/上下文整理），右抽屉（计划待办/会话概览含缓存与近期事件/活动记录/交接导出 + 记忆候选确认）；左右两栏可独立折叠；每行会话用「⋯」展开操作菜单（重命名/置顶/归档恢复/删除/彻底删除）；会话搜索覆盖标题、正文、思考与工具调用记录；会话顶部可切换模式（日常/治理/只读/巡检）与权限（只读/标准）；消息分页加载更早；发送中可停止，审批条支持确认/取消并显示风险；会话摘要+检查点防上下文膨胀，完整历史保留；审批持久化跨 core 重启且 stream/HTTP 单源执行；交接摘要可复制/导出 Markdown/JSON，记忆候选确认后写记忆库。
 - **桌宠「记忆」面板（全生命周期）**：搜索（全部/用户/项目）、导入宿主记忆、新增；每条记忆可「编辑」（预填表单→更新）与「删除」（两次点击确认，默认软删，硬删/恢复留 CLI/DB 防误删）。
 - **边界诚实**：关键词检索（中文二元组 + ASCII 词），不是向量语义；不改写宿主 `MEMORY.md`。
 
@@ -241,7 +241,7 @@ npm start                  # 或 Windows 双击 硅炁桌宠.exe（无黑窗启�
 
 ```bash
 npm test                 # node:test（82 项）：状态源往返 / 模型配置 / 面板几何 / 桥（防壁控制/连仓/记忆/知识/生命周期总览）等
-npm run test:core        # python -m unittest discover -s tests -q（128 项：核心契约 / 47 路由 / 会话库与 ReAct 工作台 / 审批单源与超时取消 / manifest 双向与星图回退 / 防壁控制面与档位 / P0 运行期隔离+Eggshell 挂载 / P1 瓮城·语义·伪装挂载与热切换 / 知识生命周期总览 / 核心摘要 / 模型 / 记忆 / KG / 安装 / 连仓）
+npm run test:core        # python -m unittest discover -s tests -q（129 项：核心契约 / 47 路由 / 会话库与 ReAct 工作台 / 审批单源与超时取消 / manifest 双向与星图回退 / 防壁控制面与档位 / P0 运行期隔离+Eggshell 挂载 / P1 瓮城·语义·伪装挂载与热切换 / 知识生命周期总览 / 核心摘要 / 模型 / 记忆 / KG / 安装 / 连仓）
 npm run verify           # 结构 / 接线 / 契约 / 前后端死代码门 + 状态行为门（含单发行包接线门）
 npm run verify:engine    # python scripts/verify_engine.py（核心必需件 + daemon 导入闭包）
 npm run verify:core      # verify_engine + test:core + scan_purity.py --include-engine
@@ -258,7 +258,7 @@ npm run package          # verify 后打单发行包 tar.gz（默认只带默认
 npm run release:check    # 发布门（版本一致 / 测试 / worktree / payload / purity / audit / release）
 ```
 
-维护者发版前另跑：`python scripts/siqqis_release_preflight.py`（7 项：健康 / 路由面 / 单库哨兵 / 调度新鲜度 / 单实例 / 资源预算 / 备份还原）与 `python scripts/siqqis_release_acceptance.py`（8 项本机实机验收）。当前实测：**47 路由 · 128 py tests · 82 node tests · test:chat 38 PASS · preflight 7/7 · acceptance 8/8 · purity 0 命中**（发布前实测以当轮为准）。
+维护者发版前另跑：`python scripts/siqqis_release_preflight.py`（7 项：健康 / 路由面 / 单库哨兵 / 调度新鲜度 / 单实例 / 资源预算 / 备份还原）与 `python scripts/siqqis_release_acceptance.py`（8 项本机实机验收）。当前实测：**47 路由 · 129 py tests · 82 node tests · test:chat 39 PASS · preflight 7/7 · acceptance 8/8 · purity 0 命中**（发布前实测以当轮为准）。
 
 > 干净克隆（无模型资产）下 `npm run verify` 应保持 PASS；缺模型时 `doctor` 给 WARN（引导页形态）而非 FAIL。
 
@@ -399,7 +399,7 @@ F:\SiqqisPet  (或 D:\siqqis)
 
 **Quick install** (recommended `D:\siqqis`): clone or extract the release → `npm install` → `python -m pip install -r engine/requirements.txt` → `npm start` (or `硅炁桌宠.exe`) → fill the 「模型」 panel → optional `install_hook.py` and `repo_link.py add`.
 
-**Verify**: `npm test` (82) · `npm run test:core` (128) · `npm run test:home-guard` · `npm run test:panels` · `npm run verify` · `npm run verify:core` · `npm run purity` · `npm run release:check` · maintainer preflight (7/7) & acceptance (8/8).
+**Verify**: `npm test` (82) · `npm run test:core` (129) · `npm run test:home-guard` · `npm run test:panels` · `npm run verify` · `npm run verify:core` · `npm run purity` · `npm run release:check` · maintainer preflight (7/7) & acceptance (8/8).
 
 **Honest boundaries**: keyword (not vector) memory search; file-level (not AST symbol) graph; no cross-machine sync; M1 + part of M2 only — no autonomous high-risk execution, no claim of consciousness or subjective experience; offline means local status/pet/memory/KG, model chat still uses your configured endpoint.
 

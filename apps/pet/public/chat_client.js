@@ -18,6 +18,8 @@
     // 轻量 ReAct 工作台：会话侧栏 / 顶栏 / 右治理抽屉（DOM 缺失时自动降级为旧单会话界面）
     var chatCardEl = document.querySelector('#chat-panel .chat-card');
     var workbenchToggleEl = document.getElementById('chat-workbench-toggle');
+    var toggleSessionsEl = document.getElementById('chat-toggle-sessions');
+    var toggleSideEl = document.getElementById('chat-toggle-side');
     var sessionTitleEl = document.getElementById('chat-session-title');
     var contextChipEl = document.getElementById('chat-context-chip');
     var newSessionEl = document.getElementById('chat-new-session');
@@ -533,6 +535,9 @@
     var _sessions = [];
     var _sessionFilter = 'active';
     var _activeSession = null;
+    var _openSessionMenuId = null;
+    var _sessionsCollapsed = _readPaneFlag('siqqis_chat_sessions_collapsed');
+    var _sideCollapsed = _readPaneFlag('siqqis_chat_side_collapsed');
     var _sideTab = 'plan';
     var _sessionSearchTimer = null;
     var SESSION_API = '/api/pet/chat/sessions';
@@ -549,6 +554,39 @@
             throw new Error(String(reason));
         }
         return data;
+    }
+    function _readPaneFlag(key) {
+        try { return localStorage.getItem(key) === '1'; } catch (_e) { return false; }
+    }
+    function _savePaneFlag(key, value) {
+        try { if (value) localStorage.setItem(key, '1'); else localStorage.removeItem(key); } catch (_e) { /* ignore */ }
+    }
+    function applyPaneState() {
+        if (!chatCardEl) return;
+        chatCardEl.classList.toggle('sessions-collapsed', !!_sessionsCollapsed);
+        chatCardEl.classList.toggle('side-collapsed', !!_sideCollapsed);
+        if (toggleSessionsEl) {
+            toggleSessionsEl.setAttribute('aria-expanded', _sessionsCollapsed ? 'false' : 'true');
+            toggleSessionsEl.title = _sessionsCollapsed ? '展开会话栏' : '收起会话栏';
+            toggleSessionsEl.setAttribute('aria-label', toggleSessionsEl.title);
+        }
+        if (toggleSideEl) {
+            toggleSideEl.setAttribute('aria-expanded', _sideCollapsed ? 'false' : 'true');
+            toggleSideEl.title = _sideCollapsed ? '展开侧栏' : '收起侧栏';
+            toggleSideEl.setAttribute('aria-label', toggleSideEl.title);
+        }
+    }
+    function setSessionsCollapsed(next) {
+        _sessionsCollapsed = !!next;
+        _savePaneFlag('siqqis_chat_sessions_collapsed', _sessionsCollapsed);
+        applyPaneState();
+        if (!_sessionsCollapsed) refreshSessions();
+    }
+    function setSideCollapsed(next) {
+        _sideCollapsed = !!next;
+        _savePaneFlag('siqqis_chat_side_collapsed', _sideCollapsed);
+        applyPaneState();
+        if (!_sideCollapsed && _sessionId) loadSessionDetail(_sessionId);
     }
     function updateSessionTitle(title) {
         if (sessionTitleEl) sessionTitleEl.textContent = title || '新对话';
@@ -605,6 +643,8 @@
         });
     }
     function _beginSessionRename(sess, titleEl) {
+        var editingItem = titleEl.closest ? titleEl.closest('.chat-session-item') : null;
+        if (editingItem) editingItem.classList.add('renaming');
         var input = document.createElement('input');
         input.type = 'text';
         input.className = 'chat-session-rename';
@@ -637,77 +677,109 @@
     }
     function renderSessionList() {
         if (!sessionListEl) return;
+        if (_openSessionMenuId && !_sessions.some(function (s) { return s.id === _openSessionMenuId; })) {
+            _openSessionMenuId = null;
+        }
         sessionListEl.innerHTML = '';
         if (sessionEmptyEl) sessionEmptyEl.hidden = _sessions.length > 0;
         _sessions.forEach(function (sess) {
             var item = document.createElement('div');
             item.className = 'chat-session-item' + (sess.id === _sessionId ? ' active' : '');
             item.dataset.sessionId = sess.id;
+            var head = document.createElement('div');
+            head.className = 'chat-session-item-head';
             var title = document.createElement('span');
             title.className = 'chat-session-item-title';
             title.textContent = sess.title || '新对话';
+            var moreBtn = document.createElement('button');
+            moreBtn.type = 'button';
+            moreBtn.className = 'chat-session-more';
+            moreBtn.textContent = '⋯';
+            moreBtn.title = '更多操作';
+            moreBtn.setAttribute('aria-label', '更多操作');
+            moreBtn.setAttribute('aria-expanded', _openSessionMenuId === sess.id ? 'true' : 'false');
+            moreBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                _openSessionMenuId = _openSessionMenuId === sess.id ? null : sess.id;
+                renderSessionList();
+            });
+            head.appendChild(title);
+            head.appendChild(moreBtn);
             var meta = document.createElement('span');
             meta.className = 'chat-session-item-meta';
             meta.textContent = _fmtSessionTime(sess.updated_at) + ' · ' + (sess.message_count || 0) + ' 条' + (sess.pinned ? ' · 置顶' : '');
-            var actions = document.createElement('div');
-            actions.className = 'chat-session-item-actions';
-            var renameBtn = document.createElement('button');
-            renameBtn.type = 'button'; renameBtn.textContent = '重命名';
-            renameBtn.addEventListener('click', function (e) { e.stopPropagation(); _beginSessionRename(sess, title); });
-            var pinBtn = document.createElement('button');
-            pinBtn.type = 'button'; pinBtn.textContent = sess.pinned ? '取消置顶' : '置顶';
-            pinBtn.addEventListener('click', async function (e) {
-                e.stopPropagation();
-                try { await _patchSession(sess.id, { pinned: !sess.pinned }); await refreshSessions(); }
-                catch (err) { _systemNotice('置顶失败：' + String(err.message || err).slice(0, 80)); }
-            });
-            var archBtn = document.createElement('button');
-            archBtn.type = 'button'; archBtn.textContent = sess.status === 'archived' ? '恢复' : '归档';
-            archBtn.addEventListener('click', async function (e) {
-                e.stopPropagation();
-                try {
-                    await _patchSession(sess.id, { status: sess.status === 'archived' ? 'active' : 'archived' });
-                    await refreshSessions();
-                    if (sess.id === _sessionId) loadSessionDetail(sess.id);
-                } catch (err) { _systemNotice('归档失败：' + String(err.message || err).slice(0, 80)); }
-            });
-            var delBtn = document.createElement('button');
-            delBtn.type = 'button'; delBtn.textContent = '删除';
-            var armed = false; var armTimer = null;
-            delBtn.addEventListener('click', async function (e) {
-                e.stopPropagation();
-                if (!armed) {
-                    armed = true; delBtn.textContent = '再点确认删除';
-                    armTimer = setTimeout(function () { armed = false; delBtn.textContent = '删除'; }, 5000);
-                    return;
+            item.appendChild(head);
+            item.appendChild(meta);
+            if (_openSessionMenuId === sess.id) {
+                var menu = document.createElement('div');
+                menu.className = 'chat-session-menu';
+                menu.setAttribute('role', 'menu');
+                function addAction(label, options, handler) {
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.setAttribute('role', 'menuitem');
+                    btn.textContent = label;
+                    if (options && options.className) btn.className = options.className;
+                    btn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        handler(btn);
+                    });
+                    menu.appendChild(btn);
+                    return btn;
                 }
-                if (armTimer) clearTimeout(armTimer);
-                try {
-                    await _deleteSessionReq(sess.id);
-                    if (sess.id === _sessionId) newSession();
-                    await refreshSessions();
-                } catch (err) { _systemNotice('删除失败：' + String(err.message || err).slice(0, 80)); }
-            });
-            var purgeBtn = document.createElement('button');
-            purgeBtn.type = 'button'; purgeBtn.textContent = '彻底删除';
-            var purgeArmed = false; var purgeTimer = null;
-            purgeBtn.addEventListener('click', async function (e) {
-                e.stopPropagation();
-                if (!purgeArmed) {
-                    purgeArmed = true; purgeBtn.textContent = '再点彻底删除';
-                    purgeTimer = setTimeout(function () { purgeArmed = false; purgeBtn.textContent = '彻底删除'; }, 5000);
-                    return;
-                }
-                if (purgeTimer) clearTimeout(purgeTimer);
-                try {
-                    await _deleteSessionReq(sess.id, true);
-                    if (sess.id === _sessionId) newSession();
-                    await refreshSessions();
-                } catch (err) { _systemNotice('彻底删除失败：' + String(err.message || err).slice(0, 80)); }
-            });
-            actions.appendChild(renameBtn); actions.appendChild(pinBtn); actions.appendChild(archBtn); actions.appendChild(delBtn); actions.appendChild(purgeBtn);
-            item.appendChild(title); item.appendChild(meta); item.appendChild(actions);
-            item.addEventListener('click', function () {
+                addAction('重命名', null, function () {
+                    _openSessionMenuId = null;
+                    if (menu.parentNode) menu.parentNode.removeChild(menu);
+                    _beginSessionRename(sess, title);
+                });
+                addAction(sess.pinned ? '取消置顶' : '置顶', null, async function () {
+                    _openSessionMenuId = null;
+                    try { await _patchSession(sess.id, { pinned: !sess.pinned }); await refreshSessions(); }
+                    catch (err) { _systemNotice('置顶失败：' + String(err.message || err).slice(0, 80)); }
+                });
+                addAction(sess.status === 'archived' ? '恢复' : '归档', null, async function () {
+                    _openSessionMenuId = null;
+                    try {
+                        await _patchSession(sess.id, { status: sess.status === 'archived' ? 'active' : 'archived' });
+                        await refreshSessions();
+                        if (sess.id === _sessionId) loadSessionDetail(sess.id);
+                    } catch (err) { _systemNotice('归档失败：' + String(err.message || err).slice(0, 80)); }
+                });
+                var delArmed = false; var delTimer = null;
+                addAction('删除', { className: 'danger' }, async function (btn) {
+                    if (!delArmed) {
+                        delArmed = true; btn.textContent = '再点确认删除'; btn.classList.add('armed');
+                        delTimer = setTimeout(function () { delArmed = false; btn.textContent = '删除'; btn.classList.remove('armed'); }, 5000);
+                        return;
+                    }
+                    if (delTimer) clearTimeout(delTimer);
+                    _openSessionMenuId = null;
+                    try {
+                        await _deleteSessionReq(sess.id);
+                        if (sess.id === _sessionId) newSession();
+                        await refreshSessions();
+                    } catch (err) { _systemNotice('删除失败：' + String(err.message || err).slice(0, 80)); }
+                });
+                var purgeArmed = false; var purgeTimer = null;
+                addAction('彻底删除', { className: 'danger' }, async function (btn) {
+                    if (!purgeArmed) {
+                        purgeArmed = true; btn.textContent = '再点确认彻底删除'; btn.classList.add('armed');
+                        purgeTimer = setTimeout(function () { purgeArmed = false; btn.textContent = '彻底删除'; btn.classList.remove('armed'); }, 5000);
+                        return;
+                    }
+                    if (purgeTimer) clearTimeout(purgeTimer);
+                    _openSessionMenuId = null;
+                    try {
+                        await _deleteSessionReq(sess.id, true);
+                        if (sess.id === _sessionId) newSession();
+                        await refreshSessions();
+                    } catch (err) { _systemNotice('彻底删除失败：' + String(err.message || err).slice(0, 80)); }
+                });
+                item.appendChild(menu);
+            }
+            item.addEventListener('click', function (e) {
+                if (e.target && e.target.closest && e.target.closest('.chat-session-more, .chat-session-menu')) return;
+                if (_openSessionMenuId === sess.id) { _openSessionMenuId = null; renderSessionList(); return; }
                 if (_sending) return;
                 if (sess.id !== _sessionId) selectSession(sess.id);
             });
@@ -716,6 +788,7 @@
     }
     function newSession() {
         _clearConfirmBars();
+        _openSessionMenuId = null;
         _sessionId = '';
         try { localStorage.removeItem(SESSION_KEY); } catch (_e) { /* ignore */ }
         _activeSession = null;
@@ -786,6 +859,7 @@
     async function selectSession(id) {
         if (!id || _sending) return;
         _clearConfirmBars();
+        _openSessionMenuId = null;
         _sessionId = id;
         persistSession(id);
         _lastCloseout = null; _savedCandidateKeys = {}; _lastApprovalMeta = null;
@@ -1048,9 +1122,12 @@
         var open = typeof force === 'boolean' ? force : !chatCardEl.classList.contains('workbench');
         chatCardEl.classList.toggle('workbench', open);
         if (workbenchToggleEl) workbenchToggleEl.setAttribute('aria-expanded', open ? 'true' : 'false');
+        applyPaneState();
         if (open) {
             refreshSessions();
             if (_sessionId) loadSessionDetail(_sessionId);
+        } else {
+            _openSessionMenuId = null;
         }
     }
     async function _sessionAction(path, body, okLine) {
@@ -1078,6 +1155,7 @@
             if (data && !data.session_id) data.session_id = _sessionId;
             _lastCloseout = data;
             renderHandoff(data);
+            setSideCollapsed(false);
             _setSideTab('handoff');
             _systemNotice(typeof okText === 'function' ? okText(data) : (okText || '操作完成'));
             await loadSessionDetail(_sessionId);
@@ -1350,11 +1428,24 @@
             e.preventDefault();
             toggle();
         }
+        if (e.key === 'Escape' && _openSessionMenuId) {
+            _openSessionMenuId = null;
+            renderSessionList();
+            return;
+        }
         if (e.key === 'Escape' && panel.classList.contains('open')) {
             close();
         }
     });
+    document.addEventListener('click', function (e) {
+        if (!_openSessionMenuId) return;
+        if (e.target && e.target.closest && e.target.closest('.chat-session-item')) return;
+        _openSessionMenuId = null;
+        renderSessionList();
+    });
 
+    if (toggleSessionsEl) toggleSessionsEl.addEventListener('click', function (e) { e.stopPropagation(); setSessionsCollapsed(!_sessionsCollapsed); });
+    if (toggleSideEl) toggleSideEl.addEventListener('click', function (e) { e.stopPropagation(); setSideCollapsed(!_sideCollapsed); });
     if (workbenchToggleEl) workbenchToggleEl.addEventListener('click', function (e) { e.stopPropagation(); toggleWorkbench(); });
     if (newSessionEl) newSessionEl.addEventListener('click', function (e) { e.stopPropagation(); newSession(); });
     if (sessionSearchEl) sessionSearchEl.addEventListener('input', function () {
@@ -1380,6 +1471,7 @@
     if (handoffMdEl) handoffMdEl.addEventListener('click', handoffExportMd);
     if (handoffJsonEl) handoffJsonEl.addEventListener('click', handoffExportJson);
 
+    applyPaneState();
     updateEmptyState();
 
     // 诊断口（只读）：把渲染器暴露给探针，用来验证 Markdown/高亮/表格真的在工作。

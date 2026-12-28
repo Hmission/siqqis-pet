@@ -41,7 +41,7 @@
 
 | 方法/路径 | 说明 |
 |---|---|
-| `GET /api/siqqis/chat/sessions` | 列表；query `status=active|archived`、`q`、`limit`、`offset`；按 pinned/updated_at 倒序；返回 `sessions,total,usage`（全局汇总含 `cache_tokens`） |
+| `GET /api/siqqis/chat/sessions` | 列表；query `status=active|archived`、`q`（全文搜索标题/摘要/消息正文/思考/工具步骤）、`limit`、`offset`；按 pinned/updated_at 倒序；返回 `sessions,total,usage`（全局汇总含 `cache_tokens`） |
 | `POST /api/siqqis/chat/sessions` | 创建会话（body 可选 `title/mode/permission`） |
 | `GET /api/siqqis/chat/sessions/{session_id}` | 详情：会话 + 摘要 + 待办 + 用量（含 `cache_tokens`）+ 事件 + 待确认审批 + 最近 run + 检查点 |
 | `PATCH /api/siqqis/chat/sessions/{session_id}` | 改名/置顶/归档/恢复/模式/权限；按变更落 `title_updated/pinned_changed/status_changed/mode_changed/permission_changed` 事件 |
@@ -81,10 +81,10 @@
 ## 5. 工作台 UI
 
 - 保留小窗聊天；对话面板内新增左侧会话栏 / 右侧抽屉（可折叠）：
-  - 左栏：`新对话`、搜索框、活跃/已归档筛选、会话项（标题/时间/消息数/置顶）、行内操作（重命名/置顶/归档恢复/软删两次确认/彻底删除两次确认）、底部全局用量。
-  - 顶栏：会话标题、模式/权限选择器（只读/标准）、模型芯片、上下文占用、工作台开关、模型设置、关闭。
+  - 左栏：`新对话`、搜索框（全文覆盖标题/摘要/正文/思考/工具调用）、活跃/已归档筛选、会话项（标题/时间/消息数/置顶）、每行「⋯」菜单向下展开操作卡片（重命名/置顶/归档恢复/软删两次确认/彻底删除两次确认）、底部全局用量；顶栏 `☰` 可折叠/展开左栏（状态记 localStorage）。
+  - 顶栏：会话标题/状态、工作台展开后模式/权限选择器（只读/标准）、上下文占用、模型芯片、左右栏折叠按钮、工作台开关、模型设置、关闭。
   - 中栏：Markdown 回复、加载更早（`before_id` 合并）、思考折叠（含耗时）、动作/结果行、审批卡片（确认/取消/改方案 + 风险/有效至）、继续条、上下文整理状态线、停止按钮。
-  - 右抽屉四 tab：`计划待办`（待办勾选/状态）、`会话概览`（摘要/用量/缓存/模式权限/近期事件）、`活动记录`（run/steps/批准只读）、`交接`（摘要复制/导出 Markdown/JSON + 记忆候选确认保存）。
+  - 右抽屉四 tab：`计划待办`（待办勾选/状态）、`会话概览`（摘要/用量/缓存/模式权限/近期事件）、`活动记录`（run/steps/批准只读）、`交接`（摘要复制/导出 Markdown/JSON + 记忆候选确认保存）；顶栏 `☷` 可独立折叠/展开右栏，收口/交接时自动展开。
 - 可见文案只使用用户语言（对话/历史对话/整理上下文/收口/交接摘要/待确认），不出现内部术语；窄窗左栏/右抽屉浮动。
 
 ## 6. 验收门

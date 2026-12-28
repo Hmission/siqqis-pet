@@ -357,10 +357,10 @@ schema_migrations(version INTEGER PK, applied_at TEXT, note TEXT)
 ### 3.10 工作台 UI
 
 - 小窗默认保留现有对话卡片；点击「展开工作台」进入三栏：
-  - **左栏会话**：`新对话` 按钮、搜索框、筛选（活跃/已归档）、会话项（标题、时间、消息数、置顶/归档标记）；行内菜单：重命名/置顶/归档/删除（软删两段确认）/彻底删除（两段确认）；底部显示全局用量。
-  - **顶栏**：会话标题（可点改）、模式选择、权限档（只读/标准）、模型芯片、上下文占用（`上下文 18%`）、工作台开关、模型设置、关闭。
+  - **左栏会话**：`新对话` 按钮、搜索框（标题/摘要/正文/思考/工具记录全文）、筛选（活跃/已归档）、会话项（标题、时间、消息数、置顶/归档标记）；每行 `⋯` 菜单向下展开操作卡片：重命名/置顶/归档恢复/删除（软删两段确认）/彻底删除（两段确认）；底部显示全局用量；顶栏 `☰` 独立折叠/展开（状态记 localStorage）。
+  - **顶栏**：会话标题（可点改）、工作台展开后模式选择/权限档（只读/标准）/模型芯片/上下文占用/左右栏折叠（`☰`/`☷`）、工作台开关、模型设置、关闭；窄窗仅保留标题/状态/会话标题 + 工作台/模型设置/关闭。
   - **中栏**：消息流（Markdown）、加载更早（`before_id` 分页合并）、思考折叠（含耗时）、动作/结果行、审批卡片（确认执行/取消/改方案 + 风险/有效至）、继续条、上下文整理事件条、错误气泡、输入区（发送/停止；停止调用 `/stop` 并中止流）。
-  - **右抽屉**（四 tab，默认折叠）：`计划待办`（待办勾选/状态）、`会话概览`（摘要、消息数、上下文/用量/缓存、模式/权限、近期事件）、`活动记录`（run/steps/审批只读）、`交接`（摘要预览/复制/导出 Markdown/JSON + 记忆候选确认保存到记忆库）。
+  - **右抽屉**（四 tab，工作台内默认显示，可由 `☷` 独立折叠）：`计划待办`（待办勾选/状态）、`会话概览`（摘要、消息数、上下文/用量/缓存、模式/权限、近期事件）、`活动记录`（run/steps/审批只读）、`交接`（摘要预览/复制/导出 Markdown/JSON + 记忆候选确认保存到记忆库）；收口/交接自动展开右栏。
 - 空态/缺源/未配置模型/关闭态沿用现有诚实规则与中文文案；不出现 `recon/exec/run/FSM` 等内部术语（可显示「思考中/执行步骤/等待确认/已整理」）。
 - 页面窄时左栏/右抽屉改浮层；不影响桌宠其他面板与左栏排序。
 
@@ -472,6 +472,17 @@ schema_migrations(version INTEGER PK, applied_at TEXT, note TEXT)
 - **ReAct 与安全**：`chat_react.py` 实现 8 轮/6 工具、reasoning/usage（含 cache_tokens）、持久审批（经 `chat_approval_service` 单源）、单轮总超时（`SIQQIS_CHAT_TURN_TIMEOUT_S`，默认 120s → `waiting_continue`+检查点）、客户端取消（`CancelledError/GeneratorExit` → `interrupted`）、会话锁/恢复、readonly 拒写。
 - **审批单源**：新增 `chat_approval_service.py`；`chat_tools.py` 移除内存 pending 台账；`chat_session_router.decide_approval` 与 stream 确认/取消共用同一执行/步骤/审计/回复逻辑；`session_status` 等会话工具拆至 `chat_session_tools.py`；工具总数 17 读 + 18 写 = 35（新增 `session_search`/`session_handoff`）。
 - **上下文与摘要**：`chat_context.py` 自动/手动压缩 + 检查点 + 收口/记忆候选 + 会话事件集中记录；本版摘要明确为本地抽取（`local_extract`），不冒充模型生成；完整历史保留，UI 分页加载更早。
-- **工作台 UI**：`index.html`/`chat.css`/`chat_client.js` + 拆出 `chat_sessions.js`（会话展示/交接工具）；新增停止、消息分页、顶栏模式/权限选择器、审批取消/风险/有效至、交接摘要复制/导出 MD/JSON、记忆候选确认保存、彻底删除（二次确认 purge）、全局用量/近期事件；移除无消费者的 `_expanded` 富视图分支与旧 history 回退。
+- **工作台 UI**：`index.html`/`chat.css`/`chat_client.js` + 拆出 `chat_sessions.js`（会话展示/交接工具）；新增停止、消息分页、顶栏模式/权限选择器、审批取消/风险/有效至、交接摘要复制/导出 MD/JSON、记忆候选确认保存、彻底删除（二次确认 purge）、全局用量/近期事件；**左右两栏可独立折叠**（顶栏 `☰`/`☷`，localStorage 持久）；**会话行操作收进 `⋯` 下拉操作卡片**（重命名/置顶/归档恢复/软删/彻底删除）；移除无消费者的 `_expanded` 富视图分支与旧 history 回退。
 - **能力登记与口径**：`organ_manifest.json` 新增 `chat.workbench`、更新 `chat.m1` 与 `core_routes`（47 条双向校验），`ORGAN_MASTER_TREE`/`CAPABILITY_MATRIX`/`CORE_RUNTIME`/`SINGLE_RELEASE_PACKAGE`/`EMBODIMENT_CHAT_CONTRACT`/`EMBODIMENT_CHAT_SESSION_CONTRACT`/`EMBODIMENT_KNOWLEDGE_OVERVIEW_CONTRACT` 同步；`starmap_query.py` 在单包回退 `organ_manifest` 生成产品图；`audit_release.py` 改为审 core manifest 双向 + 桌宠工作台面。
-- **测试**：Python 全量单测（含新增超时/取消/停止/缓存用量/全局用量/事件/审批单取消/工具搜索交接/星图/manifest 双向）；Node 82 pass；Electron `test:chat` 38 PASS（新增停止/取消审批/分页/导出/记忆候选/模式权限/彻底删除）；其余门禁与实机/打包证据见验收记录。
+- **测试**：Python 全量单测 129 OK（含超时/取消/停止/缓存用量/全局用量/事件/审批单取消/工具搜索交接/全文会话检索/星图/manifest 双向）；Node 82 pass；Electron `test:chat` 39 PASS（新增停止/取消审批/分页/导出/记忆候选/模式权限/彻底删除/左右栏折叠/`⋯`菜单）；其余门禁与实机/打包证据见验收记录。
+
+---
+
+## 10. DSH 0.4.0 参考观察（2026-12-28）
+
+参考官方 Release `dsh-v0.4.0-rc.1`（2026-12-26，候选版；仍为开发者预览）：
+- **新增**：会话全文搜索（侧边栏可搜标题、正文、思考、工具调用，模型搜索工具共用索引）；辅助模型按任务配置（标题/翻译/时间线/自动审查）；工作区多本地目录。
+- **体验**：长会话加载/滚动/输入/切换流畅度；停止后排队消息可用输入框主按钮恢复；后台任务列表改进；文本引用保留 Markdown；CUA 暂停状态与键鼠改进；插件管理双栏固定搜索；MCP 导入源扩展；输入框统计展示生成速度/轮数/步数。
+- **修复/其他**：Windows 并发创建 Session 列表偶发失败、切换会话右侧栏重排、流式时菜单/上下文面板漂移等；调整上下文压缩为更晚触发、生成摘要并保留工具结果/检查点替换已应答历史；Cordis/Agent/Session/Persistence/PTC/Forge 等接口迁移（破坏性，自定义插件事先按升级指南）；移除 workflow/Ralph 工具。
+- **本产品采纳**：左右栏可折叠与每行 `⋯` 操作菜单（成熟工作台交互）；会话搜索从标题/正文扩到思考与工具步骤（SQLite LIKE 落地，不引新包/独立索引服务）。
+- **本产品不照搬**：多目录工作区、插件/Cordis/子代理体系、破坏性运行时接口迁移、检查点替换全部历史（我们保留完整历史+摘要+检查点）；辅助模型分任务配置、停止后排队消息恢复留待真实产品需求再评估。

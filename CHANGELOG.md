@@ -2,6 +2,16 @@
 
 本项目更新日志，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与语义化版本。
 
+## [0.6.1] - 2026-12-28（审计 P0/P1/P2 整改）
+
+- **审批单源**：新增 `chat_approval_service.py`（SQLite `chat_approvals` 单源）；`chat_react` 与 `chat_session_router.decide_approval` 统一执行/步骤/审计/回复；移除 `chat_tools` 内存 pending 台账；新增 `POST /api/siqqis/chat/sessions/{id}/stop`。
+- **停止/超时/取消**：`chat_react` 总超时（`SIQQIS_CHAT_TURN_TIMEOUT_S` 默认 120s → `waiting_continue`+检查点）、客户端取消/断流 → `interrupted`（终态不可覆盖）、前端停止按钮（abort + `/stop`）。
+- **权限/模式**：移除假能力 `autonomous`（仅 `readonly|standard`）；顶栏模式/权限选择器 PATCH 生效并落事件；`interrupted` 不可被迟到完成覆盖。
+- **生命周期与 UI**：新会话事件表 `chat_session_events`（created/title_updated/pinned/status/mode/permission/compacted/closed/stopped）；移除 `goal_json/plan_json` 死字段；消息分页「加载更早」；交接摘要复制/导出 MD/JSON；记忆候选确认写记忆库；审批条取消/风险/有效至；彻底删除（二次确认 purge）；全局用量含 `cache_tokens`。
+- **工具**：新增 `session_search`/`session_handoff`；会话工具拆至 `chat_session_tools.py`（17 读/18 写=35）；前端展示/交接工具拆 `public/chat_sessions.js`；移除无消费者 `_expanded` 富视图与旧 history 回退。
+- **能力/星图/门**：`organ_manifest.json` 新增 `chat.workbench`/`core_routes`（47 条双向校验），`starmap_query.py` 回退 organ_manifest，`audit_release.py` 改为审 core manifest 双向 + 桌宠工作台面；文档口径同步 47 路由/44 数据/128 py/38 chat PASS。
+- **验证**：`npm run test:core` 128 OK、`npm test` 82 pass、`npm run test:chat` 38 PASS、`audit_release.py` PASS、`starmap_query summary` PASS；其余门禁/实机/打包见当轮证据。
+
 ## [0.6.1] - 2026-12-26
 
 ### 追加（2026-12-28 · 轻量 ReAct 自我管理工作台）

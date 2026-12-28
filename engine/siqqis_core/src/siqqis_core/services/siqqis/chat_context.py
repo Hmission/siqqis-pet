@@ -206,6 +206,13 @@ def compact_session(
         context_tokens_est=tokens_after,
         path=path,
     )
+    store.add_session_event(session_id, "compacted", {
+        "kind": kind,
+        "tokens_before": tokens_before,
+        "tokens_after": tokens_after,
+        "checkpoint_id": ckpt["id"],
+        "source": "local_extract",
+    }, path=path)
     return {
         "ok": True,
         "compacted": True,
@@ -287,6 +294,12 @@ def closeout_session(
         update_fields["status"] = "archived"
     sess = store.update_session(session_id, path=path, **update_fields)
     candidates = _extract_memory_candidates(messages)
+    store.add_session_event(session_id, "closed", {
+        "handoff": bool(handoff),
+        "archived": bool(archive),
+        "checkpoint_id": ckpt["id"],
+        "summary": str(summary or "")[:500],
+    }, path=path)
     return {
         "ok": True,
         "session_id": session_id,

@@ -2,7 +2,7 @@
 
 > 定位：桌宠是 siqqis 的**具身**（身体/窗口），能力真源在本仓 `engine/`（单发行包 0.5.x 起；原「母仓」为历史语境）。
 >
-> **0.6.1 现役口径**：单发行包（桌宠壳 + 内嵌 `siqqis-core` 8899，46 路由）；W0–W9 中提到的 8099 思考链/母仓真源为当时快照；0.5.x 新增 W3-a/b/c 三支柱——[项目 · 连仓](EMBODIMENT_PROJECTS_CONTRACT.md)、[跨项目记忆](EMBODIMENT_MEMORY_CONTRACT.md)、[知识图谱](EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md)；0.6.1 起三支柱 + 攻性防壁均支持完整交互生命周期，盘点见 [PET_INTERACTION_AUDIT](PET_INTERACTION_AUDIT.md)。
+> **0.6.1 现役口径**：单发行包（桌宠壳 + 内嵌 `siqqis-core` 8899，47 路由）；W0–W9 中提到的 8099 思考链/母仓真源为当时快照；0.5.x 新增 W3-a/b/c 三支柱——[项目 · 连仓](EMBODIMENT_PROJECTS_CONTRACT.md)、[跨项目记忆](EMBODIMENT_MEMORY_CONTRACT.md)、[知识图谱](EMBODIMENT_KNOWLEDGE_GRAPH_CONTRACT.md)；0.6.1 起三支柱 + 攻性防壁均支持完整交互生命周期，盘点见 [PET_INTERACTION_AUDIT](PET_INTERACTION_AUDIT.md)。
 > 1.0 为发行瘦身回滚的能力，按本路线图**一波一冻结契约、V1 一次成型**依次接回；每波独立验收门，可单独回滚。
 > 总原则：**不复制真源**（不在桌宠建第二收件箱/第二记忆/第二任务表）、**三态诚实**（connected / unavailable / disabled，未知为 null 不报 0）、**可选连接**（`PET_EMBODIMENT=off` 时行为=1.0，离线三能力零回归）。
 

@@ -160,6 +160,31 @@ class ChatSessionStoreTests(unittest.TestCase):
         self.assertEqual(sess["summary"], "摘要内容")
         self.assertEqual(sess["context_tokens_est"], 20)
 
+    def test_session_events_and_global_usage(self):
+        s = store.create_session()
+        store.add_session_event(s["id"], "created", {"mode": "assistant"})
+        store.add_session_event(s["id"], "mode_changed", {"from": "assistant", "to": "governance"})
+        events = store.list_session_events(s["id"])
+        self.assertEqual([e["event"] for e in events], ["mode_changed", "created"])
+        self.assertEqual(events[0]["payload"]["to"], "governance")
+        r = store.create_run(s["id"], status="completed", model="m")
+        store.update_run(r["id"], usage={"input_tokens": 10, "output_tokens": 5, "cache_tokens": 3,
+                                         "total_tokens": 15, "estimated": False})
+        g = store.global_usage()
+        self.assertEqual(g["sessions"], 1)
+        self.assertEqual(g["runs"], 1)
+        self.assertEqual(g["input_tokens"], 10)
+        self.assertEqual(g["cache_tokens"], 3)
+        self.assertEqual(g["total_tokens"], 15)
+        # 中断终态不可被覆盖
+        r2 = store.create_run(s["id"], status="completed") if False else None
+        r3 = store.create_run(s["id"], status="running")
+        stopped = store.stop_active_runs(s["id"])
+        self.assertEqual([x["id"] for x in stopped], [r3["id"]])
+        store.update_run(r3["id"], status="completed")
+        self.assertEqual(store.get_run(r3["id"])["status"], "interrupted")
+        self.assertIsNone(r2)
+
     def test_input_validation(self):
         with self.assertRaises(ValueError):
             store.create_session(session_id="bad/id")
@@ -167,6 +192,8 @@ class ChatSessionStoreTests(unittest.TestCase):
             store.create_session(mode="bad")
         with self.assertRaises(ValueError):
             store.create_session(permission="bad")
+        with self.assertRaises(ValueError):
+            store.create_session(permission="autonomous")
         with self.assertRaises(ValueError):
             store.add_message("nonexistent-session", "hacker", "x")
         s = store.create_session()

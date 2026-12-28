@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import sys
@@ -101,10 +102,18 @@ class ChatReactTests(unittest.TestCase):
                 patched = self.client.patch("/api/siqqis/chat/sessions/sess-a", json={"title": "系统巡检", "pinned": True}).json()
                 self.assertEqual(patched["session"]["title"], "系统巡检")
                 self.assertTrue(patched["session"]["pinned"])
+                self.client.patch("/api/siqqis/chat/sessions/sess-a", json={"mode": "governance", "permission": "readonly"})
                 self.client.patch("/api/siqqis/chat/sessions/sess-a", json={"status": "archived"})
                 self.assertEqual(self.client.get("/api/siqqis/chat/sessions", params={"status": "archived"}).json()["total"], 1)
                 self.assertEqual(self.client.get("/api/siqqis/chat/sessions", params={"status": "active"}).json()["total"], 0)
                 self.client.patch("/api/siqqis/chat/sessions/sess-a", json={"status": "active"})
+                detail = self.client.get("/api/siqqis/chat/sessions/sess-a").json()
+                event_names = [e["event"] for e in detail["events"]]
+                for ev in ("created", "title_updated", "mode_changed", "permission_changed"):
+                    self.assertIn(ev, event_names)
+                self.assertIn("cache_tokens", detail["usage"])
+                self.assertIn("usage", lst)
+                self.assertEqual(self.client.patch("/api/siqqis/chat/sessions/sess-a", json={"permission": "autonomous"}).status_code, 400)
                 # 软删 → 不可见 → 彻底删
                 d1 = self.client.delete("/api/siqqis/chat/sessions/sess-a").json()
                 self.assertTrue(d1["ok"])
@@ -123,7 +132,6 @@ class ChatReactTests(unittest.TestCase):
                 approval = store.get_pending_approval("sess-b")
                 self.assertIsNotNone(approval)
                 self.assertEqual(approval["tool"], "firewall_action")
-                chat_tools.clear_pending("sess-b")
                 with mock.patch.object(chat_tools, "execute_confirmed_action",
                                        return_value={"ok": True, "message": "deploy ok", "action": "deploy"}) as exec_mock, \
                         mock.patch.object(chat_tools, "_firewall_summary", return_value={"available": False}):
@@ -283,6 +291,95 @@ class ChatReactTests(unittest.TestCase):
                     text2 = self._stream("第三句", sid)
                 self.assertIn("ok", text2)
                 self.assertEqual(store.get_run(run["id"])["status"], "interrupted")
+
+    def test_timeout_marks_waiting_continue(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = _model_env(Path(tmp))
+            env["SIQQIS_CHAT_TURN_TIMEOUT_S"] = "0.05"
+
+            async def fake_slow(cfg, messages):
+                await asyncio.sleep(0.25)
+                return "太晚了"
+
+            with mock.patch.dict(os.environ, env, clear=True), \
+                    mock.patch.object(chat_tools, "build_system_snapshot", return_value=_fake_snapshot()), \
+                    mock.patch.object(llm_router, "_chat_once", fake_slow):
+                text = self._stream("慢问题", "sess-timeout")
+                self.assertIn('"needs_continue": true', text)
+                self.assertIn("已完成的工作已保留", text)
+                run = store.get_latest_run("sess-timeout")
+                self.assertEqual(run["status"], "waiting_continue")
+                self.assertEqual(run["checkpoint"]["reason"], "total_timeout")
+
+    def test_client_cancel_marks_run_interrupted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = _model_env(Path(tmp))
+            from siqqis_core.services.siqqis import chat_react as react_mod
+
+            async def fake_slow(cfg, messages):
+                await asyncio.sleep(5)
+                return "太晚了"
+
+            async def scenario():
+                async def consume():
+                    async for _ev in react_mod.conversation_events(
+                        {"model": "mock-model", "source": "test"}, "正常问题", [], "sess-cancel"
+                    ):
+                        pass
+
+                task = asyncio.create_task(consume())
+                await asyncio.sleep(0.1)
+                task.cancel()
+                with self.assertRaises(asyncio.CancelledError):
+                    await task
+
+            with mock.patch.dict(os.environ, env, clear=True), \
+                    mock.patch.object(chat_tools, "build_system_snapshot", return_value=_fake_snapshot()), \
+                    mock.patch.object(llm_router, "_chat_once", fake_slow):
+                asyncio.run(scenario())
+                run = store.get_latest_run("sess-cancel")
+                self.assertEqual(run["status"], "interrupted")
+                msgs = store.list_messages("sess-cancel", limit=10)
+                self.assertTrue(any("已停止" in m["content"] for m in msgs))
+
+    def test_stop_endpoint_interrupts_active_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = _model_env(Path(tmp))
+            with mock.patch.dict(os.environ, env, clear=True):
+                sid = store.create_session()["id"]
+                run = store.create_run(sid, status="running")
+                res = self.client.post(f"/api/siqqis/chat/sessions/{sid}/stop").json()
+                self.assertTrue(res["ok"])
+                self.assertEqual(res["stopped"], 1)
+                self.assertEqual(store.get_run(run["id"])["status"], "interrupted")
+                self.assertEqual(store.get_run(run["id"])["checkpoint"]["reason"], "user_stop")
+                detail = self.client.get(f"/api/siqqis/chat/sessions/{sid}").json()
+                self.assertIn("stopped", [e["event"] for e in detail["events"]])
+                # 中断终态不可被迟到完成覆盖
+                store.update_run(run["id"], status="completed", iterations=3)
+                self.assertEqual(store.get_run(run["id"])["status"], "interrupted")
+                self.assertEqual(store.get_run(run["id"])["iterations"], 3)
+
+    def test_cache_usage_and_global_usage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = _model_env(Path(tmp))
+            env.pop("SIQQIS_CHAT_NATIVE_TOOLS", None)
+
+            async def fake_tools(cfg, messages, tool_specs):
+                return {"content": "完成", "tool_calls": [], "reasoning": "",
+                        "usage": {"input_tokens": 20, "output_tokens": 5, "cache_tokens": 7,
+                                  "total_tokens": 25, "estimated": False}}
+
+            with mock.patch.dict(os.environ, env, clear=True), \
+                    mock.patch.object(chat_tools, "build_system_snapshot", return_value=_fake_snapshot()), \
+                    mock.patch.object(llm_router, "_chat_once_with_tools", fake_tools):
+                self._stream("统计用量", "sess-usage")
+                lst = self.client.get("/api/siqqis/chat/sessions").json()
+                self.assertEqual(lst["usage"]["cache_tokens"], 7)
+                self.assertEqual(lst["usage"]["total_tokens"], 25)
+                self.assertEqual(lst["usage"]["sessions"], 1)
+                detail = self.client.get("/api/siqqis/chat/sessions/sess-usage").json()
+                self.assertEqual(detail["usage"]["cache_tokens"], 7)
 
     def test_ask_creates_session_and_returns_id(self):
         with tempfile.TemporaryDirectory() as tmp:

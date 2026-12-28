@@ -23,7 +23,7 @@ ENGINE = Path(__file__).resolve().parents[5]
 DEFAULT_DB = ENGINE / "data" / "chat" / "chat.db"
 SESSION_ID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,80}$")
 MODES = ("assistant", "governance", "readonly", "patrol")
-PERMISSIONS = ("readonly", "standard", "autonomous")
+PERMISSIONS = ("readonly", "standard")
 TODO_STATUSES = ("pending", "in_progress", "done", "cancelled")
 APPROVAL_TTL_S = 1800
 DEFAULT_TITLE = "新对话"
@@ -121,8 +121,6 @@ CREATE TABLE IF NOT EXISTS chat_sessions (
   pinned INTEGER NOT NULL DEFAULT 0,
   summary TEXT NOT NULL DEFAULT '',
   summary_until_message_id INTEGER,
-  goal_json TEXT,
-  plan_json TEXT,
   message_count INTEGER NOT NULL DEFAULT 0,
   context_tokens_est INTEGER NOT NULL DEFAULT 0,
   last_run_at TEXT,
@@ -214,6 +212,14 @@ CREATE TABLE IF NOT EXISTS chat_checkpoints (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_chat_checkpoints_session_created ON chat_checkpoints(session_id, created_at);
+CREATE TABLE IF NOT EXISTS chat_session_events (
+  id TEXT PRIMARY KEY,
+  session_id TEXT NOT NULL,
+  event TEXT NOT NULL,
+  payload_json TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_chat_session_events_session ON chat_session_events(session_id, created_at);
 """
 
 
@@ -237,6 +243,18 @@ def _connect(path: Optional[Path | str] = None) -> sqlite3.Connection:
                     "INSERT OR IGNORE INTO schema_migrations(version, applied_at, note) VALUES (1, ?, ?)",
                     (_now_iso(), "chat workbench v1"),
                 )
+                # v2：移除未消费的 goal/plan 死字段；新增会话事件表
+                cols = {row[1] for row in conn.execute("PRAGMA table_info(chat_sessions)").fetchall()}
+                for col in ("goal_json", "plan_json"):
+                    if col in cols:
+                        try:
+                            conn.execute(f"ALTER TABLE chat_sessions DROP COLUMN {col}")
+                        except sqlite3.DatabaseError:
+                            pass
+                conn.execute(
+                    "INSERT OR IGNORE INTO schema_migrations(version, applied_at, note) VALUES (2, ?, ?)",
+                    (_now_iso(), "remove unused goal/plan columns; add session events"),
+                )
                 conn.commit()
                 _SCHEMA_READY.add(key)
     return conn
@@ -245,8 +263,6 @@ def _connect(path: Optional[Path | str] = None) -> sqlite3.Connection:
 def _session_dict(row: sqlite3.Row) -> Dict[str, Any]:
     d = dict(row)
     d["pinned"] = bool(d.get("pinned"))
-    d["goal"] = _parse_json(d.pop("goal_json", None), None)
-    d["plan"] = _parse_json(d.pop("plan_json", None), None)
     d["metadata"] = _parse_json(d.pop("metadata_json", None), {}) or {}
     return d
 
@@ -386,7 +402,7 @@ def list_sessions(
 
 _SESSION_UPDATE_FIELDS = {
     "title", "title_source", "mode", "permission", "status", "pinned", "summary",
-    "summary_until_message_id", "goal", "plan", "context_tokens_est", "last_run_at",
+    "summary_until_message_id", "context_tokens_est", "last_run_at",
     "closed_at", "archived_at", "deleted_at", "metadata",
 }
 
@@ -416,10 +432,6 @@ def update_session(session_id: str, *, path: Optional[Path | str] = None, **fiel
                 params.append(now)
             else:
                 sets.append("archived_at = NULL")
-        elif key in ("goal", "plan"):
-            sets.append(f"{key}_json = ?")
-            params.append(_dumps(val))
-            continue
         elif key == "metadata":
             sets.append("metadata_json = ?")
             params.append(_dumps(val or {}))
@@ -636,6 +648,10 @@ _RUN_UPDATE_FIELDS = {
 
 
 def update_run(run_id: str, *, path: Optional[Path | str] = None, **fields: Any) -> Optional[Dict[str, Any]]:
+    if fields.get("status") not in (None, "running", "interrupted"):
+        cur_run = get_run(run_id, path=path) or {}
+        if cur_run.get("status") == "interrupted":
+            fields = {k: v for k, v in fields.items() if k != "status"}
     sets: List[str] = []
     params: List[Any] = []
     for key, val in fields.items():
@@ -725,6 +741,27 @@ def list_steps(run_id: str, *, path: Optional[Path | str] = None) -> List[Dict[s
             d["args"] = _parse_json(d.pop("args_json", None), {}) or {}
             out.append(d)
         return out
+    finally:
+        conn.close()
+
+
+def stop_active_runs(session_id: str, *, path: Optional[Path | str] = None) -> List[Dict[str, Any]]:
+    sid = str(session_id or "").strip()
+    conn = _connect(path)
+    try:
+        rows = conn.execute(
+            "SELECT * FROM chat_runs WHERE session_id = ? AND status = 'running'", (sid,)
+        ).fetchall()
+        if not rows:
+            return []
+        now = _now_iso()
+        with conn:
+            conn.execute(
+                "UPDATE chat_runs SET status = 'interrupted', checkpoint_json = ?, updated_at = ? "
+                "WHERE session_id = ? AND status = 'running'",
+                (_dumps({"reason": "user_stop"}), now, sid),
+            )
+        return [{"id": r["id"], "session_id": sid, "status": "interrupted"} for r in rows]
     finally:
         conn.close()
 
@@ -1006,7 +1043,7 @@ def session_usage(session_id: str, *, path: Optional[Path | str] = None) -> Dict
             "SELECT usage_json, iterations, tool_calls, approval_count, duration_ms FROM chat_runs WHERE session_id = ?",
             (session_id,),
         ).fetchall()
-        totals = {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0, "estimated": False}
+        totals = {"input_tokens": 0, "output_tokens": 0, "cache_tokens": 0, "total_tokens": 0, "estimated": False}
         runs = 0
         iterations = 0
         tool_calls = 0
@@ -1017,6 +1054,7 @@ def session_usage(session_id: str, *, path: Optional[Path | str] = None) -> Dict
             u = _parse_json(row["usage_json"], {}) or {}
             totals["input_tokens"] += int(u.get("input_tokens") or 0)
             totals["output_tokens"] += int(u.get("output_tokens") or 0)
+            totals["cache_tokens"] += int(u.get("cache_tokens") or 0)
             totals["total_tokens"] += int(u.get("total_tokens") or 0)
             totals["estimated"] = bool(totals["estimated"] or u.get("estimated"))
             iterations += int(row["iterations"] or 0)
@@ -1031,6 +1069,7 @@ def session_usage(session_id: str, *, path: Optional[Path | str] = None) -> Dict
             "duration_ms": duration_ms,
             "input_tokens": totals["input_tokens"],
             "output_tokens": totals["output_tokens"],
+            "cache_tokens": totals["cache_tokens"],
             "total_tokens": totals["total_tokens"],
             "estimated": totals["estimated"],
         }
@@ -1062,5 +1101,75 @@ def touch_context_estimate(session_id: str, tokens: int, *, path: Optional[Path 
                 "UPDATE chat_sessions SET context_tokens_est = ?, updated_at = ? WHERE id = ?",
                 (int(tokens or 0), _now_iso(), session_id),
             )
+    finally:
+        conn.close()
+
+
+# ---------------------------------------------------------------------------
+# Session events / global usage (v2)
+# ---------------------------------------------------------------------------
+
+
+def add_session_event(session_id: str, event: str, payload: Optional[Dict[str, Any]] = None, *, path: Optional[Path | str] = None) -> Dict[str, Any]:
+    eid = _new_id("evt")
+    now = _now_iso()
+    conn = _connect(path)
+    try:
+        with conn:
+            conn.execute(
+                "INSERT INTO chat_session_events(id,session_id,event,payload_json,created_at) VALUES(?,?,?,?,?)",
+                (eid, str(session_id), str(event or "event"), _dumps(payload or {}), now),
+            )
+        return {"id": eid, "session_id": session_id, "event": event, "payload": payload or {}, "created_at": now}
+    finally:
+        conn.close()
+
+
+def list_session_events(session_id: str, *, limit: int = 100, path: Optional[Path | str] = None) -> List[Dict[str, Any]]:
+    conn = _connect(path)
+    try:
+        rows = conn.execute(
+            "SELECT * FROM chat_session_events WHERE session_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?",
+            (session_id, max(1, min(int(limit or 100), 300))),
+        ).fetchall()
+        out: List[Dict[str, Any]] = []
+        for row in rows:
+            d = dict(row)
+            d["payload"] = _parse_json(d.pop("payload_json", None), {}) or {}
+            out.append(d)
+        return out
+    finally:
+        conn.close()
+
+
+def global_usage(*, path: Optional[Path | str] = None) -> Dict[str, Any]:
+    conn = _connect(path)
+    try:
+        sessions = int(conn.execute("SELECT COUNT(*) FROM chat_sessions WHERE deleted_at IS NULL").fetchone()[0])
+        runs = conn.execute(
+            "SELECT usage_json, iterations, tool_calls, approval_count, duration_ms FROM chat_runs"
+        ).fetchall()
+        totals = {"input_tokens": 0, "output_tokens": 0, "cache_tokens": 0, "total_tokens": 0, "estimated": False}
+        iterations = tool_calls = approvals = duration_ms = 0
+        for row in runs:
+            u = _parse_json(row["usage_json"], {}) or {}
+            totals["input_tokens"] += int(u.get("input_tokens") or 0)
+            totals["output_tokens"] += int(u.get("output_tokens") or 0)
+            totals["cache_tokens"] += int(u.get("cache_tokens") or 0)
+            totals["total_tokens"] += int(u.get("total_tokens") or 0)
+            totals["estimated"] = bool(totals["estimated"] or u.get("estimated"))
+            iterations += int(row["iterations"] or 0)
+            tool_calls += int(row["tool_calls"] or 0)
+            approvals += int(row["approval_count"] or 0)
+            duration_ms += int(row["duration_ms"] or 0)
+        return {
+            "sessions": sessions,
+            "runs": len(runs),
+            "iterations": iterations,
+            "tool_calls": tool_calls,
+            "approvals": approvals,
+            "duration_ms": duration_ms,
+            **totals,
+        }
     finally:
         conn.close()

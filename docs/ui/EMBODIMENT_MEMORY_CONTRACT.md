@@ -79,8 +79,8 @@ UI：左栏「知识」→ `#knowledge-panel` →「记忆」tab（`#memory-pane
 
 ## 9. 验收门
 
-- `tests/test_core_memory.py`：往返 CRUD/scope 隔离/检索/软硬删除/stable_id 幂等/导入幂等/宿主目录缺省/注入/46 路由/API（含 update 改标题与重复 delete 404）。
-- `tests/test_core_profile.py`（46 路由精确集合）、`product_invariants_probe.routes_subset`、`siqqis_release_preflight.route_surface`。
+- `tests/test_core_memory.py`：往返 CRUD/scope 隔离/检索/软硬删除/stable_id 幂等/导入幂等/宿主目录缺省/注入/47 路由/API（含 update 改标题与重复 delete 404）。
+- `tests/test_core_profile.py`（47 路由精确集合）、`product_invariants_probe.routes_subset`、`siqqis_release_preflight.route_surface`。
 - `test/embodiment_bridge.test.js`（getMemory/addMemory/ingestMemory/memoryUpdate/memoryDelete）、`npm run test:panels`（Electron：编辑预填→更新→两次点击删除→空态）、`scripts/verify.mjs` 静态门、`lint_frontend.mjs`。
 
 ## 10. 不做

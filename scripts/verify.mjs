@@ -310,8 +310,9 @@ if (fs.existsSync(htmlPath)) {
     const cc = fs.readFileSync(chatClientPath, 'utf8');
     for (const [needle, label] of [
       ['/api/pet/chat/stream', '对话流式接线'],
-      ['/api/pet/chat/history', '对话历史接线'],
+      ['/messages?limit=30', '对话历史分页接线'],
       ['/api/pet/chat/sessions', '会话管理接线'],
+      ['/api/pet/memory/add', '画布记忆候选接线'],
       ['x-pet-token', '对话写闸门令牌'],
     ]) {
       if (cc.includes(needle)) pass(`chat_client.js has ${label}`);

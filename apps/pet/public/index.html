@@ -3805,6 +3805,16 @@ body[data-theme="crimson"] {
           <h3><span aria-hidden="true">💬</span> 对话 <span id="chat-state-chip" class="chat-state-chip" data-state="unavailable">未连接</span><span id="chat-session-title" class="chat-session-title" title="当前对话">新对话</span></h3>
           <div class="chat-head-actions">
             <span id="chat-context-chip" class="chat-context-chip" title="当前上下文占用">上下文 0%</span>
+            <select id="chat-session-mode" class="chat-session-select" title="会话模式" aria-label="会话模式">
+              <option value="assistant">日常助手</option>
+              <option value="governance">治理专员</option>
+              <option value="readonly">只读顾问</option>
+              <option value="patrol">巡检分析</option>
+            </select>
+            <select id="chat-session-permission" class="chat-session-select" title="操作权限" aria-label="操作权限">
+              <option value="readonly">只读</option>
+              <option value="standard">标准</option>
+            </select>
             <button id="chat-workbench-toggle" class="chat-model-toggle" type="button" aria-expanded="false" title="展开工作台（历史对话 / 计划待办 / 活动记录）">工作台</button>
             <span id="model-state-chip" class="model-state-chip" data-state="unavailable">未配置</span>
             <button id="chat-model-toggle" class="chat-model-toggle" type="button" aria-expanded="false" title="模型设置">模型设置</button>
@@ -3823,6 +3833,7 @@ body[data-theme="crimson"] {
             </div>
             <div id="chat-session-list" class="chat-session-list"></div>
             <div id="chat-session-empty" class="chat-session-empty" hidden>暂无对话</div>
+            <div id="chat-global-usage" class="chat-global-usage"></div>
           </aside>
           <div class="chat-main">
             <div class="chat-note">发送会交给硅炁处理，可查询系统状态与治理数据，写操作需你确认后执行；可能产生模型费用，仅在明确发送时调用。模型设置也在本面板内，同时用于后台调用。</div>
@@ -3859,14 +3870,15 @@ body[data-theme="crimson"] {
                 <strong>和硅炁聊聊</strong>
                 <span>问点什么，或者让她看看你现在在做什么。</span>
               </div>
+              <button id="chat-load-older" class="chat-load-older" type="button" hidden>加载更早的消息</button>
               <div id="dws-chat-messages" class="dws-chat-messages"></div>
               <div class="dws-chat-composer">
                 <textarea id="dws-chat-input" class="dws-chat-input" rows="1" maxlength="4000" placeholder="对硅炁说点什么…（Enter 发送，Shift+Enter 换行）"></textarea>
+                <button id="dws-chat-stop" class="dws-chat-stop" type="button" hidden>停止</button>
                 <button id="dws-chat-send" class="dws-chat-send" type="button">发送</button>
               </div>
               <button id="dws-chat-btn" type="button" hidden>对话</button>
               <button id="dws-chat-close" type="button" hidden>关闭</button>
-              <button id="dws-chat-expand" type="button" hidden>展开</button>
             </div>
           </div>
           <aside id="chat-side-drawer" class="chat-side-drawer" aria-label="会话治理">
@@ -3874,6 +3886,7 @@ body[data-theme="crimson"] {
               <button id="chat-side-tab-plan" class="active" type="button" data-tab="plan">计划待办</button>
               <button id="chat-side-tab-overview" type="button" data-tab="overview">会话概览</button>
               <button id="chat-side-tab-activity" type="button" data-tab="activity">活动记录</button>
+              <button id="chat-side-tab-handoff" type="button" data-tab="handoff">交接</button>
             </div>
             <div class="chat-side-actions" id="chat-side-actions">
               <button id="chat-compact-btn" type="button">整理上下文</button>
@@ -3889,6 +3902,17 @@ body[data-theme="crimson"] {
             </div>
             <div id="chat-side-activity" class="chat-side-pane" data-pane="activity">
               <div id="chat-activity-list"></div>
+            </div>
+            <div id="chat-side-handoff" class="chat-side-pane" data-pane="handoff">
+              <div class="chat-side-title">交接摘要</div>
+              <div id="chat-handoff-summary" class="chat-side-line">生成交接摘要后显示。</div>
+              <div class="chat-side-actions chat-handoff-actions">
+                <button id="chat-handoff-copy" type="button">复制摘要</button>
+                <button id="chat-handoff-export-md" type="button">导出 Markdown</button>
+                <button id="chat-handoff-export-json" type="button">导出 JSON</button>
+              </div>
+              <div class="chat-side-title">记忆候选</div>
+              <div id="chat-memory-candidates" class="chat-memory-candidates">暂无记忆候选</div>
             </div>
           </aside>
         </div>
@@ -3942,6 +3966,7 @@ body[data-theme="crimson"] {
     <script src="/vendor/marked.min.js" defer></script>
     <script src="/vendor/purify.min.js" defer></script>
     <script src="/vendor/highlight.min.js" defer></script>
+    <script src="/chat_sessions.js" defer></script>
     <script src="/chat_client.js" defer></script>
     <script src="/pet_sfx.js" defer></script>
     <script type="module">

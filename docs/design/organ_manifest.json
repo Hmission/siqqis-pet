@@ -1,7 +1,7 @@
 {
   "schema": "siqqis.organ_manifest.v1",
   "version": "0.6.1",
-  "updated": "2026-12-26",
+  "updated": "2026-12-28",
   "status_legend": {
     "live": "公开入口可用且 UI 实际调用",
     "ready": "公开入口可用，但 UI 不一定调用",
@@ -23,7 +23,7 @@
         "docs/design/CORE_RUNTIME.md",
         "docs/design/LIFE_SERVICE_RUNTIME.md"
       ],
-      "notes": "单软件核心 8899；一个用户一个生命一个数据根；监督器保活/崩溃拉起；46 路由（/healthz + 35 数据含 /api/honey/* 与 knowledge/overview + 2 LLM）"
+      "notes": "单软件核心 8899；一个用户一个生命一个数据根；监督器保活/崩溃拉起；47 路由（/healthz + 44 数据含 /api/honey/* 与 knowledge/overview + 2 LLM）"
     },
     {
       "id": "body.window",
@@ -107,17 +107,51 @@
     },
     {
       "id": "chat.m1",
-      "name": "公共聊天 M1",
+      "name": "公共聊天 M1 / 轻量 ReAct 工作台",
       "status": "live",
       "routes": [
         "/api/siqqis/chat",
         "/api/siqqis/chat/stream",
-        "/api/siqqis/chat/history"
+        "/api/siqqis/chat/history",
+        "/api/siqqis/chat/sessions",
+        "/api/siqqis/chat/sessions/{session_id}",
+        "/api/siqqis/chat/sessions/{session_id}/messages",
+        "/api/siqqis/chat/sessions/{session_id}/runs",
+        "/api/siqqis/chat/sessions/{session_id}/todos",
+        "/api/siqqis/chat/sessions/{session_id}/compact",
+        "/api/siqqis/chat/sessions/{session_id}/close",
+        "/api/siqqis/chat/sessions/{session_id}/stop",
+        "/api/siqqis/chat/approvals/{approval_id}/decide"
       ],
       "docs": [
+        "docs/ui/EMBODIMENT_CHAT_SESSION_CONTRACT.md",
+        "docs/ui/EMBODIMENT_CHAT_CONTRACT.md",
+        "docs/design/REACT_SELF_MANAGEMENT_PLAN.md",
         "docs/design/CAPABILITY_MATRIX.md"
       ],
-      "notes": "模型需配置；公共身份与工具/确认投影已接"
+      "notes": "模型需配置；SQLite 多会话 + ReAct 循环 + 持久审批单源 + 上下文压缩/收口 + 事件审计；桌宠工作台三栏（会话/对话/治理抽屉）经 /api/pet/chat/* 写闸门代理"
+    },
+    {
+      "id": "chat.workbench",
+      "name": "轻量 ReAct 工作台（会话/审批/生命周期）",
+      "status": "live",
+      "routes": [
+        "/api/siqqis/chat/sessions",
+        "/api/siqqis/chat/sessions/{session_id}",
+        "/api/siqqis/chat/sessions/{session_id}/messages",
+        "/api/siqqis/chat/sessions/{session_id}/runs",
+        "/api/siqqis/chat/sessions/{session_id}/todos",
+        "/api/siqqis/chat/sessions/{session_id}/compact",
+        "/api/siqqis/chat/sessions/{session_id}/close",
+        "/api/siqqis/chat/sessions/{session_id}/stop",
+        "/api/siqqis/chat/approvals/{approval_id}/decide"
+      ],
+      "docs": [
+        "docs/ui/EMBODIMENT_CHAT_SESSION_CONTRACT.md",
+        "docs/design/REACT_SELF_MANAGEMENT_PLAN.md",
+        "docs/ui/EMBODIMENT_CHAT_CONTRACT.md"
+      ],
+      "notes": "单会话锁 + 持久审批单源（chat_approval_service）+ 停止/总超时状态机 + 模式/权限选择与事件审计 + 消息分页/交接导出/记忆候选确认 + 工作台三栏"
     },
     {
       "id": "action.loop",
@@ -273,6 +307,79 @@
     "/api/siqqis/subrepos/register",
     "/api/siqqis/subrepos/remove",
     "/api/siqqis/memory/update",
-    "/api/siqqis/memory/delete"
+    "/api/siqqis/memory/delete",
+    "/api/honey/admin/probe",
+    "/api/honey/bait",
+    "/api/honey/free-login",
+    "/api/siqqis/chat/approvals/{approval_id}/decide",
+    "/api/siqqis/chat/sessions",
+    "/api/siqqis/chat/sessions/{session_id}",
+    "/api/siqqis/chat/sessions/{session_id}/close",
+    "/api/siqqis/chat/sessions/{session_id}/compact",
+    "/api/siqqis/chat/sessions/{session_id}/messages",
+    "/api/siqqis/chat/sessions/{session_id}/runs",
+    "/api/siqqis/chat/sessions/{session_id}/stop",
+    "/api/siqqis/chat/sessions/{session_id}/todos",
+    "/api/siqqis/evolution/accept/{suggestion_id}",
+    "/api/siqqis/evolution/reject/{suggestion_id}",
+    "/api/siqqis/knowledge/overview",
+    "/api/siqqis/observation",
+    "/api/siqqis/outbox",
+    "/api/siqqis/outbox/ack-all",
+    "/api/siqqis/outbox/ack-batch",
+    "/api/siqqis/outbox/restore-batch",
+    "/api/siqqis/outbox/stream",
+    "/api/siqqis/outbox/{item_id}/ack",
+    "/api/siqqis/skyeye",
+    "/healthz"
+  ],
+  "core_routes": [
+    "/api/honey/admin/probe",
+    "/api/honey/bait",
+    "/api/honey/free-login",
+    "/api/llm/ask",
+    "/api/llm/think-stream",
+    "/api/siqqis/chat/approvals/{approval_id}/decide",
+    "/api/siqqis/chat/history",
+    "/api/siqqis/chat/sessions",
+    "/api/siqqis/chat/sessions/{session_id}",
+    "/api/siqqis/chat/sessions/{session_id}/close",
+    "/api/siqqis/chat/sessions/{session_id}/compact",
+    "/api/siqqis/chat/sessions/{session_id}/messages",
+    "/api/siqqis/chat/sessions/{session_id}/runs",
+    "/api/siqqis/chat/sessions/{session_id}/stop",
+    "/api/siqqis/chat/sessions/{session_id}/todos",
+    "/api/siqqis/chat/stream",
+    "/api/siqqis/evolution/accept/{suggestion_id}",
+    "/api/siqqis/evolution/pending",
+    "/api/siqqis/evolution/reject/{suggestion_id}",
+    "/api/siqqis/firewall/control/apply",
+    "/api/siqqis/firewall/control/confirm",
+    "/api/siqqis/firewall/control/status",
+    "/api/siqqis/firewall/situation",
+    "/api/siqqis/kg/node",
+    "/api/siqqis/kg/rebuild",
+    "/api/siqqis/kg/search",
+    "/api/siqqis/kg/summary",
+    "/api/siqqis/knowledge/overview",
+    "/api/siqqis/memory",
+    "/api/siqqis/memory/add",
+    "/api/siqqis/memory/delete",
+    "/api/siqqis/memory/ingest",
+    "/api/siqqis/memory/update",
+    "/api/siqqis/observation",
+    "/api/siqqis/outbox",
+    "/api/siqqis/outbox/ack-all",
+    "/api/siqqis/outbox/ack-batch",
+    "/api/siqqis/outbox/restore-batch",
+    "/api/siqqis/outbox/stream",
+    "/api/siqqis/outbox/{item_id}/ack",
+    "/api/siqqis/skyeye",
+    "/api/siqqis/subrepos",
+    "/api/siqqis/subrepos/pulse",
+    "/api/siqqis/subrepos/register",
+    "/api/siqqis/subrepos/remove",
+    "/api/siqqis/vitals",
+    "/healthz"
   ]
 }

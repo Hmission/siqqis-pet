@@ -124,14 +124,57 @@ def _repo_root() -> Path:
     for parent in [p, *p.parents]:
         if (parent / "data" / "starmap" / "nodes.jsonl").exists():
             return parent
-    raise RuntimeError("cannot locate repo root (data/starmap/nodes.jsonl not found)")
+        if (parent / "docs" / "design" / "organ_manifest.json").exists():
+            return parent
+    raise RuntimeError("cannot locate repo root (data/starmap/nodes.jsonl or docs/design/organ_manifest.json not found)")
+
+
+def _graph_from_manifest(root: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """单发行包无 data/starmap 时，从 organ_manifest 生成产品图谱（SSOT=器官清单）。"""
+    manifest = json.loads((root / "docs" / "design" / "organ_manifest.json").read_text(encoding="utf-8"))
+    nodes: list[dict[str, Any]] = []
+    edges: list[dict[str, Any]] = []
+    seen_routes: set[str] = set()
+    for organ in manifest.get("organs") or []:
+        oid = str(organ.get("id") or "").strip()
+        if not oid:
+            continue
+        oref = f"organ:{oid}"
+        nodes.append({
+            "ref": oref, "kind": "organ", "name": organ.get("name") or oid,
+            "status": organ.get("status"), "source": "docs/design/organ_manifest.json",
+        })
+        for route in organ.get("routes") or []:
+            r = str(route).strip()
+            if not r:
+                continue
+            rref = f"route:{r}"
+            if r not in seen_routes:
+                nodes.append({"ref": rref, "kind": "route", "name": r, "source": "docs/design/organ_manifest.json"})
+                seen_routes.add(r)
+            edges.append({"from": oref, "to": rref, "kind": "exposes"})
+    for route in manifest.get("core_routes") or []:
+        r = str(route).strip()
+        if not r:
+            continue
+        rref = f"route:{r}"
+        if r not in seen_routes:
+            nodes.append({"ref": rref, "kind": "route", "name": r, "source": "docs/design/organ_manifest.json"})
+            seen_routes.add(r)
+        if not any(e["to"] == rref for e in edges):
+            edges.append({"from": "organ:life.service", "to": rref, "kind": "exposes"})
+    return nodes, edges
 
 
 def _load_graph() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     root = _repo_root()
-    nodes = [json.loads(l) for l in (root / "data/starmap/nodes.jsonl").open(encoding="utf-8")]
-    edges = [json.loads(l) for l in (root / "data/starmap/edges.jsonl").open(encoding="utf-8")]
-    return nodes, edges
+    np = root / "data/starmap/nodes.jsonl"
+    ep = root / "data/starmap/edges.jsonl"
+    if np.exists() and ep.exists():
+        nodes = [json.loads(l) for l in np.open(encoding="utf-8") if l.strip()]
+        edges = [json.loads(l) for l in ep.open(encoding="utf-8") if l.strip()]
+        return nodes, edges
+    return _graph_from_manifest(root)
 
 
 def _build_index(

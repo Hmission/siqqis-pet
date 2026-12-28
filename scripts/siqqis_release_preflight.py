@@ -2,7 +2,7 @@
 
 聚合 7 项只读检查（对应上游收拢方案的 7 项预检，在产品仓内自包含实现）：
   1. health            ← GET /healthz（期望 200, profile=siqqis-core）
-  2. route_surface     ← core 剖面路由集合 == 契约 46 条（43 数据路由 + /healthz + 2 条 core LLM）
+  2. route_surface     ← core 剖面路由集合 == 契约 47 条（44 数据路由 + /healthz + 2 条 core LLM）
   3. store_sentinel    ← SQLite 单库哨兵 live 模式 clean（8 表）
   4. scheduler_freshness ← core 调度 state：cycles≥1 / 最近 24h / RSI 五相位 rc=0
   5. single_instance   ← supervisor 单实例锁存在且 owner pid 存活
@@ -62,6 +62,7 @@ EXPECTED_CORE_ROUTES = frozenset({
     "/api/siqqis/chat/sessions/{session_id}/todos",
     "/api/siqqis/chat/sessions/{session_id}/compact",
     "/api/siqqis/chat/sessions/{session_id}/close",
+    "/api/siqqis/chat/sessions/{session_id}/stop",
     "/api/siqqis/chat/approvals/{approval_id}/decide",
     "/api/siqqis/outbox",
     "/api/siqqis/outbox/{item_id}/ack",

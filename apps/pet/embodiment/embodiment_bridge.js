@@ -1289,6 +1289,20 @@ async function chatSessionClose(id, { handoff = false, archive = false, env = pr
   }
 }
 
+async function chatSessionStop(id, { env = process.env, timeoutMs } = {}) {
+  const config = resolveConfig(env);
+  if (!config.enabled) return { ok: false, state: "disabled", reason: "embodiment_disabled" };
+  const sid = String(id || "").trim();
+  if (!CHAT_SESSION_ID_RE.test(sid)) return { ok: false, reason: "invalid_session_id" };
+  try {
+    return await _requestJson(config, `/api/siqqis/chat/sessions/${encodeURIComponent(sid)}/stop`, {
+      method: "POST", body: {}, timeoutMs,
+    });
+  } catch (err) {
+    return _sessionFail(err && err.reason ? err.reason : "unreachable");
+  }
+}
+
 async function chatApprovalDecide(id, decision, { env = process.env, timeoutMs } = {}) {
   const config = resolveConfig(env);
   if (!config.enabled) return { ok: false, state: "disabled", reason: "embodiment_disabled" };
@@ -1354,6 +1368,7 @@ module.exports = {
   chatSessionRuns,
   chatSessionCompact,
   chatSessionClose,
+  chatSessionStop,
   chatApprovalDecide,
   getSnapshot,
 };

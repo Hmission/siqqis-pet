@@ -6,7 +6,7 @@
 > - **P0**：每轮注入实时只读系统快照（主机 CPU/内存/磁盘 + 治理 + 调度 + 防壁 + 记忆/图谱 + 连仓 + 收件箱）。
 > - **P1**：只读工具链（确定性意图兜底 + OpenAI-compatible `tools` 循环，最多 4 轮）。
 > - **P2**：白名单受控动作（二次确认 → 执行 → 审计），覆盖防壁/项目/记忆/图谱/收件箱/演化审批/治理体检。
-> **2026-12-28 轻量 ReAct 工作台修订**：会话持久化到 `engine/data/chat/chat.db`（SQLite）+ 多会话侧栏/右抽屉 + ReAct 引擎（`chat_react.py`/`chat_context.py`）+ 持久审批 + 计划待办/摘要压缩/收口交接；详见 [EMBODIMENT_CHAT_SESSION_CONTRACT.md](EMBODIMENT_CHAT_SESSION_CONTRACT.md)。core 路由 38→46。
+> **2026-12-28 轻量 ReAct 工作台修订**：会话持久化到 `engine/data/chat/chat.db`（SQLite）+ 多会话侧栏/右抽屉 + ReAct 引擎（`chat_react.py`/`chat_context.py`）+ 持久审批 + 计划待办/摘要压缩/收口交接；详见 [EMBODIMENT_CHAT_SESSION_CONTRACT.md](EMBODIMENT_CHAT_SESSION_CONTRACT.md)。core 路由 38→47（会话工作台 9 条含 stop）。
 
 ## 0. 安全边界（先于实现冻结）
 
@@ -16,7 +16,7 @@
 - **有界**：`message` 非空且 ≤ 4000 字（`maxlength=4000`）；`history` 最多 24 条（仅 `role∈{user,assistant}`，每条 content ≤ 4000；客户端只带前轮、不重复当前消息）；`session_id` 为空或匹配 `^[A-Za-z0-9_.:-]{1,80}$`（防路径注入）。超限/非法 → 400 `{ok:false, reason:"empty_message|message_too_long|invalid_session_id"}`，不发上游。
 - **上游超时**：主进程 330s；客户端单轮 45s 无数据 watchdog 中断（原客户端逻辑）。
 - **成本/副作用告知**：面板顶部常驻说明「发送会交给硅炁处理，可查询系统状态与治理数据，写操作需你确认后执行；可能产生模型费用，仅在明确发送时调用」。
-- **会话单真源**：会话/消息/运行/步骤/审批/待办/检查点/用量落 `engine/data/chat/chat.db`（SQLite WAL，env `SIQQIS_CHAT_DB` 可隔离）；桌宠仅 localStorage 记当前 `session_id`，打开时经 `GET /api/pet/chat/sessions*` 与旧兼容 `GET /api/pet/chat/history` 只读还原；`/api/pet/chat/sessions*` 写方法（POST/PATCH/DELETE）均过本机写闸门。
+- **会话单真源**：会话/消息/运行/步骤/审批/待办/检查点/事件/用量落 `engine/data/chat/chat.db`（SQLite WAL，env `SIQQIS_CHAT_DB` 可隔离）；桌宠仅 localStorage 记当前 `session_id`，打开时经 `GET /api/pet/chat/sessions*` 只读还原（旧 `GET /api/pet/chat/history` 仅兼容保留，UI 不再回退消费）；`/api/pet/chat/sessions*` 写方法（POST/PATCH/DELETE，含 stop/purge）均过本机写闸门。
 - **工具边界（2026-12-27）**：
   - 只读工具只读 psutil 与 core 既有数据/服务构建器；**不提供任意 shell、文件读写或网络请求工具**。
   - 写动作只来自白名单 handler；不直接执行：先入持久审批 `chat_approvals`（按 `session_id`，TTL 1800s；同时兼容内存台账），用户发送「确认 / 确认执行 / 同意」、点击「✅ 确认执行」或调审批决定接口后才执行；「取消」标 rejected；core 重启后待确认仍可恢复。
@@ -42,7 +42,7 @@
 
 ## 1.5 单包对话工具链（P0/P1/P2）
 
-实现：`chat_session_store.py` + `chat_context.py` + `chat_react.py` + `chat_session_router.py` + `chat_tools.py` + `llm_router.py`。core 路由 38→46（会话/审批 8 条）。
+实现：`chat_session_store.py` + `chat_context.py` + `chat_react.py` + `chat_approval_service.py` + `chat_session_router.py` + `chat_tools.py`/`chat_session_tools.py` + `llm_router.py`。core 路由 38→47（会话/审批 9 条含 stop）。
 
 ### 只读工具（16）
 | 工具 | 读取内容 |
@@ -101,10 +101,10 @@
 ## 3. 呈现与交互（`apps/pet/public/index.html` + `chat_client.js` + `chat.css`）
 
 - **入口**：左栏 rail「对话」按钮 + 托盘「对话（硅炁）」；不再有独立「模型」左栏入口。
-- **外壳**：`#chat-panel` + `.chat-card`；头部含状态胶囊、当前会话标题 `#chat-session-title`、上下文芯片 `#chat-context-chip`、工作台开关 `#chat-workbench-toggle`（`.chat-card.workbench` 展开三栏）、模型芯片/设置、关闭；`.chat-body` 内为左会话栏 `#chat-session-drawer` + 中 `.chat-main`（原 `#dws-chat-panel`/`#chat-model-settings`） + 右治理抽屉 `#chat-side-drawer`；模型设置内嵌可折叠。
-- **原客户端复用**：发送 → `POST /api/pet/chat/stream`（compact SSE）；`set kind=response` 经 marked+DOMPurify（缺失回退自研 Markdown）渲染进 `.dws-reply-body`；`kind=thinking` 折叠块；`tool_call` 动作行；`tool_result` 结果（rich 模式）；`governance`/`routing` 状态条；`done` 持久化 `session_id`，`needs_confirmation + phase=recon` 弹确认行动条、`tool_fire` 显示工具徽章；失败气泡 `.dws-chat-bubble.is-error`。
+- **外壳**：`#chat-panel` + `.chat-card`；头部含状态胶囊、当前会话标题 `#chat-session-title`、上下文芯片 `#chat-context-chip`、模式选择 `#chat-session-mode`、权限选择 `#chat-session-permission`、工作台开关 `#chat-workbench-toggle`（`.chat-card.workbench` 展开三栏）、模型芯片/设置、关闭；`.chat-body` 内为左会话栏 `#chat-session-drawer` + 中 `.chat-main`（原 `#dws-chat-panel`/`#chat-model-settings`） + 右治理抽屉 `#chat-side-drawer`；模型设置内嵌可折叠；主脚本 `chat_sessions.js`（展示/交接工具）+ `chat_client.js`。
+- **原客户端复用**：发送 → `POST /api/pet/chat/stream`（compact SSE）；`set kind=response` 经 marked+DOMPurify（缺失回退自研 Markdown）渲染进 `.dws-reply-body`；`kind=thinking` 折叠块；`tool_call` 动作行；`tool_result` 结果行；`governance`/`routing` 状态条；`done` 持久化 `session_id`，`needs_confirmation + phase=recon` 弹确认行动条、`tool_fire` 显示工具徽章；失败气泡 `.dws-chat-bubble.is-error`。
 - **角色标签**：用户「你」/ 助手「硅炁」/ 系统「系统」。
-- **历史会话（工作台）**：左栏 `新对话` + 搜索 + 进行中/已归档筛选 + 会话项（重命名/置顶/归档恢复/两次确认删除）；选中会话经 `GET /api/pet/chat/sessions/{id}/messages` 分页加载；右抽屉「计划待办 / 会话概览 / 活动记录」+ 整理上下文/交接摘要/收口按钮；旧 `GET /api/pet/chat/history` 保留兼容。
+- **历史会话（工作台）**：左栏 `新对话` + 搜索 + 进行中/已归档筛选 + 会话项（重命名/置顶/归档恢复/软删与彻底删除两次确认）+ 全局用量；选中会话经 `GET /api/pet/chat/sessions/{id}/messages` 分页加载并支持「加载更早」（`before_id` 合并）；顶栏模式/权限选择器 PATCH 落事件；中栏审批条支持确认/取消/改方案并显示风险/有效至，发送中可停止（`/stop` + 中止流）；右抽屉「计划待办 / 会话概览（含缓存/近期事件）/ 活动记录 / 交接（复制、导出 Markdown/JSON、记忆候选确认保存）」+ 整理上下文/交接摘要/收口按钮；`GET /api/pet/chat/history` 兼容保留（UI 不消费）。
 - **品牌与中文**：界面可见文本统一「硅炁」；枚举与摘要中的英文词由前端映射为中文。
 - **皮肤冲突修复**：`skins/maid-atelier/skin.css` 的旧 `#chat-panel` 整层定位/描边规则改为只作用于 `.chat-card`。
 - **模型配置（内联合并）**：面板打开/轮询时读本机 `/api/pet/model-config`；未配置时自动展开 `#chat-model-settings`、显示 `#chat-model-hint` 提示条 +「去配置模型」按钮（点击在对话面板内展开并聚焦 API Key 输入）、禁用输入框与发送按钮；配置成功后面板内保存、折叠设置并恢复输入；清除配置后重新展开并禁用发送。`#chat-model-settings` 包含 API Key/模型名/接口地址/Provider/保存/清除与状态行，后端 `/api/pet/model-config` 与 `engine/data/model_config.json` 不变。
@@ -117,8 +117,8 @@
 |---|---|---|
 | 工具链单测 | `python -m unittest tests.test_chat_tools tests.test_llm_router -q` | 工具白名单/无 shell、写动作未确认拒绝、确认执行+审计、待确认 TTL、意图识别、缺源诚实、记忆工具临时库、确定性只读事件流、确认流、原生只读循环、原生写动作转确认、`/ask` 工具元数据 |
 | 桥契约单测 | `node --test test/embodiment_chat.test.js` | `buildChatPayload`：合法/trim/历史净化与截断/空消息/超长/非法 session_id/坏 history |
-| 真机具身门 | `npm run test:chat` | Electron + mock SSE（29 PASS）：写闸门 403、参数 400、原客户端打开/发送/Markdown 流式渲染/历史回传/session 复用、可见品牌为「硅炁」、SSE error 失败诚实、未配置模型中文错误 + API Key 粘贴不被刷新清空 + 内嵌「模型设置」自动展开 + 输入/发送禁用 + 「去配置模型」面板内展开、工具动作行 + 工具徽章 + 确认条点击发送字面「确认」、工作台会话侧栏/切换/重命名/置顶/归档恢复/两次确认删除/新对话/右抽屉待办概览活动/整理上下文、不可达中文文案、关闭零请求 |
-| 全量 Python 门 | `npm run test:core` | 全部 core 单测（118 OK：含工具链、会话库/ReAct 8 项、路线 46 条、导入闭包、存储/防壁/知识总览等） |
+| 真机具身门 | `npm run test:chat` | Electron + mock SSE（38 PASS）：写闸门 403、参数 400、原客户端打开/发送/Markdown 流式渲染/历史回传/session 复用、可见品牌为「硅炁」、SSE error 失败诚实、未配置模型中文错误 + API Key 粘贴不被刷新清空 + 内嵌「模型设置」自动展开 + 输入/发送禁用 + 「去配置模型」面板内展开、工具动作行 + 工具徽章 + 确认条点击发送字面「确认」、工作台会话侧栏/切换/重命名/置顶/归档恢复/两次确认删除/彻底删除/新对话/右抽屉待办概览活动/整理上下文、停止执行、审批取消、模式权限、消息分页、交接导出、记忆候选保存、不可达中文文案、关闭零请求 |
+| 全量 Python 门 | `npm run test:core` | 全部 core 单测（含工具链、会话库/ReAct/审批/超时取消/缓存用量/事件、路线 47 条、manifest 双向、导入闭包、存储/防壁/知识总览等） |
 | 静态门 | `npm run verify` | index 含原客户端 DOM/脚本/样式接线；`chat_client.js` 走 `/api/pet/chat/*` 且无旧上游直连；后端路由含 history 且排在 catch-all 前 |
 | 全量门 | `npm run test:ui` + W1–W5/W7/W8 真机回归 | 既有门不回归 |
 

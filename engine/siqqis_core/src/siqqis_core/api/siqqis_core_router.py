@@ -25,6 +25,7 @@ CORE_EXACT_PATHS = frozenset({
     "/api/siqqis/chat/sessions/{session_id}/todos",
     "/api/siqqis/chat/sessions/{session_id}/compact",
     "/api/siqqis/chat/sessions/{session_id}/close",
+    "/api/siqqis/chat/sessions/{session_id}/stop",
     "/api/siqqis/chat/approvals/{approval_id}/decide",
     "/api/siqqis/subrepos",
     "/api/siqqis/subrepos/pulse",

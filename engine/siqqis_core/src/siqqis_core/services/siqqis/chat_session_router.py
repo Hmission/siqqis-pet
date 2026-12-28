@@ -12,9 +12,9 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 
+from siqqis_core.services.siqqis import chat_approval_service as approvals
 from siqqis_core.services.siqqis import chat_context as context
 from siqqis_core.services.siqqis import chat_session_store as store
-from siqqis_core.services.siqqis import chat_tools as tools
 
 router = APIRouter(prefix="/api/siqqis/chat", tags=["siqqis-chat-sessions"])
 
@@ -38,6 +38,7 @@ def list_sessions(
 ):
     sessions, total = store.list_sessions(status=status, q=q, limit=limit, offset=offset)
     return {"ok": True, "schema": "siqqis.chat.sessions.v1", "sessions": sessions, "total": total,
+            "usage": store.global_usage(),
             "query": {"status": status, "q": q, "limit": limit, "offset": offset}}
 
 
@@ -53,6 +54,7 @@ async def create_session(request: Request):
         )
     except ValueError as exc:
         return JSONResponse(status_code=400, content={"ok": False, "error": str(exc)})
+    store.add_session_event(sess["id"], "created", {"mode": sess.get("mode"), "permission": sess.get("permission")})
     return {"ok": True, "schema": "siqqis.chat.session.v1", "session": sess}
 
 
@@ -67,6 +69,7 @@ def _detail(session: Dict[str, Any]) -> Dict[str, Any]:
         "pending_approval": store.get_pending_approval(sid),
         "latest_run": store.get_latest_run(sid),
         "checkpoints": store.list_checkpoints(sid, limit=5),
+        "events": store.list_session_events(sid, limit=50),
         "context": context.context_meta(sid, session=session),
     }
 
@@ -91,7 +94,8 @@ async def patch_session(session_id: str, request: Request):
         return _not_found(session_id)
     body = await request.json() if request.headers.get("content-length") else {}
     body = body if isinstance(body, dict) else {}
-    allowed = ("title", "pinned", "status", "mode", "permission", "goal", "plan")
+    before = store.get_session(session_id) or {}
+    allowed = ("title", "pinned", "status", "mode", "permission")
     fields = {k: body[k] for k in allowed if k in body}
     if not fields:
         return JSONResponse(status_code=400, content={"ok": False, "error": "no_updatable_fields"})
@@ -101,6 +105,16 @@ async def patch_session(session_id: str, request: Request):
         return JSONResponse(status_code=400, content={"ok": False, "error": str(exc)})
     if sess is None:
         return _not_found(session_id)
+    if "title" in fields and sess.get("title") != before.get("title"):
+        store.add_session_event(session_id, "title_updated", {"title": sess.get("title")})
+    if "pinned" in fields and bool(sess.get("pinned")) != bool(before.get("pinned")):
+        store.add_session_event(session_id, "pinned_changed", {"pinned": bool(sess.get("pinned"))})
+    if "status" in fields and sess.get("status") != before.get("status"):
+        store.add_session_event(session_id, "status_changed", {"from": before.get("status"), "to": sess.get("status")})
+    if "mode" in fields and sess.get("mode") != before.get("mode"):
+        store.add_session_event(session_id, "mode_changed", {"from": before.get("mode"), "to": sess.get("mode")})
+    if "permission" in fields and sess.get("permission") != before.get("permission"):
+        store.add_session_event(session_id, "permission_changed", {"from": before.get("permission"), "to": sess.get("permission")})
     return _detail(sess)
 
 
@@ -241,6 +255,29 @@ async def close_session(session_id: str, request: Request):
     return {"ok": True, "schema": "siqqis.chat.closeout.v1", **res}
 
 
+@router.post("/sessions/{session_id}/stop")
+async def stop_session(session_id: str):
+    bad = _valid_sid(session_id)
+    if bad:
+        return bad
+    sess = store.get_session(session_id)
+    if sess is None:
+        return _not_found(session_id)
+    stopped = store.stop_active_runs(session_id)
+    if stopped:
+        store.add_message(session_id, "assistant", "本轮执行已停止，已完成步骤已保留。",
+                          metadata={"interrupted": True, "reason": "user_stop"})
+        store.add_session_event(session_id, "stopped", {"runs": [r["id"] for r in stopped]})
+    return {
+        "ok": True,
+        "schema": "siqqis.chat.stop.v1",
+        "session_id": session_id,
+        "stopped": len(stopped),
+        "runs": stopped,
+        "session": store.get_session(session_id),
+    }
+
+
 @router.post("/approvals/{approval_id}/decide")
 async def decide_approval(approval_id: str, request: Request):
     body = await request.json() if request.headers.get("content-length") else {}
@@ -251,63 +288,35 @@ async def decide_approval(approval_id: str, request: Request):
         return JSONResponse(status_code=404, content={"ok": False, "error": "approval_not_found"})
     if decision in ("reject", "rejected", "cancel", "取消", "拒绝"):
         try:
-            row = store.decide_approval(approval_id, "reject")
-        except store.ApprovalStateError as exc:
-            return JSONResponse(status_code=409, content={"ok": False, "error": str(exc)})
-        try:
-            tools.pop_pending(row.get("session_id") or "")
-        except Exception:  # noqa: BLE001
-            pass
-        if row.get("run_id"):
-            try:
-                store.update_run(row["run_id"], status="interrupted")
-            except Exception:  # noqa: BLE001
-                pass
-        return {"ok": True, "schema": "siqqis.chat.approval_decision.v1", "approval": row, "executed": False}
+            out = await asyncio.wait_for(asyncio.to_thread(approvals.reject_by_id, approval_id), timeout=30)
+        except asyncio.TimeoutError:
+            return JSONResponse(status_code=504, content={"ok": False, "error": "approval_reject_timeout"})
+        if not out.get("ok"):
+            code = 404 if out.get("error") == "approval_not_found" else 409
+            return JSONResponse(status_code=code, content={"ok": False, "error": str(out.get("error") or "approval_reject_failed")})
+        return {
+            "ok": True,
+            "schema": "siqqis.chat.approval_decision.v1",
+            "approval": out.get("approval"),
+            "executed": False,
+            "response": out.get("text") or "",
+        }
     if decision not in ("approve", "approved", "confirm", "确认", "同意", "执行"):
         return JSONResponse(status_code=400, content={"ok": False, "error": "invalid_decision"})
     try:
-        row = store.decide_approval(approval_id, "approve")
-    except store.ApprovalStateError as exc:
-        return JSONResponse(status_code=409, content={"ok": False, "error": str(exc)})
-    sid = row.get("session_id") or ""
-    pending = {
-        "session_id": sid,
-        "tool": row.get("tool") or "",
-        "args": row.get("args") if isinstance(row.get("args"), dict) else {},
-        "summary": row.get("summary") or "",
-    }
-    started = time.time()
-    try:
-        result = await asyncio.wait_for(asyncio.to_thread(tools.execute_confirmed_action, pending), timeout=90)
-    except Exception as exc:  # noqa: BLE001
-        result = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
-    ok = bool(result.get("ok"))
-    store.finish_approval(approval_id, ok, result)
-    try:
-        tools.pop_pending(sid)
-    except Exception:  # noqa: BLE001
-        pass
-    from siqqis_core.api import llm_router
-
-    text = llm_router._action_reply(tools, pending, result)
-    if row.get("run_id"):
-        store.add_step(row["run_id"], sid, "tool_call", tool=pending["tool"], args=pending["args"], result=result)
-        run = store.get_run(row["run_id"]) or {}
-        store.update_run(
-            row["run_id"],
-            status="completed" if ok else "failed",
-            approval_count=int(run.get("approval_count") or 0) + 1,
-            tool_calls=int(run.get("tool_calls") or 0) + 1,
-            duration_ms=max(0, int((time.time() - started) * 1000)),
-        )
-    if sid and store.get_session(sid) is not None:
-        store.add_message(sid, "assistant", text, metadata={"approval_id": approval_id, "ok": ok, "tool": pending["tool"]})
+        out = await asyncio.wait_for(asyncio.to_thread(approvals.execute_by_id, approval_id), timeout=95)
+    except asyncio.TimeoutError:
+        return JSONResponse(status_code=504, content={"ok": False, "error": "approval_execution_timeout"})
+    if not out.get("ok") and out.get("error") == "approval_not_found":
+        return JSONResponse(status_code=404, content={"ok": False, "error": "approval_not_found"})
+    if not out.get("ok") and str(out.get("error") or "").startswith("approval_not_pending"):
+        return JSONResponse(status_code=409, content={"ok": False, "error": str(out.get("error"))})
     return {
         "ok": True,
         "schema": "siqqis.chat.approval_decision.v1",
-        "approval": store.get_approval(approval_id),
+        "approval": out.get("approval"),
         "executed": True,
-        "result": result,
-        "response": text,
+        "action_ok": bool(out.get("ok")),
+        "result": out.get("result") or {},
+        "response": out.get("text") or "",
     }

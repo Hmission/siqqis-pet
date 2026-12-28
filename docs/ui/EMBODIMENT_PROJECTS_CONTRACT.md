@@ -74,7 +74,7 @@ UI：左栏「项目」→ `#projects-panel`：
 
 ## 4. 验收门
 
-- 核心：`tests/test_core_profile.py`（46 路由精确集合）、`tests/test_repo_pulse.py`（真 git 探测：ok/dirty/not_git/empty_repo/unreachable + 调度接线 + register/remove 路由成功/错误/母仓拒绝）、`product_invariants_probe.routes_subset`、`siqqis_release_preflight.route_surface`。
+- 核心：`tests/test_core_profile.py`（47 路由精确集合）、`tests/test_repo_pulse.py`（真 git 探测：ok/dirty/not_git/empty_repo/unreachable + 调度接线 + register/remove 路由成功/错误/母仓拒绝）、`product_invariants_probe.routes_subset`、`siqqis_release_preflight.route_surface`。
 - 桌宠：`test/embodiment_bridge.test.js`（getProjects/pulseProjects/registerProject/removeProject 连通/错误码/关闭态）、`npm run test:panels`（Electron：写闸门 403 + 表单登记 + 重复 id 错误 + 两次点击移除 + 自动脉动）、`scripts/verify.mjs`（rail/panel/路由顺序/接线静态门）、`node scripts/lint_frontend.mjs`、`test/ui_layout.check.mjs`（B5b）。
 - 实机：`GET /api/siqqis/subrepos` 200 schema 正确；`POST /api/siqqis/subrepos/pulse` 触发脚本并落 `repo_pulse.json`；桌宠 `/api/pet/projects` 透传；调度周期 `entry.repo_pulse.rc=0`。
 

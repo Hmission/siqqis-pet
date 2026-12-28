@@ -151,9 +151,21 @@ async def _chat_once_with_tools(
             })
     reasoning = str(msg.get("reasoning_content") or msg.get("reasoning") or "").strip()
     usage_raw = data.get("usage") if isinstance(data.get("usage"), dict) else {}
+    input_tokens = int(usage_raw.get("prompt_tokens") or usage_raw.get("input_tokens") or 0)
+    output_tokens = int(usage_raw.get("completion_tokens") or usage_raw.get("output_tokens") or 0)
+    prompt_details = usage_raw.get("prompt_tokens_details") if isinstance(usage_raw.get("prompt_tokens_details"), dict) else {}
+    input_details = usage_raw.get("input_tokens_details") if isinstance(usage_raw.get("input_tokens_details"), dict) else {}
+    cache_candidates = [
+        usage_raw.get("prompt_cache_hit_tokens"),
+        usage_raw.get("cache_read_input_tokens"),
+        prompt_details.get("cached_tokens"),
+        input_details.get("cached_tokens"),
+    ]
+    cache_tokens = max([int(v or 0) for v in cache_candidates] or [0])
     usage = {
-        "input_tokens": int(usage_raw.get("prompt_tokens") or usage_raw.get("input_tokens") or 0),
-        "output_tokens": int(usage_raw.get("completion_tokens") or usage_raw.get("output_tokens") or 0),
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
+        "cache_tokens": cache_tokens,
         "total_tokens": int(usage_raw.get("total_tokens") or 0),
         "estimated": False,
     }
@@ -213,22 +225,6 @@ def _config_error_response(cfg: Dict[str, Any]) -> JSONResponse:
             "config_id": str(cfg.get("config_id") or ""),
         },
     )
-
-
-async def _exec_tool_async(
-    tools_mod: Any,
-    name: str,
-    args: Dict[str, Any],
-    runtime_state: Optional[Dict[str, Any]],
-    timeout_s: float = 25.0,
-) -> Dict[str, Any]:
-    try:
-        return await asyncio.wait_for(
-            asyncio.to_thread(tools_mod.execute_tool, name, args, runtime_state=runtime_state),
-            timeout=timeout_s,
-        )
-    except Exception as exc:  # noqa: BLE001
-        return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
 
 
 def _action_reply(tools_mod: Any, pending: Dict[str, Any], result: Dict[str, Any]) -> str:
@@ -304,233 +300,6 @@ async def _conversation_events(
     sid: str,
     runtime_state: Optional[Dict[str, Any]] = None,
 ) -> AsyncIterator[Dict[str, Any]]:
-    from siqqis_core.services.siqqis import chat_tools as tools
-
-    mem = _memory_context(question)
-    yield {
-        "type": "meta",
-        "session_id": sid,
-        "model": cfg["model"],
-        "intent": "core_llm_ask",
-        "memory_used": len(mem.get("ids") or []),
-        "tools_enabled": True,
-    }
-
-    # P2：二次确认 / 取消优先处理
-    pending = tools.get_pending(sid)
-    if pending and tools.is_cancel(question):
-        tools.pop_pending(sid)
-        text = f"已取消：{pending.get('summary') or '待确认操作'}。"
-        yield {"type": "response", "content": text, "session_id": sid}
-        yield {"type": "done", "ok": True, "session_id": sid, "response": text, "phase": "done",
-               "tool_calls": 0, "iterations": 1, "model": cfg["model"]}
-        return
-    if pending and tools.is_confirmation(question):
-        tools.pop_pending(sid)
-        tool_name = str(pending.get("tool") or "")
-        args = pending.get("args") if isinstance(pending.get("args"), dict) else {}
-        yield {"type": "tool_call", "tool": tool_name, "args": args, "session_id": sid}
-        try:
-            result = await asyncio.wait_for(asyncio.to_thread(tools.execute_confirmed_action, pending), timeout=90.0)
-        except Exception as exc:  # noqa: BLE001
-            result = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
-        ok = bool(result.get("ok"))
-        yield {
-            "type": "tool_result",
-            "tool": tool_name,
-            "ok": ok,
-            "result": tools.tool_result_text(result, 1800),
-            **({"error": result.get("error") or result.get("message")} if not ok else {}),
-            "session_id": sid,
-        }
-        text = _action_reply(tools, pending, result)
-        yield {"type": "response", "content": text, "session_id": sid}
-        yield {"type": "done", "ok": True, "session_id": sid, "response": text, "phase": "done",
-               "tool_calls": 1, "iterations": 1, "tool_fire": True, "model": cfg["model"]}
-        return
-    if pending:
-        tools.clear_pending(sid)
-
-    # P2：确定性写动作 → 进入待确认（绝不直接执行）
-    action = tools.detect_action(question)
-    if action:
-        tool_name = str(action.get("tool") or "")
-        args = tools._clean_args(tool_name, action.get("args") or {})
-        entry = tools.stage_pending(sid, tool_name, args)
-        yield {"type": "tool_call", "tool": tool_name, "args": args, "session_id": sid, "pending": True}
-        text = tools.pending_confirmation_text(entry)
-        yield {"type": "response", "content": text, "session_id": sid}
-        yield {"type": "done", "ok": True, "session_id": sid, "response": text, "phase": "recon",
-               "needs_confirmation": True, "tool_calls": 1, "iterations": 1, "model": cfg["model"]}
-        return
-
-    # P1：确定性只读工具（不依赖模型函数调用能力）
-    tool_results: List[Tuple[str, Dict[str, Any]]] = []
-    for item in tools.detect_read_tools(question):
-        tname = str(item.get("tool") or "")
-        targs = item.get("args") if isinstance(item.get("args"), dict) else {}
-        yield {"type": "tool_call", "tool": tname, "args": targs, "session_id": sid}
-        res = await _exec_tool_async(tools, tname, targs, runtime_state)
-        ok = bool(res.get("ok"))
-        yield {
-            "type": "tool_result",
-            "tool": tname,
-            "ok": ok,
-            "result": tools.tool_result_text(res, 2000),
-            **({"error": res.get("error")} if not ok and res.get("error") else {}),
-            "session_id": sid,
-        }
-        tool_results.append((tname, res))
-
-    # P0：系统快照随每轮注入
-    try:
-        system_context = await asyncio.to_thread(tools.build_system_context, runtime_state)
-    except Exception:  # noqa: BLE001 — 快照失败不打断对话
-        system_context = ""
-    messages: List[Dict[str, Any]] = build_messages(question, history, mem.get("text") or "", system_context)
-    tool_call_count = len(tool_results)
-    iterations = 1
-
-    if tool_results:
-        blocks = [
-            f"【工具 {tname} 实时结果】\n{tools.tool_result_text(res, 5000)}"
-            for tname, res in tool_results
-        ]
-        messages.append({
-            "role": "system",
-            "content": "以下是刚读取的实时工具结果；请基于这些数据回答用户，数据缺失处直说未知，不要编造。"
-                       "用自然中文向用户说明要点与建议，不要出现字段名/英文枚举/内部路径/代码标识。\n"
-                       + "\n\n".join(blocks)[:10000],
-        })
-        try:
-            text = await _chat_once(cfg, messages)
-            if not text:
-                raise RuntimeError("empty_response")
-        except Exception:  # noqa: BLE001 — 已有真实工具结果 → 诚实降级返回数据
-            text = tools.fallback_answer(tool_results)
-        yield {"type": "response", "content": text, "session_id": sid}
-        yield {"type": "done", "ok": True, "session_id": sid, "response": text, "phase": "done",
-               "tool_calls": tool_call_count, "iterations": iterations, "tool_fire": True, "model": cfg["model"]}
-        return
-
-    # P1：模型原生工具循环（模型不支持 tools / 端点拒绝 → 退回普通对话）
-    text = ""
-    if _native_tools_enabled():
-        for step in range(1, MAX_TOOL_ITERATIONS + 1):
-            iterations = step
-            try:
-                res = await _chat_once_with_tools(cfg, messages, tools.tool_specs())
-            except _ToolsUnsupported:
-                try:
-                    text = await _chat_once(cfg, messages)
-                except Exception as exc:  # noqa: BLE001
-                    yield {"type": "error", "message": f"llm_unavailable: {type(exc).__name__}: {str(exc)[:160]}"}
-                    return
-                break
-            except Exception as exc:  # noqa: BLE001
-                yield {"type": "error", "message": f"llm_unavailable: {type(exc).__name__}: {str(exc)[:160]}"}
-                return
-
-            calls = res.get("tool_calls") or []
-            if not calls:
-                text = str(res.get("content") or "").strip()
-                break
-
-            assistant_tool_calls = []
-            for idx, call in enumerate(calls):
-                assistant_tool_calls.append({
-                    "id": str(call.get("id") or f"call_{idx}"),
-                    "type": "function",
-                    "function": {
-                        "name": str(call.get("name") or ""),
-                        "arguments": json.dumps(call.get("arguments") or {}, ensure_ascii=False),
-                    },
-                })
-            messages.append({
-                "role": "assistant",
-                "content": str(res.get("content") or ""),
-                "tool_calls": assistant_tool_calls,
-            })
-            staged: Optional[Dict[str, Any]] = None
-            for idx, call in enumerate(calls):
-                cname = str(call.get("name") or "")
-                cargs = call.get("arguments") if isinstance(call.get("arguments"), dict) else {}
-                cid = str(call.get("id") or f"call_{idx}")
-                yield {"type": "tool_call", "tool": cname, "args": cargs, "session_id": sid}
-                tool_call_count += 1
-                if not tools.is_known_tool(cname):
-                    result: Dict[str, Any] = {"ok": False, "error": "unknown_tool", "tool": cname}
-                    yield {"type": "tool_result", "tool": cname, "ok": False, "result": tools.tool_result_text(result, 800),
-                           "error": "unknown_tool", "session_id": sid}
-                elif tools.is_write_tool(cname):
-                    entry = tools.stage_pending(sid, cname, cargs)
-                    staged = entry
-                    result = {
-                        "ok": True,
-                        "requires_confirmation": True,
-                        "summary": entry["summary"],
-                        "message": "已进入待确认，尚未执行",
-                    }
-                    yield {"type": "tool_result", "tool": cname, "ok": True,
-                           "result": tools.tool_result_text(result, 800), "session_id": sid}
-                else:
-                    result = await _exec_tool_async(tools, cname, cargs, runtime_state)
-                    ok = bool(result.get("ok"))
-                    yield {
-                        "type": "tool_result",
-                        "tool": cname,
-                        "ok": ok,
-                        "result": tools.tool_result_text(result, 2000),
-                        **({"error": result.get("error")} if not ok and result.get("error") else {}),
-                        "session_id": sid,
-                    }
-                messages.append({
-                    "role": "tool",
-                    "tool_call_id": cid,
-                    "content": tools.tool_result_text(result, 5000)
-                               + "\n（以上为内部工具结果；回答时转成自然中文，不要提字段名/英文枚举/路径/代码标识。）",
-                })
-            if staged:
-                text = tools.pending_confirmation_text(staged)
-                yield {"type": "response", "content": text, "session_id": sid}
-                yield {"type": "done", "ok": True, "session_id": sid, "response": text, "phase": "recon",
-                       "needs_confirmation": True, "tool_calls": tool_call_count, "iterations": iterations,
-                       "tool_fire": True, "model": cfg["model"]}
-                return
-        else:
-            text = "工具调用次数已达上限，请补充问题后再试。"
-        if not text:
-            messages.append({
-                "role": "system",
-                "content": "请基于以上工具结果直接回答用户问题；数据缺失处直说未知，不要调用工具。",
-            })
-            try:
-                text = await _chat_once(cfg, messages)
-            except Exception as exc:  # noqa: BLE001
-                yield {"type": "error", "message": f"llm_unavailable: {type(exc).__name__}: {str(exc)[:160]}"}
-                return
-    else:
-        try:
-            text = await _chat_once(cfg, messages)
-        except Exception as exc:  # noqa: BLE001
-            yield {"type": "error", "message": f"llm_unavailable: {type(exc).__name__}: {str(exc)[:160]}"}
-            return
-
-    if not text:
-        text = "模型返回了空回复，请稍后重试。"
-    yield {"type": "response", "content": text, "session_id": sid}
-    yield {"type": "done", "ok": True, "session_id": sid, "response": text, "phase": "done",
-           "tool_calls": tool_call_count, "iterations": iterations,
-           "tool_fire": tool_call_count > 0, "model": cfg["model"]}
-
-
-async def _conversation_events(
-    cfg: Dict[str, Any],
-    question: str,
-    history: Any,
-    sid: str,
-    runtime_state: Optional[Dict[str, Any]] = None,
-) -> AsyncIterator[Dict[str, Any]]:
     from siqqis_core.services.siqqis import chat_react
 
     async for ev in chat_react.conversation_events(cfg, question, history, sid, runtime_state):
@@ -555,16 +324,20 @@ async def llm_ask(request: Request):
     done: Dict[str, Any] = {}
     meta: Dict[str, Any] = {}
     error_msg = ""
-    async for ev in _conversation_events(cfg, question, body.get("history"), sid, runtime_state):
-        etype = ev.get("type")
-        if etype == "response":
-            response = str(ev.get("content") or "")
-        elif etype == "done":
-            done = ev
-        elif etype == "meta":
-            meta = ev
-        elif etype == "error":
-            error_msg = str(ev.get("message") or "error")
+    inner = _conversation_events(cfg, question, body.get("history"), sid, runtime_state)
+    try:
+        async for ev in inner:
+            etype = ev.get("type")
+            if etype == "response":
+                response = str(ev.get("content") or "")
+            elif etype == "done":
+                done = ev
+            elif etype == "meta":
+                meta = ev
+            elif etype == "error":
+                error_msg = str(ev.get("message") or "error")
+    finally:
+        await inner.aclose()
     if error_msg and not response:
         return JSONResponse(
             status_code=502,
@@ -622,8 +395,12 @@ async def llm_think_stream(request: Request):
         if not question:
             yield _sse({"type": "error", "message": "empty_question"})
             return
-        async for ev in _conversation_events(cfg, question, history, sid, runtime_state):
-            yield _sse(ev)
+        inner = _conversation_events(cfg, question, history, sid, runtime_state)
+        try:
+            async for ev in inner:
+                yield _sse(ev)
+        finally:
+            await inner.aclose()
         yield "data: [DONE]\n\n"
 
     return StreamingResponse(

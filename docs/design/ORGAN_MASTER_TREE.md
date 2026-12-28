@@ -3,7 +3,7 @@
 > 状态：active · v1.0 · 2026-11-26
 > 定位：发布仓的树状能力总账。它回答“有哪些器官、从哪里进、现在是否真的通”，不替代各专题 SSOT。
 >
-> **0.6.1 现役口径**：单发行包 = 桌宠具身 + 内嵌 `siqqis-core`（本机 8899，**46 路由**）；不再拉起 8099 守护进程；身体窗口 8888 为可选解剖视图（`launch.py`）；项目连仓 / 跨项目记忆 / 知识图谱 / 攻性防壁交互控制面已随包（`/api/siqqis/subrepos*`、`/api/siqqis/memory*`、`/api/siqqis/kg/*`、`/api/siqqis/firewall/control/*`）。下文 0.x 条目中出现的「8099 / 40 条公开路由 / limb registry 缺测」为当时快照；现役以 [CORE_RUNTIME.md](CORE_RUNTIME.md) 与 [SINGLE_RELEASE_PACKAGE.md](SINGLE_RELEASE_PACKAGE.md) 为准。
+> **0.6.1 现役口径**：单发行包 = 桌宠具身 + 内嵌 `siqqis-core`（本机 8899，**47 路由**）；不再拉起 8099 守护进程；身体窗口 8888 为可选解剖视图（`launch.py`）；项目连仓 / 跨项目记忆 / 知识图谱 / 攻性防壁交互控制面已随包（`/api/siqqis/subrepos*`、`/api/siqqis/memory*`、`/api/siqqis/kg/*`、`/api/siqqis/firewall/control/*`）。下文 0.x 条目中出现的「8099 / 40 条公开路由 / limb registry 缺测」为当时快照；现役以 [CORE_RUNTIME.md](CORE_RUNTIME.md) 与 [SINGLE_RELEASE_PACKAGE.md](SINGLE_RELEASE_PACKAGE.md) 为准。
 
 ## 0. 状态图例
 
@@ -131,7 +131,7 @@
 | KG / 793 | `PARTIAL` | `/api/siqqis/engine-health/793`、skill-tree | 数据取决于本地索引 |
 | 代码事实层 | `PARTIAL` | 内部脚本 | 公开 engine 不含完整索引产物 |
 | 蒸馏 / 写轮眼 | `INTERNAL` | 内部脚本 | 无公共 UI |
-| 对话历史 | `LIVE` | `/api/siqqis/chat/history` | 与 core 同根 |
+| 对话工作台 | `LIVE` | `/api/siqqis/chat/sessions*`、`/approvals/*/decide`、`/api/pet/chat/*` | SQLite `chat.db` 单源；ReAct/持久审批单源/停止超时/事件审计；旧 history 兼容保留 |
 | 本地知识图谱 | `LIVE` | `/api/siqqis/kg/{summary,search,node,rebuild}`、左栏「知识」 | docs/repos/code/memory 图；Wenpu 兼容；调度刷新 |
 | 成长投影 | `LIVE` | `/api/siqqis/growth` | 技能树/上下文增益 |
 | 演化待决 | `LIVE` | `/api/siqqis/evolution/pending` | 卡片数据源 |
@@ -175,7 +175,7 @@
 |---|---|---|---|
 | 公共 engine | `LIVE` | `engine/` | 生命服务 + 公开 API |
 | 公共 UI | `LIVE` | `ui/` | 身体页/聊天/卡片/胶囊 |
-| 公开 API | `LIVE` | `siqqis-core` 46 路由（`/healthz` + 35 数据 + 2 LLM） | core 剖面精确契约；旧 40 条为历史 full 面 |
+| 公开 API | `LIVE` | `siqqis-core` 47 路由（`/healthz` + 44 数据 + 2 LLM；含轻量 ReAct 工作台 9 条会话/审批/停止路由） | core 剖面精确契约；旧 40 条为历史 full 面 |
 | plugin manifest | `READY` | `siqqis.plugin.json` | 已补 chat/growth/live/health |
 | quickstart | `READY` | `quickstart.json` | 能力状态已分层 |
 | install.py | `LIVE/PARTIAL` | `install.py` | 真实复制 payload、回执、升级保留数据；宿主扩展注册未验证 |

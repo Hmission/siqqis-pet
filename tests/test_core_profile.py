@@ -28,6 +28,7 @@ EXPECTED_CORE_ROUTES = {
     "/api/siqqis/chat/sessions/{session_id}/todos",
     "/api/siqqis/chat/sessions/{session_id}/compact",
     "/api/siqqis/chat/sessions/{session_id}/close",
+    "/api/siqqis/chat/sessions/{session_id}/stop",
     "/api/siqqis/chat/approvals/{approval_id}/decide",
     "/api/siqqis/outbox",
     "/api/siqqis/outbox/{item_id}/ack",

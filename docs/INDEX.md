@@ -56,6 +56,7 @@
 | 文档 | 说明 |
 |---|---|
 | [audit/2026-12-12-pet-ui-closure-audit](audit/2026-12-12-pet-ui-closure-audit.md) | 2026-12-12 UI 闭环审计（历史快照，部分债已修） |
+| [audit/REACT_WORKBENCH_FULL_AUDIT_2026-12-28](audit/REACT_WORKBENCH_FULL_AUDIT_2026-12-28.md) | 轻量 ReAct 工作台全链路复查报告（规划落地判定 + 6D/星图/KG 排查 + P0–P2 整改方案） |
 | [handoff/2026-12-12-launcher-done](handoff/2026-12-12-launcher-done.md) | 启动器落地记录（已更名为 `硅炁桌宠.exe`） |
 | [handoff/2026-12-12-launcher-handoff](handoff/2026-12-12-launcher-handoff.md) | 启动器交接记录（历史） |
 
@@ -63,7 +64,7 @@
 
 | 文档 | 用途 |
 |---|---|
-| [design/CORE_RUNTIME](design/CORE_RUNTIME.md) | 核心运行时（siqqis-core 8899 / 46 路由 / 调度 / SQLite / 监督器 / 模型解析链） |
+| [design/CORE_RUNTIME](design/CORE_RUNTIME.md) | 核心运行时（siqqis-core 8899 / 47 路由 / 调度 / SQLite 会话库 / 监督器 / 模型解析链） |
 | [design/REACT_SELF_MANAGEMENT_PLAN](design/REACT_SELF_MANAGEMENT_PLAN.md) | 轻量 ReAct 自我管理工作台方案（现状盘点 / 迭代升级决策 / 会话与 ReAct 架构 / 波次与验收） |
 | [design/SINGLE_RELEASE_PACKAGE](design/SINGLE_RELEASE_PACKAGE.md) | 单发行包契约（0.6.1：本仓即全部服务；安装/验证/连仓/交互面/升级回滚/边界） |
 | [BRAND_NEUTRALITY_CONTRACT](BRAND_NEUTRALITY_CONTRACT.md) | 品牌中立契约（三词禁用 + 扫描器口径） |

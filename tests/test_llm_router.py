@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 import os
@@ -289,6 +290,40 @@ class LlmRouterTests(unittest.TestCase):
             "outbox": {"available": True, "counts": {"raw_unread": 1}},
         }
 
+    def test_chat_once_with_tools_parses_cache_usage(self):
+        class FakeResponse:
+            status_code = 200
+            text = ""
+
+            def json(self):
+                return {
+                    "choices": [{"message": {"content": "好", "reasoning_content": "想", "tool_calls": []}}],
+                    "usage": {"prompt_tokens": 100, "completion_tokens": 10, "total_tokens": 110,
+                              "prompt_cache_hit_tokens": 40, "prompt_tokens_details": {"cached_tokens": 35}},
+                }
+
+        class FakeClient:
+            def __init__(self, *a, **kw):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *a):
+                return False
+
+            async def post(self, *a, **kw):
+                return FakeResponse()
+
+        cfg = {"endpoint": "http://127.0.0.1:9/v1", "model": "m", "api_key": "k", "timeout_s": 5}
+        with mock.patch("httpx.AsyncClient", FakeClient):
+            res = asyncio.run(llm_router._chat_once_with_tools(cfg, [{"role": "user", "content": "hi"}], []))
+        self.assertEqual(res["reasoning"], "想")
+        self.assertEqual(res["usage"]["input_tokens"], 100)
+        self.assertEqual(res["usage"]["output_tokens"], 10)
+        self.assertEqual(res["usage"]["cache_tokens"], 40)
+        self.assertEqual(res["usage"]["total_tokens"], 110)
+
     def test_deterministic_read_tool_streams_events_and_injects_snapshot(self):
         from siqqis_core.services.siqqis import chat_tools
 
@@ -316,6 +351,7 @@ class LlmRouterTests(unittest.TestCase):
         self.assertIn("工具 system_status 实时结果", joined)
 
     def test_write_action_requires_confirmation_and_runs_after_confirm(self):
+        from siqqis_core.services.siqqis import chat_session_store as store
         from siqqis_core.services.siqqis import chat_tools
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -328,14 +364,14 @@ class LlmRouterTests(unittest.TestCase):
                 self.assertIn('"needs_confirmation": true', r1.text)
                 self.assertIn('"phase": "recon"', r1.text)
                 self.assertEqual(exec_mock.call_count, 0)
-                pending = chat_tools.get_pending("confirm-1")
+                pending = store.get_pending_approval("confirm-1")
                 self.assertIsNotNone(pending)
                 self.assertEqual(pending["tool"], "firewall_action")
                 r2 = self.client.post("/api/llm/think-stream", json={"question": "确认", "session_id": "confirm-1"})
                 self.assertIn('"tool_fire": true', r2.text)
                 self.assertIn("已执行", r2.text)
                 self.assertEqual(exec_mock.call_count, 1)
-                self.assertIsNone(chat_tools.get_pending("confirm-1"))
+                self.assertIsNone(store.get_pending_approval("confirm-1"))
 
     def test_confirm_remember_writes_memory_and_audit(self):
         from siqqis_core.services.siqqis import chat_tools
@@ -385,6 +421,7 @@ class LlmRouterTests(unittest.TestCase):
         self.assertEqual(len(call_count), 2)
 
     def test_native_write_tool_stages_confirmation_without_executing(self):
+        from siqqis_core.services.siqqis import chat_session_store as store
         from siqqis_core.services.siqqis import chat_tools
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -401,9 +438,9 @@ class LlmRouterTests(unittest.TestCase):
                     mock.patch.object(llm_router, "_chat_once_with_tools", fake_tools), \
                     mock.patch.object(chat_tools, "execute_confirmed_action") as exec_mock:
                 s = self.client.post("/api/llm/think-stream", json={"question": "现在整体感觉如何", "session_id": "native-write-1"})
+                pending = store.get_pending_approval("native-write-1")
         self.assertIn('"needs_confirmation": true', s.text)
         self.assertEqual(exec_mock.call_count, 0)
-        pending = chat_tools.pop_pending("native-write-1")
         self.assertIsNotNone(pending)
         self.assertEqual(pending["tool"], "remember")
         self.assertEqual(pending["args"]["content"], "偏好中文")
@@ -434,7 +471,7 @@ class LlmRouterTests(unittest.TestCase):
         paths = {str(getattr(rt, "path", "")) for rt in self.app.routes}
         self.assertIn("/api/llm/ask", paths)
         self.assertIn("/api/llm/think-stream", paths)
-        self.assertEqual(len(paths), 46)
+        self.assertEqual(len(paths), 47)
 
 
 if __name__ == "__main__":

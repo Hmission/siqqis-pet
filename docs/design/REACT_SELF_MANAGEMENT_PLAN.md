@@ -1,6 +1,6 @@
 # 硅炁轻量 ReAct 自我管理工作台方案
 
-> 状态：已实施（W0–W4，2026-12-28；待提交/实机验收后封版） · 基线：`F:\SiqqisPet` @ `584a54d` / v0.6.1 · 日期：2026-12-28
+> 状态：W0–W4 + 审计 P0/P1/P2 整改已实施（2026-12-28；以实机/打包证据封版） · 基线：`F:\SiqqisPet` / v0.6.1 · 日期：2026-12-28
 > 关联：[CORE_RUNTIME.md](CORE_RUNTIME.md) · [SINGLE_RELEASE_PACKAGE.md](SINGLE_RELEASE_PACKAGE.md) · [EMBODIMENT_CHAT_CONTRACT.md](../ui/EMBODIMENT_CHAT_CONTRACT.md) · [CAPABILITY_MATRIX.md](CAPABILITY_MATRIX.md) · [PET_INTERACTION_AUDIT.md](../ui/PET_INTERACTION_AUDIT.md)
 
 ## 0. 结论先行
@@ -10,7 +10,7 @@
 1. **定位**：桌宠对话窗升级为“轻量 IDE 式硅炁自我管理工作台”——用 ReAct 多步对话管理硅炁自身（系统、治理、防壁、连仓项目、记忆、知识图谱、待办、邮件、成长、天眼），并具备 IDE 级会话管理与全生命周期治理。
 2. **路线**：保留现有 Electron 桌宠 + Python `siqqis-core`（8899）单栈；新增 3 个 core 模块 + 1 个 SQLite 会话库 + 会话 API + 工作台 UI；现有 P0/P1/P2 对话工具链、SSE 协议、写闸门、审计全部复用。
 3. **不做的**：不复制/兼容 DSH，不搬 DSH 会话格式/Cordis 插件/子代理工作流；不加代码文件编辑/终端/Shell 工具；不新增第二个常驻运行时。
-4. **结果**：会话真实落盘、多会话工作台、ReAct 步骤与推理可见、计划/待办/目标、持久审批、上下文压缩与用量、收口/交接摘要；对话回答仍只读/受控写，安全边界不破。
+4. **结果**：会话真实落盘、多会话工作台、ReAct 步骤与推理可见、待办/压缩/收口/交接导出、记忆候选确认、持久审批单源、停止/总超时、模式/权限选择与事件审计；对话回答仍只读/受控写，安全边界不破。
 
 ---
 
@@ -20,7 +20,7 @@
 
 | 路线 | 做法 | 代价/风险 | 结论 |
 |---|---|---|---|
-| A. 重写新 Agent 运行时 | 新建 Node/Python Harness，替换 `llm_router`/`chat_body`/UI | 丢掉已沉淀的 46 路由、103 项 Python 测试、82 项 Node/Electron 门禁、P0/P1/P2 工具链、写闸门与审计；双运行时运维 | 不选 |
+| A. 重写新 Agent 运行时 | 新建 Node/Python Harness，替换 `llm_router`/`chat_body`/UI | 丢掉已沉淀的 47 路由、核心单测/Node/Electron 门禁、P0/P1/P2 工具链、写闸门与审计；双运行时运维 | 不选 |
 | B. 搬 DSH / 做兼容 | 引入 DSH 内核/会话 v4/插件体系 | 244MB 桌面壳、许可与版本漂移、旧病（串行钩子、上下文只增不减）一起搬入，偏离“轻量自我管理” | 不选 |
 | C. 存量迭代升级 | 原栈加模块：SQLite 会话库 + ReAct 编排 + 上下文引擎 + 会话 API + 工作台 UI | 需做路由/契约同步与 UI 扩展，但改动收敛、可逐波验收、可回滚 | **选** |
 
@@ -53,12 +53,12 @@
 ### 2.2 Core 运行时与路由
 
 - `api/serve.py` 有 `full`（8888 全量）与 `siqqis-core` 两个剖面；core 由 `api/siqqis_core_router.py` 显式组装，只挂消费面路由，不加载 8 个 dev body（`mind_body`/`north_star_body`/`blocks_body`/`nodes_body`/`model_health_body`/`organization_health_body`/`life_chain_body`/`dashboard_snapshot`）。
-- 当前 `siqqis-core` 路由 **46 条**（`/healthz` + 35 数据路由 + 2 条 LLM 路由）：
+- 当前 `siqqis-core` 路由 **47 条**（`/healthz` + 44 数据路由 + 2 条 LLM 路由）：
   - 观测/状态：`observation`、`skyeye`、`vitals`、`knowledge/overview`
   - 治理动作：`firewall/situation`、`firewall/control/{status,confirm,apply}`、`evolution/{pending,accept,reject}`、`outbox/*`、`subrepos/*`、`memory/*`、`kg/*`
-  - 对话：`/api/siqqis/chat/{stream,history}` + `/api/llm/{ask,think-stream}`
+  - 对话：`/api/siqqis/chat/{stream,history}` + 会话工作台 9 条（`sessions`、`sessions/{id}`、`messages`、`runs`、`todos`、`compact`、`close`、`stop`、`approvals/{id}/decide`）+ `/api/llm/{ask,think-stream}`
   - 防壁诱饵：`/api/honey/*` 3 条
-- 路由契约真源：`CORE_EXACT_PATHS`（`api/siqqis_core_router.py`）+ `tests/test_core_profile.py` + `test_llm_router.py`/`test_core_memory.py`/`test_product_kg.py` 的 `len(paths)==38` 断言 + `product_invariants_probe.py` 的 `routes_subset`。
+- 路由契约真源：`CORE_EXACT_PATHS`（`api/siqqis_core_router.py`）+ `tests/test_core_profile.py` + `test_llm_router.py`/`test_core_memory.py`/`test_product_kg.py` 的 `len(paths)==47` 断言 + `product_invariants_probe.py` 的 `routes_subset` + `docs/design/organ_manifest.json::core_routes` 双向校验。
 - 核心后台：`core_scheduler.py` 每周期（默认 2h）跑治理快检、8 条产品硬不变量、反馈健康、连仓脉动、知识图谱刷新、防壁 detector、宿主记忆导入（6h due）、周度复盘（7d due）、RSI 五相位、收件箱周期摘要；状态落 `engine/data/runtime/siqqis_core_scheduler_state.json`。
 
 ### 2.3 数据面
@@ -70,7 +70,7 @@
 | `engine/data/knowledge_graph.json` + `doc_index.json` + `kg_slices/` | 产品知识图谱与文档索引（`build_product_kg.py` 派生） | 只读派生，保留完整文件 |
 | `engine/data/runtime/` | `siqqis_core_scheduler_state.json`、`repo_pulse.json`、`pet_activity*`、supervisor lock、防壁令牌 | 运行态与锁；不混业务表 |
 | `engine/data/firewall/` | `arsenal.runtime.yaml`、`latest_verdict.json`、`attack_log.jsonl`、`honeypot` 产物 | 运行期覆盖/审计 |
-| `engine/data/chat/` | 仅 `actions.jsonl`（对话受控动作审计，已实现） | **缺口：没有会话/消息/运行/审批持久化库** |
+| `engine/data/chat/` | `actions.jsonl`（动作审计）+ `chat.db`（会话/消息/运行/步骤/审批/待办/检查点/事件/用量，W1 已落地） | 会话库为唯一真源；WAL + `schema_migrations` |
 | `engine/data/session*`、`engine/data/session_context/` | 母仓历史遗留数据/桥接文件 | 不在 product core 主链，不作为新会话真源 |
 
 **数据层决策**：新增独立 `engine/data/chat/chat.db`（SQLite WAL，单写者），不改 `siqqis_core.db`/`memories.db`；`actions.jsonl` 保留为动作审计，不替代会话库。
@@ -183,14 +183,17 @@ siqqis-core (FastAPI, 127.0.0.1:8899)
 chat_sessions(
   id TEXT PK, title TEXT, title_source TEXT DEFAULT 'auto',
   mode TEXT DEFAULT 'assistant',            -- assistant|governance|readonly|patrol
-  permission TEXT DEFAULT 'standard',       -- readonly|standard|autonomous
+  permission TEXT DEFAULT 'standard',       -- readonly|standard
   status TEXT DEFAULT 'active',             -- active|archived
   pinned INTEGER DEFAULT 0,
   summary TEXT, summary_until_message_id INTEGER,
-  goal_json TEXT, plan_json TEXT,
   message_count INTEGER DEFAULT 0, context_tokens_est INTEGER DEFAULT 0,
   last_run_at TEXT, closed_at TEXT, archived_at TEXT, deleted_at TEXT,
   created_at TEXT, updated_at TEXT, metadata_json TEXT
+)
+
+chat_session_events(
+  id TEXT PK, session_id TEXT, event TEXT, payload_json TEXT, created_at TEXT
 )
 
 chat_messages(
@@ -246,7 +249,7 @@ schema_migrations(version INTEGER PK, applied_at TEXT, note TEXT)
 - 思考：`{"type":"thinking","kind":"reasoning","content":"...","duration_ms":N,"step":N}`（`chat_body` 仍映射为现有 `set kind=thinking`/`thinking` 兼容形态）。
 - 动作/结果：`tool_call{tool,args,step,pending,approval_id?}`、`tool_result{tool,ok,result,error,step}`。
 - 审批：`approval{approval_id,session_id,run_id,tool,summary,risk,expires_at}` + `done{phase:"recon",needs_confirmation:true,approval_id}`；确认/取消可沿用文本词（兼容旧前端）或走审批决定接口。
-- 会话/上下文事件：`session{event:"title_updated|compacted|closed|archived"}`、`context{percent,tokens,budget,compacted}`、`plan{todos:[...]}`、`usage{tokens_in,tokens_out,total_ms}`。
+- 会话/上下文事件：会话事件落 `chat_session_events`（created/title_updated/mode_changed/permission_changed/status_changed/pinned_changed/compacted/closed/stopped）；SSE 发 `session{event:"title_updated|stopped"}`、`context{event:"compacted",percent,tokens,budget}`、`approval{...}`；待办通过 `/todos` API/`session_plan` 工具读写（不设独立 goal/plan 字段）。
 - `done`：保留 `ok,response,phase,needs_confirmation,tool_calls,iterations,tool_fire,needs_continue,artifacts,duration_ms`；新增 `run_id,approval_id?,context_percent?,usage?`。
 - 错误：`error{message,code?}`，保持现有失败诚实与中文映射。
 
@@ -277,7 +280,7 @@ schema_migrations(version INTEGER PK, applied_at TEXT, note TEXT)
 ```
 
 - 确定性意图兜底保留（现有 `detect_action`/`detect_read_tools`）：即使模型不支持原生 tools 或用本地小模型，系统状态查询/受控动作仍可用；原生 `tools` 循环失败自动降级。
-- 写动作永不直接执行；`permission=autonomous` 也仍需走审批记录（可自动批准策略但保留审计），默认 `standard`。
+- 写动作永不直接执行；权限只保留 `readonly`（拒绝写动作）与 `standard`（写动作必须持久审批 + 用户确认），默认 `standard`。
 - 取消：前端 abort/关闭或“取消”词 → run 标 `interrupted`；已执行动作不回滚（在摘要写明）。
 
 ### 3.6 上下文与用量
@@ -291,9 +294,9 @@ schema_migrations(version INTEGER PK, applied_at TEXT, note TEXT)
   6. 实时系统快照（复用 `chat_tools.build_system_context`，≤2400 字）
   7. 当前问题 + 必要工具结果
 - **预算**：默认 32k tokens（`SIQQIS_CHAT_CONTEXT_BUDGET_TOKENS` 可覆盖；模型配置可扩展 `context_window`）；估算规则：中英混合字符/token 近似 + 工具结果/思考/消息分项。
-- **自动压缩**：超过预算 70% 时，将较早消息（保留最近 8 轮）摘要为 `session.summary` + `chat_checkpoints`；摘要由模型生成（失败则本地抽取标题/结论/待办/动作清单，不编造）；完整消息仍保留，UI 可翻页。
+- **自动压缩**：超过预算 70% 时，将较早消息（保留最近 8 轮）摘要为 `session.summary` + `chat_checkpoints`；本版摘要仅本地抽取（`source=local_extract`，不冒充模型生成），不编造；完整消息仍保留，UI 可翻页加载更早。
 - **手动压缩**：顶栏会话菜单「整理上下文」/ 对话命令「整理上下文」触发；返回压缩前后 token、保留轮数、检查点 id。
-- **用量**：每轮记录 `input/output/cache`（供应商返回优先，否则 `estimated:true`）、耗时、工具次数、审批次数；会话概览与全局汇总可查；不记 API Key/原文外泄。
+- **用量**：每轮记录 `input/output/cache_tokens`（供应商返回优先，解析 prompt_cache_hit_tokens/cached_tokens；否则估算并标 `estimated:true`）、耗时、工具次数、审批次数；会话详情与会话列表 `usage` 全局汇总可查；不记 API Key/原文外泄。
 - **稳定前缀**：压缩不重写 system/tool 定义；只在摘要区更新，尽量保 provider KV cache。
 
 ### 3.7 会话生命周期与“全生命周期治理”
@@ -309,7 +312,7 @@ schema_migrations(version INTEGER PK, applied_at TEXT, note TEXT)
   - 收口（生成结构化摘要：目标/决策/已做动作/未决/待办/产物）
   - 交接摘要（`handoff`：复制/导出 Markdown/JSON，供新会话或人看）
   - 记忆候选（从收口摘要提取候选，**默认只展示，用户勾选确认后写 `memories.db`**）
-- 每个会话概览：标题、模式、权限、消息数、最近活动、摘要、目标/计划/待办完成度、上下文占用、token 用量、审批数、活动轨迹。
+- 每个会话概览：标题、模式、权限、消息数、最近活动、摘要、待办完成度、上下文占用、token/缓存用量、审批数、活动轨迹与近期事件。
 - 审计：run/steps/approvals 全量留存；收口/删除/权限变更写会话事件；`actions.jsonl` 留系统动作审计。
 
 ### 3.8 模式与权限
@@ -325,27 +328,27 @@ schema_migrations(version INTEGER PK, applied_at TEXT, note TEXT)
 |---|---|
 | `readonly` | 仅只读工具；写动作直接拒绝并说明 |
 | `standard` | 读工具直接执行；写动作必须持久化审批 + 用户确认 |
-| `autonomous` | 显式开启；写动作可自动批准但逐条写 `chat_approvals` 与 `actions.jsonl`（红色提示，可随时改回 standard） |
 
 切换模式/权限需在会话头显式操作并写会话事件/审计；不静默提升。
 
 ### 3.9 Core API 与桌宠代理
 
-核心新增（唯一路径预计 38 → 46，W0 冻结）：
+核心接口（实测 38 → 47；工作台 9 条路径含 stop）：
 
 | 方法/路径 | 作用 |
 |---|---|
-| `GET /api/siqqis/chat/sessions` | 列表（`status=active|archived`、`q`、`limit`、`offset`、排序） |
+| `GET /api/siqqis/chat/sessions` | 列表（`status=active|archived`、`q`、`limit`、`offset`、排序）+ 全局 `usage`（含 `cache_tokens`） |
 | `POST /api/siqqis/chat/sessions` | 创建会话（可选 title/mode/permission） |
-| `GET /api/siqqis/chat/sessions/{session_id}` | 会话详情（摘要/目标/待办统计/用量/最近 run） |
+| `GET /api/siqqis/chat/sessions/{session_id}` | 会话详情（摘要/待办/用量/事件/待确认审批/最近 run/检查点） |
 | `PATCH /api/siqqis/chat/sessions/{session_id}` | 改名/置顶/归档/恢复/模式/权限 |
 | `DELETE /api/siqqis/chat/sessions/{session_id}` | 软删；`?purge=true` 彻底删除（需二次确认参数/UI） |
 | `GET /api/siqqis/chat/sessions/{session_id}/messages` | 分页消息（`before_id` / `limit`，返回 `has_more`、`total`） |
 | `GET /api/siqqis/chat/sessions/{session_id}/runs` | 运行/步骤/审批/用量（只读活动记录） |
 | `GET/PATCH /api/siqqis/chat/sessions/{session_id}/todos` | 读取/更新待办（`PATCH` 仅状态/文本） |
 | `POST /api/siqqis/chat/sessions/{session_id}/compact` | 手动整理上下文（摘要+检查点） |
-| `POST /api/siqqis/chat/sessions/{session_id}/close` | 收口（`handoff=true` 同时生成交接摘要；`archive=true` 可选归档） |
-| `POST /api/siqqis/chat/approvals/{approval_id}/decide` | 持久审批决定（`approve|reject`） |
+| `POST /api/siqqis/chat/sessions/{session_id}/close` | 收口（`handoff=true` 同时生成交接摘要；`archive=true` 可选归档；返回记忆候选） |
+| `POST /api/siqqis/chat/sessions/{session_id}/stop` | 停止当前 running run（置 `interrupted` + 检查点 reason=user_stop + assistant 提示） |
+| `POST /api/siqqis/chat/approvals/{approval_id}/decide` | 持久审批决定（`approve|reject`）；与 stream 确认/取消共用 `chat_approval_service` 单源执行/步骤/审计/回复 |
 
 - 兼容旧端点：`POST /api/siqqis/chat/stream`（可带/不带 session_id；无 id 时首次发送创建并 `meta.session_id` 返回）、`GET /api/siqqis/chat/history`（有 id 返回新库消息，无 id 返回会话摘要列表/旧行为兼容）、`/api/llm/ask`、`/api/llm/think-stream`。
 - 桌宠代理新增 `/api/pet/chat/sessions*`（GET 只读透传；POST/PATCH/DELETE 必过同源+JSON+`x-pet-token` 写闸门）；会话 id 校验 `^[A-Za-z0-9_.:-]{1,80}$`；消息 ≤4000 字、history 兼容上限不变。
@@ -354,10 +357,10 @@ schema_migrations(version INTEGER PK, applied_at TEXT, note TEXT)
 ### 3.10 工作台 UI
 
 - 小窗默认保留现有对话卡片；点击「展开工作台」进入三栏：
-  - **左栏会话**：`新对话` 按钮、搜索框、筛选（活跃/已归档）、会话项（标题、时间、消息数、置顶/归档标记、上下文小条）；行内菜单：重命名/置顶/归档/删除（两段确认）。
-  - **顶栏**：会话标题（可点改）、模式选择、权限档、模型芯片、上下文占用（`上下文 18%`）、会话菜单（整理上下文/收口/交接摘要/导出）、关闭。
-  - **中栏**：消息流（Markdown）、思考折叠（含耗时）、动作/结果行、审批卡片（按钮「确认执行 / 取消 / 改方案」，持久化，切会话回来仍在）、继续条、上下文整理事件条、错误气泡、输入区（发送/停止）。
-  - **右抽屉**（三 tab，默认折叠）：`计划与待办`（待办勾选/状态、目标）、`会话概览`（摘要、消息数、上下文/用量、模式/权限）、`活动记录`（run/steps/审批只读）。
+  - **左栏会话**：`新对话` 按钮、搜索框、筛选（活跃/已归档）、会话项（标题、时间、消息数、置顶/归档标记）；行内菜单：重命名/置顶/归档/删除（软删两段确认）/彻底删除（两段确认）；底部显示全局用量。
+  - **顶栏**：会话标题（可点改）、模式选择、权限档（只读/标准）、模型芯片、上下文占用（`上下文 18%`）、工作台开关、模型设置、关闭。
+  - **中栏**：消息流（Markdown）、加载更早（`before_id` 分页合并）、思考折叠（含耗时）、动作/结果行、审批卡片（确认执行/取消/改方案 + 风险/有效至）、继续条、上下文整理事件条、错误气泡、输入区（发送/停止；停止调用 `/stop` 并中止流）。
+  - **右抽屉**（四 tab，默认折叠）：`计划待办`（待办勾选/状态）、`会话概览`（摘要、消息数、上下文/用量/缓存、模式/权限、近期事件）、`活动记录`（run/steps/审批只读）、`交接`（摘要预览/复制/导出 Markdown/JSON + 记忆候选确认保存到记忆库）。
 - 空态/缺源/未配置模型/关闭态沿用现有诚实规则与中文文案；不出现 `recon/exec/run/FSM` 等内部术语（可显示「思考中/执行步骤/等待确认/已整理」）。
 - 页面窄时左栏/右抽屉改浮层；不影响桌宠其他面板与左栏排序。
 
@@ -368,8 +371,8 @@ schema_migrations(version INTEGER PK, applied_at TEXT, note TEXT)
 - **旧接口**：保留现有 `/api/siqqis/chat/stream` 请求/SSE 字段；旧前端不发新字段也能工作；`session_id` 为空按旧行为创建会话并在 `meta` 返回。
 - **旧历史**：`GET /api/siqqis/chat/history` 改为读 `chat.db`；无记录返回 `messages: []` + `empty_reason` 诚实；不伪造历史。
 - **旧 localStorage**：`king_current_session_id` 仍可读；加载不到会话时清空为草稿新对话，不报错。旧会话恢复为空不影响使用。
-- **旧审批**：`chat_tools` 进程内待确认台账被 `chat_approvals` 取代；保留兼容读取（若存在旧台账则迁移/丢弃，不重复执行）。
-- **旧工具**：`chat_tools` 的 14 读/12 写名称与语义不变；新会话工具增量注册；`capabilities_status` 输出更新。
+- **旧审批**：`chat_tools` 进程内待确认台账已移除；审批唯一入口 `chat_approval_service`（SQLite `chat_approvals` 单源）；stream 与 HTTP 决定同构执行/步骤/审计/回复。
+- **旧工具**：既有工具名与语义不变；会话 3 读 + 6 写工具拆至 `chat_session_tools.py` 并注册（17 读/18 写，共 35 个工具）；`capabilities_status` 输出更新。
 - **迁移安全**：`chat.db` 自动建表/版本迁移；异常不破坏其他库；`engine/data` 升级保留；无 DSH/外部数据导入。
 - **回滚**：W1–W3 各波保持旧 `/api/llm/*` 入口可退；如新会话库异常可停用新路由回退到旧 `llm_router`（旧代码保留在 git 历史，不物理删除）；`actions.jsonl` 不受影响。
 - **路由/契约同步**：每波改路由必须同步测试与 `product_invariants_probe`；未同步不得提交。
@@ -381,9 +384,9 @@ schema_migrations(version INTEGER PK, applied_at TEXT, note TEXT)
 | 波次 | 目标 | 主要文件/产物 | 验收 |
 |---|---|---|---|
 | **W0 契约冻结** | 冻结会话/ReAct/审批/上下文/路由/权限/迁移 | 新增 `docs/ui/EMBODIMENT_CHAT_SESSION_CONTRACT.md`；更新 `EMBODIMENT_CHAT_CONTRACT.md`、本方案状态；路由清单与测试计划 | 文档评审通过；旧接口兼容清单明确；无代码改动 |
-| **W1 会话库 + 多会话工作台** | 会话真实落盘 + 完整 CRUD + 左栏/顶栏 | `chat_session_store.py`、`chat_session_router.py`、`chat_body.py` 历史/流式落盘、`main.js` 代理、`chat_client.js`/`index.html`/`chat.css`、`embodiment_bridge.js` | `test_chat_session_store.py`（建表/CRUD/分页/搜索/软删/并发/迁移）；Electron 多会话新建/切换/改名/置顶/归档/删除/搜索/刷新持久；旧 history 不报错；路由契约 38→46 同步 |
-| **W2 ReAct 引擎 + 持久审批 + 上下文初版** | 统一引擎、步骤可视、断点续跑 | `chat_react.py`、`chat_context.py`、`chat_tools.py` 审批/工具元数据、`llm_router.py` 委托、前端步骤链/审批卡/继续/停止/上下文芯片 | `test_chat_react.py`（reasoning/tool loop/8 轮/6 工具上限/审批暂停恢复/重启后确认/继续/取消/会话锁/确定性兜底）；DS4.1 实机多步工具链；现有 `test:chat` 21 项回归 + 新增用例 |
-| **W3 生命周期治理** | 计划待办/目标、压缩检查点、收口/交接、记忆候选、会话治理工具、右抽屉/活动记录/用量 | `chat_session_store.py` 扩展、`chat_context.py` 摘要/压缩、`chat_tools.py` 会话工具、`chat_session_router.py` compact/close/todos、前端右抽屉/菜单/摘要/待办/导出 | 自动/手动压缩前后完整历史可回放；检查点/摘要正确；待办/计划/审批与 run 关联；收口/记忆候选/审计一致；缺源诚实；Python 单测新增通过 |
+| **W1 会话库 + 多会话工作台** | 会话真实落盘 + 完整 CRUD + 左栏/顶栏 | `chat_session_store.py`、`chat_session_router.py`、`chat_body.py` 历史/流式落盘、`main.js` 代理、`chat_client.js`/`index.html`/`chat.css`、`embodiment_bridge.js` | `test_chat_session_store.py`（建表/CRUD/分页/搜索/软删/并发/迁移）；Electron 多会话新建/切换/改名/置顶/归档/删除/搜索/刷新持久；旧 history 不报错；路由契约 38→47 同步 |
+| **W2 ReAct 引擎 + 持久审批 + 上下文初版** | 统一引擎、步骤可视、断点续跑 | `chat_react.py`、`chat_context.py`、`chat_tools.py` 审批/工具元数据、`llm_router.py` 委托、前端步骤链/审批卡/继续/停止/上下文芯片 | `test_chat_react.py`（reasoning/tool loop/8 轮/6 工具上限/审批暂停恢复/重启后确认/继续/取消/超时/会话锁/确定性兜底）；DS4.1 实机多步工具链；现有 `test:chat` 21 项回归 + 新增用例 |
+| **W3 生命周期治理** | 待办、压缩检查点、收口/交接、记忆候选确认、交接导出、会话治理工具、右抽屉/活动记录/全局用量 | `chat_session_store.py` 扩展、`chat_context.py` 摘要/压缩、`chat_tools.py` 会话工具、`chat_session_router.py` compact/close/todos、前端右抽屉/菜单/摘要/待办/导出 | 自动/手动压缩前后完整历史可回放；检查点/摘要正确；待办/审批与 run 关联；收口/记忆候选确认/导出/审计一致；缺源诚实；Python 单测新增通过 |
 | **W4 回归与发布** | 全量门禁、实机、文档、打包 | 更新 README/INDEX/CORE_RUNTIME/CAPABILITY_MATRIX/`PET_INTERACTION_AUDIT`、`CORE_RUNTIME` 路由数、`product_invariants_probe`/preflight/acceptance 文案、打包 | `test:core`、`npm test`、`verify`、`verify:core`、`test:chat`、`test:panels`、`test:ui`、`test:home-guard`、release_check 7/7、实机长跑+重启持久、重建 0.6.1 无资产包与证据 |
 
 ### W1 新增文件与测试清单（细化）
@@ -450,24 +453,25 @@ schema_migrations(version INTEGER PK, applied_at TEXT, note TEXT)
 | DS4.1 reasoning/tool 字段差异 | 适配层兼容 `reasoning_content/reasoning`；缺则省略不编造；原生 tools 失败降级确定性/普通对话 |
 | 流式中断/关闭/重启留下僵尸 run | 启动恢复把 `running` 标 `interrupted`；`checkpoint_json` 支持继续；前端停止/关闭发取消 |
 | 压缩丢关键信息 | 完整消息永久保留 SQLite；摘要仅附加；检查点可回看；失败回落本地抽取并如实标注 |
-| 审批绕过风险 | 写动作唯一入口 `chat_approvals`；旧内存台账移除；所有动作写 `actions.jsonl`；`autonomous` 也留审批记录 |
+| 审批绕过风险 | 写动作唯一入口 `chat_approvals`（`chat_approval_service`）；旧内存台账已移除；所有动作写 `actions.jsonl`；权限仅 `readonly/standard` |
 | 旧 `chat_store` 残留 | 新库为唯一真源；旧 `king_console.chat_store` 不再在 core 主链调用；保留回滚开关 |
 | 范围膨胀 | 严格按 W1→W4；每波独立验收；不在本方案加 DSH 兼容/子代理/文件工具 |
-| 文件体量 | `chat_session_store/chat_context/chat_react` 分文件、`chat_client.js` 超体量时拆会话模块；遵守现有代码卫生与测试约束 |
+| 文件体量 | 会话工具拆 `chat_session_tools.py`、审批拆 `chat_approval_service.py`、前端会话展示/交接工具拆 `chat_sessions.js`；遵守现有代码卫生与测试约束 |
 
 ---
 
-## 8. 下一步
+## 8. 下一步（已完成）
 
-1. 确认本方案（尤其路由 38→46、聊天持久化库位置、权限档/模式默认值、是否接受“先 W1 会话+工作台、W2 ReAct、W3 治理”节奏）。
-2. 确认后先执行 **W0**：落 `docs/ui/EMBODIMENT_CHAT_SESSION_CONTRACT.md`，更新 `EMBODIMENT_CHAT_CONTRACT.md` / `docs/INDEX.md`，冻结 schema 与路由清单。
-3. 再按 W1 → W4 逐波实现、跑门禁、实机验证与更新文档/包。
-
+本方案已按 **W0 → W4 + 审计 P0/P1/P2 整改** 执行完毕；状态与证据见 §9 与审计报告 [REACT_WORKBENCH_FULL_AUDIT_2026-12-28.md](../audit/REACT_WORKBENCH_FULL_AUDIT_2026-12-28.md) §7。后续演进（若需要）单开波次，不把新承诺回填为“已完成”。
 
 ---
 
-## 9. 实施记录（2026-12-28）
+## 9. 实施记录（2026-12-28，含审计整改）
 
-- 已实现：`chat_session_store.py`（SQLite 会话/消息/运行/步骤/审批/待办/检查点/用量，默认 `engine/data/chat/chat.db`，`SIQQIS_CHAT_DB` 隔离）；`chat_context.py`（预算/摘要/检查点/收口/候选）；`chat_react.py`（ReAct 8 轮/6 工具、reasoning/usage、持久审批、继续/取消/会话锁）；`chat_session_router.py`（8 条会话/审批路由，core 38→46）；`chat_tools.py`（新增 2 只读 + 5 受控会话工具）；`chat_body.py`（历史切新库、SSE 增量字段）；`main.js`（`/api/pet/chat/sessions*` 写闸门代理）；`embodiment_bridge.js`（会话桥函数）；`index.html`/`chat_client.js`/CSS（工作台三栏 + 会话生命周期/右抽屉）。
-- 文档：新增 `docs/ui/EMBODIMENT_CHAT_SESSION_CONTRACT.md`，更新 `EMBODIMENT_CHAT_CONTRACT.md`、`CORE_RUNTIME.md`、`SINGLE_RELEASE_PACKAGE.md`、`PET_INTERACTION_AUDIT.md`、`README.md`、`INDEX.md`。
-- 测试：Python 118 OK（新增 `test_chat_session_store` 6 项 + `test_chat_react` 8 项）；Node 82 pass；`test:chat` 29 PASS；`verify` PASS；其余门禁与实机验证见验收证据。
+- **会话与工作台**：`chat_session_store.py`（SQLite WAL + schema v2 迁移：移除 goal/plan 死字段、新增 `chat_session_events`、usage `cache_tokens`/`global_usage`）；`chat_session_router.py`（工作台 9 条路径 + 全局 usage/事件/停止/审批单源）；`chat_body.py` 切新库并兼容旧接口；`main.js` `/api/pet/chat/sessions*` 写闸门代理（含 stop/purge）；`embodiment_bridge.js` 会话桥函数（含 stop）。
+- **ReAct 与安全**：`chat_react.py` 实现 8 轮/6 工具、reasoning/usage（含 cache_tokens）、持久审批（经 `chat_approval_service` 单源）、单轮总超时（`SIQQIS_CHAT_TURN_TIMEOUT_S`，默认 120s → `waiting_continue`+检查点）、客户端取消（`CancelledError/GeneratorExit` → `interrupted`）、会话锁/恢复、readonly 拒写。
+- **审批单源**：新增 `chat_approval_service.py`；`chat_tools.py` 移除内存 pending 台账；`chat_session_router.decide_approval` 与 stream 确认/取消共用同一执行/步骤/审计/回复逻辑；`session_status` 等会话工具拆至 `chat_session_tools.py`；工具总数 17 读 + 18 写 = 35（新增 `session_search`/`session_handoff`）。
+- **上下文与摘要**：`chat_context.py` 自动/手动压缩 + 检查点 + 收口/记忆候选 + 会话事件集中记录；本版摘要明确为本地抽取（`local_extract`），不冒充模型生成；完整历史保留，UI 分页加载更早。
+- **工作台 UI**：`index.html`/`chat.css`/`chat_client.js` + 拆出 `chat_sessions.js`（会话展示/交接工具）；新增停止、消息分页、顶栏模式/权限选择器、审批取消/风险/有效至、交接摘要复制/导出 MD/JSON、记忆候选确认保存、彻底删除（二次确认 purge）、全局用量/近期事件；移除无消费者的 `_expanded` 富视图分支与旧 history 回退。
+- **能力登记与口径**：`organ_manifest.json` 新增 `chat.workbench`、更新 `chat.m1` 与 `core_routes`（47 条双向校验），`ORGAN_MASTER_TREE`/`CAPABILITY_MATRIX`/`CORE_RUNTIME`/`SINGLE_RELEASE_PACKAGE`/`EMBODIMENT_CHAT_CONTRACT`/`EMBODIMENT_CHAT_SESSION_CONTRACT`/`EMBODIMENT_KNOWLEDGE_OVERVIEW_CONTRACT` 同步；`starmap_query.py` 在单包回退 `organ_manifest` 生成产品图；`audit_release.py` 改为审 core manifest 双向 + 桌宠工作台面。
+- **测试**：Python 全量单测（含新增超时/取消/停止/缓存用量/全局用量/事件/审批单取消/工具搜索交接/星图/manifest 双向）；Node 82 pass；Electron `test:chat` 38 PASS（新增停止/取消审批/分页/导出/记忆候选/模式权限/彻底删除）；其余门禁与实机/打包证据见验收记录。

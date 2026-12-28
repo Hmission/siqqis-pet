@@ -383,3 +383,75 @@
 #chat-panel .hljs-deletion { color: var(--danger); }
 #chat-panel .hljs-emphasis { font-style: italic; }
 #chat-panel .hljs-strong { font-weight: 700; }
+
+
+/* 轻量 ReAct 工作台 P0/P1 交互：停止 / 分页 / 模式权限 / 交接导出 / 记忆候选 / 全局用量 */
+#chat-panel .chat-session-select {
+  height: 22px;
+  max-width: 88px;
+  box-sizing: border-box;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--plate);
+  color: var(--fg);
+  font: 10px/1.2 var(--font-body);
+  padding: 0 6px;
+  cursor: pointer;
+}
+#chat-panel .chat-session-select:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+#chat-panel .chat-load-older {
+  align-self: center;
+  margin: 6px 0 0;
+  padding: 3px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--veil);
+  color: var(--dim);
+  font: 10px/1.4 var(--font-body);
+  cursor: pointer;
+}
+#chat-panel .chat-load-older:hover { color: var(--fg); border-color: var(--focus); }
+#chat-panel .chat-load-older[hidden] { display: none !important; }
+#chat-panel .dws-chat-stop {
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--danger);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--danger);
+  font: 11px var(--font-body);
+  cursor: pointer;
+}
+#chat-panel .dws-chat-stop:disabled { opacity: 0.55; cursor: default; }
+#chat-panel .dws-chat-stop[hidden] { display: none !important; }
+#chat-panel .chat-global-usage {
+  flex: 0 0 auto;
+  padding: 6px 9px;
+  border-top: 1px dashed var(--edge);
+  color: var(--dim);
+  font: 9.5px/1.45 var(--font-body);
+  word-break: break-word;
+}
+#chat-panel .dws-confirm-risk { color: var(--warning); font: 10px/1.4 var(--font-body); }
+#chat-panel .chat-handoff-actions { padding: 6px 0 2px; }
+#chat-panel .chat-handoff-actions button { font-size: 9.5px; padding: 4px 6px; }
+#chat-panel .chat-memory-candidates { display: flex; flex-direction: column; gap: 6px; }
+#chat-panel .chat-candidate {
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  padding: 6px 7px;
+  background: var(--veil);
+}
+#chat-panel .chat-candidate button {
+  margin-top: 4px;
+  padding: 3px 7px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  font: 10px/1.2 var(--font-body);
+  cursor: pointer;
+}
+#chat-panel .chat-candidate button:hover { border-color: var(--focus); }
+#chat-panel .chat-candidate button:disabled { opacity: 0.6; cursor: default; }

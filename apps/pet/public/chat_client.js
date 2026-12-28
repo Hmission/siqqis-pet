@@ -1,34 +1,14 @@
 /**
- * 桌宠对话客户端（V20 搬自 SIQQIS_CORE 具身页；W9 恢复复用并改接桌宠具身桥 /api/pet/chat/*）
- * 来源：F:\SIQQIS_CORE\siqqis_core\static\js\siqqis_chat.js（1013 行 / 零框架 IIFE / 与 king_console 同源范式）
- * 搬过来只改"宿主适配"，协议与渲染逐字保留：
- *   - apiBase 由 window._apiOrigin/API_BASE 兜底为空 → 同源。桌宠 main.js 已把 /api/* 反代到 8899
- *     （W9 改接桌宠本机具身桥 /api/pet/chat/stream 与 /api/pet/chat/history，带写闸门令牌）。
- *   - DOM 选择器沿用 #dws-chat-*；桌宠在 #chat-panel 里按同一套 id 落 DOM（见 index.html）。
- *   - 输入：桌宠自己的底部输入条驱动（写入 #dws-chat-input 再点 #dws-chat-send），
- *     客户端自带的 .dws-chat-composer 在桌宠里是隐藏的（display:none）。
- * 渲染能力（与具身页一致）：Markdown(标题/列表/代码/引用/加粗，带 marked+hljs+DOMPurify 时升级为全量
- * GFM+高亮，缺失时自动回退自研渲染器) / 思考折叠 / 工具调用与结果卡 / 门禁·在岗·收口状态条 /
- * 确认行动条 / 续跑条。
- */
-/**
- * 硅炁桌宠对话控制器
- * 修改前置条件:
- * - 投影窗只允许改宿主侧模板与脚本，禁止改 8099 本体
- * - 发送链统一走桌宠本机写闸门 /api/pet/chat/stream（具身桥代理）
- * - 小窗（默认）: presentation=compact，SSE 为宿主映射（meta/set/token/done）
- * - 大窗（.dws-expanded）: presentation=rich，SSE 为 8099 think-stream 原样透传，宿主解析事件子集
- * - session_id 与 8099 控制台共用 localStorage key：king_current_session_id
- * 修改约束:
- * - 禁止再依赖跨端口 iframe 内部 DOM/CSS 来修布局
- * - 输入区必须由宿主 flex 布局吸底，且不展示模型选择行
- * - 展开/收起切换 presentation 自下一轮发送起生效（不在单轮内混协议）
+ * 硅炁桌宠对话客户端（轻量 ReAct 工作台 · 单发行包）
+ * 链路：桌宠本机写闸门 /api/pet/chat/stream + /api/pet/chat/sessions*（同源 + JSON + x-pet-token）。
+ * 职责：流式对话渲染（Markdown/思考折叠/动作行/审批条/继续/停止/错误诚实）、多会话工作台
+ * （左会话栏/顶栏模式权限/右治理抽屉/分页/交接导出/记忆候选确认/彻底删除）；展示与交接纯工具在 chat_sessions.js。
+ * 边界：不直连模型/不复制 DSH；只经桌宠代理访问 core；用户可见文案只使用中文产品语言。
  */
 (function () {
     var btn = document.getElementById('dws-chat-btn');
     var panel = document.getElementById('dws-chat-panel');
     var closeBtn = document.getElementById('dws-chat-close');
-    var expandBtn = document.getElementById('dws-chat-expand');
     var emptyEl = document.getElementById('dws-chat-empty');
     var messagesEl = document.getElementById('dws-chat-messages');
     var inputEl = document.getElementById('dws-chat-input');
@@ -49,6 +29,16 @@
     var todoListEl = document.getElementById('chat-todo-list');
     var overviewBodyEl = document.getElementById('chat-overview-body');
     var activityListEl = document.getElementById('chat-activity-list');
+    var loadOlderEl = document.getElementById('chat-load-older');
+    var stopBtnEl = document.getElementById('dws-chat-stop');
+    var globalUsageEl = document.getElementById('chat-global-usage');
+    var modeSelectEl = document.getElementById('chat-session-mode');
+    var permSelectEl = document.getElementById('chat-session-permission');
+    var handoffSummaryEl = document.getElementById('chat-handoff-summary');
+    var candidatesEl = document.getElementById('chat-memory-candidates');
+    var handoffCopyEl = document.getElementById('chat-handoff-copy');
+    var handoffMdEl = document.getElementById('chat-handoff-export-md');
+    var handoffJsonEl = document.getElementById('chat-handoff-export-json');
     var sideTabEls = [].slice.call(document.querySelectorAll('.chat-side-tabs [data-tab]'));
     var sidePaneEls = [].slice.call(document.querySelectorAll('.chat-side-pane[data-pane]'));
     if (todoListEl && !todoListEl.children.length) todoListEl.textContent = '暂无待办';
@@ -56,7 +46,6 @@
     if (activityListEl && !activityListEl.textContent.trim()) activityListEl.textContent = '暂无执行记录';
 
     var apiBase = (window._apiOrigin ? window._apiOrigin() : '') + (window.API_BASE || '');
-    var CHAT_HISTORY_PATH = '/api/pet/chat/history';
     var CHAT_STREAM_PATH = '/api/pet/chat/stream';
     function petToken() {
         var meta = document.querySelector('meta[name="pet-local-token"]');
@@ -82,26 +71,9 @@
         return '请求失败';
     }
 
-    /** 与 king_console/web_ui useConsole 一致，便于 8000 浮窗与 8099 续聊同源 */
     var SESSION_KEY = 'king_current_session_id';
-    var EXECUTION_HOST_KEY = 'king_execution_host';
-    var CURSOR_SDK_MODEL_KEY = 'king_cursor_sdk_model';
-    var DEFAULT_CURSOR_SDK_MODEL = 'gpt-5.5';
-    var CURSOR_SDK_MODELS = [
-        ['gpt-5.5', 'GPT 5.5'],
-        ['claude-opus-4-7', 'Claude Opus 4.7'],
-        ['claude-sonnet-4-6', 'Claude Sonnet 4.6'],
-        ['gpt-5.4', 'GPT 5.4'],
-        ['gpt-5.3-codex', 'GPT 5.3 Codex'],
-        ['gemini-3.1-pro', 'Gemini 3.1 Pro'],
-        ['composer-2', 'Composer 2'],
-        ['default', 'Cursor Default'],
-    ];
     var STREAM_TIMEOUT_MS = 45000;
-    var FALLBACK_TIMEOUT_MS = 120000;
     var LEGACY_SESSION_KEY = 'dws_shadow_chat_session';
-    var EXPANDED_KEY = 'dws_expanded';
-    var _expanded = false; // 具身桥只透传 compact SSE；富视图展开停用
     var _loaded = false;
     var _sending = false;
     var _sessionId = localStorage.getItem(SESSION_KEY) || localStorage.getItem(LEGACY_SESSION_KEY) || '';
@@ -111,30 +83,16 @@
         } catch (_e) { /* ignore */ }
     }
     var _messages = [];
-    var _sdkHostEnabled = localStorage.getItem(EXECUTION_HOST_KEY) === 'cursor-sdk-local';
-    var _sdkModel = (localStorage.getItem(CURSOR_SDK_MODEL_KEY) || DEFAULT_CURSOR_SDK_MODEL).trim() || DEFAULT_CURSOR_SDK_MODEL;
-    var _sdkHostBar = null;
-
-    function syncPanelState() {
-        if (_expanded) {
-            panel.classList.add('dws-expanded');
-            expandBtn.textContent = '⬇️';
-            expandBtn.title = '收起';
-        } else {
-            panel.classList.remove('dws-expanded');
-            expandBtn.textContent = '⬆️';
-            expandBtn.title = '展开';
-        }
-        syncSdkHostBar();
-    }
-
-    function syncSdkHostBar() {
-        /* W11（ADR-0388 契约 §五）：SDK 本地执行开关前端隐藏——半成品不冒烟
-         * （execution_host 在 think-stream 链从未被 8099 消费；后端能力保留，
-         * 二期随 cursor-driver 升席接入 think-stream 确认链）。 */
-        return;
-    }
-
+    var _oldestMessageId = null;
+    var _hasMoreMessages = false;
+    var _loadingOlder = false;
+    var _activeController = null;
+    var _stopping = false;
+    var _draftMode = 'assistant';
+    var _draftPermission = 'standard';
+    var _lastCloseout = null;
+    var _savedCandidateKeys = {};
+    var _lastApprovalMeta = null;
     function toggle() {
         panel.classList.toggle('open');
         if (panel.classList.contains('open')) {
@@ -159,6 +117,28 @@
         sendBtn.disabled = _sending;
         inputEl.disabled = _sending;
         sendBtn.textContent = _sending ? '发送中...' : '发送';
+        if (stopBtnEl) {
+            stopBtnEl.hidden = !_sending;
+            stopBtnEl.disabled = !_sending || _stopping;
+            stopBtnEl.textContent = _stopping ? '停止中...' : '停止';
+        }
+    }
+    function stopSending() {
+        if (!_sending || _stopping) return;
+        _stopping = true;
+        if (stopBtnEl) { stopBtnEl.disabled = true; stopBtnEl.textContent = '停止中...'; }
+        if (_activeController) {
+            try { _activeController.abort('user_stop'); }
+            catch (_e) { try { _activeController.abort(); } catch (_e2) { /* ignore */ } }
+        }
+        var sid = _sessionId;
+        if (sid) {
+            fetch(apiUrl(SESSION_API + '/' + encodeURIComponent(sid) + '/stop'), {
+                method: 'POST', headers: postHeaders(), body: '{}',
+            }).then(function () {
+                if (sid === _sessionId) { loadSessionDetail(sid); refreshSessions(); }
+            }).catch(function () { /* ignore */ });
+        }
     }
 
     function updateEmptyState() {
@@ -182,6 +162,15 @@
     function apiUrl(path) {
         return apiBase + path;
     }
+    var ChatSessionKit = window.SiqqisChatSessionsKit || {};
+    var _fmtSessionTime = ChatSessionKit.fmtSessionTime || function (s) { return String(s || ''); };
+    var _modeLabel = ChatSessionKit.modeLabel || function (v) { return v || '日常助手'; };
+    var _permLabel = ChatSessionKit.permLabel || function (v) { return v || '标准'; };
+    var _statusLabel = ChatSessionKit.statusLabel || function (v) { return v === 'archived' ? '已归档' : '进行中'; };
+    var _riskLabel = ChatSessionKit.riskLabel || function (v) { return v || '中等'; };
+    var _eventLabel = ChatSessionKit.eventLabel || function (ev) { return (ev && ev.event) || '事件'; };
+    var _mapMessages = ChatSessionKit.mapMessages || function (rows) { return Array.isArray(rows) ? rows : []; };
+    var _downloadText = ChatSessionKit.downloadText || function () {};
 
     /* ── 十七期 W6：回复 md 渲染（零依赖 · 先转义后转换 · 词表最小集）──
      * 大王：“聊天窗口内回复内容都是 md 格式，没有 md 展示解析？”
@@ -345,7 +334,7 @@
         el.innerHTML = _mdStructured(src);
     }
     /* ── 十七期 W9：compact 气泡内结构懒建 —— [思考折叠块(可选)] + [回复体] ──
-     * 对齐业务仓创编（thinking 折叠块 + pure 正文）/ 街道办 rich 思考卡；
+     * 思考折叠块（thinking/reasoning 原文等宽）与回复体分离；
      * 无 kind 的旧链路/历史/fallback 永不建思考块（零行为变化）。 */
     function _ensureReplyBody(bubble) {
         var rb = bubble.querySelector('.dws-reply-body');
@@ -402,8 +391,24 @@
         el.textContent = text;
         return el;
     }
+    async function _decideApproval(approvalId, decision) {
+        if (!approvalId) return false;
+        try {
+            var data = await _jsonFetch('/api/pet/chat/approvals/' + encodeURIComponent(approvalId) + '/decide', {
+                method: 'POST', headers: postHeaders(), body: JSON.stringify({ decision: decision }),
+            });
+            _clearConfirmBars();
+            _lastApprovalMeta = null;
+            _systemNotice(String((data && data.response) || (decision === 'reject' ? '已取消待确认操作。' : '已确认执行。')));
+            if (_sessionId) { await loadSessionDetail(_sessionId); await refreshSessions(); }
+            return true;
+        } catch (err) {
+            _systemNotice('审批操作失败：' + String((err && err.message) || err).slice(0, 100));
+            return false;
+        }
+    }
     /* W11（契约 §三）：确认行动条 —— recon→exec 的桥（点✅发字面“确认”，由词表保证命中） */
-    function _ensureConfirmBar(host) {
+    function _ensureConfirmBar(host, approvalId, risk) {
         if (!host || host.querySelector('.dws-confirm-bar')) return;
         var bar = document.createElement('div');
         bar.className = 'dws-confirm-bar';
@@ -416,8 +421,24 @@
         edit.className = 'secondary';
         edit.textContent = '✏️ 改方案';
         edit.addEventListener('click', function (e) { e.stopPropagation(); focusInput(); });
+        var cancel = document.createElement('button');
+        cancel.type = 'button';
+        cancel.className = 'secondary';
+        cancel.textContent = '取消';
+        cancel.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (approvalId) _decideApproval(approvalId, 'reject');
+            else { inputEl.value = '取消'; sendMessage(); }
+        });
         bar.appendChild(ok);
         bar.appendChild(edit);
+        bar.appendChild(cancel);
+        if (risk) {
+            var rEl = document.createElement('span');
+            rEl.className = 'dws-confirm-risk';
+            rEl.textContent = '风险：' + _riskLabel(risk) + (approvalId ? ' · 待确认' : '');
+            bar.appendChild(rEl);
+        }
         host.appendChild(bar);
     }
     function _sendConfirm() {
@@ -464,32 +485,14 @@
         return bubble;
     }
 
-    function appendRichTurnShell() {
-        var row = document.createElement('div');
-        row.className = 'dws-chat-bubble-row role-assistant dws-rich-row';
-
-        var label = document.createElement('div');
-        label.className = 'dws-chat-role';
-        label.textContent = '硅炁 · 工作台视图';
-
-        var root = document.createElement('div');
-        root.className = 'dws-rich-turn is-streaming';
-
-        row.appendChild(label);
-        row.appendChild(root);
-        messagesEl.appendChild(row);
-        scrollToBottom();
-        return root;
-    }
-
-    function renderMessages(list) {
+    function renderMessages(list, opts) {
         messagesEl.innerHTML = '';
         _messages = Array.isArray(list) ? list.slice() : [];
         _messages.forEach(function (msg) {
             appendMessage(msg.role || 'assistant', msg.content || '');
         });
         updateEmptyState();
-        scrollToBottom();
+        if (!(opts && opts.keepScroll)) scrollToBottom();
     }
 
     function buildHistory() {
@@ -501,16 +504,6 @@
         return list.slice(-20).map(function (msg) {
             return { role: msg.role, content: msg.content || '' };
         });
-    }
-
-    function executionHostForPresentation(presentation) {
-        /* W11（契约 §五）：SDK 开关隐藏后不再发送 execution_host（think-stream 不消费，发之无益）。 */
-        return '';
-    }
-
-    function sdkModelForPresentation(presentation) {
-        if (executionHostForPresentation(presentation) !== 'cursor-sdk-local') return '';
-        return (_sdkModel || DEFAULT_CURSOR_SDK_MODEL).trim() || DEFAULT_CURSOR_SDK_MODEL;
     }
 
     function createIdleAbort(timeoutMs, reason) {
@@ -557,17 +550,6 @@
         }
         return data;
     }
-    function _fmtSessionTime(iso) {
-        var s = String(iso || '');
-        if (!s) return '';
-        var d = new Date(s);
-        if (isNaN(d.getTime())) return s.slice(0, 16).replace('T', ' ');
-        var mm = String(d.getMonth() + 1).padStart(2, '0');
-        var dd = String(d.getDate()).padStart(2, '0');
-        var hh = String(d.getHours()).padStart(2, '0');
-        var mi = String(d.getMinutes()).padStart(2, '0');
-        return mm + '-' + dd + ' ' + hh + ':' + mi;
-    }
     function updateSessionTitle(title) {
         if (sessionTitleEl) sessionTitleEl.textContent = title || '新对话';
     }
@@ -597,6 +579,12 @@
             var data = await _jsonFetch(SESSION_API + params);
             _sessions = Array.isArray(data.sessions) ? data.sessions : [];
             renderSessionList();
+            if (globalUsageEl) {
+                var gu = data && data.usage;
+                globalUsageEl.textContent = gu
+                    ? ('累计 ' + (gu.total_tokens || 0) + ' tokens' + (gu.cache_tokens ? ' · 缓存 ' + gu.cache_tokens : '') + ' · 会话 ' + (gu.sessions || 0))
+                    : '';
+            }
         } catch (_e) {
             _sessions = [];
             renderSessionList();
@@ -610,8 +598,8 @@
         });
         return data;
     }
-    async function _deleteSessionReq(id) {
-        return _jsonFetch(SESSION_API + '/' + encodeURIComponent(id), {
+    async function _deleteSessionReq(id, purge) {
+        return _jsonFetch(SESSION_API + '/' + encodeURIComponent(id) + (purge ? '?purge=true' : ''), {
             method: 'DELETE',
             headers: _sessionHeaders(true),
         });
@@ -700,7 +688,24 @@
                     await refreshSessions();
                 } catch (err) { _systemNotice('删除失败：' + String(err.message || err).slice(0, 80)); }
             });
-            actions.appendChild(renameBtn); actions.appendChild(pinBtn); actions.appendChild(archBtn); actions.appendChild(delBtn);
+            var purgeBtn = document.createElement('button');
+            purgeBtn.type = 'button'; purgeBtn.textContent = '彻底删除';
+            var purgeArmed = false; var purgeTimer = null;
+            purgeBtn.addEventListener('click', async function (e) {
+                e.stopPropagation();
+                if (!purgeArmed) {
+                    purgeArmed = true; purgeBtn.textContent = '再点彻底删除';
+                    purgeTimer = setTimeout(function () { purgeArmed = false; purgeBtn.textContent = '彻底删除'; }, 5000);
+                    return;
+                }
+                if (purgeTimer) clearTimeout(purgeTimer);
+                try {
+                    await _deleteSessionReq(sess.id, true);
+                    if (sess.id === _sessionId) newSession();
+                    await refreshSessions();
+                } catch (err) { _systemNotice('彻底删除失败：' + String(err.message || err).slice(0, 80)); }
+            });
+            actions.appendChild(renameBtn); actions.appendChild(pinBtn); actions.appendChild(archBtn); actions.appendChild(delBtn); actions.appendChild(purgeBtn);
             item.appendChild(title); item.appendChild(meta); item.appendChild(actions);
             item.addEventListener('click', function () {
                 if (_sending) return;
@@ -715,57 +720,81 @@
         try { localStorage.removeItem(SESSION_KEY); } catch (_e) { /* ignore */ }
         _activeSession = null;
         _messages = [];
+        _oldestMessageId = null; _hasMoreMessages = false; _loadingOlder = false; _updateLoadOlder();
+        _lastCloseout = null; _savedCandidateKeys = {}; _lastApprovalMeta = null;
+        _draftMode = 'assistant'; _draftPermission = 'standard';
+        if (modeSelectEl) modeSelectEl.value = 'assistant';
+        if (permSelectEl) permSelectEl.value = 'standard';
         renderMessages([]);
         updateSessionTitle('新对话');
         updateContextChip(0);
         renderTodos([]);
+        renderHandoff(null);
         if (overviewBodyEl) overviewBodyEl.textContent = '新对话尚未开始。发送第一句话后会创建会话。';
         if (activityListEl) activityListEl.textContent = '暂无执行记录';
         renderSessionList();
         updateEmptyState();
         focusInput();
     }
+    function _updateLoadOlder() {
+        if (!loadOlderEl) return;
+        loadOlderEl.hidden = !(_hasMoreMessages && _sessionId);
+        loadOlderEl.disabled = _loadingOlder;
+        loadOlderEl.textContent = _loadingOlder ? '加载中...' : '加载更早的消息';
+    }
+    function _applyPagination(data) {
+        _oldestMessageId = data && data.oldest_id != null ? data.oldest_id : null;
+        _hasMoreMessages = !!(data && data.has_more);
+        _updateLoadOlder();
+    }
     async function loadSessionMessages(sid) {
+        _oldestMessageId = null; _hasMoreMessages = false; _loadingOlder = false; _updateLoadOlder();
         try {
-            var data = await _jsonFetch(SESSION_API + '/' + encodeURIComponent(sid) + '/messages?limit=100');
-            var rows = Array.isArray(data.messages) ? data.messages : [];
-            renderMessages(rows.map(function (msg) {
-                return { role: msg.role || 'assistant', content: msg.content || '' };
-            }));
+            var data = await _jsonFetch(SESSION_API + '/' + encodeURIComponent(sid) + '/messages?limit=30');
+            _applyPagination(data);
+            renderMessages(_mapMessages(data.messages));
             return;
-        } catch (_e) { /* fallback legacy history */ }
+        } catch (err) {
+            _hasMoreMessages = false; _updateLoadOlder();
+            renderMessages([]);
+            _systemNotice('加载历史消息失败：' + String((err && err.message) || err).slice(0, 100));
+        }
+    }
+    async function loadOlderMessages() {
+        if (_loadingOlder || !_hasMoreMessages || _oldestMessageId == null || !_sessionId) return;
+        _loadingOlder = true;
+        _updateLoadOlder();
+        var sid = _sessionId;
         try {
-            var res = await fetch(apiUrl(CHAT_HISTORY_PATH) + '?session_id=' + encodeURIComponent(sid), { cache: 'no-store' });
-            var data2 = await res.json();
-            if (data2 && data2.ok && Array.isArray(data2.messages)) {
-                renderMessages(data2.messages.map(function (msg) {
-                    return { role: msg.role || 'assistant', content: msg.content || '' };
-                }));
-                return;
+            var data = await _jsonFetch(SESSION_API + '/' + encodeURIComponent(sid) + '/messages?limit=30&before_id=' + encodeURIComponent(String(_oldestMessageId)));
+            if (sid !== _sessionId) return;
+            var rows = _mapMessages(data.messages);
+            _applyPagination(data);
+            if (rows.length) {
+                var prevH = messagesEl.scrollHeight;
+                var prevTop = messagesEl.scrollTop;
+                renderMessages(rows.concat(_messages), { keepScroll: true });
+                messagesEl.scrollTop = prevTop + (messagesEl.scrollHeight - prevH);
             }
-        } catch (_e2) { /* ignore */ }
-        renderMessages([]);
+        } catch (err) {
+            _systemNotice('加载更早消息失败：' + String((err && err.message) || err).slice(0, 100));
+        } finally {
+            _loadingOlder = false;
+            _updateLoadOlder();
+        }
     }
     async function selectSession(id) {
         if (!id || _sending) return;
         _clearConfirmBars();
         _sessionId = id;
         persistSession(id);
+        _lastCloseout = null; _savedCandidateKeys = {}; _lastApprovalMeta = null;
         var sess = _sessions.filter(function (s) { return s.id === id; })[0] || null;
         _activeSession = sess;
         if (sess) updateSessionTitle(sess.title || '新对话');
         renderSessionList();
         await loadSessionMessages(id);
         await loadSessionDetail(id);
-    }
-    function _modeLabel(v) {
-        return ({ assistant: '日常助手', governance: '治理专员', readonly: '只读顾问', patrol: '巡检分析' })[v] || v || '日常助手';
-    }
-    function _permLabel(v) {
-        return ({ readonly: '只读', standard: '标准', autonomous: '自主' })[v] || v || '标准';
-    }
-    function _statusLabel(v) {
-        return v === 'archived' ? '已归档' : '进行中';
     }
     function renderTodos(todos) {
         if (!todoListEl) return;
@@ -814,6 +843,7 @@
         addLine('消息', s.message_count != null ? s.message_count + ' 条' : '未知');
         addLine('上下文', ctx.percent != null ? Math.round(ctx.percent) + '%' : '未知');
         addLine('用量', usage.total_tokens != null ? usage.total_tokens + ' tokens' + (usage.estimated ? '（估算）' : '') : '暂无');
+        addLine('缓存命中', usage.cache_tokens != null ? usage.cache_tokens + ' tokens' : '暂无');
         addLine('工具调用', usage.tool_calls != null ? usage.tool_calls : 0);
         addLine('待确认', data && data.pending_approval ? (data.pending_approval.summary || data.pending_approval.tool) : '无');
         if (s.summary) {
@@ -823,6 +853,18 @@
             var body = document.createElement('div');
             body.className = 'chat-side-line'; body.textContent = s.summary;
             overviewBodyEl.appendChild(body);
+        }
+        var events = Array.isArray(data && data.events) ? data.events.slice(0, 10) : [];
+        if (events.length) {
+            var et = document.createElement('div');
+            et.className = 'chat-side-title'; et.textContent = '近期事件';
+            overviewBodyEl.appendChild(et);
+            events.forEach(function (ev) {
+                var line = document.createElement('div');
+                line.className = 'chat-side-line';
+                line.textContent = _eventLabel(ev);
+                overviewBodyEl.appendChild(line);
+            });
         }
     }
     async function loadActivity(id) {
@@ -854,12 +896,140 @@
             activityListEl.textContent = '活动记录暂不可用';
         }
     }
+    function _syncSessionControls(sess) {
+        var mode = (sess && sess.mode) || 'assistant';
+        var perm = (sess && sess.permission) || 'standard';
+        if (modeSelectEl) modeSelectEl.value = mode;
+        if (permSelectEl) permSelectEl.value = perm;
+    }
+    async function _onSessionSettingChange() {
+        var mode = modeSelectEl ? modeSelectEl.value : 'assistant';
+        var perm = permSelectEl ? permSelectEl.value : 'standard';
+        if (!_sessionId) {
+            try {
+                var created = await _jsonFetch(SESSION_API, {
+                    method: 'POST', headers: _sessionHeaders(true),
+                    body: JSON.stringify({ mode: mode, permission: perm }),
+                });
+                if (created && created.session) {
+                    _draftMode = 'assistant'; _draftPermission = 'standard';
+                    _activeSession = created.session;
+                    updateSessionTitle(created.session.title || '新对话');
+                    persistSession(created.session.id);
+                    _syncSessionControls(created.session);
+                    await refreshSessions();
+                }
+            } catch (err) {
+                _systemNotice('创建会话失败：' + String((err && err.message) || err).slice(0, 100));
+            }
+            return;
+        }
+        try {
+            var data = await _patchSession(_sessionId, { mode: mode, permission: perm });
+            if (data && data.session) {
+                _activeSession = data.session;
+                _syncSessionControls(data.session);
+                renderOverview(data);
+            }
+            await refreshSessions();
+        } catch (err) {
+            _systemNotice('更新会话设置失败：' + String((err && err.message) || err).slice(0, 100));
+            if (_activeSession) _syncSessionControls(_activeSession);
+        }
+    }
+    function _handoffPayload() {
+        if (_lastCloseout && _lastCloseout.session_id === _sessionId) return _lastCloseout;
+        return {
+            session_id: _sessionId,
+            summary: (_activeSession && _activeSession.summary) || '',
+            memory_candidates: [],
+        };
+    }
+    function renderHandoff(data) {
+        var d = data || {};
+        var summary = String(d.summary || '');
+        if (handoffSummaryEl) handoffSummaryEl.textContent = summary || '生成交接摘要后显示。';
+        if (!candidatesEl) return;
+        candidatesEl.innerHTML = '';
+        var list = Array.isArray(d.memory_candidates) ? d.memory_candidates : [];
+        if (!list.length) { candidatesEl.textContent = '暂无记忆候选'; return; }
+        list.forEach(function (c, idx) {
+            var row = document.createElement('div');
+            row.className = 'chat-candidate';
+            var text = document.createElement('div');
+            text.className = 'chat-side-line';
+            text.textContent = c.text || '';
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            var key = (c.text || '') + '|' + (c.source_message_id != null ? c.source_message_id : idx);
+            var saved = !!_savedCandidateKeys[key];
+            btn.textContent = saved ? '已保存' : '保存为记忆';
+            btn.disabled = saved;
+            btn.addEventListener('click', function () { saveMemoryCandidate(c, key, btn); });
+            row.appendChild(text);
+            row.appendChild(btn);
+            candidatesEl.appendChild(row);
+        });
+    }
+    async function saveMemoryCandidate(c, key, btn) {
+        var content = String((c && c.text) || '').trim();
+        if (!content) return;
+        btn.disabled = true; btn.textContent = '保存中...';
+        try {
+            await _jsonFetch('/api/pet/memory/add', {
+                method: 'POST', headers: postHeaders(),
+                body: JSON.stringify({
+                    scope: (c && c.scope) || 'user',
+                    content: content,
+                    title: content.slice(0, 40),
+                    kind: 'note',
+                }),
+            });
+            _savedCandidateKeys[key] = true;
+            btn.textContent = '已保存';
+            _systemNotice('已保存到记忆库。');
+        } catch (err) {
+            btn.disabled = false; btn.textContent = '保存为记忆';
+            _systemNotice('保存失败：' + String((err && err.message) || err).slice(0, 100));
+        }
+    }
+    function _handoffMarkdown(d) {
+        return (ChatSessionKit.handoffMarkdown || function () { return ''; })(d, {
+            title: (_activeSession && _activeSession.title) || '对话',
+            sessionId: _sessionId,
+        });
+    }
+    function handoffCopy() {
+        var d = _handoffPayload();
+        var text = String(d.summary || '');
+        if (!text) { _systemNotice('暂无交接摘要，请先点击「交接摘要」生成。'); return; }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () { _systemNotice('交接摘要已复制。'); })
+                .catch(function () { _downloadText('handoff_' + (_sessionId || 'session') + '.txt', text); });
+        } else {
+            _downloadText('handoff_' + (_sessionId || 'session') + '.txt', text);
+        }
+    }
+    function handoffExportMd() {
+        var d = _handoffPayload();
+        _downloadText('handoff_' + (_sessionId || 'session') + '.md', _handoffMarkdown(d), 'text/markdown;charset=utf-8');
+    }
+    function handoffExportJson() {
+        var d = _handoffPayload();
+        _downloadText('handoff_' + (_sessionId || 'session') + '.json', JSON.stringify(d, null, 2), 'application/json;charset=utf-8');
+    }
     async function loadSessionDetail(id) {
         if (!id) return;
         try {
             var data = await _jsonFetch(SESSION_API + '/' + encodeURIComponent(id));
             _activeSession = data.session || null;
-            if (data.session) updateSessionTitle(data.session.title || '新对话');
+            if (data.session) {
+                updateSessionTitle(data.session.title || '新对话');
+                _syncSessionControls(data.session);
+                if (!_lastCloseout || _lastCloseout.session_id !== id) {
+                    renderHandoff({ session_id: id, summary: data.session.summary || '', memory_candidates: [] });
+                }
+            }
             if (data.context && data.context.percent != null) updateContextChip(data.context.percent);
             renderTodos(data.todos || []);
             renderOverview(data);
@@ -899,14 +1069,31 @@
     function compactCurrent() {
         _sessionAction('/compact', {}, '已整理较早对话，完整历史仍保留。');
     }
+    async function _runCloseout(body, okText) {
+        if (!_sessionId) { _systemNotice('请先发送一条消息或选择历史对话。'); return; }
+        try {
+            var data = await _jsonFetch(SESSION_API + '/' + encodeURIComponent(_sessionId) + '/close', {
+                method: 'POST', headers: _sessionHeaders(true), body: JSON.stringify(body || {}),
+            });
+            if (data && !data.session_id) data.session_id = _sessionId;
+            _lastCloseout = data;
+            renderHandoff(data);
+            _setSideTab('handoff');
+            _systemNotice(typeof okText === 'function' ? okText(data) : (okText || '操作完成'));
+            await loadSessionDetail(_sessionId);
+            await refreshSessions();
+        } catch (err) {
+            _systemNotice('操作失败：' + String((err && err.message) || err).slice(0, 100));
+        }
+    }
     function handoffCurrent() {
-        _sessionAction('/close', { handoff: true }, function (data) {
+        _runCloseout({ handoff: true }, function (data) {
             var s = String((data && data.summary) || '').slice(0, 240);
             return '交接摘要已生成：' + (s || '（空）');
         });
     }
     function closeCurrent() {
-        _sessionAction('/close', {}, '会话已收口，摘要与记忆候选已生成。');
+        _runCloseout({}, '会话已收口，摘要与记忆候选已生成。');
     }
 
     async function ensureLoaded() {
@@ -933,168 +1120,21 @@
         try {
             localStorage.setItem(SESSION_KEY, _sessionId);
         } catch (_e) { /* ignore */ }
-        if (changed) refreshSessions();
-    }
-
-    function _cardBody(root, cardClass, titleText, forceNew) {
-        var el = forceNew ? null : root.querySelector('.' + cardClass);
-        if (el) return el.querySelector('.dws-rich-card-body');
-        el = document.createElement('div');
-        el.className = 'dws-rich-card ' + cardClass;
-        var h = document.createElement('div');
-        h.className = 'dws-rich-section-title';
-        h.textContent = titleText;
-        var b = document.createElement('div');
-        b.className = 'dws-rich-card-body';
-        el.appendChild(h);
-        el.appendChild(b);
-        root.appendChild(el);
-        return b;
-    }
-
-    function summarizeGovernanceEvent(ev) {
-        var name = ev.event || 'governance';
-        if (name === 'gate') {
-            return (ev.gate || 'unknown') + ' · 治理分 ' + (ev.score != null ? ev.score : '?');
-        }
-        if (name === 'gate_recheck') {
-            return '复检 ' + (ev.gate || 'unknown');
-        }
-        if (name === 'route') {
-            return '→ ' +
-                (ev.agent_name || ev.agent_id || '') +
-                (ev.agent_self ? '（' + ev.agent_self + '）' : '') +
-                (ev.trace_id ? ' · trace ' + ev.trace_id : '');
-        }
-        if (name === 'route_failed' || name === 'route_blocked' || name === 'gate_blocked') {
-            return (ev.error || ev.message || '链路被门禁阻断');
-        }
-        if (name === 'checkpoint') return '检查点 ' + (ev.status || 'created');
-        if (name === 'return') return '回归 ' + (ev.status || '');
-        if (name === 'verify') return '验证 ' + (ev.ok ? '通过' : '未通过');
-        return JSON.stringify(ev);
-    }
-
-    function ensureRichReply(root) {
-        var wrap = root.querySelector('.dws-rich-reply');
-        var body;
-        if (!wrap) {
-            wrap = document.createElement('div');
-            wrap.className = 'dws-rich-reply';
-            var h = document.createElement('div');
-            h.className = 'dws-rich-section-title';
-            h.textContent = '回复';
-            body = document.createElement('div');
-            body.className = 'dws-rich-reply-body';
-            wrap.appendChild(h);
-            wrap.appendChild(body);
-            root.appendChild(wrap);
-        } else {
-            body = wrap.querySelector('.dws-rich-reply-body');
-        }
-        return body;
-    }
-
-    function ensureRichTools(root) {
-        var wrap = root.querySelector('.dws-rich-tools');
-        if (wrap) return wrap.querySelector('ul');
-        wrap = document.createElement('div');
-        wrap.className = 'dws-rich-tools';
-        var h = document.createElement('div');
-        h.className = 'dws-rich-section-title';
-        h.textContent = '工具调用';
-        wrap.appendChild(h);
-        var ul = document.createElement('ul');
-        wrap.appendChild(ul);
-        root.appendChild(wrap);
-        return ul;
-    }
-
-    /**
-     * 解析 8099 think-stream 单条 data 行（与 useConsole consumeThinkStream 事件子集对齐）
-     */
-    function applyKingEvent(ev, root, assistantMessage) {
-        if (ev && typeof ev.session_id === 'string' && ev.session_id) {
-            persistSession(ev.session_id);
-        }
-        var t = ev.type;
-        if (t === 'governance') {
-            var eventName = ev.event || 'governance';
-            var cardClass = eventName.indexOf('gate') === 0 ? 'dws-rich-gate' :
-                (eventName.indexOf('route') === 0 ? 'dws-rich-route' : 'dws-rich-governance');
-            var title = eventName.indexOf('gate') === 0 ? '门禁' :
-                (eventName.indexOf('route') === 0 ? '路由' : '治理');
-            _cardBody(root, cardClass, title).textContent = summarizeGovernanceEvent(ev);
-        } else if (t === 'routing') {
-            _cardBody(root, 'dws-rich-route', '路由').textContent =
-                '阶段 ' +
-                (ev.phase || 'recon') +
-                ' · ' +
-                (ev.agent_name || ev.agent_id || '') +
-                (ev.task_type ? ' · ' + ev.task_type : '');
-        } else if (t === 'thinking') {
-            /* W26：reasoning 新卡按序（标题带时长）；普通思考沿用单卡刷新 */
-            var _hdr = '思考';
-            if (ev.kind === 'reasoning') {
-                _hdr = '深度思考' + ((ev.duration_ms > 0) ? ' · ' + Math.round(ev.duration_ms / 1000) + 's' : '');
-                _cardBody(root, 'dws-rich-thinking', _hdr, true).textContent = ev.message || '';
-            } else {
-                _cardBody(root, 'dws-rich-thinking', _hdr).textContent = ev.message || '思考中...';
-            }
-        } else if (t === 'tool_call') {
-            /* W27：动作卡按序追加（与深度思考卡交替成链——“思考→行动”配对视） */
-            var _a2 = ev.args && typeof ev.args === 'object' ? JSON.stringify(ev.args) : String(ev.args || '');
-            _cardBody(root, 'dws-rich-thinking', '动作 · ' + (ev.tool || 'tool'), true).textContent = (_a2 && _a2 !== '{}') ? _a2.slice(0, 120) : '已执行';
-        } else if (t === 'tool_result') {
-            _cardBody(root, 'dws-rich-tool-result', '工具结果').textContent =
-                (ev.ok === false ? '✗ ' : '✓ ') + String(ev.result || ev.error || (ev.tool ? (ev.tool + ' 完成') : '工具返回')).slice(0, 160);
-        } else if (t === 'response') {
-            var body = ensureRichReply(root);
-            _mdInto(body, ev.content || '');   // 十七期 W6：rich 回复体 md 渲染
-            assistantMessage.content = ev.content || '';
-        } else if (t === 'routing') {
-            _statusLine(root, 'route', ev.display_text || ('🧭 ' + (ev.agent_self || '专工') + '在岗'));   // W11：在岗宣告
-        } else if (t === 'error') {
-            var rb = ensureRichReply(root);
-            var em = ev.error || ev.message || '未知';
-            rb.textContent = '错误：' + em;
-            throw new Error(em || 'stream_error');
-        } else if (t === 'done') {
-            if (ev.session_id) persistSession(ev.session_id);
-            /* W14/15/16：燃点+产物合并单条（同 kind 去重语义下信息并存） */
-            if (ev.tool_fire === true || (Array.isArray(ev.artifacts) && ev.artifacts.length)) {
-                var _txt = ev.tool_fire === true ? ('🛠 第' + (ev.iterations || 1) + '轮 · 工具 ' + (ev.tool_calls || 0) + ' 次') : '🛠 工具链';
-                if (Array.isArray(ev.artifacts) && ev.artifacts.length) {
-                    _txt += ' · 📦 产物 ' + ev.artifacts.length + ' 项：' + String(ev.artifacts[0]).slice(0, 60);
-                }
-                _statusLine(root, 'tools', _txt);
-            }
-            /* W16（契约 §三）：到限 → 「▶ 继续」条（优先于确认条） */
-            if (ev.needs_continue === true) {
-                _ensureContinueBar(root.parentNode || root);
-            } else if (ev.needs_confirmation === true && ev.phase === 'recon') {
-                _ensureConfirmBar(root.parentNode || root);
-            }
-            var resp = ev.response;
-            if (resp) {
-                /* W13：门禁阻断的 done.response 与门禁卡重复——已有阻断卡时不叠加“执行出错”回执 */
-                var _dup = /^(执行出错|⛔ 本轮已被门禁阻断)/.test(String(resp)) &&
-                    root.querySelector('.dws-rich-gate, .dws-status-line[data-kind="blocked"]');
-                if (!_dup) {
-                    var b = ensureRichReply(root);
-                    if (!b.dataset.mdSrc) {                 // 十七期 W6：md 化（原 textContent 检测同义）
-                        _mdInto(b, typeof resp === 'string' ? resp : '');
-                        assistantMessage.content = b.dataset.mdSrc;
-                    }
-                }
+        if (changed) {
+            refreshSessions();
+            if (_draftMode !== 'assistant' || _draftPermission !== 'standard') {
+                var patch = { mode: _draftMode, permission: _draftPermission };
+                _draftMode = 'assistant'; _draftPermission = 'standard';
+                _patchSession(sid, patch).then(function () {
+                    if (_sessionId === sid) loadSessionDetail(sid);
+                }).catch(function () { /* ignore */ });
             }
         }
     }
 
     async function streamReplyCompact(messageText, assistantBubble) {
-        var executionHost = executionHostForPresentation('compact');
-        var sdkModel = sdkModelForPresentation('compact');
         var watchdog = createIdleAbort(STREAM_TIMEOUT_MS, 'siqqis_compact_stream_idle_timeout');
+        _activeController = watchdog.controller;
         var response = await fetch(apiUrl(CHAT_STREAM_PATH), {
             method: 'POST',
             headers: postHeaders(),
@@ -1150,7 +1190,10 @@
                             if (payload.percent != null) updateContextChip(payload.percent);
                         }
                         if (payload.type === 'approval') {
-                            _statusLine(assistantBubble, 'approval', '等待确认：' + String(payload.summary || payload.tool || '操作'));
+                            _lastApprovalMeta = payload;
+                            _statusLine(assistantBubble, 'approval', '等待确认：' + String(payload.summary || payload.tool || '操作') +
+                                (payload.risk ? ' · 风险：' + _riskLabel(payload.risk) : '') +
+                                (payload.expires_at ? ' · 有效至 ' + _fmtSessionTime(payload.expires_at) : ''));
                         }
                         if (payload.type === 'set' && typeof payload.content === 'string') {
                             /* 十七期 W9（对齐业务仓创编范式）：按 kind 分流——
@@ -1209,7 +1252,8 @@
                             if (payload.needs_continue === true) {
                                 _ensureContinueBar(assistantBubble.parentNode || assistantBubble);
                             } else if (payload.needs_confirmation === true && payload.phase === 'recon') {
-                                _ensureConfirmBar(assistantBubble.parentNode || assistantBubble);
+                                var _pa = (_lastApprovalMeta && _lastApprovalMeta.approval_id === payload.approval_id) ? _lastApprovalMeta : null;
+                                _ensureConfirmBar(assistantBubble.parentNode || assistantBubble, payload.approval_id, _pa && _pa.risk);
                             }
                             /* W14/15/16：燃点+产物合并单条（同 kind 去重语义下信息并存） */
                             if (payload.tool_fire === true || (Array.isArray(payload.artifacts) && payload.artifacts.length)) {
@@ -1230,78 +1274,9 @@
             }
         } finally {
             watchdog.clear();
+            if (_activeController === watchdog.controller) _activeController = null;
         }
     }
-
-    async function streamReplyRich(messageText, richRoot, assistantMessage) {
-        var executionHost = executionHostForPresentation('rich');
-        var sdkModel = sdkModelForPresentation('rich');
-        var watchdog = createIdleAbort(STREAM_TIMEOUT_MS, 'siqqis_rich_stream_idle_timeout');
-        var response = await fetch(apiUrl(CHAT_STREAM_PATH), {
-            method: 'POST',
-            headers: postHeaders(),
-            signal: watchdog.controller.signal,
-            body: JSON.stringify({
-                message: messageText,
-                history: buildHistory(),
-                session_id: _sessionId || undefined,
-            }),
-        });
-        try {
-            if (!response.ok || !response.body) {
-                throw new Error('stream_failed');
-            }
-
-            var reader = response.body.getReader();
-            var decoder = new TextDecoder('utf-8');
-            var buf = '';
-            var evtCount = 0;
-
-            while (true) {
-                var chunk = await reader.read();
-                if (chunk.done) break;
-                watchdog.reset();
-                buf += decoder.decode(chunk.value, { stream: true });
-                var blocks = buf.split('\n\n');
-                buf = blocks.pop() || '';
-
-                for (var bi = 0; bi < blocks.length; bi++) {
-                    var block = blocks[bi];
-                    var line = null;
-                    var lines = block.split('\n');
-                    for (var li = 0; li < lines.length; li++) {
-                        if (lines[li].indexOf('data: ') === 0) {
-                            line = lines[li].slice(6).trim();
-                            break;
-                        }
-                    }
-                    if (line == null) continue;
-                    if (line === '[DONE]') {
-                        scrollToBottom();
-                        return;
-                    }
-                    try {
-                        var ev = JSON.parse(line);
-                    } catch (_parseErr) {
-                        continue;
-                    }
-                    evtCount++;
-                    try {
-                        applyKingEvent(ev, richRoot, assistantMessage);
-                    } catch (err) {
-                        if (err instanceof Error) throw err;
-                    }
-                    scrollToBottom();
-                }
-            }
-            if (evtCount === 0) {
-                throw new Error('empty_stream');
-            }
-        } finally {
-            watchdog.clear();
-        }
-    }
-
 
     async function sendMessage() {
         var text = inputEl.value.trim();
@@ -1311,6 +1286,8 @@
         var _bars = document.querySelectorAll('.dws-confirm-bar');
         for (var _bi = 0; _bi < _bars.length; _bi++) { _bars[_bi].parentNode.removeChild(_bars[_bi]); }
 
+        _stopping = false;
+        _lastApprovalMeta = null;
         setSending(true);
         updateEmptyState();
 
@@ -1322,51 +1299,30 @@
         var assistantMessage = { role: 'assistant', content: '' };
         _messages.push(assistantMessage);
 
-        var useRich = _expanded;
-        var assistantBubble = null;
-        var richRoot = null;
-
-        if (useRich) {
-            richRoot = appendRichTurnShell();
-        } else {
-            assistantBubble = appendMessage('assistant', '', { streaming: true });
-        }
+        var assistantBubble = appendMessage('assistant', '', { streaming: true });
         updateEmptyState();
 
         try {
-            if (useRich) {
-                await streamReplyRich(text, richRoot, assistantMessage);
-            } else {
-                await streamReplyCompact(text, assistantBubble);
-            }
+            await streamReplyCompact(text, assistantBubble);
         } catch (_err) {
-            var msg = '发送失败：' + zhChatError(_err && _err.message);
-            if (useRich) {
-                var b2 = ensureRichReply(richRoot);
-                b2.classList.add('is-error');
-                b2.textContent = msg;
-                assistantMessage.content = msg;
+            if (_stopping) {
+                var stopMsg = '已停止当前执行，已完成步骤已保留。';
+                assistantBubble.classList.remove('is-streaming');
+                _mdInto(assistantBubble, stopMsg);
+                assistantMessage.content = stopMsg;
             } else {
-                if (assistantBubble) {
-                    assistantBubble.classList.remove('is-streaming');
-                    assistantBubble.classList.add('is-error');
-                    assistantBubble.textContent = msg;
-                }
+                var msg = '发送失败：' + zhChatError(_err && _err.message);
+                assistantBubble.classList.remove('is-streaming');
+                assistantBubble.classList.add('is-error');
+                assistantBubble.textContent = msg;
                 assistantMessage.content = msg;
             }
         } finally {
-            if (assistantBubble) assistantBubble.classList.remove('is-streaming');
-            if (richRoot) richRoot.classList.remove('is-streaming');
-            if (!useRich && assistantBubble) {
-                // 十七期 W6/W9：md 原文优先（reply body → bubble 兜底），不回读渲染后纯文本
-                var _rbF = assistantBubble.querySelector('.dws-reply-body');
-                assistantMessage.content = (_rbF && _rbF.dataset.mdSrc != null) ? _rbF.dataset.mdSrc
-                    : (assistantBubble.dataset.mdSrc != null ? assistantBubble.dataset.mdSrc : assistantBubble.textContent);
-            } else if (useRich && !assistantMessage.content && richRoot) {
-                var rb = richRoot.querySelector('.dws-rich-reply-body');
-                if (rb) assistantMessage.content = rb.dataset.mdSrc != null
-                    ? rb.dataset.mdSrc : (rb.textContent || '');
-            }
+            _stopping = false;
+            assistantBubble.classList.remove('is-streaming');
+            var _rbF = assistantBubble.querySelector('.dws-reply-body');
+            assistantMessage.content = (_rbF && _rbF.dataset.mdSrc != null) ? _rbF.dataset.mdSrc
+                : (assistantBubble.dataset.mdSrc != null ? assistantBubble.dataset.mdSrc : assistantBubble.textContent);
             setSending(false);
             updateEmptyState();
             scrollToBottom();
@@ -1399,12 +1355,6 @@
         }
     });
 
-    expandBtn.addEventListener('click', function () {
-        /* 具身桥只透传 compact SSE：展开富视图停用，保持单一对话形态 */
-        _expanded = false;
-        syncPanelState();
-    });
-
     if (workbenchToggleEl) workbenchToggleEl.addEventListener('click', function (e) { e.stopPropagation(); toggleWorkbench(); });
     if (newSessionEl) newSessionEl.addEventListener('click', function (e) { e.stopPropagation(); newSession(); });
     if (sessionSearchEl) sessionSearchEl.addEventListener('input', function () {
@@ -1422,8 +1372,14 @@
     if (compactBtnEl) compactBtnEl.addEventListener('click', compactCurrent);
     if (handoffBtnEl) handoffBtnEl.addEventListener('click', handoffCurrent);
     if (closeSessionBtnEl) closeSessionBtnEl.addEventListener('click', closeCurrent);
+    if (stopBtnEl) stopBtnEl.addEventListener('click', function (e) { e.stopPropagation(); stopSending(); });
+    if (loadOlderEl) loadOlderEl.addEventListener('click', function (e) { e.stopPropagation(); loadOlderMessages(); });
+    if (modeSelectEl) modeSelectEl.addEventListener('change', _onSessionSettingChange);
+    if (permSelectEl) permSelectEl.addEventListener('change', _onSessionSettingChange);
+    if (handoffCopyEl) handoffCopyEl.addEventListener('click', handoffCopy);
+    if (handoffMdEl) handoffMdEl.addEventListener('click', handoffExportMd);
+    if (handoffJsonEl) handoffJsonEl.addEventListener('click', handoffExportJson);
 
-    syncPanelState();
     updateEmptyState();
 
     // 诊断口（只读）：把渲染器暴露给探针，用来验证 Markdown/高亮/表格真的在工作。

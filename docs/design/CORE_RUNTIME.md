@@ -17,11 +17,11 @@
 | 剖面 | 入口 | 用途 |
 |---|---|---|
 | `full`（默认） | `python -m siqqis_core.api.serve serve` | 8888 身体窗口后端（全量路由） |
-| `siqqis-core` | `python -m siqqis_core.api.serve serve --profile siqqis-core --host 127.0.0.1 --port 8899` | 单软件核心（46 条：`/healthz` + 43 数据路由 + 2 条 core LLM 路由） |
+| `siqqis-core` | `python -m siqqis_core.api.serve serve --profile siqqis-core --host 127.0.0.1 --port 8899` | 单软件核心（47 条：`/healthz` + 44 数据路由 + 2 条 core LLM 路由） |
 
 core 路由由 `api/siqqis_core_router.py` **显式**构建（子路由体 + observation/chat 投影，含会话路由），不加载全量 `siqqis_router`，也不加载 8 个 dev body（`mind_body`/`north_star_body`/`blocks_body`/`nodes_body`/`model_health_body`/`organization_health_body`/`life_chain_body`/`dashboard_snapshot`）。契约测试：`tests/test_core_profile.py`。
 
-core 46 路由：`/healthz`；数据 43 条 —— `/api/siqqis/observation`、`/api/siqqis/skyeye`、`/api/siqqis/vitals`、`/api/siqqis/firewall/situation`、`/api/siqqis/firewall/control/{status,confirm,apply}`、`/api/siqqis/evolution/{pending,accept/{id},reject/{id}}`、`/api/siqqis/chat/{stream,history}`、会话工作台 8 条 `/api/siqqis/chat/sessions`、`/sessions/{session_id}`、`/sessions/{session_id}/{messages,runs,todos,compact,close}`、`/api/siqqis/chat/approvals/{approval_id}/decide`、`/api/siqqis/outbox`（含 `/{item_id}/ack`、`ack-all`、`ack-batch`、`restore-batch`、`stream`）、`/api/siqqis/subrepos`、`/api/siqqis/subrepos/{pulse,register,remove}`、`/api/siqqis/memory`、`/api/siqqis/memory/{add,ingest,update,delete}`、`/api/siqqis/kg/{summary,search,node,rebuild}`、`/api/siqqis/knowledge/overview`、`/api/honey/{free-login,admin/probe,bait}`；core LLM 2 条 —— `POST /api/llm/ask`、`POST /api/llm/think-stream`（委托 `chat_react`；模型解析链见 §2.1，未配置返回 503/SSE error `model_not_configured`）。
+core 47 路由：`/healthz`；数据 44 条 —— `/api/siqqis/observation`、`/api/siqqis/skyeye`、`/api/siqqis/vitals`、`/api/siqqis/firewall/situation`、`/api/siqqis/firewall/control/{status,confirm,apply}`、`/api/siqqis/evolution/{pending,accept/{id},reject/{id}}`、`/api/siqqis/chat/{stream,history}`、会话工作台 9 条 `/api/siqqis/chat/sessions`、`/sessions/{session_id}`、`/sessions/{session_id}/{messages,runs,todos,compact,close,stop}`、`/api/siqqis/chat/approvals/{approval_id}/decide`、`/api/siqqis/outbox`（含 `/{item_id}/ack`、`ack-all`、`ack-batch`、`restore-batch`、`stream`）、`/api/siqqis/subrepos`、`/api/siqqis/subrepos/{pulse,register,remove}`、`/api/siqqis/memory`、`/api/siqqis/memory/{add,ingest,update,delete}`、`/api/siqqis/kg/{summary,search,node,rebuild}`、`/api/siqqis/knowledge/overview`、`/api/honey/{free-login,admin/probe,bait}`；core LLM 2 条 —— `POST /api/llm/ask`、`POST /api/llm/think-stream`（委托 `chat_react`；模型解析链见 §2.1，未配置返回 503/SSE error `model_not_configured`）。
 
 ### 2.1 core 内置 LLM 模型解析链（`siqqis_core.model_config`）
 
@@ -76,10 +76,10 @@ core 46 路由：`/healthz`；数据 43 条 —— `/api/siqqis/observation`、`
 ### 2.6 轻量 ReAct 工作台（`chat_session_store.py` / `chat_context.py` / `chat_react.py` / `chat_session_router.py`）
 
 - **会话库**：独立 SQLite `engine/data/chat/chat.db`（WAL，env `SIQQIS_CHAT_DB`）；表 `chat_sessions/messages/runs/steps/approvals/todos/checkpoints/schema_migrations`。不动 `siqqis_core.db` / `memories.db`；`data/chat/actions.jsonl` 仍是系统动作审计。
-- **会话 API（8 条）**：`GET/POST /api/siqqis/chat/sessions`；`GET/PATCH/DELETE /api/siqqis/chat/sessions/{id}`；`GET .../messages`；`GET .../runs`；`GET/PATCH .../todos`；`POST .../compact`；`POST .../close`；`POST /api/siqqis/chat/approvals/{id}/decide`；桌宠代理 `/api/pet/chat/sessions*`（写方法过本机写闸门）。
-- **ReAct**：`chat_react.conversation_events` 接管 `/api/llm/ask` 与 `/api/llm/think-stream`；最多 8 轮/每轮 6 工具（env 可调）；捕获 DS4.1 reasoning/usage；写动作入持久 `chat_approvals`（重启后可确认），确认后经 `chat_tools.execute_confirmed_action` 执行并审计；只读/写工具边界沿用 P0/P1/P2。
-- **上下文**：`chat_context` 装配系统提示 + 模式 + 会话摘要 + 最近消息 + 记忆 + 实时快照；预算默认 32000 tokens（`SIQQIS_CHAT_CONTEXT_BUDGET_TOKENS`），≥70% 自动本地抽取压缩为 `summary` + 检查点（完整消息保留）；手动 `/compact`；`/close` 生成收口/交接摘要与记忆候选（不自动写 `memories.db`）。
-- **工作台 UI**：对话卡片可切换 `.workbench` 三栏：左会话栏（新对话/搜索/筛选/重命名/置顶/归档恢复/两次确认删除），中对话（思考/动作/审批/继续/上下文），右抽屉（计划待办/会话概览/活动记录 + 整理上下文/交接摘要/收口）。
+- **会话 API（9 条）**：`GET/POST /api/siqqis/chat/sessions`（列表附全局 `usage` 含 `cache_tokens`）；`GET/PATCH/DELETE /api/siqqis/chat/sessions/{id}`；`GET .../messages`；`GET .../runs`；`GET/PATCH .../todos`；`POST .../compact`；`POST .../close`；`POST .../stop`；`POST /api/siqqis/chat/approvals/{id}/decide`；桌宠代理 `/api/pet/chat/sessions*`（写方法过本机写闸门，含 stop/purge）。
+- **ReAct**：`chat_react.conversation_events` 接管 `/api/llm/ask` 与 `/api/llm/think-stream`；最多 8 轮/每轮 6 工具（env 可调）；捕获 DS4.1 reasoning/usage（含 cache_tokens）；单轮总超时 `SIQQIS_CHAT_TURN_TIMEOUT_S`（默认 120s）→ `waiting_continue`+检查点，客户端断流/取消 → `interrupted`；写动作入持久 `chat_approvals` 并经 `chat_approval_service` 单源执行/步骤/审计/回复（与 HTTP 决定同构）；权限仅 `readonly/standard`；只读/写工具边界沿用 P0/P1/P2，会话工具拆至 `chat_session_tools.py`。
+- **上下文**：`chat_context` 装配系统提示 + 模式 + 会话摘要 + 最近消息 + 记忆 + 实时快照；预算默认 32000 tokens（`SIQQIS_CHAT_CONTEXT_BUDGET_TOKENS`），≥70% 自动本地抽取压缩（`source=local_extract`）为 `summary` + 检查点（完整消息保留）；手动 `/compact`；`/close` 生成收口/交接摘要与记忆候选（不自动写 `memories.db`）；压缩/收口/停止/权限模式变更落 `chat_session_events`。
+- **工作台 UI**：对话卡片可切换 `.workbench` 三栏：左会话栏（新对话/搜索/筛选/重命名/置顶/归档恢复/软删与彻底删除两次确认/全局用量），中对话（加载更早分页/思考/动作/审批确认取消+风险/继续/停止/上下文），顶栏模式与权限选择器；右抽屉（计划待办/会话概览含缓存与事件/活动记录/交接摘要复制导出 MD/JSON + 记忆候选确认保存）。前端会话展示/交接工具拆至 `public/chat_sessions.js`。
 - **持久化/恢复**：同一会话只允许一个 running run（409 `session_busy`）；启动/首次进入把遗留 `running` 标 `interrupted`；会话软删默认、`?purge=true` 彻底删且级联子表。
 - 契约：[EMBODIMENT_CHAT_SESSION_CONTRACT.md](../ui/EMBODIMENT_CHAT_SESSION_CONTRACT.md) · [EMBODIMENT_CHAT_CONTRACT.md](../ui/EMBODIMENT_CHAT_CONTRACT.md)。
 
@@ -156,7 +156,7 @@ core 46 路由：`/healthz`；数据 43 条 —— `/api/siqqis/observation`、`
 | `disk_health` | 磁盘容量 | 数据盘可用 ≥ 512 MiB 且 ≥ 1% |
 | `state_file_split` | 状态文件单源 | DB/状态/锁/治理目录均在 `engine/data` 内；若设 `SIQQIS_HOME`/`SIQQIS_STORAGE_ROOT`/`SIQQIS_DATA_ROOT` 须解析到 `engine/` 或 `engine/data/` |
 | `declared_path_resolvable` | 声明路径可解析 | `siqqis.plugin.json` 声明的 `entry`/`ui_path`/`install`/`adapter_docs` 及核心运行时文件（serve/siqqis_core_router/supervisor/sentinel/brand/invariants/budget 配置）全部存在 |
-| `routes_subset` | 路由⊆能力注册 | core 剖面路由集合 == 契约 46 条（无缺、无多；含会话/审批 8 条、始终挂载 `/api/honey/*` 3 条与知识生命周期总览 1 条） |
+| `routes_subset` | 路由⊆能力注册 | core 剖面路由集合 == 契约 47 条（无缺、无多；含会话/审批 9 条、始终挂载 `/api/honey/*` 3 条与知识生命周期总览 1 条） |
 | `monitoring_blind_spots` | 可观测覆盖 | 调度 state 存在、≤24h、`cycles≥1`、`last_run.executed` 含 3 项核心步骤 + RSI 五相位、`rsi` 五键可读（另可含 repo_pulse / KG / core_digest） |
 | `feedback_system` | 反馈回路健康 | `feedback_events` 可读且行数 > 0 且最新 `created_at` ≤ 30 天 |
 | `agent_sovereignty` | 主权与边界 | supervisor 默认监听回环（`--host default 127.0.0.1`）、单实例锁 owner alive、数据根无越界覆盖 |
@@ -194,7 +194,7 @@ core 46 路由：`/healthz`；数据 43 条 —— `/api/siqqis/observation`、`
 ## 8. 验收门禁
 
 - `python scan_purity.py --include-engine`：tracked 文本/路径零违禁词（含扫描器正负对照 `--self-test`）。
-- `python -m unittest tests.test_chat_session_store tests.test_chat_react -q`（会话库 6 项 + 会话 API/ReAct 8 项）；`python -m unittest tests.test_firewall_runtime -q`（8 项）：P0 运行期覆盖/种子只读/reset_defaults/Eggshell 挂载与门控 + P1 瓮城/语义/伪装挂载、关闭 404、热切换、统一审计、重启持久化；`tests/test_core_digest.py` 含 detector 调度步骤。
+- `python -m unittest tests.test_chat_session_store tests.test_chat_react -q`（会话库 7 项 + 会话 API/ReAct 12 项（含超时/取消/停止/缓存用量/事件））；`python -m unittest tests.test_firewall_runtime -q`（8 项）：P0 运行期覆盖/种子只读/reset_defaults/Eggshell 挂载与门控 + P1 瓮城/语义/伪装挂载、关闭 404、热切换、统一审计、重启持久化；`tests/test_core_digest.py` 含 detector 调度步骤。
 - `python -m unittest tests.test_knowledge_overview -q`（3 项）：总览聚合（记忆/图谱/调度/9D/治理）、缺源诚实、置信候选告警。
 - `python scripts/verify_engine.py`、`python -m unittest discover -s tests -q`、`python scripts/release_check.py`（版本/测试/worktree/payload/purity/payload-audit/release）。
 - `python scripts/siqqis_release_preflight.py`（7 项：health / route_surface / store_sentinel / scheduler_freshness / single_instance / resource_budget / backup_restore）。

@@ -14,7 +14,7 @@
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| `GET` | `/api/siqqis/knowledge/overview` | 只读聚合 `schema=siqqis.knowledge_overview.v1`；core 路由集合 37→38 条 |
+| `GET` | `/api/siqqis/knowledge/overview` | 只读聚合 `schema=siqqis.knowledge_overview.v1`；当前 core 契约 47 条（`tests/test_core_profile.py` + `organ_manifest.core_routes`） |
 
 响应字段（whitelist）：
 
@@ -49,7 +49,7 @@
 ## 5. 验收门
 
 - `tests/test_knowledge_overview.py`（3 项）：真实数据聚合（记忆 stats/软删比/宿主导入/图谱计数+置信/9D 只读/治理）、缺源诚实（不补 0）、`candidate_only` 告警。
-- `tests/test_core_profile.py` / `test_llm_router.py` / `test_core_memory.py` / `test_product_kg.py` / `product_invariants_probe` / `siqqis_release_preflight`：路由契约 38 条。
+- `tests/test_core_profile.py` / `test_llm_router.py` / `test_core_memory.py` / `test_product_kg.py` / `product_invariants_probe` / `siqqis_release_preflight`：路由契约 47 条（`tests/test_core_profile.py` + `organ_manifest.core_routes` 双向校验）。
 - `test/embodiment_bridge.test.js`：`getKnowledgeOverview` 连通/关闭态诚实。
 - `npm run test:panels`（16 PASS）：知识面板默认总览渲染 + 切记忆 tab 完成编辑/更新/删除 + 切图谱 tab 完成节点详情/邻居/关闭 + 合并面板关闭。
 - `npm run test:ui`：左栏顺序/分组/「工坊」命名/知识三 tab 就位。

@@ -32,7 +32,7 @@
 | **知识 · 记忆与图谱**（原独立记忆/知识合并） | 总览（记忆池/图谱/生命周期/9D/治理健康）+ 记忆检索/统计 + 图谱规模/命中/节点详情 | 记忆新增/编辑/软删/导入；图谱重建；总览只读刷新 | ✅ 合并面板 + 生命周期总览（彻底删除留 CLI；自动轮转不做） | `/api/pet/knowledge/overview`、`/api/pet/memory/*`、`/api/pet/kg/*` → `/api/siqqis/knowledge/overview`、`/api/siqqis/memory/*`、`/api/siqqis/kg/*`；两库不混写；9D 未接入诚实标注 |
 | **待办（演化待决策）** | pending 列表 + 摘要/建议 | 接受 / 拒绝（两段式确认） | ✅ 审批生命周期完整；`--apply` 保留 CLI | `/api/pet/todos`、`POST /api/pet/todos/decide` → core `evolution/{pending,accept,reject}`；`accept` 只记录审批不执行；真实执行需 `evolution_lineage.py --apply`（1 人审批铁律后人工触发，避免桌面误执行） |
 | **邮件（收件箱）** | inbox/archived、SSE 新信、详情 | 已读、恢复、批量已读（写闸门）；**core_scheduler 每周期投递「核心周期摘要」**（按日 dedup） | ✅ 收件箱语义完整且已有生产者（0.6.1 修）；无「发信/删除」 | `/api/pet/inbox*` → core `outbox*`；单发行包无旧 daemon，改由 core_scheduler 产摘要；空态如实提示；归档可恢复 |
-| **对话（含模型设置）** | 历史会话 + 模型状态/配置表单（Key 不回显） | 流式发送、停止；模型设置内联保存/清除（未配置自动展开并禁用输入/发送） | ✅ 模型入口合并入对话（完整交互；测试连接 = 可选增强） | `/api/pet/chat/{stream,history}` + `/api/pet/model-config` → `engine/data/model_config.json`（0600）；未配置调用诚实返回 503/SSE error |
+| **对话（含模型设置）** | 历史会话（工作台多会话/分页/模式权限/交接导出/记忆候选/审批取消）+ 模型状态/配置表单（Key 不回显） | 流式发送、停止、重命名/置顶/归档恢复/彻底删除、待办/概览/活动/交接；模型设置内联保存/清除（未配置自动展开并禁用输入/发送） | ✅ 模型入口合并入对话（完整交互；测试连接 = 可选增强） | `/api/pet/chat/{stream,sessions*,approvals/*/decide}` + `/api/pet/model-config` → `engine/data/chat/chat.db` + `engine/data/model_config.json`（0600）；未配置调用诚实返回 503/SSE error |
 | **成长** | 5 卡：通道 / 技能树进度环 / 思维条形图 / 上下文增益 / 演化 | 刷新（重新拉取）+ 每卡「查看口径/收起口径」展开明细 | ✅ 结构化 + 可视化 + 交互（0.6.1 重做） | `/api/pet/growth` → core observation growth 通道；缺测/缺百分比不伪造；无写操作（证据由 hook/core 调度产生） |
 | **形象 / 主题 / 声音** | 当前形象包/主题/静音与音量 | 切换形象/皮肤、切主题、提示音/界面音开关 + **音量滑杆 + 试听** | ✅ 交互完整（0.6.1 修默认音量=0 的静音 bug） | 本地配置 + `pet_sfx.js`（8 槽、默认音量 0.35、`preview()` 试听）；删除/离线导入形象走 `scripts/petpack_import.py` |
 | **工坊**（原 AI 工坊） | 工具链/能力检测/任务状态 | 按引导生成/导入新形象（能力门控） | ✅ 1.0 既有交互保留 | 工坊本地配置 + 外部工具链按需授权；左栏与形象相邻 |
@@ -69,12 +69,12 @@
 |---|---|
 | 对话内嵌模型 | 移除 `#rail-model` / `#model-panel`；对话头部 `#model-state-chip` + `#chat-model-toggle`，设置区 `#chat-model-settings` 内嵌；未配置自动展开 + 提示条 + 输入/发送禁用，保存后折叠恢复，清除后重新展开禁用；`/api/pet/model-config` 与 `model_config.json` 不变 |
 | 知识合并面板 | 移除 `#rail-memory` / `#rail-kg` / `#memory-panel` / `#kg-panel` 独立入口；`#rail-knowledge` → `#knowledge-panel`，三 tab「总览 / 记忆 / 知识图谱」；记忆 CRUD/导入与图谱检索/重建/节点详情能力零丢失；两库仍分离（`memories.db` vs 派生 KG） |
-| 轻量 ReAct 工作台（2026-12-28） | 会话 SQLite `chat.db`（sessions/messages/runs/steps/approvals/todos/checkpoints）+ `chat_react.py`/`chat_context.py`/`chat_session_router.py`；多会话侧栏（新建/搜索/切换/重命名/置顶/归档恢复/两次确认删除）、右抽屉（计划待办/会话概览/活动记录）、整理上下文/交接摘要/收口；ReAct 8 轮/6 工具、reasoning/usage、持久审批、继续/取消/会话锁；保持旧 chat/LLM 接口与写闸门；不搬 DSH、不新增运行时/文件终端工具 |
+| 轻量 ReAct 工作台（2026-12-28） | 会话 SQLite `chat.db`（sessions/messages/runs/steps/approvals/todos/checkpoints）+ `chat_react.py`/`chat_context.py`/`chat_session_router.py`；多会话侧栏（新建/搜索/切换/重命名/置顶/归档恢复/软删与彻底删除）、顶栏模式/权限、消息分页、停止、右抽屉（待办/概览含缓存事件/活动记录/交接导出 + 记忆候选确认）；ReAct 8 轮/6 工具、reasoning/usage（含 cache）、`chat_approval_service` 审批单源、总超时/取消/停止/会话锁；保持旧 chat/LLM 接口与写闸门；不搬 DSH、不新增运行时/文件终端工具 |
 | 对话全量系统能力（2026-12-27） | 单包 `chat_tools.py` + `llm_router.py`：P0 只读系统快照每轮注入；P1 只读工具（系统/治理/防壁/项目/知识记忆/记忆检索/图谱检索/待办/邮件/演化/成长/天眼/服务/能力清单）；P2 受控动作（防壁控制/项目登记移除脉动/记忆增改删导入/图谱重建/收件箱已读/演化审批/治理体检）先二次确认、确认后执行并写 `engine/data/chat/actions.jsonl` 审计；确定性意图兜底 + 模型原生 tools 循环（≤4 轮，`SIQQIS_CHAT_NATIVE_TOOLS=0` 可关）；无任意 shell/文件/网络工具；缺源标未知 |
 | 生命周期总览（P0-B） | 新增 core `GET /api/siqqis/knowledge/overview`（路由 37→38）+ 桌宠 `GET /api/pet/knowledge/overview` + 桥 `getKnowledgeOverview`；总览展示记忆池（scope 环图/类型条/软删/宿主导入新鲜度/轮转）、知识图谱（类型/关系条/置信口径/构建新鲜度）、生命周期流（宿主导入→记忆库→图谱→9D）、治理健康告警；缺源/9D 未接入诚实显示不补 0 |
 | 命名与排序 | 「AI 工坊」→「工坊」（与形象相邻，内部 id/路由不变）；左栏四组：日常（待办/邮件/对话）· 守护（防壁/成长）· 本地资产（项目/知识）· 外观与创作（形象/工坊/主题/声音）+ 底部锁定/隐宠；扁平 13→11 个功能入口 |
 | 诚实边界 | 不做自动记忆轮转/清理（rotation 仅软删除）；9D 未随单包接入（`not_integrated`）；总览只读、不改数据 |
-| 测试与门 | `test:panels` 16 PASS（总览 + 记忆 + 图谱合一面板）；`test:chat` 29 PASS（内嵌模型展开/禁用/面板内展开 + 工具动作行/工具徽章/确认条 + 工作台会话/右抽屉/整理上下文）；`test:ui` PASS（顺序/命名/tab）；core 118 OK、node 82；`verify` / `lint_frontend` / `verify:core` 通过 |
+| 测试与门 | `test:panels` 16 PASS（总览 + 记忆 + 图谱合一面板）；`test:chat` 38 PASS（内嵌模型展开/禁用/面板内展开 + 工具动作行/工具徽章/确认条/取消/风险 + 工作台会话/右抽屉/整理上下文/停止/模式权限/分页/交接导出/记忆候选/彻底删除）；`test:ui` PASS（顺序/命名/tab）；core 128 OK、node 82；`verify` / `lint_frontend` / `verify:core` 通过 |
 
 ## 3. 保留的合理边界（不是死功能）
 
@@ -90,12 +90,12 @@
 
 | 门 | 命令 | 结果 |
 |---|---|---|
-| 核心单测（含防壁 + 生命周期总览 + 对话工具链 + ReAct 工作台） | `npm run test:core`（`python -m unittest discover -s tests -q`） | **118 OK**（含 `tests/test_firewall_control.py`、`tests/test_firewall_runtime.py` 8 项、`tests/test_knowledge_overview.py` 3 项（聚合/缺源/置信告警）、`tests/test_core_digest.py`、`test_repo_pulse.py`、`test_core_memory.py`、46 路由契约） |
+| 核心单测（含防壁 + 生命周期总览 + 对话工具链 + ReAct 工作台） | `npm run test:core`（`python -m unittest discover -s tests -q`） | **128 OK**（含 `tests/test_firewall_control.py`、`tests/test_firewall_runtime.py` 8 项、`tests/test_knowledge_overview.py` 3 项（聚合/缺源/置信告警）、`tests/test_core_digest.py`、`test_repo_pulse.py`、`test_core_memory.py`、`test_chat_*`、`test_organ_manifest.py`、47 路由契约） |
 | 桥与前端单测 | `npm test` | **82 pass / 0 fail**（getHomeGuard、controlFirewall、register/remove、memoryUpdate/Delete、getKgNode、getKnowledgeOverview、关闭态零请求） |
 | 攻性防壁真机门 | `npm run test:home-guard` | **24 PASS**：改名、四块齐（无结论卡）+ 头部态势芯片、边界盾分组/六形态/五态明细 8 行、自检 6/6 + 审计、控制不可用禁用、quiet 7 攻性节点图谱、点节点→确认条→confirm→apply（Bearer + 一次性 token）→刷新节点、档位取消零请求、teardown→刷新、**部署→「部署」4/7 std→升档→「升档」7/7 high→恢复出厂→0/7 off 边界影子开**、P1 来源分布/最近敲门明细/最近敲门审计/外沿未观测提示、视觉可读性、不可达/关闭零请求 |
 | 面板生命周期真机门 | `npm run test:panels` | **16 PASS**：写闸门 403；项目登记/脉动/错误/两次点击移除；知识总览（记忆池/图谱/生命周期/9D/治理）；切记忆 tab 编辑/更新/两次点击删除；切图谱 tab 节点详情/邻居/关闭；合并面板关闭 |
 | 成长真机门 | `npm run test:growth` | **10 PASS**：5 卡结构（通道/技能树/思维框架/上下文增益/演化）+ 进度环/条形图/统计块 + 口径展开/收起 + 刷新触发新请求 + warming 诚实 + 不可达/关闭零请求 |
-| 对话真机门 | `npm run test:chat` | **29 PASS**：写闸门 403/参数校验/流式发送/Markdown/续聊/失败诚实 + 工具动作行/工具徽章/确认条点击发送字面「确认」 + 工作台会话侧栏/切换/重命名/置顶/归档恢复/两次确认删除/新对话/右抽屉/整理上下文 + 未配置模型中文错误 + 对话内「模型设置」自动展开/输入发送禁用 + 「去配置模型」面板内展开 + 关闭零请求 |
+| 对话真机门 | `npm run test:chat` | **38 PASS**：写闸门 403/参数校验/流式发送/Markdown/续聊/失败诚实 + 工具动作行/工具徽章/确认条（确认/取消/风险）+ 工作台会话侧栏/切换/重命名/置顶/归档恢复/软删与彻底删除/新对话/右抽屉/整理上下文/停止/模式权限/分页/交接导出/记忆候选保存 + 未配置模型中文错误 + 对话内「模型设置」自动展开/输入发送禁用 + 「去配置模型」面板内展开 + 关闭零请求 |
 | 前端静态门 | `node scripts/lint_frontend.mjs` | PASS（DOM 162 / CSS 59 / JS $() 148，无死样式/死 $()/未加载脚本） |
 | 布局与静态接线 | `npm run test:ui` / `npm run verify` | B5d 防壁改名与开合通过；verify 含新路由顺序与 needle；详见本轮最终验证记录 |
 | 品牌中立 | `npm run purity` / `python scan_purity.py --include-engine` | 0 命中 |

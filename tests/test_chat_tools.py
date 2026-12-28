@@ -47,8 +47,11 @@ class ChatToolsBoundaryTests(unittest.TestCase):
             audit = Path(tmp) / "actions.jsonl"
             with mock.patch.dict(os.environ, {"SIQQIS_MEMORY_DB": str(Path(tmp) / "mem.db")}), \
                     mock.patch.object(chat_tools, "AUDIT_LOG", audit):
-                pending = chat_tools.stage_pending("s1", "remember", {"content": "偏好中文", "title": "偏好"})
-                self.assertIsNotNone(chat_tools.pop_pending("s1"))
+                pending = {
+                    "session_id": "s1", "tool": "remember",
+                    "args": {"content": "偏好中文", "title": "偏好"},
+                    "summary": chat_tools.action_summary("remember", {"content": "偏好中文", "title": "偏好"}),
+                }
                 res = chat_tools.execute_confirmed_action(pending)
                 self.assertTrue(res["ok"], res)
                 self.assertIn("偏好中文", res["entry"]["content"])
@@ -59,16 +62,16 @@ class ChatToolsBoundaryTests(unittest.TestCase):
                 self.assertTrue(rows[0]["ok"])
                 self.assertEqual(rows[0]["session_id"], "s1")
 
-    def test_pending_store_expiry_and_clear(self):
-        chat_tools.clear_pending("s2")
-        pending = chat_tools.stage_pending("s2", "kg_rebuild", {})
-        self.assertEqual(pending["tool"], "kg_rebuild")
-        self.assertIsNotNone(chat_tools.get_pending("s2"))
-        chat_tools._PENDING["s2"]["expires_at"] = 0
-        self.assertIsNone(chat_tools.get_pending("s2"))
-        chat_tools.stage_pending("s2", "kg_rebuild", {})
-        chat_tools.clear_pending("s2")
-        self.assertIsNone(chat_tools.get_pending("s2"))
+    def test_memory_pending_is_gone_and_session_tools_registered(self):
+        self.assertFalse(hasattr(chat_tools, "stage_pending"))
+        self.assertFalse(hasattr(chat_tools, "get_pending"))
+        self.assertFalse(hasattr(chat_tools, "pop_pending"))
+        names = {s["function"]["name"] for s in chat_tools.tool_specs()}
+        self.assertIn("session_search", names)
+        self.assertIn("session_handoff", names)
+        self.assertEqual(chat_tools.detect_action("导出交接摘要")["tool"], "session_handoff")
+        hits = [x["tool"] for x in chat_tools.detect_read_tools("搜索历史会话")]
+        self.assertIn("session_search", hits)
 
     def test_detection_actions_and_read_intents(self):
         cases = [
@@ -111,9 +114,8 @@ class ChatToolsBoundaryTests(unittest.TestCase):
 
     def test_action_summary_is_user_facing(self):
         self.assertIn("部署", chat_tools.action_summary("firewall_action", {"action": "deploy"}))
-        pending = chat_tools.stage_pending("s3", "remember", {"content": "abc"})
+        pending = {"tool": "remember", "args": {"content": "abc"}, "summary": chat_tools.action_summary("remember", {"content": "abc"})}
         self.assertIn("写入用户记忆", chat_tools.pending_confirmation_text(pending))
-        chat_tools.clear_pending("s3")
 
     def test_snapshot_and_render_degrade_honestly(self):
         snap = {
@@ -155,6 +157,27 @@ class ChatToolsBoundaryTests(unittest.TestCase):
                 denied = chat_tools.execute_tool("session_plan", {"session_id": sid, "items": []})
                 self.assertFalse(denied["ok"])
                 self.assertEqual(denied["error"], "confirmation_required")
+
+    def test_session_search_and_handoff_tools(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.dict(os.environ, {"SIQQIS_CHAT_DB": str(Path(tmp) / "chat.db")}):
+                from siqqis_core.services.siqqis import chat_session_store as store
+
+                sid = store.create_session(title="治理复盘")["id"]
+                other = store.create_session(title="另一个")["id"]
+                store.add_message(sid, "user", "记住：复盘要精简")
+                store.add_message(sid, "assistant", "好的")
+                res = chat_tools.execute_tool("session_search", {"q": "治理"})
+                self.assertTrue(res["ok"])
+                self.assertEqual(res["total"], 1)
+                self.assertEqual(res["sessions"][0]["id"], sid)
+                handoff = chat_tools.execute_tool("session_handoff", {"session_id": sid}, confirmed=True)
+                self.assertTrue(handoff["ok"], handoff)
+                self.assertTrue(handoff["handoff"])
+                self.assertIn("复盘", handoff["handoff_text"])
+                self.assertIsNotNone(store.get_session(sid)["closed_at"])
+                self.assertIn("closed", [e["event"] for e in store.list_session_events(sid)])
+                self.assertIsNotNone(store.get_session(other))
 
     def test_memory_search_tool_with_temp_db(self):
         with tempfile.TemporaryDirectory() as tmp:

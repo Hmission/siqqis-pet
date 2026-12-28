@@ -684,7 +684,7 @@ function proxyChatSessionApi(req, res, url, urlPath) {
     return;
   }
   const rest = urlPath.replace(/^\/api\/pet\/chat/, "");
-  const allowed = /^\/sessions(?:\/[A-Za-z0-9_.:-]{1,80}(?:\/(?:messages|runs|todos|compact|close))?)?$/.test(rest)
+  const allowed = /^\/sessions(?:\/[A-Za-z0-9_.:-]{1,80}(?:\/(?:messages|runs|todos|compact|close|stop))?)?$/.test(rest)
     || /^\/approvals\/[A-Za-z0-9_.:-]{1,80}\/decide$/.test(rest);
   if (!allowed) {
     sendJson(res, 400, { ok: false, error: "invalid_path" });

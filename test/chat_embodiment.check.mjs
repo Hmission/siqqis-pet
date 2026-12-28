@@ -108,17 +108,25 @@ class CDP {
 function startMock() {
   const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
   const state = {
-    calls: [], chatCalls: [], chatMode: "normal", deleted: [],
+    calls: [], chatCalls: [], chatMode: "normal", deleted: [], purged: [], stopped: [], memoryAdds: [], approvalDecides: [],
     sessions: [{
       id: "sess-history-1", title: "历史巡检", status: "active", pinned: false,
       message_count: 2, updated_at: nowIso(), mode: "assistant", permission: "standard",
       summary: "历史会话摘要：检查过系统与治理状态。",
+    }, {
+      id: "sess-page-1", title: "长对话分页", status: "active", pinned: false,
+      message_count: 35, updated_at: nowIso(), mode: "assistant", permission: "standard",
+      summary: "长对话摘要",
     }],
     messages: {
       "sess-history-1": [
         { id: 1, role: "user", content: "之前的问题", created_at: nowIso() },
         { id: 2, role: "assistant", content: "历史回答", created_at: nowIso() },
       ],
+      "sess-page-1": Array.from({ length: 35 }, (_, i) => ({
+        id: i + 1, role: i % 2 === 0 ? "user" : "assistant",
+        content: "分页消息 " + (i + 1), created_at: nowIso(),
+      })),
     },
     todos: [
       { id: "todo-1", text: "查看治理告警", status: "pending" },
@@ -153,8 +161,10 @@ function startMock() {
     return {
       ok: true, schema: "siqqis.chat.session.v1", session: sess,
       todos: state.todos, usage: { runs: 1, iterations: 2, tool_calls: 1, approvals: 0, duration_ms: 1200,
-        input_tokens: 100, output_tokens: 20, total_tokens: 120, estimated: true },
+        input_tokens: 100, output_tokens: 20, cache_tokens: 12, total_tokens: 120, estimated: false },
       pending_approval: null, latest_run: null,
+      events: [{ event: "created", payload: {}, created_at: nowIso() },
+        { event: "permission_changed", payload: { from: "standard", to: "readonly" }, created_at: nowIso() }],
       checkpoints: [], context: { tokens: 120, budget: 32000, percent: 1.0, message_count: sess.message_count || 0 },
     };
   }
@@ -178,7 +188,8 @@ function startMock() {
         const q = (query.get("q") || "").toLowerCase();
         let list = state.sessions.filter((x) => !status || x.status === status);
         if (q) list = list.filter((x) => String(x.title || "").toLowerCase().includes(q));
-        return send(200, { ok: true, sessions: list, total: list.length });
+        return send(200, { ok: true, sessions: list, total: list.length,
+          usage: { sessions: list.length, runs: 1, total_tokens: 120, cache_tokens: 12 } });
       }
       if (url === "/api/siqqis/chat/sessions" && req.method === "POST") {
         const sid = "sess-new-" + (++nextId);
@@ -187,7 +198,7 @@ function startMock() {
         if (body && body.permission) sess.permission = body.permission;
         return send(200, { ok: true, session: sess });
       }
-      const sm = url.match(/^\/api\/siqqis\/chat\/sessions\/([A-Za-z0-9_.:-]{1,80})(?:\/(messages|runs|todos|compact|close))?$/);
+      const sm = url.match(/^\/api\/siqqis\/chat\/sessions\/([A-Za-z0-9_.:-]{1,80})(?:\/(messages|runs|todos|compact|close|stop))?$/);
       if (sm) {
         const sid = sm[1], sub = sm[2] || "";
         const sess = state.sessions.find((x) => x.id === sid);
@@ -197,18 +208,28 @@ function startMock() {
           if (body && typeof body.title === "string" && body.title.trim()) sess.title = body.title.trim();
           if (body && typeof body.pinned === "boolean") sess.pinned = body.pinned;
           if (body && (body.status === "active" || body.status === "archived")) sess.status = body.status;
+          if (body && body.mode) sess.mode = body.mode;
+          if (body && body.permission) sess.permission = body.permission;
           sess.updated_at = nowIso();
           return send(200, sessionDetail(sid));
         }
         if (!sub && req.method === "DELETE") {
           state.deleted.push(sid);
+          if (query.get("purge") === "true") state.purged.push(sid);
           state.sessions = state.sessions.filter((x) => x.id !== sid);
           return send(200, { ok: true, session_id: sid, purged: query.get("purge") === "true" });
         }
         if (sub === "messages" && req.method === "GET") {
-          const msgs = state.messages[sid] || [];
-          return send(200, { ok: true, session_id: sid, messages: msgs, count: msgs.length, total: msgs.length,
-            has_more: false, oldest_id: msgs.length ? 1 : null, newest_id: msgs.length ? msgs.length : null });
+          const all = state.messages[sid] || [];
+          const limit = Math.max(1, Math.min(100, Number(query.get("limit")) || 50));
+          const beforeId = query.get("before_id") ? Number(query.get("before_id")) : null;
+          let end = beforeId != null ? all.findIndex((m) => m.id >= beforeId) : all.length;
+          if (end < 0) end = all.length;
+          const start = Math.max(0, end - limit);
+          const page = all.slice(start, end);
+          return send(200, { ok: true, session_id: sid, messages: page, count: page.length, total: all.length,
+            has_more: start > 0, oldest_id: page.length ? page[0].id : null,
+            newest_id: page.length ? page[page.length - 1].id : null });
         }
         if (sub === "runs" && req.method === "GET") {
           return send(200, { ok: true, session_id: sid, runs: state.runs[sid] || [], approvals: [],
@@ -230,8 +251,28 @@ function startMock() {
         }
         if (sub === "close" && req.method === "POST") {
           return send(200, { ok: true, session_id: sid, handoff: Boolean(body && body.handoff),
-            summary: "会话收口摘要", memory_candidates: [], checkpoint_id: "ckpt-2" });
+            summary: "会话收口摘要：检查系统与治理状态。",
+            memory_candidates: [{ text: "记住：我偏好精简回答", scope: "user", source_message_id: 1,
+              reason: "user_explicit_or_preference_cue" }], checkpoint_id: "ckpt-2" });
         }
+        if (sub === "stop" && req.method === "POST") {
+          state.stopped.push(sid);
+          return send(200, { ok: true, session_id: sid, stopped: 1, runs: [{ id: "run-1", status: "interrupted" }] });
+        }
+      }
+      const am = url.match(/^\/api\/siqqis\/chat\/approvals\/([A-Za-z0-9_.:-]{1,80})\/decide$/);
+      if (am && req.method === "POST") {
+        const decision = String((body && body.decision) || "");
+        state.approvalDecides.push({ id: am[1], decision });
+        const rejected = decision === "reject";
+        return send(200, { ok: true, schema: "siqqis.chat.approval_decision.v1",
+          approval: { id: am[1], status: rejected ? "rejected" : "executed", decision: rejected ? "reject" : "approve" },
+          executed: !rejected, result: rejected ? null : { ok: true },
+          response: rejected ? "已取消：开启并部署常规防护。" : "已执行：开启并部署常规防护。" });
+      }
+      if (url === "/api/siqqis/memory/add" && req.method === "POST") {
+        state.memoryAdds.push(body || {});
+        return send(200, { ok: true, entry: { id: "mem-" + state.memoryAdds.length, content: (body && body.content) || "" } });
       }
       if (req.method === "POST" && url === "/api/siqqis/chat/stream") {
         let body = null;
@@ -265,9 +306,24 @@ function startMock() {
         if (state.chatMode === "confirm") {
           emit({ type: "meta", session_id: "sess-confirm-1", model: "mock-model" });
           emit({ type: "tool_call", tool: "firewall_action", args: { action: "deploy" }, pending: true });
+          emit({ type: "approval", approval_id: "appr-1", tool: "firewall_action", summary: "开启并部署常规防护", risk: "medium", expires_at: new Date(Date.now() + 300000).toISOString() });
           emit({ type: "set", kind: "response", content: "即将执行：开启并部署常规防护。请确认。" });
-          emit({ type: "done", session_id: "sess-confirm-1", model: "mock-model", response: "即将执行：开启并部署常规防护。请确认。", phase: "recon", needs_confirmation: true, tool_calls: 1, iterations: 1 });
+          emit({ type: "done", session_id: "sess-confirm-1", model: "mock-model", response: "即将执行：开启并部署常规防护。请确认。", phase: "recon", needs_confirmation: true, approval_id: "appr-1", tool_calls: 1, iterations: 1 });
           res.end();
+          return;
+        }
+        if (state.chatMode === "slow") {
+          ensureSession("sess-slow-1", "慢任务");
+          emit({ type: "meta", session_id: "sess-slow-1", model: "mock-model" });
+          emit({ type: "tool_call", tool: "system_status", args: {} });
+          const timer = setTimeout(() => {
+            if (!res.writableEnded) {
+              emit({ type: "done", session_id: "sess-slow-1", model: "mock-model", response: "慢慢来" });
+              res.end();
+            }
+          }, 5000);
+          state.slowTimer = timer;
+          req.on("close", () => clearTimeout(timer));
           return;
         }
         const msg = (body && body.message) || "";
@@ -495,8 +551,8 @@ async function main() {
       12000,
       "确认行动条",
     );
-    if (confirmUi) ok("G 确认条：写动作进入待确认并显示「确认执行」");
-    else bad("G 确认条缺失", confirmUi);
+    if (confirmUi && confirmUi.includes("取消") && confirmUi.includes("风险：中等")) ok("G 确认条：写动作进入待确认并显示「确认执行 / 取消 / 风险」");
+    else bad("G 确认条缺失或交互不全", confirmUi);
     await waitFor(
       () => cdp.evaluate("(() => { const b = document.getElementById('dws-chat-send'); return b && b.disabled === false; })()"),
       10000,
@@ -518,6 +574,20 @@ async function main() {
       10000,
       "确认轮完成",
     );
+    // 审批条取消按钮 → 统一审批接口 reject
+    mock.state.chatMode = "confirm";
+    await cdp.evaluate(`(() => { const el = document.getElementById('dws-chat-input'); el.value = '部署防壁'; return true; })()`);
+    await cdp.evaluate("document.getElementById('dws-chat-send').click(); true");
+    await waitFor(() => cdp.evaluate("(() => { const bar = document.querySelector('.dws-confirm-bar'); return bar && [...bar.querySelectorAll('button')].some((b) => b.textContent === '取消') ? true : null; })()"), 12000, "确认条取消按钮");
+    await cdp.evaluate("(() => { const bar = document.querySelector('.dws-confirm-bar'); const b = bar && [...bar.querySelectorAll('button')].find((b) => b.textContent === '取消'); if (b) b.click(); return !!b; })()");
+    await waitFor(() => Promise.resolve(mock.state.approvalDecides.some((x) => x.decision === 'reject')), 8000, "审批取消接口");
+    ok("G 审批取消：确认条「取消」走统一审批接口 reject");
+    await waitFor(
+      () => cdp.evaluate("(() => { const b = document.getElementById('dws-chat-send'); return b && b.disabled === false; })()"),
+      10000,
+      "取消轮完成态",
+    );
+    mock.state.chatMode = "normal";
 
     // ── H：工作台 / 会话管理 / 右抽屉 / 上下文整理 ──
     await cdp.evaluate("document.getElementById('chat-workbench-toggle').click(); true");
@@ -565,6 +635,56 @@ async function main() {
     await waitFor(() => Promise.resolve(mock.state.calls.includes('/api/siqqis/chat/sessions/sess-history-1/compact')), 6000, "整理上下文请求");
     ok("H 整理上下文：经会话接口触发");
 
+    // 交接摘要 + 记忆候选确认 + 导出
+    await cdp.evaluate("document.getElementById('chat-handoff-btn').click(); true");
+    const handoffUi = await waitFor(
+      () => cdp.evaluate(`(() => {
+        const sum = (document.getElementById('chat-handoff-summary') || {}).textContent || '';
+        const cand = (document.getElementById('chat-memory-candidates') || {}).textContent || '';
+        return sum.includes('会话收口摘要') && cand.includes('偏好精简回答') ? { sum, cand } : null;
+      })()`),
+      8000, "交接摘要与记忆候选",
+    );
+    if (handoffUi) ok("H 交接：摘要与记忆候选展示");
+    else bad("H 交接 UI 缺失", JSON.stringify(handoffUi));
+    await cdp.evaluate("document.querySelector('#chat-memory-candidates button').click(); true");
+    await waitFor(() => Promise.resolve(mock.state.memoryAdds.some((x) => String(x.content || '').includes('偏好精简回答'))), 6000, "记忆候选写入");
+    ok("H 记忆候选：确认后写入 memories.db 接口");
+    await cdp.evaluate(`(() => {
+      window.__downloads = [];
+      const origCreate = URL.createObjectURL;
+      URL.createObjectURL = function (b) { window.__downloads.push(b); return origCreate.call(URL, b); };
+      HTMLAnchorElement.prototype.click = function () { window.__lastDownload = this.download; };
+      return true;
+    })()`);
+    await cdp.evaluate("document.getElementById('chat-handoff-export-md').click(); true");
+    await waitFor(() => cdp.evaluate("window.__lastDownload === 'handoff_sess-history-1.md'"), 5000, "导出 Markdown");
+    await cdp.evaluate("document.getElementById('chat-handoff-export-json').click(); true");
+    await waitFor(() => cdp.evaluate("window.__lastDownload === 'handoff_sess-history-1.json'"), 5000, "导出 JSON");
+    ok("H 交接导出：Markdown / JSON 下载可用");
+
+    // 顶栏模式/权限选择器
+    await cdp.evaluate(`(() => {
+      const m = document.getElementById('chat-session-mode'); m.value = 'governance'; m.dispatchEvent(new Event('change', { bubbles: true }));
+      const p = document.getElementById('chat-session-permission'); p.value = 'readonly'; p.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    })()`);
+    await waitFor(() => Promise.resolve((() => { const s = mock.state.sessions.find((x) => x.id === 'sess-history-1'); return s && s.mode === 'governance' && s.permission === 'readonly'; })()), 6000, "模式权限切换");
+    ok("H 模式/权限：顶栏选择器 PATCH 生效");
+
+    // 消息分页：加载更早
+    await cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('长对话分页')); if (it) it.click(); return !!it; })()`);
+    await waitFor(() => cdp.evaluate("(document.getElementById('dws-chat-messages') || {}).textContent.includes('分页消息 35') && !document.getElementById('chat-load-older').hidden"), 8000, "分页首屏");
+    await cdp.evaluate("document.getElementById('chat-load-older').click(); true");
+    await waitFor(() => cdp.evaluate(`(() => {
+      const texts = [...document.querySelectorAll('#dws-chat-messages .dws-chat-bubble')].map((e) => (e.textContent || '').trim());
+      return texts.includes('分页消息 1') && texts.includes('分页消息 35');
+    })()`), 8000, "加载更早消息");
+    await waitFor(() => cdp.evaluate("document.getElementById('chat-load-older').hidden === true"), 5000, "加载更早按钮收起");
+    ok("H 分页：加载更早按钮按 before_id 合并并收起");
+    await cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('改名巡检')); if (it) it.click(); return !!it; })()`);
+    await waitFor(() => cdp.evaluate("(document.getElementById('chat-session-title') || {}).textContent.includes('改名巡检')"), 8000, "切回会话");
+
     // 归档 / 恢复 / 两次确认删除
     await cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('改名巡检')); const b = it && [...it.querySelectorAll('button')].find((b) => b.textContent === '归档'); if (b) b.click(); return !!b; })()`);
     await waitFor(() => Promise.resolve(mock.state.sessions.find((s) => s.id === 'sess-history-1').status === 'archived'), 6000, "归档生效");
@@ -584,6 +704,13 @@ async function main() {
     await cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('改名巡检')); const b = it && [...it.querySelectorAll('button')].find((b) => b.textContent.includes('再点确认删除')); if (b) b.click(); return !!b; })()`);
     await waitFor(() => Promise.resolve(mock.state.deleted.includes('sess-history-1')), 6000, "删除生效");
     ok("H 归档/恢复/删除：会话生命周期操作生效");
+
+    // 彻底删除 UI（二次确认 + purge=true）
+    await cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('长对话分页')); const b = it && [...it.querySelectorAll('button')].find((b) => b.textContent === '彻底删除'); if (b) b.click(); return !!b; })()`);
+    await waitFor(() => cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('长对话分页')); const b = it && [...it.querySelectorAll('button')].find((b) => b.textContent.includes('再点彻底删除')); return b ? true : null; })()`), 5000, "彻底删除二次确认");
+    await cdp.evaluate(`(() => { const it = [...document.querySelectorAll('#chat-session-list .chat-session-item')].find((x) => (x.textContent || '').includes('长对话分页')); const b = it && [...it.querySelectorAll('button')].find((b) => b.textContent.includes('再点彻底删除')); if (b) b.click(); return !!b; })()`);
+    await waitFor(() => Promise.resolve(mock.state.purged.includes('sess-page-1')), 6000, "彻底删除生效");
+    ok("H 彻底删除：二次确认后带 purge=true");
 
     // 新对话 + 收起工作台
     await cdp.evaluate("document.getElementById('chat-new-session').click(); true");
@@ -609,6 +736,25 @@ async function main() {
     if (errBubble && sendDisabled === false) ok("D 失败诚实：显示「发送失败：模型不可用」且发送按钮恢复可用");
     else bad("D 失败态不符", `${errBubble} disabled=${sendDisabled}`);
     mock.state.chatMode = "normal";
+
+    // ── D1.5：停止执行 → 会话不锁死，可继续发送 ──
+    mock.state.chatMode = "slow";
+    await cdp.evaluate(`(() => { const el = document.getElementById('dws-chat-input'); el.value = '慢任务'; return true; })()`);
+    await cdp.evaluate("document.getElementById('dws-chat-send').click(); true");
+    await waitFor(() => cdp.evaluate("(() => { const b = document.getElementById('dws-chat-stop'); return b && !b.hidden ? true : null; })()"), 8000, "停止按钮出现");
+    await waitFor(() => cdp.evaluate("localStorage.getItem('king_current_session_id') === 'sess-slow-1'"), 8000, "慢任务会话 id 到位");
+    await cdp.evaluate("document.getElementById('dws-chat-stop').click(); true");
+    await waitFor(() => Promise.resolve(mock.state.stopped.length > 0), 8000, "停止接口调用");
+    await waitFor(() => cdp.evaluate("(() => { const b = document.getElementById('dws-chat-send'); return b && b.disabled === false; })()"), 8000, "停止后发送恢复");
+    mock.state.chatMode = "normal";
+    await cdp.evaluate(`(() => { const el = document.getElementById('dws-chat-input'); el.value = '停止后继续'; return true; })()`);
+    await cdp.evaluate("document.getElementById('dws-chat-send').click(); true");
+    const afterStop = await waitFor(
+      () => cdp.evaluate(`(() => { const bodies = [...document.querySelectorAll('#dws-chat-messages .dws-reply-body')]; const t = bodies.length ? bodies[bodies.length - 1].textContent || '' : ''; return t.includes('停止后继续') ? t : null; })()`),
+      12000, "停止后继续发送",
+    );
+    if (afterStop && mock.state.stopped.length > 0) ok("D1.5 停止：停止按钮中止执行并调用 stop 接口，同会话可继续发送");
+    else bad("D1.5 停止链路异常", JSON.stringify({ afterStop, stopped: mock.state.stopped }));
 
     // ── D2：未配置模型 → 中文可操作错误 + 对话面板配置引导 ──
     mock.state.chatMode = "not_configured";

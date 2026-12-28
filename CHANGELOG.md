@@ -12,6 +12,8 @@
 - **能力/星图/门**：`organ_manifest.json` 新增 `chat.workbench`/`core_routes`（47 条双向校验），`starmap_query.py` 回退 organ_manifest，`audit_release.py` 改为审 core manifest 双向 + 桌宠工作台面；文档口径同步 47 路由/44 数据/128 py/38 chat PASS。
 - **验证**：`npm run test:core` 128 OK、`npm test` 82 pass、`npm run test:chat` 38 PASS、`audit_release.py` PASS、`starmap_query summary` PASS；其余门禁/实机/打包见当轮证据。
 
+- **对话顶栏与说明行（UI 修复）**：顶栏拆为「标题/连接态/会话标题 + 核心操作」，窄窗仅保留 工作台/模型设置/关闭，模式/权限/上下文/模型芯片移到工作台展开后显示；状态/标题不再被挤压换行；移除顶部常驻的模型费用/写入说明行（未配置模型引导条与审批风险提示保留）。
+
 ## [0.6.1] - 2026-12-26
 
 ### 追加（2026-12-28 · 轻量 ReAct 自我管理工作台）

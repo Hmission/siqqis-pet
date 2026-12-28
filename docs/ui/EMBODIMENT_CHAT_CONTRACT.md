@@ -15,7 +15,7 @@
 - **仅显式发送**：只有用户点击「发送」或输入框 Enter 才发起请求；面板打开/轮询/启动绝不自动调用。
 - **有界**：`message` 非空且 ≤ 4000 字（`maxlength=4000`）；`history` 最多 24 条（仅 `role∈{user,assistant}`，每条 content ≤ 4000；客户端只带前轮、不重复当前消息）；`session_id` 为空或匹配 `^[A-Za-z0-9_.:-]{1,80}$`（防路径注入）。超限/非法 → 400 `{ok:false, reason:"empty_message|message_too_long|invalid_session_id"}`，不发上游。
 - **上游超时**：主进程 330s；客户端单轮 45s 无数据 watchdog 中断（原客户端逻辑）。
-- **成本/副作用告知**：面板顶部常驻说明「发送会交给硅炁处理，可查询系统状态与治理数据，写操作需你确认后执行；可能产生模型费用，仅在明确发送时调用」。
+- **说明行收敛**：面板顶部不再常驻成本/副作用说明行；未配置模型时仍显示引导条与「模型设置」入口，写操作确认条与审批风险提示保留。
 - **会话单真源**：会话/消息/运行/步骤/审批/待办/检查点/事件/用量落 `engine/data/chat/chat.db`（SQLite WAL，env `SIQQIS_CHAT_DB` 可隔离）；桌宠仅 localStorage 记当前 `session_id`，打开时经 `GET /api/pet/chat/sessions*` 只读还原（旧 `GET /api/pet/chat/history` 仅兼容保留，UI 不再回退消费）；`/api/pet/chat/sessions*` 写方法（POST/PATCH/DELETE，含 stop/purge）均过本机写闸门。
 - **工具边界（2026-12-27）**：
   - 只读工具只读 psutil 与 core 既有数据/服务构建器；**不提供任意 shell、文件读写或网络请求工具**。
@@ -101,7 +101,7 @@
 ## 3. 呈现与交互（`apps/pet/public/index.html` + `chat_client.js` + `chat.css`）
 
 - **入口**：左栏 rail「对话」按钮 + 托盘「对话（硅炁）」；不再有独立「模型」左栏入口。
-- **外壳**：`#chat-panel` + `.chat-card`；头部含状态胶囊、当前会话标题 `#chat-session-title`、上下文芯片 `#chat-context-chip`、模式选择 `#chat-session-mode`、权限选择 `#chat-session-permission`、工作台开关 `#chat-workbench-toggle`（`.chat-card.workbench` 展开三栏）、模型芯片/设置、关闭；`.chat-body` 内为左会话栏 `#chat-session-drawer` + 中 `.chat-main`（原 `#dws-chat-panel`/`#chat-model-settings`） + 右治理抽屉 `#chat-side-drawer`；模型设置内嵌可折叠；主脚本 `chat_sessions.js`（展示/交接工具）+ `chat_client.js`。
+- **外壳**：`#chat-panel` + `.chat-card`；头部含状态胶囊、当前会话标题 `#chat-session-title`、上下文芯片 `#chat-context-chip`、工作台展开后显示模式选择 `#chat-session-mode`、权限选择 `#chat-session-permission`、上下文芯片 `#chat-context-chip`、模型状态 `#model-state-chip`；窄窗仅保留标题/状态/会话标题 + 工作台/模型设置/关闭 `#chat-workbench-toggle`（`.chat-card.workbench` 展开三栏）、模型芯片/设置、关闭；`.chat-body` 内为左会话栏 `#chat-session-drawer` + 中 `.chat-main`（原 `#dws-chat-panel`/`#chat-model-settings`） + 右治理抽屉 `#chat-side-drawer`；模型设置内嵌可折叠；主脚本 `chat_sessions.js`（展示/交接工具）+ `chat_client.js`。
 - **原客户端复用**：发送 → `POST /api/pet/chat/stream`（compact SSE）；`set kind=response` 经 marked+DOMPurify（缺失回退自研 Markdown）渲染进 `.dws-reply-body`；`kind=thinking` 折叠块；`tool_call` 动作行；`tool_result` 结果行；`governance`/`routing` 状态条；`done` 持久化 `session_id`，`needs_confirmation + phase=recon` 弹确认行动条、`tool_fire` 显示工具徽章；失败气泡 `.dws-chat-bubble.is-error`。
 - **角色标签**：用户「你」/ 助手「硅炁」/ 系统「系统」。
 - **历史会话（工作台）**：左栏 `新对话` + 搜索 + 进行中/已归档筛选 + 会话项（重命名/置顶/归档恢复/软删与彻底删除两次确认）+ 全局用量；选中会话经 `GET /api/pet/chat/sessions/{id}/messages` 分页加载并支持「加载更早」（`before_id` 合并）；顶栏模式/权限选择器 PATCH 落事件；中栏审批条支持确认/取消/改方案并显示风险/有效至，发送中可停止（`/stop` + 中止流）；右抽屉「计划待办 / 会话概览（含缓存/近期事件）/ 活动记录 / 交接（复制、导出 Markdown/JSON、记忆候选确认保存）」+ 整理上下文/交接摘要/收口按钮；`GET /api/pet/chat/history` 兼容保留（UI 不消费）。

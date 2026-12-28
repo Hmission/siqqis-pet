@@ -389,6 +389,8 @@
 #chat-panel .chat-session-select {
   height: 22px;
   max-width: 88px;
+  white-space: nowrap;
+  flex-shrink: 0;
   box-sizing: border-box;
   border: 1px solid var(--edge);
   border-radius: 999px;
@@ -455,3 +457,24 @@
 }
 #chat-panel .chat-candidate button:hover { border-color: var(--focus); }
 #chat-panel .chat-candidate button:disabled { opacity: 0.6; cursor: default; }
+
+
+/* 顶栏窄窗收敛：会话标题独立成行，模式/权限/上下文/模型芯片仅工作台展开后显示 */
+#chat-panel .chat-head .chat-session-title {
+  display: block;
+  max-width: 100%;
+  width: auto;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#chat-panel .chat-context-chip,
+#chat-panel .model-state-chip,
+#chat-panel #chat-close { white-space: nowrap; flex-shrink: 0; }
+#chat-panel .chat-session-title { max-width: 100%; }
+@media (max-width: 760px) {
+  #chat-panel .chat-card.workbench .chat-head-extra .model-state-chip { display: none; }
+}

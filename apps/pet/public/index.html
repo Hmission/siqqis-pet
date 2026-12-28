@@ -2174,11 +2174,19 @@ body[data-theme="crimson"] {
       }
       .chat-head {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         justify-content: space-between;
-        gap: 8px;
-        padding: 11px 14px 6px;
+        gap: 10px;
+        padding: 10px 14px 8px;
         flex: 0 0 auto;
+        min-width: 0;
+      }
+      .chat-head-title {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+        flex: 1 1 auto;
       }
       .chat-head h3 {
         margin: 0;
@@ -2187,6 +2195,8 @@ body[data-theme="crimson"] {
         gap: 6px;
         font-size: 14px;
         font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
       }
       .chat-state-chip {
         display: inline-flex;
@@ -2199,6 +2209,8 @@ body[data-theme="crimson"] {
         color: var(--dim);
         font-size: 10px;
         font-weight: 400;
+        white-space: nowrap;
+        flex-shrink: 0;
       }
       .chat-state-chip[data-state="connected"] {
         color: var(--success);
@@ -2209,7 +2221,9 @@ body[data-theme="crimson"] {
         color: var(--offline);
         border-color: color-mix(in srgb, var(--offline) 45%, transparent);
       }
-      .chat-head-actions { display: flex; align-items: center; gap: 6px; }
+      .chat-head-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex: 0 0 auto; flex-wrap: wrap; min-width: 0; }
+      .chat-head-extra { display: none; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+      .chat-card.workbench .chat-head-extra { display: flex; }
       .chat-model-toggle {
         height: 24px;
         padding: 0 9px;
@@ -2219,6 +2233,8 @@ body[data-theme="crimson"] {
         color: var(--fg);
         font: 10.5px/1 var(--font-body);
         cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
       }
       .chat-model-toggle:hover { background: var(--edge); }
       .chat-model-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -2247,15 +2263,6 @@ body[data-theme="crimson"] {
       }
       #chat-close:hover { background: var(--edge); }
       #chat-close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-      .chat-note {
-        flex: 0 0 auto;
-        margin: 0 14px 6px;
-        padding: 5px 8px;
-        border: 1px dashed var(--edge);
-        border-radius: var(--rounded-sm);
-        font-size: 10.5px;
-        color: var(--dim);
-      }
       /* ══ 声音一级 tab：音量 / 试听（P5 音效总线） ══ */
       .skin-sound-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
       .skin-sound-label { font-size: 11px; color: var(--dim); min-width: 28px; }
@@ -3802,21 +3809,26 @@ body[data-theme="crimson"] {
     <div id="chat-panel" role="dialog" aria-modal="true" aria-label="对话（硅炁）" hidden>
       <div class="chat-card">
         <div class="chat-head">
-          <h3><span aria-hidden="true">💬</span> 对话 <span id="chat-state-chip" class="chat-state-chip" data-state="unavailable">未连接</span><span id="chat-session-title" class="chat-session-title" title="当前对话">新对话</span></h3>
+          <div class="chat-head-title">
+            <h3><span aria-hidden="true">💬</span> 对话 <span id="chat-state-chip" class="chat-state-chip" data-state="unavailable">未连接</span></h3>
+            <span id="chat-session-title" class="chat-session-title" title="当前对话">新对话</span>
+          </div>
           <div class="chat-head-actions">
-            <span id="chat-context-chip" class="chat-context-chip" title="当前上下文占用">上下文 0%</span>
-            <select id="chat-session-mode" class="chat-session-select" title="会话模式" aria-label="会话模式">
-              <option value="assistant">日常助手</option>
-              <option value="governance">治理专员</option>
-              <option value="readonly">只读顾问</option>
-              <option value="patrol">巡检分析</option>
-            </select>
-            <select id="chat-session-permission" class="chat-session-select" title="操作权限" aria-label="操作权限">
-              <option value="readonly">只读</option>
-              <option value="standard">标准</option>
-            </select>
+            <div class="chat-head-extra">
+              <span id="chat-context-chip" class="chat-context-chip" title="当前上下文占用">上下文 0%</span>
+              <select id="chat-session-mode" class="chat-session-select" title="会话模式" aria-label="会话模式">
+                <option value="assistant">日常助手</option>
+                <option value="governance">治理专员</option>
+                <option value="readonly">只读顾问</option>
+                <option value="patrol">巡检分析</option>
+              </select>
+              <select id="chat-session-permission" class="chat-session-select" title="操作权限" aria-label="操作权限">
+                <option value="readonly">只读</option>
+                <option value="standard">标准</option>
+              </select>
+              <span id="model-state-chip" class="model-state-chip" data-state="unavailable">未配置</span>
+            </div>
             <button id="chat-workbench-toggle" class="chat-model-toggle" type="button" aria-expanded="false" title="展开工作台（历史对话 / 计划待办 / 活动记录）">工作台</button>
-            <span id="model-state-chip" class="model-state-chip" data-state="unavailable">未配置</span>
             <button id="chat-model-toggle" class="chat-model-toggle" type="button" aria-expanded="false" title="模型设置">模型设置</button>
             <button id="chat-close" type="button" title="关闭" aria-label="关闭对话">×</button>
           </div>
@@ -3836,7 +3848,6 @@ body[data-theme="crimson"] {
             <div id="chat-global-usage" class="chat-global-usage"></div>
           </aside>
           <div class="chat-main">
-            <div class="chat-note">发送会交给硅炁处理，可查询系统状态与治理数据，写操作需你确认后执行；可能产生模型费用，仅在明确发送时调用。模型设置也在本面板内，同时用于后台调用。</div>
             <div id="chat-model-hint" class="chat-model-hint" hidden>
               <span id="chat-model-hint-text" class="chat-model-hint-text">尚未配置模型，暂时无法对话。请在「模型设置」填写 API Key / 模型 / 接口地址（本机模型可留空 Key）。</span>
               <button id="chat-open-model" class="chat-model-hint-btn" type="button">去配置模型</button>

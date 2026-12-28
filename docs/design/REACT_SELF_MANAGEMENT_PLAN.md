@@ -99,7 +99,7 @@
 ### 2.5 前端与交互
 
 - 左栏 11 个功能入口按四组：日常（待办/邮件/对话）· 守护（防壁/成长）· 本地资产（项目/知识）· 外观与创作（形象/工坊/主题/声音）+ 底部锁定/隐宠。
-- 复用的聊天 DOM：`#chat-panel` → `.chat-card` → `.chat-head`（模型芯片/模型设置/关闭）+ `.chat-note` + `#chat-model-settings` + `#dws-chat-panel`（消息区/输入区）。
+- 复用的聊天 DOM：`#chat-panel` → `.chat-card` → `.chat-head`（标题/状态/会话标题 + 工作台/模型设置/关闭；工作台展开显示模式/权限/上下文/模型芯片）+ `#chat-model-settings` + `#dws-chat-panel`（消息区/输入区）。
 - 文案已完成去开发术语（`PET_UI_MICROCOPY_AUDIT.md`）；新工作台继续沿用用户面中文，不暴露 `recon/exec/run/FSM/chat_tools` 等内部词。
 - 桌宠交互门：`test:chat`（21 PASS，含工具动作行/工具徽章/确认条点击）、`test:panels`（16 PASS）、`test:ui`、`test:home-guard`（24 PASS）、`test:growth`（10 PASS）、`e2e:clean-boot`。
 

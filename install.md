@@ -84,6 +84,8 @@ npm start                                     # 或 Windows 双击 硅炁桌宠.
 
 **无模型/无显卡可启动**：没同步形象包时显示引导页而不是角色（不白屏、不假造）；没填模型 Key 时对话/后台分类诚实返回未配置（`model_not_configured`），不假装回答。
 
+**获取官方形象包（19 个）**：从本仓 GitHub Release `v0.6.2` 下载 `siqqis-petpacks-0.6.2.tar.gz`，解压到 `apps/pet/public/petpacks/`（含 `index.json`、19 个官方形象包与共享 `_expressions/_motions/_platforms/_skins`）；许可见 [ASSETS_LICENSE](ASSETS_LICENSE)。
+
 ### 3.4 填模型 Key（必须，用于对话与系统后台调用）
 
 发行包**不携带任何 API Key**。启动后在桌宠左栏点「模型」：

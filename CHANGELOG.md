@@ -10,6 +10,7 @@
 - **安装入口**：`scripts/hooks/install_hook.py` 新增 `--guards`（读 `engine/.qoder/settings.json` 模板，改写为 `--python` 绝对路径写入宿主设置；幂等；仅 `qoder`，`dsh` 明确拒绝不猜格式；报告 `guards.added/skipped/wired`）。
 - **打包门对齐**：`payload_scope.py` 放行 `engine/.qoder/**`（其它 `.qoder` 仍私域）并随包 `AGENTS.md`；`audit_payload.py` 私域路径正则对 `engine/.qoder/` 放行；`package.mjs` 必含 `AGENTS.md` 与 `engine/.qoder/settings.json`；`engine/config/hook_settings_manifest.json` 同步为随包 settings 同源（`render_hook_settings --check` 17 条通过）。
 - **测试**：新增 `tests/test_host_pack.py`（契约/专工×技能×规则齐全、接线脚本存在、payload/audit 放行、`--guards` 写入与幂等、`dsh --guards` 拒绝）。
+- **官方形象包 Release 发行**：19 个官方形象包（去 `.bak-v*` 备份，约 386MB）打 `siqqis-petpacks-0.6.2.tar.gz` 挂 GitHub Release `v0.6.2`；`ASSETS_LICENSE` §二 改为公开可下载体验/运行、禁止商用/转售/二次分发/训练、保留其他权利；README/install.md 补下载与解压路径；`cursor-driver` 注册表补 `skill_path`。
 - **脱敏与凭据门**：补齐个人路径（本机用户名/私有项目目录/内网 IP/旧域名）→ 占位符；删除 `engine/.qoder/skills/test-falcon/` 下 15 个内置明文数据库口令的临时脚本（SKILL.md 未引用）；修复 14 条指向母仓 `docs/` 但包内不存在的相对链接；`scan_purity.py` / `scripts/scan_purity.mjs` / `scripts/audit_payload.py` 新增明文凭据 URL 检测（`scheme://user:password@host` 命中即 FAIL，占位符 `<user>:<password>` 不误报）。
 
 ## [0.6.1] - 2026-12-28（审计 P0/P1/P2 整改）

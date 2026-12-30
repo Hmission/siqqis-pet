@@ -13,11 +13,11 @@
 | `apps/pet/public/icon.png`、`apps/pet/public/tray.png`、`apps/pet/pet.ico` | 硅炁官方标识与图标（256 PNG / 32 托盘 PNG / 多尺寸 ICO；2026-12-15 起为官方 logo） |
 | `tools/brand/siqqis-logo-master.png` | 官方 logo 1024 主图（`tools/gen_brand_icons.py` 据此重生成上面三件） |
 
-## 二、默认状态
+## 二、分发状态与授权边界（2026-12-30 起）
 
-- **未随仓分发**：`apps/pet/public/petpacks/` 下的模型实体**不入 git**（见 `.gitignore`），由模型部署仓同步到本地。
-- **保留所有权利**：权利人未授予复制、再分发、商用、二次创作或用于训练的许可。
-- **仅限本机运行**：本地同步进来的资产，权限仅覆盖"在该使用者自己的机器上运行本桌宠"。
+- **公开可下载**：19 个官方形象包不进入 git 树（见 `.gitignore`），由本仓库 **GitHub Release 资产包**（`siqqis-petpacks-<版本>.tar.gz`）公开发布；下载后解压到 `apps/pet/public/petpacks/` 即可在桌宠中使用。
+- **授权范围（保留其他权利）**：允许为体验/运行硅炁桌宠而下载、复制到本机并作本地使用。
+- **明确禁止**：商用、转售、二次分发、公开镜像再上传、二次创作后对外发布、用于模型训练；除体验/运行用途外，权利人未授予其他许可。
 
 ## 三、要获得授权
 

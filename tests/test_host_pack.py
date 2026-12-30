@@ -96,6 +96,8 @@ class HostPackContractTests(unittest.TestCase):
         self.assertTrue(payload_scope.allowed(Path("AGENTS.md")))
         self.assertFalse(payload_scope.allowed(Path(".qoder/settings.json")))
         self.assertFalse(payload_scope.allowed(Path("some/.qoder/x")))
+        self.assertFalse(payload_scope.allowed(Path("engine/agent-transcripts/t1/t1.jsonl")))
+        self.assertFalse(payload_scope.allowed(Path("engine/data/chat/chat.db")))
         self.assertEqual(audit_payload.scan_paths(Path("engine/.qoder/hooks/gate-guard.py")), [])
         self.assertTrue(audit_payload.scan_paths(Path(".qoder/settings.json")))
 

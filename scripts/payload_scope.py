@@ -33,6 +33,7 @@ EXCLUDED_DIRS = {
     ".cursor",
     "logs",
     "_hot_data",
+    "agent-transcripts",
     "__pycache__",
     ".pytest_cache",
     "node_modules",

@@ -8,6 +8,7 @@
 - **U-05 运行向 SOP 精选**：新增 `docs/sop/` 8 份（启动运维 / 守护自愈 / 备份恢复血缘 / 攻性防壁 / 记忆知识思考 / 门禁专工主权 / MCP / 索引）+ `docs/QUICK_START.md` + `docs/TROUBLESHOOTING.md`；`docs/INDEX.md` 挂入口。
 - **U-06 缺件补齐**：补回 `siqqis_core/mcp_servers/kg_wenpu_server.py`、`scripts/search/kg_wenpu/{rag_service.py,rag_index_refresh.py}`、`scripts/governance/chain_verify.py`（品牌中立 + 去个人路径）；`mcp_ssot_sync.py` 已于 0.6.3 落地。
 - **U-07 规则与旧专工评估**：从旧版全量包精选回迁 50 条运行向规则到 `engine/.qoder/rules/*.md`（治理 / 调试 / 浏览器 / 代码卫生 / 证据 / Git / TDD / 前端性能等，品牌中立）；旧 4 个旧控制台专用专工评估结论=由现有专工与 ops CLI 覆盖，不重复恢复（映射写入升级计划）。
+- **打包修复**：`payload_scope.py` 排除 `agent-transcripts`（运行期会话转录，忽略目录曾被载荷扫描误收 240MB）；`tests/test_host_pack.py` 增断言。
 - **测试**：新增 `tests/test_scheduler_wiring.py`、`tests/test_missing_scripts.py`；全套 unittest / npm test / purity / release_check 7/7。
 
 ## [0.6.3] - 2026-12-30（升级计划 0.6.3 波次：安装引导 + 运维 CLI + 宿主接线）

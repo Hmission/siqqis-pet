@@ -1,3 +1,7 @@
+# ── 运行时生成的宿主接线（源在 engine/.qoder 与 engine/config/mcp_ssot.json）──
+/.qoder/
+/.mcp.json
+
 # ── 依赖与构建 ────────────────────────────────────────────
 node_modules/
 __pycache__/

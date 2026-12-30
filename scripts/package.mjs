@@ -127,8 +127,10 @@ const requiredTop = [
   "TRADEMARK",
   "scripts/verify.mjs",
   "scripts/hooks",
+  "scripts/siqqis_ops.py",
   "AGENTS.md",
   "engine/.qoder/settings.json",
+  ".githooks/pre-commit",
 ];
 for (const entry of requiredTop) {
   if (!fs.existsSync(path.join(ROOT, entry))) {

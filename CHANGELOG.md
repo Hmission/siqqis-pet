@@ -2,6 +2,14 @@
 
 本项目更新日志，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与语义化版本。
 
+## [0.6.3] - 2026-12-30（升级计划 0.6.3 波次：安装引导 + 运维 CLI + 宿主接线）
+
+- **U-01 安装引导体验**：重写 `engine/scripts/siqqis_core_experience_init.py` 为桌宠版（`--target-root`，生成 `START_HERE.md` / `ONBOARDING_PROMPTS.md` / `ONBOARDING_PROFILE.template.json` / `init_session.{ps1,sh}`；既有 `ONBOARDING_PROFILE.json` 永不覆盖）；`install.py` 安装后自动调用并在 `--json` 回报 `guided_init`。
+- **U-02 运维 CLI**：新增 `scripts/siqqis_ops.py`（`verify` / `repair` / `reset-state --yes` / `smoke-test`；`--json` / `--root` / `--dry-run`）；`reset-state` 只清运行态白名单，保留 chat/agent_memory/model_config/firewall/数据库/配置。
+- **U-04 宿主接线**：新增 `scripts/hooks/sync_root_host_pack.py`（`engine/.qoder` 投影到根 `.qoder` + settings 路径改写 + 调 MCP 生成）；`engine/scripts/config/mcp_ssot_sync.py`（SSOT 18 项 → `.mcp.json` / `.qoder/mcp.json`，`check` 对账）；`.githooks/pre-commit` + `scripts/git_precommit_gate.py` + `scripts/install_git_hooks.py`；补 5 个中性命令卡到 `engine/.qoder/commands/`；`install.py` 安装后自动接线。
+- **文档**：新增 `docs/ai/OPERATIONS_CLI_CONTRACT.md`；更新 `LEGACY_CAPABILITY_UPGRADE_PLAN` 执行清单、`CORE_RUNTIME` §7.3、`SINGLE_RELEASE_PACKAGE`、`HOOK_INSTALL_CONTRACT` §10、`docs/INDEX`；`install.py` 回执改为 core 8899 口径。
+- **测试**：新增 `tests/test_ops_cli.py`、`tests/test_git_hooks.py`；扩展 `tests/test_host_pack.py`、`tests/test_install.py`；全套 `release_check` 7/7、unittest、npm test、双端 purity 0。
+
 ## [0.6.2] - 2026-12-30（宿主门禁包：专工 + 守卫 + 契约随包）
 
 - **宿主门禁包随包**：新增 `engine/.qoder/`（不随母仓，独立发行）：`agents/`（30 专工定义，补齐 `can`/`yu-yan` 与注册表 30 一致）、`hooks/`（22 守卫 + `_qoder_batch.py`/`_guard_runner.py`/`_dsh_runner.py`/`hooks_label_map.json`；按宿主接线策略剔除 OneTake-MVP 业务专属 4 守卫与 `browser-lease-guard`）、`rules/`（核心 10 件：L1 宪法/治理/元规则/人格/主体接续/验收门/状态主权/Maya 回归/指南针/数据 NAS）、`skills/`（69 技能卡）、`settings.json`（17 条守卫接线）。

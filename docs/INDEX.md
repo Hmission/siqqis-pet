@@ -22,6 +22,7 @@
 | [HOOK_INSTALL_CONTRACT](ai/HOOK_INSTALL_CONTRACT.md) | IDE 接入（hook 注册 + 三态验收 + 宿主支持矩阵） |
 | [ASSET_IMPORT_CONTRACT](ai/ASSET_IMPORT_CONTRACT.md) | 成品形象 zip/目录接入（安全校验 + 零残留） |
 | [TOOLCHAIN_CONTRACT](ai/TOOLCHAIN_CONTRACT.md) | 形象生成三段服务依赖与部署调用 |
+| [OPERATIONS_CLI_CONTRACT](ai/OPERATIONS_CLI_CONTRACT.md) | 运维与宿主接线 CLI 契约（0.6.3：ops verify/repair/reset-state/smoke-test · guided-init · 根 .qoder 投影 · git hooks · MCP 生成） |
 
 ## UI / 体验契约（docs/ui）
 

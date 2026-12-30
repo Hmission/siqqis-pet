@@ -33,23 +33,35 @@ class InstallTests(unittest.TestCase):
             data = json.loads(result.stdout)
             self.assertTrue(data["dry_run"])
             self.assertFalse(target.exists())
+            self.assertIn("START_HERE.md", data.get("guided_init_files", []))
 
     def test_real_install_and_upgrade_preserve_runtime_data(self):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "siqqis"
             result = self._run(target, "--no-verify", "--json")
             self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+            data = json.loads(result.stdout)
             self.assertTrue((target / "launch.py").is_file())
             self.assertTrue((target / "ui" / "body.js").is_file())
             self.assertTrue((target / ".siqqis-install.json").is_file())
             self.assertFalse((target / "engine" / "logs").exists())
+            # 0.6.3 guided init + host wiring
+            for rel in ("START_HERE.md", "ONBOARDING_PROMPTS.md", "ONBOARDING_PROFILE.template.json",
+                        "init_session.ps1", "init_session.sh", ".qoder/settings.json", ".mcp.json", ".qoder/mcp.json"):
+                self.assertTrue((target / rel).is_file(), rel)
+            self.assertEqual(data.get("steps_error"), "")
+            self.assertTrue((target / ".qoder" / "agents" / "hei-xiong-jing.md").is_file())
+            self.assertEqual(json.loads((target / ".siqqis-install.json").read_text(encoding="utf-8"))["service_port"], 8899)
 
             probe = target / "engine" / "data" / "user_probe.json"
             probe.write_text('{"keep": true}\n', encoding="utf-8")
+            profile = target / "ONBOARDING_PROFILE.json"
+            profile.write_text('{"call_user_as":"boss"}\n', encoding="utf-8")
             upgrade = self._run(target, "--no-verify", "--json")
             self.assertEqual(upgrade.returncode, 0, upgrade.stderr + upgrade.stdout)
             self.assertEqual(json.loads(upgrade.stdout)["mode"], "upgrade")
             self.assertEqual(probe.read_text(encoding="utf-8"), '{"keep": true}\n')
+            self.assertEqual(profile.read_text(encoding="utf-8"), '{"call_user_as":"boss"}\n')
 
     def test_refuses_non_siqqis_target_without_force(self):
         with tempfile.TemporaryDirectory() as tmp:

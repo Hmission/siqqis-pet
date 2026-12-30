@@ -4,6 +4,10 @@ Installs the portable payload (launcher, UI, engine, adapters and public docs)
 into a host extension directory or an explicit target. It does not register an
 IDE extension API that has not been verified; it writes a receipt and leaves
 `launch.py` as the entry point.
+
+After copying, it also generates guided-init files (START_HERE.md etc.), projects
+the host gate pack to the workspace root `.qoder/`, generates MCP configs from
+engine/config/mcp_ssot.json and installs `.githooks` when the target is a git repo.
 """
 
 from __future__ import annotations
@@ -14,6 +18,13 @@ import os
 import shutil
 import subprocess
 import sys
+for _s in (sys.stdout, sys.stderr):
+    try:
+        if hasattr(_s, "reconfigure"):
+            _s.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -31,12 +42,27 @@ HOST_TARGETS = {
 
 REQUIRED_SOURCE = [
     "launch.py",
+    "AGENTS.md",
     "engine/king_agent_daemon.py",
     "engine/siqqis_core/src/siqqis_core/api/serve.py",
+    "engine/scripts/siqqis_core_experience_init.py",
+    "engine/scripts/config/mcp_ssot_sync.py",
+    "scripts/siqqis_ops.py",
+    "scripts/hooks/sync_root_host_pack.py",
+    "scripts/install_git_hooks.py",
+    ".githooks/pre-commit",
     "ui/index.html",
     "ui/body.js",
     "ui/chat.js",
     "siqqis.plugin.json",
+]
+
+GUIDED_FILES = [
+    "START_HERE.md",
+    "ONBOARDING_PROMPTS.md",
+    "ONBOARDING_PROFILE.template.json",
+    "init_session.ps1",
+    "init_session.sh",
 ]
 
 
@@ -122,7 +148,8 @@ def _write_receipt(
         "python": sys.version.split()[0],
         "entry": "launch.py",
         "ui_path": "ui/index.html",
-        "service_port": 8888,
+        "service_port": 8899,
+        "core_port": 8899,
         "payload_files": files,
         "payload_bytes": size,
         "host_registration": "not_verified",
@@ -153,6 +180,37 @@ def _verify(target: Path, skip: bool) -> tuple[bool, str]:
     if result.returncode != 0:
         return False, (result.stdout + result.stderr)[-2000:]
     return True, result.stdout.strip() or "verify ok"
+
+
+def _run_json_step(target: Path, script_rel: str, args: list[str]) -> dict:
+    script = target / script_rel
+    if not script.is_file():
+        return {"ok": False, "error": f"missing step script: {script_rel}"}
+    try:
+        r = subprocess.run(
+            [sys.executable, str(script), *args], cwd=str(target),
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120,
+        )
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+    if r.returncode != 0:
+        return {"ok": False, "error": ((r.stderr or "") + (r.stdout or "")).strip()[-400:] or f"rc={r.returncode}"}
+    try:
+        data = json.loads(r.stdout)
+    except ValueError:
+        data = {}
+    data.setdefault("ok", True)
+    return data
+
+
+def _post_install_steps(target: Path) -> dict:
+    guided = _run_json_step(target, "engine/scripts/siqqis_core_experience_init.py", ["--target-root", str(target), "--json"])
+    host = _run_json_step(target, "scripts/hooks/sync_root_host_pack.py", ["--root", str(target), "--json"])
+    if (target / ".git").exists():
+        git_hooks = _run_json_step(target, "scripts/install_git_hooks.py", ["--root", str(target), "--json"])
+    else:
+        git_hooks = {"ok": True, "skipped": "no .git in target"}
+    return {"guided_init": guided, "host_pack": host, "git_hooks": git_hooks}
 
 
 def main() -> int:
@@ -189,6 +247,9 @@ def main() -> int:
                 "files": len(payload),
                 "bytes": total_size,
                 "version": manifest["version"],
+                "guided_init_files": GUIDED_FILES,
+                "host_pack": "would generate <root>/.qoder (agents/skills/rules/commands/settings) + .mcp.json",
+                "git_hooks": "would install .githooks" if (target / ".git").exists() else "skipped (no .git)",
             }
             print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else
                   f"[siqqis] dry-run: {args.host} -> {target} · {len(payload)} files · {total_size / 1024 / 1024:.1f} MB")
@@ -210,7 +271,14 @@ def main() -> int:
             if stage.exists():
                 shutil.rmtree(stage, ignore_errors=True)
 
+        steps = _post_install_steps(target)
+        steps_ok = all(bool(s.get("ok")) for s in steps.values())
+
         ok, detail = _verify(target, args.no_verify)
+        ok = ok and steps_ok
+        step_error = "" if steps_ok else "; ".join(
+            f"{k}: {v.get('error', 'failed')}" for k, v in steps.items() if not v.get("ok")
+        )
         result = {
             "ok": ok,
             "dry_run": False,
@@ -222,16 +290,22 @@ def main() -> int:
             "version": manifest["version"],
             "verification": detail.splitlines()[-1] if detail else "",
             "entry": str(target / "launch.py"),
-            "ui": "http://127.0.0.1:8888/",
+            "core_url": "http://127.0.0.1:8899",
+            "guided_init": steps["guided_init"].get("files", []),
+            "host_pack": {"ok": steps["host_pack"].get("ok"), "files": steps["host_pack"].get("copied_files"), "hooks": steps["host_pack"].get("hooks"), "mcp": (steps["host_pack"].get("mcp") or {}).get("servers")},
+            "git_hooks": steps["git_hooks"],
+            "steps_error": step_error,
         }
         if args.json:
             print(json.dumps(result, ensure_ascii=False, indent=2))
         else:
             print(f"[siqqis] installed {manifest['version']} -> {target} ({mode}, {files} files, {size / 1024 / 1024:.1f} MB)")
-            print(f"[siqqis] entry: python {target / 'launch.py'}")
-            print("[siqqis] open: http://127.0.0.1:8888/")
+            print(f"[siqqis] start: npm start  (or double-click 硅炁桌宠.exe); core: {result['core_url']}")
+            print(f"[siqqis] next: read {target / 'START_HERE.md'} · host pack: {target / '.qoder'} · mcp: {target / '.mcp.json'}")
             print("[siqqis] host registration: payload installed; IDE extension registration is not verified by this installer")
             print(f"[siqqis] verify: {detail.splitlines()[-1] if detail else ''}")
+            if step_error:
+                print(f"[siqqis] post-install steps error: {step_error}", file=sys.stderr)
         return 0 if ok else 1
     except Exception as exc:
         if args.json:

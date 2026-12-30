@@ -780,6 +780,8 @@ data/.launcher_ready
 !.qoder/rules/*.md
 !.qoder/skills/
 !.qoder/skills/**
+!.qoder/commands/
+!.qoder/commands/*.md
 !.qoder/plans/
 
 # ===== 运行时 data/ 补漏（2026-05-25 session rollup）=====

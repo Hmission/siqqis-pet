@@ -111,6 +111,17 @@ python scripts/hooks/install_hook.py --host qoder --json
 - 写入后安装器真跑一条 `SessionStart` 测试事件并回读 `<安装目录>/engine/data/runtime/pet_activity.json`，`test.ok=true` 才算 verified；
 - 支持矩阵与三态验收：[docs/ai/HOOK_INSTALL_CONTRACT.md](docs/ai/HOOK_INSTALL_CONTRACT.md)。
 
+### 3.5.1 运维 CLI 与宿主接线（0.6.3）
+
+```powershell
+python scripts/siqqis_ops.py verify --json        # 自检（只读）
+python scripts/siqqis_ops.py smoke-test --json    # 最小烟测（core 应用导入 + 路由数）
+python scripts/siqqis_ops.py repair --json        # 安全修复（只补缺失，不删用户数据）
+python scripts/siqqis_ops.py reset-state --dry-run # 先预览；确认后加 --yes（只清运行态）
+python scripts/hooks/install_git_hooks.py --json  # 安装 .githooks/pre-commit
+```
+- 通过 `install.py` 安装时，目标目录根自动生成 `START_HERE.md` / `ONBOARDING_PROMPTS.md` / `ONBOARDING_PROFILE.template.json` / `init_session.{ps1,sh}`、工作区根 `.qoder/`（专工/技能/规则/命令/守卫接线）与 `.mcp.json`；完整契约见 [docs/ai/OPERATIONS_CLI_CONTRACT.md](docs/ai/OPERATIONS_CLI_CONTRACT.md)。
+
 ### 3.6 可选能力（各自单独授权）
 
 | 要什么 | 命令 | 契约 |

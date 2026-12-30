@@ -133,3 +133,18 @@ Cursor 的 hook 注册 API 本仓**尚未真机验证**。按契约「未验证�
 ## 09 给 AI 的一句话摘要
 
 > 先确认用户明确说了「接上 IDE」→ 核 Python ≥3.10 与 hook 文件存在 → `python scripts/hooks/install_hook.py --host <qoder|dsh> --json` → 报 written（added+skipped=7）/ loadable（JSON 合法且原 hook 未损）/ verified（test.ok 且 platform 匹配），三档分开报 → 建议用户在 IDE 里发一条指令做端到端复验。**cursor 未验证就拒绝，不猜格式。**
+
+---
+
+## 10 项目级宿主接线（0.6.3 新增）
+
+除 `install_hook.py` 的用户级 hook 注册外，项目级（工作区根）接线由三条命令组成，契约详见 [OPERATIONS_CLI_CONTRACT](OPERATIONS_CLI_CONTRACT.md) §3：
+
+```bash
+python scripts/hooks/sync_root_host_pack.py --json          # engine/.qoder → <root>/.qoder（agents/skills/rules/commands + settings 路径改写）
+python scripts/install_git_hooks.py --json                  # git config --local core.hooksPath .githooks
+python engine/scripts/config/mcp_ssot_sync.py generate      # SSOT → <root>/.mcp.json + <root>/.qoder/mcp.json
+```
+
+- 生成物不入 git（根 `.qoder/`、`.mcp.json` 均运行时生成；随仓源仍是 `engine/.qoder/` 与 `engine/config/mcp_ssot.json`）。
+- `install.py` 安装成功后会依次调用这三条（无 `.git` 时跳过 git hooks 并如实报 `skipped`）。

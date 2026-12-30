@@ -239,6 +239,8 @@ npm start                  # 或 Windows 双击 硅炁桌宠.exe（无黑窗启�
 
 ### 验证与发布门
 
+运维入口：`python scripts/siqqis_ops.py verify|smoke-test|repair|reset-state`；安装成功后自动生成 `START_HERE.md` 与工作区根 `.qoder/`（见 [docs/ai/OPERATIONS_CLI_CONTRACT.md](docs/ai/OPERATIONS_CLI_CONTRACT.md)）。
+
 ```bash
 npm test                 # node:test（82 项）：状态源往返 / 模型配置 / 面板几何 / 桥（防壁控制/连仓/记忆/知识/生命周期总览）等
 npm run test:core        # python -m unittest discover -s tests -q（129 项：核心契约 / 47 路由 / 会话库与 ReAct 工作台 / 审批单源与超时取消 / manifest 双向与星图回退 / 防壁控制面与档位 / P0 运行期隔离+Eggshell 挂载 / P1 瓮城·语义·伪装挂载与热切换 / 知识生命周期总览 / 核心摘要 / 模型 / 记忆 / KG / 安装 / 连仓）

@@ -47,6 +47,21 @@
 | U-11 | 旧业务 SOP / 业务面板（计费 / 课程 / 剪辑 / Review 台） | 不随包 |
 | U-12 | `kg_wenpu` 在线 RAG 服务 | 如需要在线检索再启；当前产品 KG 走 `build_product_kg` + 本地查询 |
 
+## 3.5 执行清单（0.6.3 波次 · 进行中）
+
+- [x] **U-01 安装引导体验**（0.6.3 完成）：重写 `engine/scripts/siqqis_core_experience_init.py` 为桌宠版（`--target-root`，生成 START_HERE / ONBOARDING_PROMPTS / ONBOARDING_PROFILE.template.json / init_session.ps1|sh，保留用户 ONBOARDING_PROFILE.json）；`install.py` 安装后自动调用并回报 `guided_init`。
+- [x] **U-02 自检/修复/重置态/烟测 CLI**（0.6.3 完成）：新增 `scripts/siqqis_ops.py`（`verify` / `repair` / `reset-state --yes` / `smoke-test`，`--json`/`--root`/`--dry-run`），reset-state 白名单只清运行态，repair 不删用户数据。
+- [x] **U-04 宿主接线入口**（0.6.3 完成）：新增 `scripts/hooks/sync_root_host_pack.py`（根 `.qoder` 投影 + settings 路径改写 + 调 MCP 生成）、`engine/scripts/config/mcp_ssot_sync.py`（SSOT→`.mcp.json`/`.qoder/mcp.json`）、`.githooks/pre-commit` + `scripts/git_precommit_gate.py` + `scripts/install_git_hooks.py`；补 5 个中性 commands 到 `engine/.qoder/commands/`；`install.py` 安装后自动接线。
+- [x] **配套文档**（0.6.3 完成）：`docs/ai/OPERATIONS_CLI_CONTRACT.md`、CORE_RUNTIME / SINGLE_RELEASE_PACKAGE / HOOK_INSTALL_CONTRACT / INDEX / CHANGELOG 0.6.3、版本号 0.6.3。
+- [x] **验证**（0.6.3 完成）：新增 `tests/test_ops_cli.py`、`tests/test_host_pack.py` 扩展、`tests/test_install.py` 扩展；`release_check` 7/7、unittest、npm test、双端 purity 0。
+
+### 0.6.3 完成记录（2026-12-30）
+
+- 新增：`scripts/siqqis_ops.py`、`scripts/hooks/sync_root_host_pack.py`、`engine/scripts/config/mcp_ssot_sync.py`、`scripts/git_precommit_gate.py`、`scripts/install_git_hooks.py`、`.githooks/pre-commit`、`engine/.qoder/commands/*.md`（5）、`docs/ai/OPERATIONS_CLI_CONTRACT.md`。
+- 改写：`engine/scripts/siqqis_core_experience_init.py`（桌宠版引导）、`install.py`（安装后自动 guided-init / 根 `.qoder` 投影 / MCP 生成 / git hooks；回执 8899 口径）。
+- 测试：`tests/test_ops_cli.py`（6）、`tests/test_git_hooks.py`（4）、`tests/test_host_pack.py` 增 root sync 用例、`tests/test_install.py` 增引导/接线断言；全套 unittest 147 OK、npm test、verify、双端 purity 0、release_check 7/7。
+- 证据命令：`python scripts/siqqis_ops.py verify --json` / `smoke-test --json`；临时目录真实安装后 `START_HERE.md`、`.qoder/`（118 文件/17 hooks）、`.mcp.json`（18 servers）均生成。
+
 ## 4. 版本落点与波次
 
 - **0.6.3**：U-01 + U-02 + U-04 —— 新机「安装 → 引导 → 自检 → 宿主接线」闭环。

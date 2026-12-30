@@ -1,0 +1,4 @@
+#!/bin/sh
+# siqqis pre-commit gate -> scripts/git_precommit_gate.py
+root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+exec python "$root/scripts/git_precommit_gate.py" --root "$root"

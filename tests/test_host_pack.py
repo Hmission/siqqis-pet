@@ -118,6 +118,44 @@ class HostPackContractTests(unittest.TestCase):
                 resolved = (md.parent / target.split("#")[0]).resolve()
                 self.assertTrue(resolved.exists(), f"broken relative link in {md}: {target}")
 
+    def test_root_host_pack_sync_and_mcp_generation(self):
+        import shutil
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copytree(ROOT / "engine" / ".qoder", root / "engine" / ".qoder")
+            (root / "engine" / "config").mkdir(parents=True)
+            shutil.copy2(ROOT / "engine" / "config" / "mcp_ssot.json", root / "engine" / "config" / "mcp_ssot.json")
+            (root / "engine" / "scripts" / "config").mkdir(parents=True)
+            shutil.copy2(ROOT / "engine" / "scripts" / "config" / "mcp_ssot_sync.py", root / "engine" / "scripts" / "config" / "mcp_ssot_sync.py")
+            sync = ROOT / "scripts" / "hooks" / "sync_root_host_pack.py"
+
+            dry = subprocess.run([sys.executable, str(sync), "--root", str(root), "--dry-run", "--json"],
+                                 capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+            self.assertEqual(dry.returncode, 0, dry.stdout + dry.stderr)
+            self.assertFalse((root / ".qoder").exists())
+
+            real = subprocess.run([sys.executable, str(sync), "--root", str(root), "--json"],
+                                  capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+            self.assertEqual(real.returncode, 0, real.stdout + real.stderr)
+            data = json.loads(real.stdout)
+            self.assertTrue(data["ok"])
+            self.assertEqual(data["hooks"], 17)
+            self.assertEqual(len(list((root / ".qoder" / "agents").glob("*.md"))), 30)
+            self.assertEqual(len(list((root / ".qoder" / "commands").glob("*.md"))), 5)
+            settings = json.loads((root / ".qoder" / "settings.json").read_text(encoding="utf-8"))
+            first_cmd = settings["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+            self.assertIn("python engine/.qoder/hooks/", first_cmd)
+            mcp = json.loads((root / ".mcp.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(mcp["mcpServers"]), 18)
+            self.assertTrue((root / ".qoder" / "mcp.json").is_file())
+
+            check = subprocess.run(
+                [sys.executable, str(root / "engine" / "scripts" / "config" / "mcp_ssot_sync.py"), "check", "--root", str(root), "--json"],
+                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60,
+            )
+            self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+
     def test_install_hook_guards_apply_and_idempotent(self):
         with tempfile.TemporaryDirectory() as tmp:
             settings = Path(tmp) / "settings.json"

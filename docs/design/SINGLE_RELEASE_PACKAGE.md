@@ -98,8 +98,9 @@ python scripts/hooks/install_hook.py --host dsh --settings <path\to\hooks.json> 
 
 ### 5.3 可选：宿主插件 / 身体窗口路径
 
-- `python install.py --host generic --target <dir>`：把核心 payload 复制到宿主扩展/自定义目录（升级保留 `engine/data`），回执 `.siqqis-install.json`；
-- `python launch.py`：单独启动 core 8899 + 身体窗口 8888（`http://127.0.0.1:8888/`）。安装边界与历史矩阵见 [INSTALL_MATRIX.md](INSTALL_MATRIX.md)。
+- `python install.py --host generic --target <dir>`：把 payload 复制到宿主扩展/自定义目录（升级保留 `engine/data`），回执 `.siqqis-install.json`；安装后自动生成引导文件（`START_HERE.md` / `ONBOARDING_PROMPTS.md` / `ONBOARDING_PROFILE.template.json` / `init_session.{ps1,sh}`）、投影根 `.qoder` 并生成 MCP 配置；目标含 `.git` 时自动装 `.githooks`；
+- `python scripts/siqqis_ops.py verify|repair|reset-state|smoke-test`：新机自检 / 安全修复 / 运行态重置 / 最小烟测（契约 [OPERATIONS_CLI_CONTRACT](../ai/OPERATIONS_CLI_CONTRACT.md)）；
+- `python launch.py`：可选 legacy 身体窗口路径（`8888`，非桌宠必需；桌宠为唯一界面）。安装边界与历史矩阵见 [INSTALL_MATRIX.md](INSTALL_MATRIX.md)。
 
 ## 6. 如何验证（三态分开报，缺一档即没装完）
 

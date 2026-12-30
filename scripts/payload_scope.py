@@ -24,7 +24,7 @@ PAYLOAD_FILES = [
 ]
 
 # ── top-level directories that ship (walked recursively) ──────────────
-PAYLOAD_DIRS = ["ui", "engine", "adapters", "docs/design", "scripts"]
+PAYLOAD_DIRS = ["ui", "engine", "adapters", "docs/design", "docs/ai", "scripts", ".githooks"]
 
 # ── directory-level exclusions (deny-by-default) ──────────────────────
 # Any path containing one of these segments is excluded everywhere.

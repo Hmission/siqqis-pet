@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""把桌宠活动 hook 注册进宿主设置（幂等，AI 可调的一条命令）。
+"""把桌宠活动 hook / 宿主门禁守卫注册进宿主设置（幂等，AI 可调的一条命令）。
 
 用法:
     python scripts/hooks/install_hook.py --host qoder
+    python scripts/hooks/install_hook.py --host qoder --guards
     python scripts/hooks/install_hook.py --host dsh --settings <path> --json
 
 设计约束:
-- 只做无害旁观写入，绝不输出 allow/阻塞决策。
+- 默认只注册无害旁观的活动 hook；`--guards` 才注册门禁守卫（会 exit 2 阻断，显式选择）。
+- 守卫本体在 `engine/.qoder/hooks/`，接线模板 `engine/.qoder/settings.json`，写进宿主设置的
+  是绝对路径（`--python` + 脚本路径），与宿主设置文件所在位置无关。
 - platform 必须显式写进命令（V21 教训：靠 env 猜宿主会把 DSH 的活记成 Qoder）。
 - 幂等：同一条命令已存在就跳过，不重复注册。
 - 原子写（tmp + replace），失败不破坏原文件。
@@ -25,6 +28,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 HOOK = HERE / "pet_activity_hook.py"
+GUARDS_SETTINGS = REPO / "engine" / ".qoder" / "settings.json"
+GUARDS_DIR = REPO / "engine" / ".qoder" / "hooks"
 
 EVENTS = (
     "SessionStart",
@@ -111,6 +116,82 @@ def register(data: dict, event: str, command: str) -> bool:
     return True
 
 
+def guard_source_hooks() -> dict:
+    """读取守卫接线模板（engine/.qoder/settings.json 的 hooks 段）。"""
+    if not GUARDS_SETTINGS.is_file():
+        raise SystemExit(f"守卫接线模板缺失，停手：{GUARDS_SETTINGS}")
+    try:
+        doc = json.loads(GUARDS_SETTINGS.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        raise SystemExit(f"守卫接线模板不是合法 JSON，停手：{GUARDS_SETTINGS}（{exc}）")
+    hooks = doc.get("hooks") if isinstance(doc, dict) else None
+    if not isinstance(hooks, dict) or not hooks:
+        raise SystemExit(f"守卫接线模板缺少 hooks 段，停手：{GUARDS_SETTINGS}")
+    return hooks
+
+
+def guard_command(cmd: str, python: str) -> str:
+    """把模板里的相对命令改写成绝对路径命令（解释器 + 脚本路径）。"""
+    prefix = "python .qoder/hooks/"
+    if not cmd.startswith(prefix):
+        raise SystemExit(f"守卫命令形态不认识，停手：{cmd}")
+    rest = cmd[len(prefix):]
+    head, _, tail = rest.partition(" ")
+    script = GUARDS_DIR / head
+    if not script.is_file():
+        raise SystemExit(f"守卫脚本缺失，停手：{script}")
+    return f'"{python}" "{script}"' + (f" {tail}" if tail else "")
+
+
+def register_guards(data: dict, source: dict, python: str) -> dict:
+    """把门禁守卫按模板合并进宿主设置（幂等，按 event+matcher+完整命令去重）。"""
+    hooks = data.setdefault("hooks", {})
+    if not isinstance(hooks, dict):
+        raise SystemExit("设置文件里的 hooks 不是对象，停手（结构异常，不猜）")
+    added = skipped = 0
+    wired: list[str] = []
+    for event, blocks in source.items():
+        node = hooks.setdefault(event, [])
+        if not isinstance(node, list):
+            raise SystemExit(f"hooks.{event} 不是数组，停手（结构异常，不猜）")
+        for block in blocks:
+            if not isinstance(block, dict):
+                continue
+            matcher = block.get("matcher")
+            for item in block.get("hooks") or []:
+                if not isinstance(item, dict) or not item.get("command"):
+                    continue
+                raw = str(item["command"])
+                head = raw[len("python .qoder/hooks/"):].split(" ", 1)[0] if raw.startswith("python .qoder/hooks/") else ""
+                cmd = guard_command(raw, python)
+                present = False
+                for existing_block in node:
+                    if not isinstance(existing_block, dict):
+                        continue
+                    if existing_block.get("matcher") != matcher:
+                        continue
+                    if cmd in existing_commands([existing_block]):
+                        present = True
+                        break
+                if present:
+                    skipped += 1
+                    continue
+                entry = {k: v for k, v in item.items() if k != "command"}
+                entry["command"] = cmd
+                new_block: dict = {"hooks": [entry]}
+                if matcher is not None:
+                    new_block["matcher"] = matcher
+                node.append(new_block)
+                added += 1
+                if head and head not in wired:
+                    wired.append(head)
+                if head == "_qoder_batch.py":
+                    for token in raw.rsplit("--budget", 1)[-1].split()[1:]:
+                        if token.endswith(".py") and token not in wired:
+                            wired.append(token)
+    return {"added": added, "skipped": skipped, "wired": sorted(wired)}
+
+
 def verify_test_event(platform: str) -> dict:
     """真跑一次 hook 并回读落盘，证明链路通而不只是文件写成功。"""
     import subprocess
@@ -148,6 +229,7 @@ def main() -> int:
     ap.add_argument("--host", required=True, help="qoder | dsh（cursor 未验证，会明确拒绝）")
     ap.add_argument("--settings", default=None, help="覆盖设置文件路径（默认按宿主约定）")
     ap.add_argument("--python", default=sys.executable, help="写进 hook 命令的解释器路径")
+    ap.add_argument("--guards", action="store_true", help="同时注册门禁守卫（会硬阻断，仅支持 qoder）")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
@@ -164,6 +246,10 @@ def main() -> int:
         return 2
     if host not in HOSTS:
         report["error"] = f"未验证宿主：{host}。已支持：{', '.join(HOSTS)}"
+        print(json.dumps(report, ensure_ascii=False) if args.json else report["error"])
+        return 2
+    if args.guards and host != "qoder":
+        report["error"] = f"门禁守卫接线仅支持 qoder（{host} 的守卫工具名映射未验证），停手不猜。"
         print(json.dumps(report, ensure_ascii=False) if args.json else report["error"])
         return 2
 
@@ -183,6 +269,8 @@ def main() -> int:
         "skipped": skipped,
         "dry_run": bool(args.dry_run),
     })
+    if args.guards:
+        report["guards"] = register_guards(data, guard_source_hooks(), args.python)
 
     if args.dry_run:
         report["ok"] = True

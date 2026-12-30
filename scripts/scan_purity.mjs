@@ -3,6 +3,7 @@
 // Forbidden tokens: the three brand tokens defined in docs/BRAND_NEUTRALITY_CONTRACT.md
 // (case-insensitive; matched in content and path names). Token spellings are assembled
 // from fragments so this scanner never flags itself.
+// Also fails on plaintext credential URLs (scheme://user:password@host).
 import { readdirSync, readFileSync, statSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, relative, sep } from 'node:path';
@@ -13,6 +14,7 @@ const HERE = fileURLToPath(new URL('.', import.meta.url));
 const ROOT = join(HERE, '..');
 export const TOKENS = ['dawang' + 'shan', 'a' + 'ios', '\u5927\u738b\u5c71'];
 const FORBIDDEN_RE = new RegExp(TOKENS.join('|'), 'i');
+const CREDENTIAL_URI_RE = /(?:postgres(?:ql)?|mysql|redis|mongodb|amqp):\/\/[^\s"'<>:@/]*:[^\s"'<>@/]{8,}@[^\s"'<>]+/i;
 const SKIP_DIRS = new Set([
   '.git', 'node_modules', '__pycache__', '.pytest_cache', '.venv', 'venv',
   'dist', 'logs', 'tmp', 'data', 'htmlcov', '.mypy_cache',
@@ -100,6 +102,7 @@ export function scan(root = ROOT) {
     }
     const c = countTokens(text);
     if (c > 0) hits.push({ path: rel, kind: 'content', count: c });
+    if (CREDENTIAL_URI_RE.test(text)) hits.push({ path: rel, kind: 'credential-uri', count: 1 });
   }
   return hits;
 }

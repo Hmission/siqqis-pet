@@ -12,6 +12,7 @@ from pathlib import Path
 PAYLOAD_FILES = [
     "launch.py",
     "install.py",
+    "AGENTS.md",
     "siqqis.plugin.json",
     "quickstart.json",
     "README.md",
@@ -29,7 +30,6 @@ PAYLOAD_DIRS = ["ui", "engine", "adapters", "docs/design", "scripts"]
 # Any path containing one of these segments is excluded everywhere.
 EXCLUDED_DIRS = {
     ".git",
-    ".qoder",
     ".cursor",
     "logs",
     "_hot_data",
@@ -69,6 +69,10 @@ def is_excluded(rel: Path) -> bool:
     """Return True if this repo-relative path must not ship."""
     parts = rel.parts
     if any(part in EXCLUDED_DIRS for part in parts):
+        return True
+    # 唯一随包的 .qoder 面：引擎宿主门禁包（agents/hooks/rules/skills/settings）。
+    # 其它任何位置的 .qoder 仍是私域，不得入包。
+    if ".qoder" in parts and not (len(parts) >= 2 and parts[0] == "engine" and parts[1] == ".qoder"):
         return True
     if rel.as_posix() in EXCLUDED_PATHS:
         return True

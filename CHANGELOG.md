@@ -2,6 +2,16 @@
 
 本项目更新日志，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与语义化版本。
 
+## [0.6.2] - 2026-12-30（宿主门禁包：专工 + 守卫 + 契约随包）
+
+- **宿主门禁包随包**：新增 `engine/.qoder/`（不随母仓，独立发行）：`agents/`（30 专工定义，补齐 `can`/`yu-yan` 与注册表 30 一致）、`hooks/`（22 守卫 + `_qoder_batch.py`/`_guard_runner.py`/`_dsh_runner.py`/`hooks_label_map.json`；按宿主接线策略剔除 OneTake-MVP 业务专属 4 守卫与 `browser-lease-guard`）、`rules/`（核心 10 件：L1 宪法/治理/元规则/人格/主体接续/验收门/状态主权/Maya 回归/指南针/数据 NAS）、`skills/`（69 技能卡）、`settings.json`（17 条守卫接线）。
+- **契约**：新增根 `AGENTS.md`（Tier1 骨架：§0 心智三步 → gate → route → 执行 → return、身份锁、自闭环三铁律、门禁协议、记忆单写口、收尾协议、漂移防御、NSSM 安全）与 `engine/AGENTS.md`（引擎工作区指针）；全量品牌中立化（三禁词 0 命中）。
+- **注册表**：`agent_router_registry.py` 28→30（补 `can`/`yu-yan`，个人路径去标识），`skill_path` 全部指向 `.qoder/skills/<id>/SKILL.md`。
+- **安装入口**：`scripts/hooks/install_hook.py` 新增 `--guards`（读 `engine/.qoder/settings.json` 模板，改写为 `--python` 绝对路径写入宿主设置；幂等；仅 `qoder`，`dsh` 明确拒绝不猜格式；报告 `guards.added/skipped/wired`）。
+- **打包门对齐**：`payload_scope.py` 放行 `engine/.qoder/**`（其它 `.qoder` 仍私域）并随包 `AGENTS.md`；`audit_payload.py` 私域路径正则对 `engine/.qoder/` 放行；`package.mjs` 必含 `AGENTS.md` 与 `engine/.qoder/settings.json`；`engine/config/hook_settings_manifest.json` 同步为随包 settings 同源（`render_hook_settings --check` 17 条通过）。
+- **测试**：新增 `tests/test_host_pack.py`（契约/专工×技能×规则齐全、接线脚本存在、payload/audit 放行、`--guards` 写入与幂等、`dsh --guards` 拒绝）。
+- **脱敏与凭据门**：补齐个人路径（本机用户名/私有项目目录/内网 IP/旧域名）→ 占位符；删除 `engine/.qoder/skills/test-falcon/` 下 15 个内置明文数据库口令的临时脚本（SKILL.md 未引用）；修复 14 条指向母仓 `docs/` 但包内不存在的相对链接；`scan_purity.py` / `scripts/scan_purity.mjs` / `scripts/audit_payload.py` 新增明文凭据 URL 检测（`scheme://user:password@host` 命中即 FAIL，占位符 `<user>:<password>` 不误报）。
+
 ## [0.6.1] - 2026-12-28（审计 P0/P1/P2 整改）
 
 - **审批单源**：新增 `chat_approval_service.py`（SQLite `chat_approvals` 单源）；`chat_react` 与 `chat_session_router.decide_approval` 统一执行/步骤/审计/回复；移除 `chat_tools` 内存 pending 台账；新增 `POST /api/siqqis/chat/sessions/{id}/stop`。

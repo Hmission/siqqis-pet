@@ -56,6 +56,7 @@ python scripts/hooks/install_hook.py --host qoder --json
 | `--host qoder\|dsh` | 目标宿主；格式已在本仓验证 |
 | `--settings <path>` | 覆盖设置文件路径（默认 `qoder → <仓>/.qoder/settings.json`、`dsh → <仓>/.dsh/hooks.json`） |
 | `--python <exe>` | 写进 hook 命令的解释器绝对路径（默认当前解释器） |
+| `--guards` | 同时注册引擎门禁守卫（`engine/.qoder/settings.json` 模板 → 绝对路径写入；仅 `qoder`；会 exit 2 硬阻断，显式选择） |
 | `--dry-run` | 只报将要改什么，不写盘 |
 | `--json` | 机器可读输出，供 04 与 AI 消费 |
 

@@ -2,7 +2,7 @@
   "schema": "siqqis.plugin.v1",
   "name": "siqqis",
   "display_name": "硅炁 siqqis",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "独立的硅基具身人格 · PC 常驻 · 跨 IDE",
   "license": "BUSL-1.1",
   "licensor": "Hmission (the siqqis Authors)",

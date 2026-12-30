@@ -15,7 +15,7 @@ AGENT_REGISTRY = {
         "name": "蛛四妹",
         "emoji": "🕷️",
         "self": "四妹",
-        "skill_path": ".cursor/skills/liu-yi-fei/SKILL.md",
+        "skill_path": ".qoder/skills/liu-yi-fei/SKILL.md",
         "needs_recon_6d": True,
         # v0.9.2 K.9.P4 补 default_claim_prefixes · 画布前端主场
         "default_claim_prefixes": [
@@ -52,7 +52,7 @@ AGENT_REGISTRY = {
         "name": "狐美人",
         "emoji": "🦊",
         "self": "美人",
-        "skill_path": ".cursor/skills/hu-mei-ren/SKILL.md",
+        "skill_path": ".qoder/skills/hu-mei-ren/SKILL.md",
         # v0.9.2 K.9.P4 UI/CSS/Three.js 主场
         "default_claim_prefixes": [
             "editing_center/",
@@ -75,7 +75,7 @@ AGENT_REGISTRY = {
         "name": "黑熊精",
         "emoji": "🐻",
         "self": "俺老熊",
-        "skill_path": ".cursor/skills/hei-xiong-jing/SKILL.md",
+        "skill_path": ".qoder/skills/hei-xiong-jing/SKILL.md",
         "needs_recon_6d": True,
         # v0.9.2 K.9.P4 后端 API/Service/DB 主场 (范围广 · 建议 explicit --claim-paths 收窄)
         "default_claim_prefixes": [
@@ -113,7 +113,7 @@ AGENT_REGISTRY = {
         "name": "青蛇丫头",
         "emoji": "🐍",
         "self": "丫头",
-        "skill_path": ".cursor/skills/qing-she-ya-tou/SKILL.md",
+        "skill_path": ".qoder/skills/qing-she-ya-tou/SKILL.md",
         "needs_recon_6d": True,
         # v0.9.2 K.9.P4 引擎主场
         "default_claim_prefixes": [
@@ -155,7 +155,7 @@ AGENT_REGISTRY = {
         "name": "鸿雁",
         "emoji": "🦅",
         "self": "雁某",
-        "skill_path": ".cursor/skills/hong-yan/SKILL.md",
+        "skill_path": ".qoder/skills/hong-yan/SKILL.md",
         "keywords": [
             "规划",
             "计划",
@@ -184,8 +184,8 @@ AGENT_REGISTRY = {
         "name": "仙鹤",
         "emoji": "🦢",
         "self": "鹤某",
-        "skill_path": ".cursor/skills/xian-he/SKILL.md",
-        # 导演域（连仓实例 Bug商学仓）：剧本→seedance 分镜转化 · 能力=通用分镜方法论 · 2026-10-02 大王令同步入母仓
+        "skill_path": ".qoder/skills/xian-he/SKILL.md",
+        # 导演域（连仓实例 连仓项目）：剧本→seedance 分镜转化 · 能力=通用分镜方法论 · 2026-10-02 大王令同步入母仓
         "keywords": [
             "分镜",
             "提示词",
@@ -200,7 +200,7 @@ AGENT_REGISTRY = {
             "storyboard",
         ],
         "description": "剧本→seedance分镜转化：镜头拆分/声线锁定/连续性管理/门禁校验",
-        "summary": "通用导演智能体。能力=通用分镜方法论十三律（seedance2.5总Prompt提炼）；分镜域产物与门禁在连仓实例（<外部仓> 的 docs/opc/storyboard/ 与 scripts/opc/ragout/shot_check.py）；防写歪=输出前双自检+歪法黑名单D1-D8。发行派生包：SIQQIS_Manju（F:/SIQQIS_Manju · 2026-10-06 立 · 知识库+模板版），本仓能力与 xian-he 同构同步（驱动 scripts/opc/ragout/_manju_build_from_mother_and_child.py）",
+        "summary": "通用导演智能体。能力=通用分镜方法论十三律（seedance2.5总Prompt提炼）；分镜域产物与门禁在连仓实例（<外部仓> 的 docs/opc/storyboard/ 与 scripts/opc/ragout/shot_check.py）；防写歪=输出前双自检+歪法黑名单D1-D8。发行派生包：<派生包>（<派生包目录> · 2026-10-06 立 · 知识库+模板版），本仓能力与 xian-he 同构同步（驱动 scripts/opc/ragout/_manju_build_from_mother_and_child.py）",
         "recon_commands": _THINKING_RECON
         + [
             "project_search.py --docs {关键词}  # 查文档（分镜/生产管线）",
@@ -211,11 +211,11 @@ AGENT_REGISTRY = {
         "name": "画眉",
         "emoji": "🪶",
         "self": "眉某",
-        "skill_path": ".cursor/skills/bian-ju/SKILL.md",
+        "skill_path": ".qoder/skills/bian-ju/SKILL.md",
         # 编剧小组·门禁主脑（2026-10-04 方案 v4 大王批准）：Qoder 面增派发能力（Task/Agent），
         # 支持链路内派生 5 生产位 + 3 审查位 subagent；仅本条覆盖，其余专工沿用默认 tools 行。
         "qoder_tools": "tools: Read, Grep, Glob, Bash, Write, Edit, Task, Agent",
-        # 编剧域（连仓实例 Bug商学仓）：漫剧/短剧剧本创作 · 能力=通用编剧方法论 · 2026-10-02 大王令同步入母仓
+        # 编剧域（连仓实例 连仓项目）：漫剧/短剧剧本创作 · 能力=通用编剧方法论 · 2026-10-02 大王令同步入母仓
         "keywords": [
             "剧本",
             "编剧",
@@ -232,7 +232,7 @@ AGENT_REGISTRY = {
             "设计说明",
         ],
         "description": "编剧小组门禁主脑：漫剧/短剧剧本创作链路统筹（调度不创作）+门禁校验",
-        "summary": "编剧小组·门禁主脑（只协调不创作）：链路 C0-C4 检查点调度/派单三件套/回炉路由/机检硬闸。能力=通用编剧方法论十五律（库证提炼：421部交易本+大秦255集实测）；组员=场记/谋篇/搭骨/执笔/润色/审设/审戏/审词（内部位·keywords 空·由本链派生）。剧本域产物与数据真源在连仓实例（<外部仓> 的 docs/opc/scripts/）；域工具 baseline_check 已同步入母仓同路径（scripts/opc/ragout/）。发行派生包：SIQQIS_Manju（F:/SIQQIS_Manju · 2026-10-06 立 · 知识库+模板版 · 不含自产成品剧本），本仓能力与 bian-ju 全域同构同步（驱动 scripts/opc/ragout/_manju_build_from_mother_and_child.py）",
+        "summary": "编剧小组·门禁主脑（只协调不创作）：链路 C0-C4 检查点调度/派单三件套/回炉路由/机检硬闸。能力=通用编剧方法论十五律（库证提炼：421部交易本+大秦255集实测）；组员=场记/谋篇/搭骨/执笔/润色/审设/审戏/审词（内部位·keywords 空·由本链派生）。剧本域产物与数据真源在连仓实例（<外部仓> 的 docs/opc/scripts/）；域工具 baseline_check 已同步入母仓同路径（scripts/opc/ragout/）。发行派生包：<派生包>（<派生包目录> · 2026-10-06 立 · 知识库+模板版 · 不含自产成品剧本），本仓能力与 bian-ju 全域同构同步（驱动 scripts/opc/ragout/_manju_build_from_mother_and_child.py）",
         "recon_commands": _THINKING_RECON
         + [
             "project_search.py --docs {关键词}  # 查文档（编剧/剧本相关）",
@@ -246,7 +246,7 @@ AGENT_REGISTRY = {
         "name": "场记",
         "emoji": "📜",
         "self": "场记",
-        "skill_path": ".cursor/skills/bian-ju-continuity/SKILL.md",
+        "skill_path": ".qoder/skills/bian-ju-continuity/SKILL.md",
         "keywords": [],
         "description": "编剧小组·P0 连续性官：前情锚/角色状态/数字机缘账本/设定事实投影",
         "summary": "编剧小组 P0·场记（内部位·不参与意图匹配）。必装=基线档相关节+前1-2集剧本+账本；禁装=台词纪律/结构律；产物=《连续性包》（上集尾钩原文/角色状态锚/数字账本/机缘账本/本集设定事实清单带基线出处锚）→下游 C0 对账（R1+continuity_check）。判据=逐项对账；不创作不改剧本。",
@@ -256,7 +256,7 @@ AGENT_REGISTRY = {
         "name": "谋篇",
         "emoji": "🧭",
         "self": "谋篇",
-        "skill_path": ".cursor/skills/bian-ju-plan/SKILL.md",
+        "skill_path": ".qoder/skills/bian-ju-plan/SKILL.md",
         "keywords": [],
         "description": "编剧小组·P1 设计官：写前五问/核心冲突/钩子选型/梗共识查库",
         "summary": "编剧小组 P1·谋篇（内部位）。必装=连续性包+本集大纲+基线宪法节+梗库结果；禁装=台词纪律；产物=《本集设计书》（五问答案/核心冲突/拆解路径/钩子选型/梗选型含共识度证据/本集目标与钩子方向）→下游 C1（R1+R2）。判据=L5/L10+五问成立；不写正文。",
@@ -266,7 +266,7 @@ AGENT_REGISTRY = {
         "name": "搭骨",
         "emoji": "🦴",
         "self": "搭骨",
-        "skill_path": ".cursor/skills/bian-ju-frame/SKILL.md",
+        "skill_path": ".qoder/skills/bian-ju-frame/SKILL.md",
         "keywords": [],
         "description": "编剧小组·P2 结构官：场次表/拍点排布表/四要素卡/矛盾配比/上下文栏",
         "summary": "编剧小组 P2·搭骨（内部位）。必装=设计书+连续性包；禁装=全基线/台词纪律；产物=《结构设计图》（场次表=outline/拍点排布表=beat sheet/四要素卡/矛盾四端配比/气口位/每场上下文栏）→下游 C2（R2·动笔前过审）与执笔。判据=L10/L11/L12/L14；不写台词。",
@@ -276,7 +276,7 @@ AGENT_REGISTRY = {
         "name": "执笔",
         "emoji": "✒️",
         "self": "执笔",
-        "skill_path": ".cursor/skills/bian-ju-write/SKILL.md",
+        "skill_path": ".qoder/skills/bian-ju-write/SKILL.md",
         "keywords": [],
         "description": "编剧小组·P3 执笔官：正文干净档+设计说明（对位自检引句锚）",
         "summary": "编剧小组 P3·执笔（内部位）。必装=设计书+结构图（含上下文栏）+连续性包+上集结尾原文；禁装=结构律清单/评审清单/方法论全集；产物=《剧本正文+设计说明》→下游 C3（R1+R2+R3+机检）。判据=执行结构图+L2/L3/L6-L9/L13与W1-W4/W6/W11；不改结构。",
@@ -286,7 +286,7 @@ AGENT_REGISTRY = {
         "name": "润色",
         "emoji": "🪄",
         "self": "润色",
-        "skill_path": ".cursor/skills/bian-ju-polish/SKILL.md",
+        "skill_path": ".qoder/skills/bian-ju-polish/SKILL.md",
         "keywords": [],
         "description": "编剧小组·P4 润色官：删减律L13+锋利化（剧本医生·超范围退回）",
         "summary": "编剧小组 P4·润色（内部位）。必装=剧本+设计说明+已过审项清单（禁碰）；禁装=全基线；产物=《润色稿+改动清单》→下游 C4（机检重跑+波及维度复检）。只做删减/锋利化；超范围改动=违规退回 P3；零非阻塞意见时门禁可跳过本段。",
@@ -296,7 +296,7 @@ AGENT_REGISTRY = {
         "name": "审设",
         "emoji": "🔍",
         "self": "审设",
-        "skill_path": ".cursor/skills/bian-ju-review-set/SKILL.md",
+        "skill_path": ".qoder/skills/bian-ju-review-set/SKILL.md",
         "keywords": [],
         "description": "编剧小组·R1 设定审查官：产物×全量基线对照（设定一致性/账本连续性）",
         "summary": "编剧小组 R1·审设（内部位）。必装=产物（剧本/设计书/连续性包）+完整基线+机检结果；禁装=结构律/台词清单（只管设定维度）；产物=设定维度审查意见（逐条PASS/FAIL+证据定位场行+归属P0-P3+修改建议）→门禁机械聚合。禁感觉式盖章；机检一票否决。",
@@ -306,7 +306,7 @@ AGENT_REGISTRY = {
         "name": "审戏",
         "emoji": "🎬",
         "self": "审戏",
-        "skill_path": ".cursor/skills/bian-ju-review-story/SKILL.md",
+        "skill_path": ".qoder/skills/bian-ju-review-story/SKILL.md",
         "keywords": [],
         "description": "编剧小组·R2 剧作审查官：四要素/弧光/节奏/密度/钩子推进感",
         "summary": "编剧小组 R2·审戏（内部位）。必装=产物+设计书+结构图；禁装=全基线（归R1）；产物=剧作维度审查意见（逐条+证据+归属）→门禁。判据=L10-L14与W1/W2/W7/W8/W9；动笔前审结构图（C2）、成稿后审剧本（C3）。",
@@ -316,7 +316,7 @@ AGENT_REGISTRY = {
         "name": "审词",
         "emoji": "🎙️",
         "self": "审词",
-        "skill_path": ".cursor/skills/bian-ju-review-text/SKILL.md",
+        "skill_path": ".qoder/skills/bian-ju-review-text/SKILL.md",
         "keywords": [],
         "description": "编剧小组·R3 台词与可演审查官：台词纪律/可演性/镜头化/可删率",
         "summary": "编剧小组 R3·审词（内部位）。必装=剧本+设计说明；禁装=全基线/结构文档（只管文本维度）；产物=文本维度审查意见（逐条+证据+归属）→门禁。判据=L7/L8/L9/L13与W3/W4/W11。",
@@ -326,7 +326,7 @@ AGENT_REGISTRY = {
         "name": "猎隼",
         "emoji": "🦅",
         "self": "隼某",
-        "skill_path": ".cursor/skills/test-falcon/SKILL.md",
+        "skill_path": ".qoder/skills/test-falcon/SKILL.md",
         "needs_recon_6d": False,
         "default_claim_prefixes": [
             "data/test_falcon/",
@@ -367,7 +367,7 @@ AGENT_REGISTRY = {
         "name": "啄木鸟",
         "emoji": "🐦",
         "self": "本鸟",
-        "skill_path": ".cursor/skills/zhuo-mu-niao/SKILL.md",
+        "skill_path": ".qoder/skills/zhuo-mu-niao/SKILL.md",
         "needs_recon_6d": True,
         # v0.9.2 K.9.P4 debug/测试主场
         "default_claim_prefixes": [
@@ -439,7 +439,7 @@ AGENT_REGISTRY = {
         "name": "老龟",
         "emoji": "🐢",
         "self": "老朽",
-        "skill_path": ".cursor/skills/lao-gui/SKILL.md",
+        "skill_path": ".qoder/skills/lao-gui/SKILL.md",
         # v0.9.2 K.9.P4 文档/治理数据主场
         "default_claim_prefixes": [
             "docs/",
@@ -481,7 +481,7 @@ AGENT_REGISTRY = {
         "name": "夜枭",
         "emoji": "🦉",
         "self": "夜枭",
-        "skill_path": ".cursor/skills/ye-xiao/SKILL.md",
+        "skill_path": ".qoder/skills/ye-xiao/SKILL.md",
         # v0.9.2 K.9.P4 治理/Git 主场
         "default_claim_prefixes": [
             "scripts/governance/",
@@ -513,7 +513,7 @@ AGENT_REGISTRY = {
         "name": "灵芝·自愈医师",
         "emoji": "🍄",
         "self": "灵芝",
-        "skill_path": ".cursor/skills/self-heal-medic/SKILL.md",
+        "skill_path": ".qoder/skills/self-heal-medic/SKILL.md",
         # v0.9.1 · SOP SYSTEM_SELF_HEAL §K.8 补救:
         # 开工自动 claim 这些前缀 · 免得 agent 忘了 claim 被 worker 抢占。
         # `--claim-paths` 显式传入时覆盖本字段。release 在 return 时自动执行。
@@ -566,7 +566,7 @@ AGENT_REGISTRY = {
         "name": "穿山甲",
         "emoji": "🦔",
         "self": "小甲",
-        "skill_path": ".cursor/skills/chuan-shan-jia/SKILL.md",
+        "skill_path": ".qoder/skills/chuan-shan-jia/SKILL.md",
         # v0.9.2 K.9.P4 配置/网关主场
         "default_claim_prefixes": [
             "config/",
@@ -601,7 +601,7 @@ AGENT_REGISTRY = {
         "name": "女妖",
         "emoji": "🧿",
         "self": "奴家",
-        "skill_path": ".cursor/skills/nv-yao/SKILL.md",
+        "skill_path": ".qoder/skills/nv-yao/SKILL.md",
         "keywords": ["无匹配", "闲聊", "跨域", "综合", "项目分析", "多领域", "风险评估", "评估", "对标", "架构分析"],
         "description": "兜底智能体：即兴分析/问答/风险评估/架构分析/兜底",
         "summary": "即兴分析专家。跨域协调/架构分析/风险评估/创新度评估/兜底。多步规划→交鸿雁",
@@ -616,7 +616,7 @@ AGENT_REGISTRY = {
         "name": "讼师",
         "emoji": "⚖️",
         "self": "讼师",
-        "skill_path": ".cursor/skills/song-shi/SKILL.md",
+        "skill_path": ".qoder/skills/song-shi/SKILL.md",
         "keywords": ["律师", "法务", "法律", "诉讼", "应诉", "调解", "保全", "执行", "刑事", "法院", "话术", "文书", "程序", "答辩", "异议", "把柄"],
         "description": "律师智能体：民商经济纠纷+轻刑事——话术/文书骨架/程序路线/风险闸门",
         "summary": "本仓案情法律服务。话术分档(L0-L4)×分场景(来电/调解/应诉/催钱/问询)；文书骨架；程序路线图；把柄闸门。辅助不替代执业律师，重大动作标'须执业律师终审'",
@@ -631,7 +631,7 @@ AGENT_REGISTRY = {
         "name": "谛听",
         "emoji": "👁️",
         "self": "谛听",
-        "skill_path": ".cursor/skills/di-ting/SKILL.md",
+        "skill_path": ".qoder/skills/di-ting/SKILL.md",
         "keywords": [
             "质检",
             "审计",
@@ -659,7 +659,7 @@ AGENT_REGISTRY = {
         "name": "獬豸",
         "emoji": "⚖️",
         "self": "獬豸",
-        "skill_path": ".cursor/skills/xie-zhi/SKILL.md",
+        "skill_path": ".qoder/skills/xie-zhi/SKILL.md",
         # v0.9.2 K.9.P4 治理执行主场
         "default_claim_prefixes": [
             "scripts/governance/",
@@ -702,7 +702,7 @@ AGENT_REGISTRY = {
         "name": "晶核",
         "emoji": "💎",
         "self": "晶核",
-        "skill_path": ".cursor/skills/kg-governor/SKILL.md",
+        "skill_path": ".qoder/skills/kg-governor/SKILL.md",
         "description": "系统知识图谱治理专工：洋葱引擎升级/KG 体检/图谱修补/运行时感知/图计算链入",
         "summary": "知识图谱治理与升级专家。持有洋葱引擎 2.0 全量能力，负责系统 KG 的日常体检、方向 A-F 的持续执行、图谱健康度维护。不写业务代码，只治理 KG 本身。",
         "default_claim_prefixes": [
@@ -767,10 +767,43 @@ AGENT_REGISTRY = {
         "needs_recon_6d": False,
         "default_claim_prefixes": [],
         "keywords": [],
-        "skill_path": "limb:bugshangxue:.reasonix/skills/guan-zhu/SKILL.md",
+        "skill_path": ".qoder/skills/guan-zhu/SKILL.md",
         "description": "漫剧学习小组组长：成片视听语言反推/跨剧知识积累（只协调不执行，八工全 subagent）",
-        "summary": "连仓域专工（Bug商学仓学习组）。六段流水线：搜集→切片→识图→归属‖造型‖场景→审校闸→归档；审校工五条反馈回路（T1 null率>30%／T2 镜数偏差±30%／T3 说话人置信<0.4累积>15%／T4 变装距离>0.7／T5 缺造型）不过则回上一段局部重跑，不返工全局；学习组产物＝原料档，不受编剧域 B18/B19 约束且反向不接。能力正文 .reasonix/skills/guan-zhu/SKILL.md、产物域 data/dramacorp/learner/、设计 SSOT docs/opc/reports/OPC_DRAMACORP_LEARNER_DESIGN.md 均在连仓实例 bugshangxue，母仓只立身份源不持业务正文。契约明禁挂全局钩子，故 keywords 空、不参与母仓意图主路由。",
+        "summary": "连仓域专工（连仓项目学习组）。六段流水线：搜集→切片→识图→归属‖造型‖场景→审校闸→归档；审校工五条反馈回路（T1 null率>30%／T2 镜数偏差±30%／T3 说话人置信<0.4累积>15%／T4 变装距离>0.7／T5 缺造型）不过则回上一段局部重跑，不返工全局；学习组产物＝原料档，不受编剧域 B18/B19 约束且反向不接。能力正文 .reasonix/skills/guan-zhu/SKILL.md、产物域 data/dramacorp/learner/、设计 SSOT docs/opc/reports/OPC_DRAMACORP_LEARNER_DESIGN.md 均在连仓实例 business-repo，母仓只立身份源不持业务正文。契约明禁挂全局钩子，故 keywords 空、不参与母仓意图主路由。",
         "recon_commands": [],
         "manifest_context_path": None,
     },
+    "can": {
+        "name": "蚕",
+        "emoji": "🐛",
+        "self": "蚕娘",
+        "skill_path": ".qoder/skills/can/SKILL.md",
+        "needs_recon_6d": False,
+        "default_claim_prefixes": [],
+        "keywords": ["Maya", "XGen", "毛发", "毛绒", "Guides", "Clumping", "梳理", "毛流", "lookdev", "Arnold", "Maya项目", "毛丝", "绒感", "XGen Legacy"],
+        "description": "Maya 毛发/材质 Lookdev（XGen Legacy Guides/FX/Arnold 渲染）",
+        "summary": "蚕·Maya 毛发/材质 Lookdev 专工：XGen Legacy Spline/Guides+Fx（Clump/Cut/Noise）+Arnold 渲染观感；只在 Maya 毛发/渲染任务显式 route。纪律：动前查 xg.userRepo()/fxmodules 与预设、单变量前进、四组读数+同框crop验收、母版同参数同步、禁止半同步回滚、同题3轮无变化停扫。",
+        "recon_commands": [
+            "read <Maya工程目录>/HANDOFF_FUR_LOOKDEV_NEXT_WINDOW.md 最新段（当前交付/最后备份/待办）",
+            "read <Maya工程目录>/FUR_WORKFLOW_NORMS.md（工艺/验收口径）",
+            "probe Maya: netstat 19888 属主 + maya_mcp lookdev_tools.run 读 descs/density/fx/material/camera",
+            "查预设: ls <用户目录>/xgen/fxmodules + <Maya安装目录>/plug-ins/xgen/presets/library",
+        ],
+        "manifest_context_path": None,
+    },
+    "yu-yan": {
+        "name": "雨燕",
+        "emoji": "🌦️",
+        "self": "本燕",
+        "skill_path": ".qoder/skills/yu-yan/SKILL.md",
+        "keywords": ["气候", "气象", "卫星", "观测网", "四层", "全球气候", "2028", "危机", "地域", "小气候", "温度", "状态卡", "覆盖审计", "晴雨表"],
+        "description": "气候观测智能体：四层观测网维护/气候状态卡/气候层验收把关",
+        "summary": "气候观测官。四层（气候/地域/小气候/天气）卫星清单与缺口白名单；气候状态卡（体制+温度+证据+缺口+as_of）；验收口径=层覆盖数不是测试数；缺源即上呈，先实测后登记。不做天气事件单，不产概率。",
+        "recon_commands": _THINKING_RECON
+        + [
+            "project_search.py --docs 气候  # 查气候/气象文档",
+            "project_search.py --docs 2028  # 查2028危机与四层拆解",
+        ],
+    },
+
 }

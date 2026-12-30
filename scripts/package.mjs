@@ -127,6 +127,8 @@ const requiredTop = [
   "TRADEMARK",
   "scripts/verify.mjs",
   "scripts/hooks",
+  "AGENTS.md",
+  "engine/.qoder/settings.json",
 ];
 for (const entry of requiredTop) {
   if (!fs.existsSync(path.join(ROOT, entry))) {

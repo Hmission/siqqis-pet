@@ -102,6 +102,7 @@ npm start                                     # 或 Windows 双击 硅炁桌宠.
 ```powershell
 python scripts/hooks/install_hook.py --host qoder --json
 # Qoder 用户级（覆盖所有工作区）：加 --settings C:\Users\<你>\.qoder-cn\settings.json
+# 同时装引擎门禁守卫（gate/route/return 硬阻断；仅 qoder）：加 --guards
 # DeepSeek Harness：--host dsh --settings <hooks.json 路径>
 ```
 

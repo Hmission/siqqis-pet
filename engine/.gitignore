@@ -774,6 +774,12 @@ data/.launcher_ready
 !.qoder/hooks/
 !.qoder/hooks/*.py
 !.qoder/hooks/hooks_label_map.json
+!.qoder/agents/
+!.qoder/agents/*.md
+!.qoder/rules/
+!.qoder/rules/*.md
+!.qoder/skills/
+!.qoder/skills/**
 !.qoder/plans/
 
 # ===== 运行时 data/ 补漏（2026-05-25 session rollup）=====

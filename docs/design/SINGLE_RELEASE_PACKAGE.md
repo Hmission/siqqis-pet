@@ -17,6 +17,8 @@
 |---|---|---|---|
 | `apps/pet/` | 桌宠壳（Electron 主进程 / 渲染端 / 状态投影 / 具身桥 / 对话内嵌模型设置 / 交互式防壁·知识（记忆/图谱/总览）面板） | ✅ | ✅ |
 | `engine/` | 硅炁核心：`siqqis_core`（core 8899，47 路由）、`scripts/`（supervisor、预检、验收、治理、连仓脉动、记忆 CLI、知识图谱构建、防壁控制面/瓮城/语义/伪装）、`config/`、`requirements.txt` | ✅（代码与种子；运行数据除外） | ✅（`engine/data` 运行数据忽略） |
+| `engine/.qoder/` | 宿主门禁包：`agents/`（30 专工定义）、`hooks/`（门禁守卫 + 批量/runner）、`rules/`（核心规则 10 件）、`skills/`（69 技能卡）、`settings.json`（守卫接线模板，与 `engine/config/hook_settings_manifest.json` 同源） | ✅ | ✅ |
+| `AGENTS.md`、`engine/AGENTS.md` | 宿主契约（Tier1 骨架：gate→route→执行→return、心智三步、红线、收尾）+ 引擎工作区指针 | ✅ | ✅ |
 | `ui/`、`social/`、`adapters/` | 身体窗口 UI、共振客户端库、宿主适配器 | ✅ | ✅ |
 | `config/`（根） | 桌宠出厂配置（平台表 / 状态契约 / 工坊 / 形象导入） | ✅ | ✅ |
 | `tools/`、`vendor/`、`providers/`、`plugins/` | 工坊、启动器源码与二进制、Mochi2D 运行时、Provider 注册表、插件市场包 | ✅ | ✅ |
@@ -90,6 +92,7 @@ python scripts/hooks/install_hook.py --host dsh --settings <path\to\hooks.json> 
 ```
 
 - Qoder 用户级设置可加 `--settings C:\Users\<你>\.qoder-cn\settings.json`（覆盖所有工作区）；
+- 加 `--guards` 同时注册引擎门禁守卫（`engine/.qoder/settings.json` 的 17 条接线，写绝对路径；仅支持 `qoder`，`dsh` 会明确拒绝不猜格式）；
 - 写后自带真跑一条测试事件并回读 `<repo>/engine/data/runtime/pet_activity.json`，`test.ok=true` 才算 verified；
 - 宿主支持与三态验收见 [HOOK_INSTALL_CONTRACT.md](../ai/HOOK_INSTALL_CONTRACT.md)。
 

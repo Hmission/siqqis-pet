@@ -2,6 +2,7 @@
 
 Scans a staging directory (or the live payload) for three classes of leaks:
   1. private paths      (.qoder / .cursor / runtime data / logs / secrets)  → HARD FAIL
+     + plaintext credential URLs (scheme://<user>:<password>@<host>)       → HARD FAIL
   2. forbidden brand tokens + mother-repo references (see brand contract)   → SOFT WARN
   3. secret markers     (API keys, tokens, passwords in shipped content)    → SOFT WARN
 
@@ -21,13 +22,22 @@ from pathlib import Path
 
 # ── 1. private paths that must never appear in the payload (HARD FAIL) ─
 PRIVATE_PATH_PATTERNS = [
-    r"\.qoder/",
+    # 例外：engine/.qoder/ 是随包的引擎宿主门禁包（见 payload_scope）；其它 .qoder 仍判私域。
+    r"(?<!engine/)\.qoder/",
     r"\.cursor/",
     r"engine/data/(agent_inbox|\.locks|chain_logs|context_cache|cognitive_distill|debug_|dispatch|execution|family_|gateway|governance|guardian|homecoming|kal_inner_life|king_evolution|logs|memory_bus|metrics|offspring|prompt_assembly|runtime|session|task_graph|thinking_framework|vectors|workflows)",
     r"engine/logs/",
     r"engine/_hot_data/",
     r"\.env(?!.*\.example)",
 ]
+
+# ── 1b. plaintext credential URLs → HARD FAIL ──────────────────────────
+# 片段拼接：扫描器自身源码不得命中自己的正则。
+_CRED_SCHEMES = "|".join(("postgres" + "(?:ql)?", "my" + "sql", "red" + "is", "mongo" + "db", "am" + "qp"))
+CREDENTIAL_URI_RE = re.compile(
+    rf"(?:{_CRED_SCHEMES})://[^\s\"'<>:@/]*:[^\s\"'<>@/]{{8,}}@[^\s\"'<>]+",
+    re.IGNORECASE,
+)
 
 # ── 2. forbidden brand tokens / mother-repo references (SOFT WARN) ─────
 _B1 = "dawang" + "shan"
@@ -73,17 +83,17 @@ def scan_paths(rel: Path) -> list[str]:
     return hits
 
 
-def scan_content(path: Path, rel: Path) -> tuple[list[str], list[str]]:
-    """Returns (codename_hits, secret_hits) — both soft warnings."""
+def scan_content(path: Path, rel: Path) -> tuple[list[str], list[str], list[str]]:
+    """Returns (codename_hits, secret_hits, hard_cred_hits)."""
     if path.suffix.lower() in SKIP_CONTENT_SUFFIX or path.name in SKIP_CONTENT_NAMES:
-        return [], []
+        return [], [], []
     try:
         if path.stat().st_size > MAX_CONTENT_SCAN_BYTES:
-            return [], []
+            return [], [], []
         text = path.read_text(encoding="utf-8", errors="replace")
     except Exception:
-        return [], []
-    code_hits, sec_hits = [], []
+        return [], [], []
+    code_hits, sec_hits, cred_hits = [], [], []
     for rx in CODENAME_RE:
         m = rx.search(text)
         if m:
@@ -94,7 +104,9 @@ def scan_content(path: Path, rel: Path) -> tuple[list[str], list[str]]:
         if m:
             sec_hits.append(f"secret marker in {rel.as_posix()}")
             break
-    return code_hits, sec_hits
+    if CREDENTIAL_URI_RE.search(text):
+        cred_hits.append(f"plaintext credential URL in {rel.as_posix()}")
+    return code_hits, sec_hits, cred_hits
 
 
 def audit(root: Path) -> tuple[list[str], list[str], list[str], int]:
@@ -106,7 +118,8 @@ def audit(root: Path) -> tuple[list[str], list[str], list[str], int]:
         rel = path.relative_to(root)
         count += 1
         hard.extend(scan_paths(rel))
-        code_hits, sec_hits = scan_content(path, rel)
+        code_hits, sec_hits, cred_hits = scan_content(path, rel)
+        hard.extend(cred_hits)
         soft_code.extend(code_hits)
         soft_secret.extend(sec_hits)
     return hard, soft_code, soft_secret, count

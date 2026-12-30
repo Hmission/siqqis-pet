@@ -1,7 +1,7 @@
 {
   "schema": "hook_settings_manifest.v1",
   "version": 1,
-  "updated": "2026-11-26",
+  "updated": "2026-12-30",
   "repos": {
     "siqqis_core": {
       "settings": ".qoder/settings.json",
@@ -22,20 +22,9 @@
             "hooks": [
               {
                 "type": "command",
-                "command": "python .qoder/hooks/mind-bootstrap-guard.py"
-              },
-              {
-                "type": "command",
-                "command": "python .qoder/hooks/gate-guard.py"
-              }
-            ]
-          },
-          {
-            "matcher": "mcp__chrome-devtools-session",
-            "hooks": [
-              {
-                "type": "command",
-                "command": "python .qoder/hooks/browser-lease-guard.py"
+                "command": "python .qoder/hooks/_qoder_batch.py --budget 20 mind-bootstrap-guard.py gate-guard.py autonomy-guard.py repeat-call-guard.py",
+                "timeout": 25,
+                "_comment": "批量执行：mind-bootstrap-guard.py+gate-guard.py+autonomy-guard.py（autonomy 自过滤工具名，故挂空 matcher 保证问人工具不漏）"
               }
             ]
           },
@@ -44,25 +33,9 @@
             "hooks": [
               {
                 "type": "command",
-                "command": "python .qoder/hooks/nginx-restart-guard.py"
-              },
-              {
-                "type": "command",
-                "command": "python .qoder/hooks/nav-height-guard.py"
-              },
-              {
-                "type": "command",
-                "command": "python .qoder/hooks/tool-sequence-combined.py"
-              },
-              {
-                "type": "command",
-                "command": "python .qoder/hooks/nssm-guard.py",
-                "_comment": "ADR-0383 C7: 补接线 — AGENTS.md §8 宣称的裸 nssm 硬拦截此前仓内与用户级两处均无注册"
-              },
-              {
-                "type": "command",
-                "command": "python .qoder/hooks/git-global-reset-guard.py",
-                "_comment": "ADR-0263 · 阻断全局 git reset --hard / 无路径 checkout（多窗共享 index 下一撤全树=他窗在途件蒸发）；带 -- <path> 的精确操作与 stash/log/diff 放行；逃生口 SIQQIS_ALLOW_GIT_RESET=1"
+                "command": "python .qoder/hooks/_qoder_batch.py --budget 20 tool-sequence-combined.py nssm-guard.py git-global-reset-guard.py",
+                "timeout": 25,
+                "_comment": "批量执行：nginx-restart-guard.py+nav-height-guard.py+tool-sequence-combined.py+nssm-guard.py+git-global-reset-guard.py"
               }
             ]
           },
@@ -89,16 +62,9 @@
             "hooks": [
               {
                 "type": "command",
-                "command": "python .qoder/hooks/scope-filename-guard.py"
-              },
-              {
-                "type": "command",
-                "command": "python .qoder/hooks/tool-sequence-combined.py"
-              },
-              {
-                "type": "command",
-                "command": "python .qoder/hooks/search-depth-precheck.py",
-                "_comment": "ADR-0383 C2: 搜索/子代理配额的事前硬阻断（事后统计仍在 PostToolUse 的 search-depth-guard.py）"
+                "command": "python .qoder/hooks/_qoder_batch.py --budget 20 scope-filename-guard.py tool-sequence-combined.py search-depth-precheck.py",
+                "timeout": 25,
+                "_comment": "批量执行：scope-filename-guard.py+tool-sequence-combined.py+search-depth-precheck.py"
               }
             ]
           },
@@ -107,16 +73,9 @@
             "hooks": [
               {
                 "type": "command",
-                "command": "python .qoder/hooks/scope-filename-guard.py"
-              },
-              {
-                "type": "command",
-                "command": "python .qoder/hooks/tool-sequence-combined.py"
-              },
-              {
-                "type": "command",
-                "command": "python .qoder/hooks/search-depth-precheck.py",
-                "_comment": "ADR-0383 C2: 事前硬阻断"
+                "command": "python .qoder/hooks/_qoder_batch.py --budget 20 scope-filename-guard.py tool-sequence-combined.py search-depth-precheck.py",
+                "timeout": 25,
+                "_comment": "批量执行：scope-filename-guard.py+tool-sequence-combined.py+search-depth-precheck.py"
               }
             ]
           },
@@ -125,11 +84,9 @@
             "hooks": [
               {
                 "type": "command",
-                "command": "python .qoder/hooks/scope-filename-guard.py"
-              },
-              {
-                "type": "command",
-                "command": "python .qoder/hooks/tool-sequence-combined.py"
+                "command": "python .qoder/hooks/_qoder_batch.py --budget 20 scope-filename-guard.py tool-sequence-combined.py",
+                "timeout": 25,
+                "_comment": "批量执行：scope-filename-guard.py+tool-sequence-combined.py"
               }
             ]
           },
@@ -143,30 +100,24 @@
             ]
           },
           {
-            "matcher": "Task",
+            "matcher": "Task|Agent",
             "hooks": [
               {
                 "type": "command",
-                "command": "python .qoder/hooks/funnel-enforce-guard.py"
-              },
-              {
-                "type": "command",
-                "command": "python .qoder/hooks/search-depth-precheck.py",
-                "_comment": "ADR-0383 C2: 子代理调用配额（HB1）的事前硬阻断"
+                "command": "python .qoder/hooks/_qoder_batch.py --budget 20 funnel-enforce-guard.py search-depth-precheck.py",
+                "timeout": 25,
+                "_comment": "批量执行：funnel-enforce-guard.py+search-depth-precheck.py"
               }
             ]
           },
           {
-            "matcher": "SearchCodebase",
+            "matcher": "SearchCodebase|SearchWorkspace",
             "hooks": [
               {
                 "type": "command",
-                "command": "python .qoder/hooks/funnel-enforce-guard.py"
-              },
-              {
-                "type": "command",
-                "command": "python .qoder/hooks/search-depth-precheck.py",
-                "_comment": "ADR-0383 C2: 事前硬阻断"
+                "command": "python .qoder/hooks/_qoder_batch.py --budget 20 funnel-enforce-guard.py search-depth-precheck.py",
+                "timeout": 25,
+                "_comment": "批量执行：funnel-enforce-guard.py+search-depth-precheck.py"
               }
             ]
           },
@@ -187,17 +138,9 @@
             "hooks": [
               {
                 "type": "command",
-                "command": "python .qoder/hooks/post-edit-lint-hint.py"
-              },
-              {
-                "type": "command",
-                "command": "python .qoder/hooks/engine-worker-stale-guard.py",
-                "_comment": "CP-033: 太极引擎核心文件变更后提醒重启 Worker"
-              },
-              {
-                "type": "command",
-                "command": "python .qoder/hooks/gt-selfdesc-guard.py",
-                "_comment": "ADR-0384 E7: 治理域 GT 自描述头提醒（仅提醒不阻断，首次出声后日志去重）"
+                "command": "python .qoder/hooks/_qoder_batch.py --budget 20 post-edit-lint-hint.py gt-selfdesc-guard.py",
+                "timeout": 25,
+                "_comment": "批量执行：post-edit-lint-hint.py+engine-worker-stale-guard.py+gt-selfdesc-guard.py"
               }
             ]
           },
@@ -206,17 +149,9 @@
             "hooks": [
               {
                 "type": "command",
-                "command": "python .qoder/hooks/post-edit-lint-hint.py"
-              },
-              {
-                "type": "command",
-                "command": "python .qoder/hooks/engine-worker-stale-guard.py",
-                "_comment": "CP-033: 太极引擎核心文件变更后提醒重启 Worker"
-              },
-              {
-                "type": "command",
-                "command": "python .qoder/hooks/gt-selfdesc-guard.py",
-                "_comment": "ADR-0384 E7: 治理域 GT 自描述头提醒（仅提醒不阻断）"
+                "command": "python .qoder/hooks/_qoder_batch.py --budget 20 post-edit-lint-hint.py gt-selfdesc-guard.py",
+                "timeout": 25,
+                "_comment": "批量执行：post-edit-lint-hint.py+engine-worker-stale-guard.py+gt-selfdesc-guard.py"
               }
             ]
           },
@@ -225,17 +160,9 @@
             "hooks": [
               {
                 "type": "command",
-                "command": "python .qoder/hooks/search-depth-guard.py"
-              },
-              {
-                "type": "command",
-                "command": "python .qoder/hooks/pitfall-inject-guard.py",
-                "_comment": "ADR-0247: behavioral pitfall pattern matching"
-              },
-              {
-                "type": "command",
-                "command": "python .qoder/hooks/semantic-tripwire-guard.py",
-                "_comment": "ADR-0396: 语义跳闸 — 外部内容通道注入指纹预警（预警型·从不 exit 2·逃生口 SIQQIS_SKIP_SEMANTIC_TRIPWIRE=1）"
+                "command": "python .qoder/hooks/_qoder_batch.py --budget 20 search-depth-guard.py pitfall-inject-guard.py semantic-tripwire-guard.py",
+                "timeout": 25,
+                "_comment": "批量执行：search-depth-guard.py+pitfall-inject-guard.py+semantic-tripwire-guard.py"
               }
             ]
           },

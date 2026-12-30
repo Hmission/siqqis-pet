@@ -27,6 +27,14 @@ _DW = "dawang" + "shan"
 _AI = "ai" + "os"
 _CJK = "\u5927\u738b\u5c71"
 FORBIDDEN_TOKENS = (_DW, _AI, _CJK)
+# 明文凭据 URL（scheme://user:password@host）——发布面严禁携带真实口令。
+# 片段拼接：扫描器自身源码不得命中自己的正则。
+_CRED_SCHEMES = "|".join(("postgres" + "(?:ql)?", "my" + "sql", "red" + "is", "mongo" + "db", "am" + "qp"))
+CREDENTIAL_URI_RE = re.compile(
+    rf"(?:{_CRED_SCHEMES})://[^\s\"'<>:@/]*:[^\s\"'<>@/]{{8,}}@[^\s\"'<>]+",
+    re.IGNORECASE,
+)
+
 FORBIDDEN_RE = re.compile("|".join(re.escape(t) for t in FORBIDDEN_TOKENS), re.IGNORECASE)
 SKIP_SUFFIX = {
     ".gz", ".pyc", ".png", ".ico", ".jpg", ".jpeg", ".webp", ".gif",
@@ -115,6 +123,8 @@ def scan(include_engine: bool = False, root: Path | None = None) -> list[dict]:
             continue
         for tok, cnt in _tokens_in(text).items():
             hits.append({"path": rel_posix, "kind": "content", "token": _token_label(tok), "count": cnt})
+        if CREDENTIAL_URI_RE.search(text):
+            hits.append({"path": rel_posix, "kind": "credential-uri", "token": "credential-uri", "count": 1})
     return hits
 
 
@@ -172,6 +182,19 @@ def self_test() -> int:
         named.unlink()
         (root / "chaos.md").write_text("chaos theory is not a brand token\n", encoding="utf-8")
         assert scan(root=root) == [], "word 'chaos' must not false-positive"
+        cred = root / "cred.py"
+        cred.write_text(
+            "DSN = 'postgresql://u:" + "superSecretPassw0rd" + "@127.0.0.1:5432/db'\n",
+            encoding="utf-8",
+        )
+        hits = scan(root=root)
+        assert any(h["path"] == cred.name and h["kind"] == "credential-uri" for h in hits), "credential URI not detected"
+        cred.write_text(
+            "DSN = 'postgresql://<user>:<url_encoded_password>@127.0.0.1:5432/<db>'\n",
+            encoding="utf-8",
+        )
+        assert scan(root=root) == [], "placeholder DSN must not false-positive"
+        cred.unlink()
     print("purity self-test ok: positive/negative control passed")
     return 0
 

@@ -1,0 +1,74 @@
+{
+  "gate-guard.py": {
+    "zh_name": "门禁守卫",
+    "description": "拦截无有效 gate session 的工具调用",
+    "compass_id": "CP-002",
+    "deprecated": false
+  },
+  "search-depth-guard.py": {
+    "zh_name": "搜索深度守卫",
+    "description": "监控并阻断超阈值的搜索/子Agent调用",
+    "compass_id": "CP-003",
+    "deprecated": false
+  },
+  "nginx-restart-guard.py": {
+    "zh_name": "Nginx重启守卫",
+    "description": "拦截非法 nginx stop/kill/hard-restart 操作",
+    "compass_id": "CP-005",
+    "deprecated": false
+  },
+  "browser-lease-guard.py": {
+    "zh_name": "浏览器租约守卫",
+    "description": "管理 Chrome MCP 实例租约生命周期",
+    "compass_id": "CP-006",
+    "deprecated": false
+  },
+  "zero-shot-inject.py": {
+    "zh_name": "零样本注入器",
+    "description": "会话首次启动时输出提示指南针",
+    "compass_id": "CP-007",
+    "deprecated": false
+  },
+  "starmap-scope-guard.py": {
+    "zh_name": "星图定界守卫",
+    "description": "拦截未走星图定界的文件读取操作（Read/Glob/Grep），强制作用域限定 + 路径过滤",
+    "compass_id": "CP-008",
+    "deprecated": false
+  },
+  "funnel-enforce-guard.py": {
+    "zh_name": "漏斗强制守卫",
+    "description": "根据漏斗层级（L1/L2/L3）程序化限制 Skill/Task/SearchCodebase 调用预算",
+    "compass_id": "CP-009",
+    "deprecated": false
+  },
+  "ast-trim-guard.py": {
+    "zh_name": "AST裁剪守卫",
+    "description": "Read 大 Python 文件时自动触发 AST 安全裁剪，缓存裁剪版本并提示使用",
+    "compass_id": "CP-010",
+    "deprecated": false
+  },
+  "compass-711-gate.py": {
+    "zh_name": "指南针711门禁",
+    "description": "711 指南针全量升级合规扫描门禁 (5项检查)",
+    "compass_id": "CP-031",
+    "deprecated": false
+  },
+  "nssm-guard.py": {
+    "zh_name": "NSSM 守卫",
+    "description": "拦截裸 nssm 终端调用，强制走 run_nssm 包装或 nssm_reg 注册表直读，预防 0xc0000142 弹窗阻塞与 UTF-16LE 编码污染",
+    "compass_id": "CP-032",
+    "deprecated": false
+  },
+  "engine-worker-stale-guard.py": {
+    "zh_name": "引擎Worker过期守卫",
+    "description": "太极引擎核心文件（flow_executor/composite_handler/dag_scheduler 等）变更后，提醒智能体 Worker 进程内存中运行旧代码，建议用户重启 Worker",
+    "compass_id": "CP-033",
+    "deprecated": false
+  },
+  "semantic-tripwire-guard.py": {
+    "zh_name": "语义跳闸守卫",
+    "description": "外部内容通道（WebFetch/WebSearch/MCP）返回内容扫注入指纹（抗体库 SSOT: config/firewall/injection_signatures.yaml），命中即 agent_message 预警 + attack_log 留痕（ADR-0396 · 预警型·从不 exit 2）",
+    "compass_id": "CP-034",
+    "deprecated": false
+  }
+}

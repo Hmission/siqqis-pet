@@ -15,7 +15,7 @@
 ## 2. 现状基线（0.6.2）
 
 - 运行链：Electron → `engine/scripts/ops/siqqis_core_supervisor.py` → core `siqqis-core` 127.0.0.1:8899；后台由 `core_scheduler` 跑 8 项 + RSI 五相位（每 7200s）。
-- 已随包：core 86 路由；`engine/scripts` 707 文件；`engine/.qoder`（30 专工 / 69 技能 / 10 核心规则 / 23 hooks / 17 条守卫接线）；根 `AGENTS.md`；19 个形象包经 GitHub Release `v0.6.2` 资产分发。
+- 已随包：core 86 路由；`engine/scripts` 707 文件；`engine/.qoder`（30 专工 / 69 技能 / 10 核心规则 / 23 hooks / 17 条守卫接线）；根 `AGENTS.md`；19 个形象包经 GitHub Release 资产分发（v0.6.2 首发，v0.6.5 新 Release 同资产复挂 `siqqis-petpacks-0.6.5.tar.gz`）。
 - 已确认对齐（非遗漏）：核心 API（归一化后旧路由全覆盖，另有 25 条新增）、services/auth/database/models/events/contracts/observability、数据种子 59 文件、thinking_framework、capability_exports、repo_link / 记忆 / KG / 防壁 / ReAct 工作台。
 
 ## 3. 待升级清单
@@ -102,7 +102,7 @@
 - [x] 核心 API 路由对齐（旧包 61 → 新包 86，归一化后旧路由全覆盖）
 - [x] `engine/scripts`、数据种子 59 文件、thinking_framework、capability_exports 已随包
 - [x] 30 专工 / 69 技能 / 10 规则 / 23 hooks / 17 条守卫接线（`engine/.qoder`）
-- [x] 19 个形象包经 GitHub Release `v0.6.2` 资产分发（不塞 git 树）
+- [x] 19 个形象包经 GitHub Release 资产分发（v0.6.2 首发；v0.6.5 复挂同一资产，不塞 git 树）
 - [x] 旧 `admin_ui` / 8888 / 8099 / `human_review` 判为不做项（非遗漏）
 - [ ] U-01 … U-09 待做（按第 4 节波次）
 

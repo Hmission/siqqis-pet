@@ -119,7 +119,7 @@ def _start_here(workspace_name: str) -> list[str]:
         "### 5. 连仓与形象包",
         "",
         "- 登记既有项目为肢体：`python engine/scripts/governance/repo_link.py add --path <项目目录> --id <id>`（或桌宠「项目」面板）。",
-        "- 官方 19 个形象包：从本仓 GitHub Release `v0.6.3`（或最新版本）下载 `siqqis-petpacks-<版本>.tar.gz`，解压到 `apps/pet/public/petpacks/`。",
+        "- 官方 19 个形象包：从本仓 GitHub Release `v0.6.5`（或最新版本）下载 `siqqis-petpacks-<版本>.tar.gz`，解压到 `apps/pet/public/petpacks/`。",
         "",
         "### 6. 开始对话",
         "",

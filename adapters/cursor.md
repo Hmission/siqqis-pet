@@ -1,30 +1,18 @@
 # Cursor 宿主安装指南
 
-> 状态：payload 安装已实现；Cursor 扩展注册 API **待真机验证**。本文不假装 exact 扩展 API。
+> 状态：仅 payload 安装可用；Cursor 扩展注册 / hook API **未真机验证**，本仓不提供 `.cursor` 投影与守卫（0.6.5 收窄声明）。
 
-## 前置
+## 可用能力
 
-- Python 3.10+
-- Cursor 宿主
+1. `python install.py --host cursor` 安装 payload 到宿主扩展目录并写入回执；
+2. 启动桌宠 `npm start`（或 `硅炁桌宠.exe`），core 自动监听 `127.0.0.1:8899`；
+3. 进程存在态（T2）：桌宠按进程名报 idle/offline。
 
-## 安装
+## 不提供
 
-1. `python install.py --host cursor`
-   - 安装器把 `launch.py`、`ui/`、`engine/`、adapters 与公共脚本复制到 `~/.cursor/extensions/siqqis`，并写入安装回执。
-2. `python ~/.cursor/extensions/siqqis/launch.py` 启动生命服务与身体窗口（默认 8888）。
-3. 打开 `http://127.0.0.1:8888/`，或由宿主 webview 加载安装目录的 `ui/index.html`。
-
-## 验证
-
-- `python scan_purity.py` 零残留。
-- `GET /api/siqqis/brand` 返回硅炁 siqqis。
-- `GET /api/siqqis/body` 缺测显式 null，不装健康。
-
-## 故障
-
-- 端口 8888 占用：fail-fast，不静默切换；先按命令行验现有进程归属。
-- 未知宿主：安装器显式报错，指向 `generic.md`。
+- hook 注册（`install_hook.py --host cursor` 明确拒绝，不猜格式）；
+- 项目级 `.cursor` 规则 / 专工 / 技能 / 守卫投影。
 
 ## 待验证
 
-- Cursor 扩展 manifest 注册、webview 挂载、生命周期 hook 需真机验证后补 exact 步骤。
+- Cursor 扩展与 hook 适配需真机验证后再决定是否恢复支持。

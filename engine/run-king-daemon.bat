@@ -1,3 +1,4 @@
+REM [LEGACY] background daemon (desktop pet uses in-process core_scheduler instead)
 @echo off
 REM C-tier direct launch: King Agent Daemon (background, no UI)
 REM SOP: bundle/docs/sop/RELEASE_PACKAGE_STARTUP_SOP.md (2.3)

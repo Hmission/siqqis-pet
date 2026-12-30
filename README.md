@@ -45,7 +45,7 @@ A local-first silicon companion on your desktop — link your projects, keep cro
 └─ 硅炁生命 · core 127.0.0.1:8899 · 一个数据根 engine/data
    ├─ 桌宠（具身：脸与手）   左栏：待办 / 邮件 / 对话 / 防壁 / 成长 / 项目 / 知识
    │                          另：形象 / 工坊 / 主题 / 声音 / 锁定 · 隐宠（模型设置内嵌对话）
-   ├─ 身体窗口 8888（可选）   解剖视图与体检镜，可开可关；`python launch.py`
+   ├─ 身体窗口 8888（可选 legacy 诊断） 解剖视图与体检镜；桌宠不需要 8888；`python launch.py`
    ├─ 感官 ─────────────────  IDE hook 证据（T0）／进程枚举（T2）
    ├─ 脑 ───────────────────  用户/项目记忆库 + 本地知识图谱（docs/repos/code/memory）
    ├─ 心跳 ─────────────────  core_scheduler：8 条硬不变量 + 连仓脉动 + 记忆导入 + KG 刷新 + RSI 五相位
@@ -88,7 +88,7 @@ A local-first silicon companion on your desktop — link your projects, keep cro
 | 免疫 / 皮肤 | 攻性防壁：边界盾 Eggshell（默认影子开 · 六形态）+ 攻性 7 武器布防图谱 + 五态明细 + 档位步进 拆除/部署/升档/恢复出厂 + 核级 master_off/清除 signal + 自检/审计 + 二次确认 | 左栏「防壁」← `/api/pet/home-guard`、`POST /api/pet/firewall/control` |
 | 手脚（向外延伸） | 连仓肢体项目：只读 git 脉动 + 项目面板 | `engine/scripts/governance/repo_link.py`、左栏「项目」 |
 | 体征一句话 | 顶部状态胶囊（治理分 / 失败数 / 心跳） | `#dw-capsule` |
-| 解剖视图（可选） | 身体窗口 8888（`launch.py`，可开可关） | `ui/` + `launch.py` |
+| 解剖视图（可选 legacy） | 身体窗口 8888（仅 `launch.py` 诊断，桌宠不需要） | `ui/` + `launch.py` |
 | 认知核（可替换） | 你配置的模型端点（面板或 `SIQQIS_MODEL_*`） | 左栏「模型」、`engine/data/model_config.json` |
 
 **四类已落地的具身感知通道**：① **IDE 证据**——知道你在哪个宿主里干活（hook T0 / 进程 T2）；② **失败与风险**——反馈、告警与待确认事项进入收件箱与待办；③ **审批边界**——对话发送、待办接受/拒绝、写配置都需要你点头；④ **消耗与节律**——单实例锁、资源预算、周期心跳与静息 0 帧。对外只承诺**架构与行为契约**；不声称意识、主观体验或「真的感到被爱」。
@@ -272,7 +272,7 @@ npm run release:check    # 发布门（版本一致 / 测试 / worktree / payloa
 
 ## 🏗 架构总览 / Architecture
 
-单发行包 = 桌宠壳 + 内嵌核心 + 可选身体窗口：
+单发行包 = 桌宠壳 + 内嵌核心 + 可选 legacy 身体窗口（非必需）：
 
 ```text
 F:\SiqqisPet  (或 D:\siqqis)
@@ -283,7 +283,7 @@ F:\SiqqisPet  (或 D:\siqqis)
 │  ├─ database/         SQLite 桥（feedback/metrics/rules/memory）
 │  ├─ config/           出厂配置（repo_registry / 平台表 / 不变量 / 预算）
 │  └─ data/             数据根（运行期产物，不进 git / 不进包）
-├─ ui/ + launch.py      身体窗口 8888（可选解剖视图）
+├─ ui/ + launch.py      身体窗口 8888（可选 legacy 诊断；桌宠不需要）
 ├─ social/ adapters/    共振客户端库 · 宿主适配器
 ├─ scripts/ tests/      安装 / 发布 / 校验脚本与核心测试
 ├─ config/ tools/ vendor/ providers/ plugins/   桌宠出厂配置 · 工坊 · Mochi2D · 插件备包
@@ -298,17 +298,19 @@ F:\SiqqisPet  (或 D:\siqqis)
 | `runtime/` | 调度状态、监督器锁/日志、活动证据、连仓脉动快照 | ❌ 运行期生成 |
 | `model_config.json` | 你填的模型端点与 Key（0600） | ❌ 永不随包/入 git |
 
-- **端口**：core `127.0.0.1:8899`（唯一常驻后端）；桌宠本机 API 仅 `127.0.0.1` 随机端口；身体窗口 8888 可选。
+- **端口**：core `127.0.0.1:8899`（唯一常驻后端）；桌宠本机 API 仅 `127.0.0.1` 随机端口；**8888 仅 legacy 可选身体窗口（桌宠不需要）**；8099 控制台 Web UI 不随产品提供。
 - **无 Key 原则**：发行包不含任何密钥；`.env*` / `model_config.json` / `*.db` / 备份由打包器硬性拒绝入包。
 
 ## 🖥 支持的宿主 / Host Support
 
-| 宿主 | 状态来源 | 当前状态 |
-|---|---|---|
-| [Qoder](https://qoder.cn/) | T0 hook + 进程存在 | ✅ hook 注册格式已真机验证（`install_hook.py --host qoder`） |
-| DeepSeek Harness（DSH） | T0 hook + 进程存在 | ✅ hook 注册格式已真机验证（`install_hook.py --host dsh`） |
-| Cursor | 进程存在（T2） | ⛔ hook 注册 API **未真机验证**，安装器明确拒绝；可用 T2 档报 idle/offline |
-| WorkBuddy / 千问办公 / 豆包 / 其它 AI 桌面 | 进程存在（T2） | 🧭 通用架构天然兼容（本地状态面 + 进程兜底）；hook 适配与插件市场上架路线见 [社区发布手册](docs/distribution/PLUGIN_COMMUNITIES.md) |
+| 宿主 | 安装 | 项目投影 / 门禁 | 状态 |
+|---|---|---|---|
+| [Qoder](https://qoder.cn/) | `install.py --host qoder` 或 git clone | 根 `.qoder`（30 专工 / 60 规则 / 69 技能 / 5 命令 / 守卫接线）+ `install_hook.py --host qoder --guards` | ✅ **完整支持**（hook 格式已真机验证） |
+| DeepSeek Harness（DSH） | — | `install_hook.py --host dsh` 仅活动 hook；`--guards` 明确拒绝（工具名映射未验证） | 🟡 仅活动状态（T0），无守卫/规则投影 |
+| Cursor | `install.py --host cursor`（payload） | 无 hook 注册（API 未验证，安装器拒绝）；无 `.cursor` 投影 | 🟡 仅 payload 安装 + T2 进程态 |
+| WorkBuddy / 千问办公 / 豆包 / 其它 AI 桌面 | — | 无专用适配；通用 T2 进程态兼容 | 🧭 仅进程态（见 [社区发布手册](docs/distribution/PLUGIN_COMMUNITIES.md)） |
+
+> 0.6.5 收窄声明：只有 **Qoder** 提供完整项目级投影 + 门禁守卫；其它宿主按上表诚实标注。
 
 > 证据三档诚实规则：**T0** = hook 文件（默认 90s 保鲜，`working` 600s）；**T2** = 进程名枚举（命中只报 `idle`，未命中 `offline`，失败 `unknown`）。没有证据就报没有证据，永不把「开着」说成「在干活」。
 

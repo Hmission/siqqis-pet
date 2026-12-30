@@ -1,19 +1,18 @@
 @echo off
-REM siqqisSIQQIS_CORE · Interactive Launcher (Windows)
-REM SSOT: <业务仓>\siqqis_core\release_scripts\run.bat
-REM SOP: bundle/docs/sop/RELEASE_PACKAGE_STARTUP_SOP.md (3)
+REM [LEGACY] siqqis engine diagnostic launcher (NOT required by desktop pet)
+REM Desktop pet is the only primary UI: npm start / 硅炁桌宠.exe (core 127.0.0.1:8899 auto-started).
 setlocal
-title siqqisSIQQIS_CORE Launcher
+title siqqis engine legacy launcher
 :menu
 cls
 echo ============================================================
-echo   siqqisSIQQIS_CORE Launcher  -  v0.9.2
+echo   LEGACY diagnostic launchers (desktop pet does not need these)
 echo ============================================================
 echo.
-echo   [1] SIQQIS_CORE Admin     (port 8100  zero-npm     recommended)
-echo   [2] King Console   (port 8099  Node 18+ auto-build, fallback ok)
-echo   [3] King Daemon    (background only, no UI)
-echo   [4] Stop all       (kill port 8099 + 8100)
+echo   [1] full profile API on 8888 (no admin UI page)
+echo   [2] King Console on 8099 (legacy)
+echo   [3] King Daemon background (legacy)
+echo   [4] Stop 8099 + 8888 listeners
 echo   [Q] Quit
 echo.
 set /p choice="Choose: "

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# [LEGACY] 8099 smoke test (diagnostic only)
 # B-tier smoke: 8099 实启烟测 · v0.9.5 W5 · ADR-0016
 # Behavior: spawn 8099 -> wait listen -> 9 assertions -> kill -> exit code
 # SOP: bundle/docs/sop/RELEASE_PACKAGE_STARTUP_SOP.md §四.6

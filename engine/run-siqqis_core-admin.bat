@@ -1,6 +1,6 @@
 @echo off
-REM A-tier direct launch: 硅炁 siqqis Admin on port 8888 (engine SIQQIS_CORE, zero-npm) · 端口固定 8888（2026-09-04 大王定调）
-REM SOP: bundle/docs/sop/RELEASE_PACKAGE_STARTUP_SOP.md (2.1)
+REM [LEGACY] direct launch: full profile on port 8888 (no admin UI assets shipped; desktop pet does NOT need 8888)
+REM Desktop pet is the only primary UI; this script is legacy diagnostic only.
 setlocal
 cd /d "%~dp0"
 where python >nul 2>&1

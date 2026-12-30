@@ -2,6 +2,12 @@
 
 本项目更新日志，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与语义化版本。
 
+## [0.6.5] - 2026-12-30（升级计划 0.6.5 波次：legacy 8888/8099 口径清理 + 宿主声明收束）
+
+- **U-08 legacy 口径清理**：`CORE_RUNTIME` §7.2 改为「可选 legacy 入口（8888，非桌宠必需）」；`CAPABILITY_MATRIX` 生命服务标 `retired`、身体窗口标 `optional`；README / install.md 统一口径「桌宠不需要 8888，8099 控制台不随产品提供」；`launch.py` docstring 标 legacy；`engine/run*.bat|sh`、`run-siqqis_core-admin.*`（修正 .sh 8100→8888）、`run-king-*`、`smoke-king-console.*`、`stop.*` 全部加 `[LEGACY]` 标注；`siqqis.plugin.json` `service_port` 8888→8899。
+- **U-09 宿主声明收束**：`siqqis.plugin.json` 新增 `host_support`（Qoder=完整 / DSH=仅活动 hook / Cursor=仅 payload+T2 / generic=payload）；README 宿主表改为「安装 / 投影与门禁 / 状态」矩阵；`adapters/{qoder,cursor,generic,README}.md` 重写为桌宠优先并移除 8888 主入口指引；`HOOK_INSTALL_CONTRACT` §05 宿主能力表同步。
+- **测试**：新增 `tests/test_legacy_surface.py`（plugin 端口/host_support、legacy 脚本标注、adapters 无 8888 主入口、文档口径断言）；全套 unittest / npm test / purity / release_check 7/7。
+
 ## [0.6.4] - 2026-12-30（升级计划 0.6.4 波次：调度接线 + SOP 精选 + 缺件补齐 + 规则回迁）
 
 - **U-03 后台周期能力接线**：`core_scheduler` 新增 due 类周期任务 —— guardian 单 tick（6h）、self_heal 体检（6h）、nightwatch 只读观察（24h，`--once --dry-run`）、survival 血缘快照（24h，有 `lineage.jsonl` 才跑，否则记 `no_lineage`）；状态落 `engine/data/runtime/siqqis_core_scheduler_state.json`，单项失败只记 rc 不杀进程；修 `snapshot_lineage.py` / `watchman.py` / `guardian_loop.py` 直接运行时的 engine 路径自举。

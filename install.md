@@ -29,7 +29,7 @@
 |---|---|
 | 位置 | Windows 推荐 `D:\siqqis`（其它盘符同理）；不要放 C 盘用户目录深处、不要放进任何项目仓内部、路径避免空格/中文 |
 | 磁盘 | 代码约 50 MB 级；`node_modules`（Electron）与默认形象包需数百 MB；`engine/data` 随使用增长，建议预留 ≥ 2 GB |
-| 目录内容 | `apps/` 桌宠壳 · `engine/` 硅炁核心与数据根 · `ui/` 身体窗口 · `scripts/` 工具 · `config/` 出厂配置 · `docs/` 文档 · `install.md` 本文件 |
+| 目录内容 | `apps/` 桌宠壳 · `engine/` 硅炁核心与数据根 · `ui/` 身体窗口（可选 legacy） · `scripts/` 工具 · `config/` 出厂配置 · `docs/` 文档 · `install.md` 本文件 |
 | 运行数据 | 全部在 `engine/data/`（SQLite 库、runtime、`model_config.json`、日志）；**不入 git、不入发行包**，升级时保留 |
 | 唯一实例 | 一个安装 = 一个 core（`127.0.0.1:8899` 单实例锁）；多开第二个会如实报冲突，不抢占 |
 
@@ -129,7 +129,7 @@ python scripts/hooks/install_git_hooks.py --json  # 安装 .githooks/pre-commit
 | 装一个成品形象 | `python scripts/petpack_import.py --src <zip\|dir> --json` | [docs/ai/ASSET_IMPORT_CONTRACT.md](docs/ai/ASSET_IMPORT_CONTRACT.md) |
 | 从零生成形象 | 见工坊能力图与工具链探测 | [docs/ai/TOOLCHAIN_CONTRACT.md](docs/ai/TOOLCHAIN_CONTRACT.md) |
 | 宿主插件扩展目录安装（保留数据升级） | `python install.py --host generic --target <dir>` | [docs/design/INSTALL_MATRIX.md](docs/design/INSTALL_MATRIX.md) |
-| 单独起身体窗口（8888） | `python launch.py` | [docs/design/CORE_RUNTIME.md](docs/design/CORE_RUNTIME.md) §7 |
+| 单独起 legacy 身体窗口（8888，可选非必需） | `python launch.py` | [docs/design/CORE_RUNTIME.md](docs/design/CORE_RUNTIME.md) §7 |
 
 ---
 
@@ -295,7 +295,7 @@ npm test
 | 数据根 | `engine/data/`（SQLite 单库 `siqqis_core.db`、`runtime/`、`logs/`、`model_config.json`） |
 | 监督器 | `engine/scripts/ops/siqqis_core_supervisor.py`（单实例锁 `engine/data/runtime/siqqis_core_supervisor.lock`；日志 `siqqis_core_supervisor.log`） |
 | 活动证据 | `<安装目录>/engine/data/runtime/pet_activity.json`（hook 写，桌宠读） |
-| 身体窗口（可选） | `python launch.py` → `http://127.0.0.1:8888/` |
+| 身体窗口（可选 legacy，桌宠不需要） | `python launch.py` → `http://127.0.0.1:8888/` |
 | 关闭自动拉起 core | 环境变量 `SIQQIS_CORE_AUTOSTART=off` |
 | 覆盖 core 根（高级） | `SIQQIS_CORE_HOME=<另一安装目录>`（需含 `engine/scripts/ops/siqqis_core_supervisor.py`） |
 

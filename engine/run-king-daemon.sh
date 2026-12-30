@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# [LEGACY] background daemon (desktop pet uses in-process core_scheduler instead)
 # C-tier direct launch: King Agent Daemon (background, no UI)
 # SOP: bundle/docs/sop/RELEASE_PACKAGE_STARTUP_SOP.md (2.3)
 set -u

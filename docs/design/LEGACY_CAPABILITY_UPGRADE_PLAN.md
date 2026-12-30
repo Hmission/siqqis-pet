@@ -79,6 +79,17 @@
 - U-07：`engine/.qoder/rules` 10 → 60（精选 50 条回迁并品牌/旧项目名脱敏）；旧 4 个旧控制台专用专工评估结论=由现有专工 + `siqqis_ops.py` 覆盖，不恢复。
 - 验证：`tests/test_scheduler_wiring.py`、`tests/test_missing_scripts.py`；全套 unittest、npm test、双端 purity 0、release_check 7/7。
 
+## 3.7 执行清单（0.6.5 波次 · 已完成）
+
+- [x] **U-08 legacy 8888/8099 口径清理**：CORE_RUNTIME §7.2 改「可选 legacy 入口（非桌宠必需）」；CAPABILITY_MATRIX 生命服务 `retired`/身体窗口 `optional`；README/install.md 统一「桌宠不需要 8888」；`launch.py` docstring 标 legacy；`engine/run*` 与 `run-siqqis_core-admin.*`（`run-siqqis_core-admin.sh` 8100→8888）、`run-king-*`、`smoke-king-console.*`、`stop.*` 全加 `[LEGACY]`；plugin `service_port` 8888→8899。
+- [x] **U-09 宿主兼容面收口**：`siqqis.plugin.json` 增 `host_support`（Qoder 完整 / DSH 仅活动 hook / Cursor payload+T2 / generic payload）；README 宿主表改为安装×投影×状态矩阵；`adapters/{qoder,cursor,generic,README}.md` 重写桌宠优先、去 8888 主入口；HOOK_INSTALL_CONTRACT §05 表同步。
+- [x] **测试/文档**：新增 `tests/test_legacy_surface.py`；版本 0.6.5 + CHANGELOG。
+
+### 0.6.5 完成记录（2026-12-30）
+
+- 口径统一为「桌宠唯一主 UI；8888 身体窗口/旧 Admin UI、8099 控制台均 legacy 非必需」；宿主完整支持收窄为 Qoder（DSH 仅活动 hook、Cursor 仅 payload+T2）。
+- 验证：`tests/test_legacy_surface.py`、全套 unittest、npm test、双端 purity 0、release_check 7/7。
+
 ## 4. 版本落点与波次
 
 - **0.6.3**：U-01 + U-02 + U-04 —— 新机「安装 → 引导 → 自检 → 宿主接线」闭环。

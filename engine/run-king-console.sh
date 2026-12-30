@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# [LEGACY] King Console Web UI on 8099 (NOT required by desktop pet; no UI maintenance)
 # B-tier direct launch: King Console on port 8099
 # Behavior: probe Node 18+ -> npm install + build (first run) -> start app.py
 #           Node missing or build failed -> fall back to static/index.html (app.py handles)

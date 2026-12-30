@@ -87,11 +87,11 @@ python scripts/hooks/install_hook.py --host qoder --json
 
 ## 05 支持的宿主与验证状态
 
-| 宿主 | 设置文件 | platform 参数 | 状态 |
+| 宿主 | 设置文件 | platform 参数 | 支持能力 |
 |---|---|---|---|
-| Qoder | `.qoder/settings.json` | `qoder` | ✅ 格式已实证 |
-| DSH | `.dsh/hooks.json` | `deepseek` | ✅ 格式同族，已在本仓验证 |
-| Cursor | — | `cursor` | ⛔ **未验证**，安装器会明确拒绝（exit 2） |
+| Qoder | `.qoder/settings.json` | `qoder` | ✅ 活动 hook + `--guards` 门禁守卫（完整） |
+| DSH | `.dsh/hooks.json` | `deepseek` | 🟡 仅活动 hook；`--guards` 明确拒绝（工具名映射未验证） |
+| Cursor | — | `cursor` | ⛔ **未验证**：安装器拒绝注册；仅有 payload 安装 + T2 进程态 |
 
 ---
 

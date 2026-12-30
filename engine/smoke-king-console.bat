@@ -1,3 +1,4 @@
+REM [LEGACY] 8099 smoke test (diagnostic only)
 @echo off
 REM B-tier smoke: 8099 实启烟测 · v0.9.5 W5 · ADR-0016
 REM Behavior: spawn 8099 -> wait listen -> 9 assertions -> kill -> exit code

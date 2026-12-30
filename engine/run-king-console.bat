@@ -1,3 +1,4 @@
+REM [LEGACY] King Console Web UI on 8099 (NOT required by desktop pet; no UI maintenance)
 @echo off
 REM B-tier direct launch: King Console on port 8099
 REM Behavior: probe Node 18+ -> npm install + build (first run) -> start app.py

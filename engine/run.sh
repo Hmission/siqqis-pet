@@ -1,23 +1,22 @@
 #!/usr/bin/env bash
-# siqqisSIQQIS_CORE · Interactive Launcher (Linux / macOS)
-# SSOT: siqqis_core/release_scripts/run.sh
-# SOP: bundle/docs/sop/RELEASE_PACKAGE_STARTUP_SOP.md (3)
+# [LEGACY] siqqis engine diagnostic launcher (NOT required by desktop pet)
+# Desktop pet is the only primary UI: npm start (core 127.0.0.1:8899 auto-started).
 set -u
 cd "$(dirname "$0")"
 while true; do
     clear
-    cat <<'EOF'
+    cat <<'RUNLEGACY'
 ============================================================
-  siqqisSIQQIS_CORE Launcher  -  v0.9.2
+  LEGACY diagnostic launchers (desktop pet does not need these)
 ============================================================
 
-  [1] SIQQIS_CORE Admin     (port 8100 · zero-npm · recommended)
-  [2] King Console   (port 8099 · Node 18+ auto-build, fallback ok)
-  [3] King Daemon    (background only, no UI)
-  [4] Stop all       (kill port 8099 + 8100)
+  [1] full profile API on 8888 (no admin UI page)
+  [2] King Console on 8099 (legacy)
+  [3] King Daemon background (legacy)
+  [4] Stop 8099 + 8888 listeners
   [q] Quit
 
-EOF
+RUNLEGACY
     read -r -p "Choose: " choice
     case "${choice}" in
         1) bash "$(dirname "$0")/run-siqqis_core-admin.sh"; exit $? ;;

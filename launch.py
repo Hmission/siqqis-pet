@@ -1,6 +1,7 @@
 """siqqis single-software launcher (host-agnostic wrapper).
 
-一个用户 = 一个核心（siqqis-core，默认 127.0.0.1:8899）+ 一个数据根 + 可选身体窗口（默认 8888）。
+一个用户 = 一个核心（siqqis-core，默认 127.0.0.1:8899）+ 一个数据根 + 可选 legacy 身体窗口（默认 8888）。
+桌宠是唯一主界面；8888 身体窗口与 8099 控制台 Web UI 均非桌宠必需（本文件为 legacy 可选诊断入口）。
 
 launch.py 只做两件事：
   1. ensure core：本仓 supervisor 托管 siqqis-core（单实例锁 + 崩溃拉起）；端口被非本仓进程占用时报错，不抢杀；

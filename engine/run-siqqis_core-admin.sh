@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A-tier direct launch: SIQQIS_CORE Admin on port 8100 (zero-npm)
+# [LEGACY] direct launch: full profile on port 8888 (no admin UI assets shipped; desktop pet does NOT need 8888)
 # SOP: bundle/docs/sop/RELEASE_PACKAGE_STARTUP_SOP.md (2.1)
 set -u
 cd "$(dirname "$0")"
@@ -17,11 +17,11 @@ fi
 
 # advisory port probe
 if command -v lsof >/dev/null 2>&1; then
-    if lsof -iTCP:8100 -sTCP:LISTEN -P >/dev/null 2>&1; then
-        echo "[run-siqqis_core-admin] WARNING: port 8100 is already in use. uvicorn may fail to bind."
+    if lsof -iTCP:8888 -sTCP:LISTEN -P >/dev/null 2>&1; then
+        echo "[run-siqqis_core-admin] WARNING: port 8888 is already in use. uvicorn may fail to bind."
         echo "                Run ./stop.sh to kill previous instance, or pass a different --port."
     fi
 fi
 
-echo "[run-siqqis_core-admin] Starting: $PY -m siqqis_core.api.serve --port 8100"
-exec "$PY" -m siqqis_core.api.serve --port 8100
+echo "[run-siqqis_core-admin] Starting: $PY -m siqqis_core.api.serve --port 8888"
+exec "$PY" -m siqqis_core.api.serve --port 8888

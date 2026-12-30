@@ -179,28 +179,21 @@ core 47 路由：`/healthz`；数据 44 条 —— `/api/siqqis/observation`、`
 
 单发行包（0.5.0）：core 内嵌于本仓 `engine/`，`launcher.env` 出厂态不写任何本机绝对路径；`core_lifecycle.js` 在 `SIQQIS_CORE_HOME` 未设时默认 `REPO_ROOT`（本仓根），活动根默认 `<repo>/engine`（`main.js` 与 `pet_activity_hook.py`/`install_hook.py` 同源）。Electron 主进程在 `whenReady` 检查 `/healthz`，未起则拉起 `<home>/engine/scripts/ops/siqqis_core_supervisor.py`，退出时收尾；`embodiment_bridge.js` 经 `/api/siqqis/*` 消费 core；所有消费面不可达报 `unavailable` 不装 `connected`。
 
-### 7.2 宿主插件 / 身体窗口入口（本仓 `launch.py`）
+### 7.2 可选 legacy 入口（身体窗口 8888，非桌宠必需）
 
-`python launch.py` 的 0.4.1 行为：
+**桌宠是唯一主界面；8888 身体窗口与 8099 控制台 Web UI 都不是桌宠必需**（旧 Admin UI 静态面不随产品提供）。以下为 `launch.py` 保留的 legacy 诊断行为（0.6.5 起标注为可选/实验）：
 
 1. 确保 core 8899 在线（先查 `/healthz`；未起则 detached 启动本仓 supervisor，等待健康；端口被非本仓进程占用 → 明确报错，不抢杀）；
-2. 启动身体窗口 `8888`（UI + 身体/成长/聊天投影 + 公共数据面，`/api/siqqis/health` 报 core 在线状态）；
-3. 不再启动 `8099` 生命守护进程；窗口退出不终止 core（core 独立存活）；
+2. 启动 legacy 身体窗口 `8888`（旧 `ui/` 静态解剖视图 + 公共数据面；仅诊断/兼容，无 Admin UI 页面）；
+3. 不再启动 `8099` 生命守护进程；后台周期任务由 core 进程内 `core_scheduler` 承担；窗口退出不终止 core；
 4. 单实例：身体窗口用命名锁 `siqqis-ui`；core 由 supervisor 单实例锁保证。
 
 | 变量 | 默认 | 含义 |
 |---|---|---|
-| `SIQQIS_PORT` | `8888` | 身体窗口端口 |
+| `SIQQIS_PORT` | `8888` | legacy 身体窗口端口（可选诊断，非必需） |
 | `SIQQIS_CORE_PORT` | `8899` | core 端口（`launch.py` 拉起 supervisor 时透传） |
 | `SIQQIS_NO_CORE_SERVICE` | 空 | 开发用：不自动拉起 core（只起窗口） |
 | `SIQQIS_ALLOW_FOREIGN_CORE` | 空 | 开发用：允许 attach 非本仓 core |
-
-### 7.3 运维 CLI 与宿主接线（0.6.3 新增）
-
-- `python scripts/siqqis_ops.py verify|repair|reset-state|smoke-test`：新机自检 / 安全修复 / 运行态重置 / 最小烟测（不监听端口）；契约见 [OPERATIONS_CLI_CONTRACT](../ai/OPERATIONS_CLI_CONTRACT.md)。
-- 安装引导：`install.py` 成功后生成 `START_HERE.md` / `ONBOARDING_PROMPTS.md` / `ONBOARDING_PROFILE.template.json` / `init_session.{ps1,sh}`；`ONBOARDING_PROFILE.json` 永不被覆盖。
-- 宿主接线：`scripts/hooks/sync_root_host_pack.py` 把 `engine/.qoder` 投影到工作区根 `.qoder`（生成的 settings 指向 `engine/.qoder/hooks/`），并调用 `engine/scripts/config/mcp_ssot_sync.py` 生成 `.mcp.json` / `.qoder/mcp.json`；`scripts/install_git_hooks.py` 一键装 `.githooks/pre-commit`。
-- 桌宠为唯一界面：**8888 Admin/身体窗口与 8099 控制台 Web UI 不是桌宠必需**，不再作为缺项（见升级计划 U-10/U-08）。
 
 ## 8. 验收门禁
 

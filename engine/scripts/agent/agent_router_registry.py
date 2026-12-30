@@ -740,6 +740,7 @@ AGENT_REGISTRY = {
         "name": "执行手",
         "emoji": "🦾",
         "self": "执行手",
+        "skill_path": ".qoder/skills/cursor-driver/SKILL.md",
         "needs_recon_6d": False,
         "default_claim_prefixes": [],
         "keywords": [],

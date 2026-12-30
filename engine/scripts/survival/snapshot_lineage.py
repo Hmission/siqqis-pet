@@ -29,7 +29,6 @@
 
 from __future__ import annotations
 
-from utils.storage_roots import get_king_evolution_root as _KER  # P3 拆桥
 import argparse
 import datetime as _dt
 import hashlib
@@ -40,6 +39,13 @@ import sys
 import tarfile
 from pathlib import Path
 from typing import Any
+
+import sys as _sys
+from pathlib import Path as _Path
+_ROOT_ENGINE = _Path(__file__).resolve().parents[2]
+if str(_ROOT_ENGINE) not in _sys.path:
+    _sys.path.insert(0, str(_ROOT_ENGINE))
+from utils.storage_roots import get_king_evolution_root as _KER  # P3 拆桥
 
 ROOT = Path(__file__).resolve().parents[2]
 LINEAGE_FILE = _KER() / "lineage.jsonl"

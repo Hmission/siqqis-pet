@@ -136,6 +136,8 @@ core 47 路由：`/healthz`；数据 44 条 —— `/api/siqqis/observation`、`
 
 ## 5. 调度与 8 条产品硬不变量
 
+> 0.6.4 起 `core_scheduler` 在原有 8 项 + RSI 五相位之外新增 due 类后台能力（每周期按 state 时间戳判断）：guardian 单 tick（6h）、self_heal `check`（6h）、nightwatch `--once --dry-run`（24h，只观察不唤醒）、survival `snapshot_lineage --digest-only`（24h，需 `engine/data/king_evolution/lineage.jsonl`，缺失记 `no_lineage`）。单项失败只记 rc，不杀进程；状态见 `engine/data/runtime/siqqis_core_scheduler_state.json`。
+
 `core_scheduler` 每周期（默认 7200s，初始延迟 30s）在 core 进程内执行：
 
 1. `governance_health_check.py --quick --json`（健康快照）

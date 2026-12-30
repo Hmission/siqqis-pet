@@ -2,6 +2,14 @@
 
 本项目更新日志，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与语义化版本。
 
+## [0.6.4] - 2026-12-30（升级计划 0.6.4 波次：调度接线 + SOP 精选 + 缺件补齐 + 规则回迁）
+
+- **U-03 后台周期能力接线**：`core_scheduler` 新增 due 类周期任务 —— guardian 单 tick（6h）、self_heal 体检（6h）、nightwatch 只读观察（24h，`--once --dry-run`）、survival 血缘快照（24h，有 `lineage.jsonl` 才跑，否则记 `no_lineage`）；状态落 `engine/data/runtime/siqqis_core_scheduler_state.json`，单项失败只记 rc 不杀进程；修 `snapshot_lineage.py` / `watchman.py` / `guardian_loop.py` 直接运行时的 engine 路径自举。
+- **U-05 运行向 SOP 精选**：新增 `docs/sop/` 8 份（启动运维 / 守护自愈 / 备份恢复血缘 / 攻性防壁 / 记忆知识思考 / 门禁专工主权 / MCP / 索引）+ `docs/QUICK_START.md` + `docs/TROUBLESHOOTING.md`；`docs/INDEX.md` 挂入口。
+- **U-06 缺件补齐**：补回 `siqqis_core/mcp_servers/kg_wenpu_server.py`、`scripts/search/kg_wenpu/{rag_service.py,rag_index_refresh.py}`、`scripts/governance/chain_verify.py`（品牌中立 + 去个人路径）；`mcp_ssot_sync.py` 已于 0.6.3 落地。
+- **U-07 规则与旧专工评估**：从旧版全量包精选回迁 50 条运行向规则到 `engine/.qoder/rules/*.md`（治理 / 调试 / 浏览器 / 代码卫生 / 证据 / Git / TDD / 前端性能等，品牌中立）；旧 4 个旧控制台专用专工评估结论=由现有专工与 ops CLI 覆盖，不重复恢复（映射写入升级计划）。
+- **测试**：新增 `tests/test_scheduler_wiring.py`、`tests/test_missing_scripts.py`；全套 unittest / npm test / purity / release_check 7/7。
+
 ## [0.6.3] - 2026-12-30（升级计划 0.6.3 波次：安装引导 + 运维 CLI + 宿主接线）
 
 - **U-01 安装引导体验**：重写 `engine/scripts/siqqis_core_experience_init.py` 为桌宠版（`--target-root`，生成 `START_HERE.md` / `ONBOARDING_PROMPTS.md` / `ONBOARDING_PROFILE.template.json` / `init_session.{ps1,sh}`；既有 `ONBOARDING_PROFILE.json` 永不覆盖）；`install.py` 安装后自动调用并在 `--json` 回报 `guided_init`。

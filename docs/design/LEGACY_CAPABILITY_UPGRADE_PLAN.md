@@ -62,6 +62,23 @@
 - 测试：`tests/test_ops_cli.py`（6）、`tests/test_git_hooks.py`（4）、`tests/test_host_pack.py` 增 root sync 用例、`tests/test_install.py` 增引导/接线断言；全套 unittest 147 OK、npm test、verify、双端 purity 0、release_check 7/7。
 - 证据命令：`python scripts/siqqis_ops.py verify --json` / `smoke-test --json`；临时目录真实安装后 `START_HERE.md`、`.qoder/`（118 文件/17 hooks）、`.mcp.json`（18 servers）均生成。
 
+## 3.6 执行清单（0.6.4 波次 · 进行中）
+
+- [x] **U-03 后台周期能力接线**：`core_scheduler` 增 due 类任务 —— guardian `--single-tick`（6h）、self_heal `check`（6h）、nightwatch `--once --dry-run`（24h 观察不唤醒）、survival `snapshot_lineage --digest-only`（24h，仅 `lineage.jsonl` 存在时）；修 `snapshot_lineage.py`/`watchman.py`/`guardian_loop.py` 直接运行的 engine 路径自举；新增 `tests/test_scheduler_wiring.py`。
+- [x] **U-05 运行向 SOP 精选**：新增 `docs/sop/` 8 份 + `docs/QUICK_START.md` + `docs/TROUBLESHOOTING.md`，`docs/INDEX` 挂链；全部按产品实际运行面书写（不含旧控制台）。
+- [x] **U-06 缺件补齐**：`siqqis_core/mcp_servers/kg_wenpu_server.py`、`scripts/search/kg_wenpu/{rag_service.py,rag_index_refresh.py}`、`scripts/governance/chain_verify.py` 回迁（品牌中立 + 去个人路径）；`mcp_ssot_sync.py` 0.6.3 已补。
+- [x] **U-07 规则回迁与旧专工评估**：精选 50 条规则回迁 `engine/.qoder/rules/*.md`；旧 4 个专工评估结论=已由现有专工/ops CLI 覆盖（`git-governor`→`ye-xiao`；`self-check-runner`→`siqqis_ops verify` + `self-heal-medic`；旧路由导航/旧主图阅读员依赖已退役的旧控制台与旧文档，不恢复）。
+- [x] **配套文档/版本**：`CORE_RUNTIME` §5 调度、`CHANGELOG` 0.6.4、版本号 0.6.4。
+- [x] **验证**：`tests/test_scheduler_wiring.py`、`tests/test_missing_scripts.py`；release_check 7/7、unittest、npm test、双端 purity 0。
+
+### 0.6.4 完成记录（2026-12-30）
+
+- U-03：`core_scheduler.run_cycle` 新增 guardian（6h，`--single-tick`）、self_heal（6h，`check`）、nightwatch（24h，`--once --dry-run`）、survival（24h，`--digest-only`，缺 lineage 记 `no_lineage`）；修 `snapshot_lineage.py` / `watchman.py` 路径自举。
+- U-05：`docs/sop/` 7 份 SOP + `README` 索引、`docs/QUICK_START.md`、`docs/TROUBLESHOOTING.md`，`docs/INDEX.md` 挂链。
+- U-06：补回 `kg_wenpu_server.py`、`rag_service.py`、`rag_index_refresh.py`、`chain_verify.py`（品牌中立）。
+- U-07：`engine/.qoder/rules` 10 → 60（精选 50 条回迁并品牌/旧项目名脱敏）；旧 4 个旧控制台专用专工评估结论=由现有专工 + `siqqis_ops.py` 覆盖，不恢复。
+- 验证：`tests/test_scheduler_wiring.py`、`tests/test_missing_scripts.py`；全套 unittest、npm test、双端 purity 0、release_check 7/7。
+
 ## 4. 版本落点与波次
 
 - **0.6.3**：U-01 + U-02 + U-04 —— 新机「安装 → 引导 → 自检 → 宿主接线」闭环。

@@ -12,6 +12,9 @@
 | [design/LEGACY_CAPABILITY_UPGRADE_PLAN](design/LEGACY_CAPABILITY_UPGRADE_PLAN.md) | 旧版全量包 → 单发行包能力升级计划（0.6.2 基线：待补 / 不做 / 波次 / 验收；8888 非桌宠必需） |
 | [APP_INTRO_COPY](APP_INTRO_COPY.md) | 对外文案库（短 / 标准 / 极简 / 各插件社区字段） |
 | [distribution/PLUGIN_COMMUNITIES](distribution/PLUGIN_COMMUNITIES.md) | GitHub 与插件社区发布手册（DSH / Qoder / 千问办公 / WorkBuddy / 豆包） |
+| [QUICK_START](QUICK_START.md) | 5 步快速上手 |
+| [TROUBLESHOOTING](TROUBLESHOOTING.md) | 排障手册 |
+| [sop/README](sop/README.md) | 运行 SOP 索引（启动运维 / 守护自愈 / 备份血缘 / 防壁 / 记忆知识 / 门禁专工 / MCP） |
 | [CHANGELOG](../CHANGELOG.md) | 更新日志 |
 | [CONTRIBUTING](../CONTRIBUTING.md) / [CODE_OF_CONDUCT](../CODE_OF_CONDUCT.md) / [SECURITY](../SECURITY.md) | 贡献 / 行为准则 / 安全策略 |
 

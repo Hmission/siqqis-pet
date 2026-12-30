@@ -305,6 +305,39 @@ def run_cycle(
             state["last_weekly_review_at"] = entry["ts"]
         else:
             entry["weekly_review"] = {"ran": False, "reason": "not_due"}
+        # 0.6.4 U-03：后台周期能力接入产品调度（guardian / self_heal / nightwatch / survival）
+        if _is_due(state.get("last_guardian_tick_at"), 6, now):
+            gd = run([python_exe, str(project_root / "scripts" / "guardian" / "guardian_loop.py"), "--single-tick"], 120)
+            entry["guardian"] = {"ran": True, "rc": int(gd.get("rc", -1))}
+            entry["executed"].append("PATROL:guardian_loop --single-tick (守护心跳)")
+            state["last_guardian_tick_at"] = entry["ts"]
+        else:
+            entry["guardian"] = {"ran": False, "reason": "not_due"}
+        if _is_due(state.get("last_self_heal_at"), 6, now):
+            sh = run([python_exe, str(project_root / "scripts" / "self_heal" / "medic_entry.py"), "check"], 60)
+            entry["self_heal"] = {"ran": True, "rc": int(sh.get("rc", -1))}
+            entry["executed"].append("PATROL:self_heal medic check (自愈体检)")
+            state["last_self_heal_at"] = entry["ts"]
+        else:
+            entry["self_heal"] = {"ran": False, "reason": "not_due"}
+        if _is_due(state.get("last_nightwatch_at"), 24, now):
+            nw = run([python_exe, str(project_root / "scripts" / "nightwatch" / "watchman.py"), "--once", "--dry-run"], 60)
+            entry["nightwatch"] = {"ran": True, "rc": int(nw.get("rc", -1))}
+            entry["executed"].append("PATROL:nightwatch --once --dry-run (守夜观察)")
+            state["last_nightwatch_at"] = entry["ts"]
+        else:
+            entry["nightwatch"] = {"ran": False, "reason": "not_due"}
+        if _is_due(state.get("last_survival_snapshot_at"), 24, now):
+            lineage = project_root / "data" / "king_evolution" / "lineage.jsonl"
+            if lineage.is_file():
+                sv = run([python_exe, str(project_root / "scripts" / "survival" / "snapshot_lineage.py"), "--digest-only"], 120)
+                entry["survival"] = {"ran": True, "rc": int(sv.get("rc", -1))}
+                entry["executed"].append("PATROL:survival snapshot_lineage --digest-only (血缘备份)")
+            else:
+                entry["survival"] = {"ran": False, "reason": "no_lineage"}
+            state["last_survival_snapshot_at"] = entry["ts"]
+        else:
+            entry["survival"] = {"ran": False, "reason": "not_due"}
         # 有界 RSI 五相位（原 daemon 相位 10/30/50/70/90）：每周期必跑，只记 rc
         entry["rsi"] = {}
         for phase in _rsi_phases(project_root):

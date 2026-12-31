@@ -3,7 +3,7 @@
 > 状态：active · v1.0 · 2026-11-26
 > 定位：发布仓的树状能力总账。它回答“有哪些器官、从哪里进、现在是否真的通”，不替代各专题 SSOT。
 >
-> **0.6.1 现役口径**：单发行包 = 桌宠具身 + 内嵌 `siqqis-core`（本机 8899，**47 路由**）；不再拉起 8099 守护进程；身体窗口 8888 为可选解剖视图（`launch.py`）；项目连仓 / 跨项目记忆 / 知识图谱 / 攻性防壁交互控制面已随包（`/api/siqqis/subrepos*`、`/api/siqqis/memory*`、`/api/siqqis/kg/*`、`/api/siqqis/firewall/control/*`）。下文 0.x 条目中出现的「8099 / 40 条公开路由 / limb registry 缺测」为当时快照；现役以 [CORE_RUNTIME.md](CORE_RUNTIME.md) 与 [SINGLE_RELEASE_PACKAGE.md](SINGLE_RELEASE_PACKAGE.md) 为准。
+> **0.6.5 现役口径**：单发行包 = 桌宠具身（**唯一主界面**）+ 内嵌 `siqqis-core`（本机 8899，**47 路由**）；8888 身体窗口 / 8099 控制台 Web UI 均 legacy 非必需；宿主门禁包 `engine/.qoder`（30 专工 / 60 规则 / 69 技能 / 5 命令 / 17 守卫接线）+ 运维 CLI（`scripts/siqqis_ops.py`）+ 调度包含 guardian/self_heal/nightwatch/survival due 任务；项目连仓 / 跨项目记忆 / 知识图谱 / 攻性防壁交互控制面已随包（`/api/siqqis/subrepos*`、`/api/siqqis/memory*`、`/api/siqqis/kg/*`、`/api/siqqis/firewall/control/*`）。下文 0.x 条目中出现的「8099 / 40 条公开路由 / limb registry 缺测」为当时快照；现役以 [CORE_RUNTIME.md](CORE_RUNTIME.md) 与 [SINGLE_RELEASE_PACKAGE.md](SINGLE_RELEASE_PACKAGE.md) 为准。
 
 ## 0. 状态图例
 

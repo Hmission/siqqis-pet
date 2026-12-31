@@ -2,7 +2,7 @@
   "name": "siqqis-pet",
   "version": "0.6.5",
   "private": false,
-  "description": "Siqqis desktop pet + embedded siqqis core — single release package (Electron shell, local Node status core, embedded Python core engine, Mochi2D runtime; code MIT + engine BUSL-1.1; assets separately licensed)",
+  "description": "Siqqis desktop pet + embedded siqqis core — single release package (Electron shell, host gate pack: 30 specialists/60 rules/69 skills/5 commands, ops CLI, embedded Python core engine, Mochi2D runtime; code MIT + engine BUSL-1.1; assets separately licensed)",
   "license": "MIT",
   "main": "apps/pet/main.js",
   "scripts": {

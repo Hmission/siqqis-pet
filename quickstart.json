@@ -1,6 +1,6 @@
 {
   "schema": "siqqis.quickstart.v1",
-  "version": "0.6.1",
+  "version": "0.6.5",
   "license": {
     "shell": "MIT (see LICENSE)",
     "engine": "BUSL-1.1 (see engine/LICENSE)"
@@ -13,8 +13,11 @@
     "python -m pip install -r engine/requirements.txt",
     "npm start (or double-click 硅炁桌宠.exe)",
     "open pet left rail panel 模型 -> fill API Key / model / base URL / provider (saved to engine/data/model_config.json; no key ships in the package)",
-    "python scripts/hooks/install_hook.py --host qoder --json (optional: IDE activity evidence)",
-    "python engine/scripts/governance/repo_link.py add --path D:\\work\\my-project --id my-project (optional CLI; or register in pet 项目 panel)"
+    "python scripts/hooks/install_hook.py --host qoder --json (optional: IDE activity evidence); add --guards for gate hooks",
+    "python engine/scripts/governance/repo_link.py add --path D:\\work\\my-project --id my-project (optional CLI; or register in pet 项目 panel)",
+    "python scripts/siqqis_ops.py verify --json (optional: self-check; smoke-test / repair / reset-state --dry-run)",
+    "python scripts/hooks/sync_root_host_pack.py --json (optional: project root .qoder + .mcp.json)",
+    "python scripts/install_git_hooks.py --json (optional: pre-commit gate)"
   ],
   "verify": {
     "installed": [
@@ -30,7 +33,7 @@
     "verified": [
       "npm test",
       "npm start",
-      "GET http://127.0.0.1:8899/healthz -> profile=siqqis-core, routes=38"
+      "GET http://127.0.0.1:8899/healthz -> profile=siqqis-core, routes=47"
     ]
   },
   "capabilities": [
@@ -138,6 +141,44 @@
       "endpoint": "/api/siqqis/kg/rebuild",
       "readiness": "ready",
       "note": "POST triggers read-only rebuild of the product knowledge graph"
+    },
+    {
+      "id": "host_gate_pack",
+      "cli": "scripts/hooks/sync_root_host_pack.py",
+      "readiness": "ready",
+      "note": "engine/.qoder ships 30 specialists / 60 rules / 69 skills / 5 commands / 17 guard hook wirings; projects to root .qoder + settings (path rewrite) and generates MCP configs; install_hook --guards registers user-level guards (qoder only)"
+    },
+    {
+      "id": "ops_cli",
+      "cli": "scripts/siqqis_ops.py",
+      "readiness": "ready",
+      "note": "verify / smoke-test / repair / reset-state; --json/--root/--dry-run; reset-state preserves chat/agent_memory/model_config/firewall/DB/config"
+    },
+    {
+      "id": "guided_init",
+      "cli": "engine/scripts/siqqis_core_experience_init.py",
+      "readiness": "ready",
+      "note": "install.py writes START_HERE.md / ONBOARDING_PROMPTS.md / ONBOARDING_PROFILE.template.json / init_session.{ps1,sh}; preserves user ONBOARDING_PROFILE.json"
+    },
+    {
+      "id": "mcp_config",
+      "cli": "engine/scripts/config/mcp_ssot_sync.py",
+      "readiness": "ready",
+      "note": "18 MCP servers from engine/config/mcp_ssot.json -> .mcp.json + .qoder/mcp.json; check command validates"
+    },
+    {
+      "id": "scheduler_maintenance",
+      "endpoint": null,
+      "readiness": "ready",
+      "note": "core_scheduler due tasks: guardian --single-tick (6h), self_heal check (6h), nightwatch --once --dry-run (24h), survival snapshot_lineage --digest-only (24h when lineage exists; else no_lineage)"
     }
-  ]
+  ],
+  "release_assets": {
+    "petpacks": {
+      "release": "v0.6.5",
+      "file": "siqqis-petpacks-0.6.5.tar.gz",
+      "extract_to": "apps/pet/public/petpacks/",
+      "sha256": "23aa4b6e2ad28a51c8a35495f81e5506cee232dc3bacc8ff06d973ad62bd583c"
+    }
+  }
 }
